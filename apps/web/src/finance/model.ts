@@ -73,7 +73,7 @@ function singlePosting(form: FinanceFormState) {
 }
 
 /**
- * Map form state to a record-expense.v3 payload. Single posting equal to entry
+ * Map form state to a record-expense.v4 payload. Single posting equal to entry
  * amount, optional assetId with DIRECT attribution. A picked supplier goes as
  * `supplierId` alone: the server writes its current name into the payee, so
  * no typed text rides along with it.

@@ -1,14 +1,31 @@
 // @vitest-environment jsdom
+import type { ReactNode } from "react";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberListItem } from "@routiq/contracts";
 import type { UseMembersParams } from "../members/useMembers.js";
+import { openSelect } from "../test-select.js";
 
 /** One record per distinct query key — an unchanged key is a cache hit. */
 const issuedQueries: UseMembersParams[] = [];
 /** Whether the screen let the members read run, on its latest render. */
 let membersEnabled: boolean | undefined;
+
+vi.mock("@tanstack/react-router", async () => {
+  const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return { ...actual, Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => <a href={to} {...rest}>{children}</a> };
+});
+
+const written: unknown[][][] = [];
+vi.mock("write-excel-file/browser", () => ({
+  default: (rows: ({ value: unknown } | null)[][]) => ({
+    toFile: () => {
+      written.push(rows.map((row) => row.map((cell) => cell?.value ?? null)));
+      return Promise.resolve();
+    },
+  }),
+}));
 
 vi.mock("react-i18next", async () => {
   const actual = await vi.importActual("react-i18next");
@@ -132,6 +149,14 @@ vi.mock("../members/AddMemberDialog.js", () => ({
     open ? <div role="dialog" aria-label="add-member" /> : null,
 }));
 
+vi.mock("../components/record-history-sheet.js", () => ({
+  RecordHistorySheet: ({ entityType, entityId }: { entityType: string; entityId: string }) => (
+    <div role="dialog" aria-label={`history-${entityType}`}>
+      {entityId}
+    </div>
+  ),
+}));
+
 vi.mock("../members/MemberActionDialog.js", async () => {
   const actual =
     await vi.importActual<typeof import("../members/MemberActionDialog.js")>(
@@ -168,6 +193,14 @@ vi.mock("../auth/me.js", async () => {
   return { ...actual, useMeContext: () => meValue };
 });
 
+vi.mock("../members/EditMemberForm.js", () => ({
+  EditMemberForm: ({ member }: { member: MemberListItem }) => (
+    <div role="dialog" aria-label="edit-member">
+      {member.displayName}
+    </div>
+  ),
+}));
+
 /** jsdom never matches a width query; the table needs a nudge to render desktop. */
 function mockDesktop() {
   Object.defineProperty(window, "matchMedia", {
@@ -189,21 +222,25 @@ function mockDesktop() {
 const { UsersScreen } = await import("./UsersScreen.js");
 
 /** The ⋯ menu on one member's row, or null when the row offers none. */
-function rowMenuOrNull(name: string): HTMLElement | null {
+function rowMenu(name: string): HTMLElement {
   const row = screen.getByText(name).closest("tr");
   if (row === null) throw new Error(`No row for ${name}`);
-  return within(row).queryByRole("button", { name: "dataTable.actions" });
+  return within(row).getByRole("button", { name: "dataTable.actions" });
 }
 
-function rowMenu(name: string): HTMLElement {
-  const menu = rowMenuOrNull(name);
-  if (menu === null) throw new Error(`No actions on ${name}`);
-  return menu;
+/** What a row's menu offers; the menu is closed again. */
+async function offered(name: string): Promise<Array<string | null>> {
+  await userEvent.click(rowMenu(name));
+  const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+  return items;
 }
 
 describe("UsersScreen", () => {
   beforeEach(() => {
     issuedQueries.length = 0;
+    written.length = 0;
     membersEnabled = undefined;
     vi.clearAllMocks();
     meValue = director;
@@ -211,13 +248,13 @@ describe("UsersScreen", () => {
   });
   afterEach(cleanup);
 
-  it("lists members with their login, role and branches, and marks only who cannot sign in", async () => {
+  it("lists members with their login, role and branches, and a status on every line", async () => {
     render(<UsersScreen />);
 
     expect(await screen.findByText("Amina Fotso")).toBeTruthy();
     expect(screen.getByText("amina")).toBeTruthy();
     expect(screen.getByText("users.roles.DIRECTOR")).toBeTruthy();
-    expect(screen.queryByText("users.status.ACTIVE")).toBeNull();
+    expect(screen.getAllByText("users.status.ACTIVE")).toHaveLength(5);
     // A scoped membership prints branch names, not the ids it stores.
     expect(screen.getAllByText("Yaoundé").length).toBeGreaterThan(0);
     expect(screen.getByText("users.status.DEACTIVATED")).toBeTruthy();
@@ -229,7 +266,7 @@ describe("UsersScreen", () => {
     meValue = { ...director, role, enabledModules: ["CORE", "ACTIVITIES"] };
     render(<UsersScreen />);
 
-    expect(await screen.findByText("users.title")).toBeTruthy();
+    expect(await screen.findByText("persons.title")).toBeTruthy();
     expect(screen.getByText("errors.ROLE_FORBIDDEN")).toBeTruthy();
     expect(screen.queryByText("Amina Fotso")).toBeNull();
     expect(screen.queryByText("amina")).toBeNull();
@@ -265,17 +302,66 @@ describe("UsersScreen", () => {
     expect(membersEnabled).toBe(true);
   });
 
-  it("asks the server for former members rather than filtering the loaded page", async () => {
+  it("lists everyone, former users included, and lets the server narrow by status", async () => {
     render(<UsersScreen />);
     await screen.findByText("Amina Fotso");
+    expect(issuedQueries[0]).toEqual({ includeDeactivated: true, sort: "displayName:asc" });
 
-    expect(issuedQueries[0]).toEqual({ sort: "displayName:asc" });
+    const user = userEvent.setup();
+    await openSelect(user, screen.getByRole("combobox", { name: "users.columns.status" }));
+    await user.click(await screen.findByRole("option", { name: "users.status.DEACTIVATED" }));
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "users.showFormer" }));
+    await waitFor(() =>
+      expect(issuedQueries.at(-1)).toEqual({ status: "DEACTIVATED", sort: "displayName:asc" }),
+    );
+  });
 
-    await waitFor(() => {
-      expect(issuedQueries.some((query) => query.includeDeactivated === true)).toBe(true);
-    });
+  it("asks the server for one branch's users", async () => {
+    render(<UsersScreen />);
+    await screen.findByText("Amina Fotso");
+    const user = userEvent.setup();
+    await openSelect(user, screen.getByRole("combobox", { name: "users.filters.branch" }));
+    await user.click(await screen.findByRole("option", { name: "Yaoundé" }));
+
+    await waitFor(() => expect(issuedQueries.at(-1)).toMatchObject({ branchId: "branch-yde" }));
+  });
+
+  it("exports what the list shows, and no PIN or identifier", async () => {
+    render(<UsersScreen />);
+    await screen.findByText("Amina Fotso");
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "dataTable.export" }));
+    await waitFor(() => expect(written).toHaveLength(1));
+
+    expect(written[0]![0]).toEqual([
+      "users.columns.displayName",
+      "users.columns.role",
+      "users.columns.branchScope",
+      "users.columns.username",
+      "users.columns.status",
+    ]);
+    expect(written[0]).toContainEqual(["Estelle Ngo", "users.roles.DRIVER", "Yaoundé", "estelle", "users.status.DEACTIVATED"]);
+    expect(written[0]).toHaveLength(members.length + 1);
+  });
+
+  it("reads a user in the side panel, and opens the form in a dialog", async () => {
+    render(<UsersScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Didier Talla" }));
+
+    const panel = await screen.findByRole("dialog", { name: "Didier Talla" });
+    expect(within(panel).getByText("didier")).toBeTruthy();
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+    await userEvent.click(within(panel).getByRole("button", { name: "commands.update-member-role.label" }));
+    expect((await screen.findByRole("dialog", { name: "edit-member" })).textContent).toBe("Didier Talla");
+  });
+
+  it("says why a Director's own line cannot be changed here", async () => {
+    render(<UsersScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Amina Fotso" }));
+
+    const panel = await screen.findByRole("dialog", { name: "Amina Fotso" });
+    expect(within(panel).getByText("users.panel.readOnly.director")).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "commands.update-member-role.label" })).toBeNull();
   });
 
   it("offers a deactivated member reactivation, and nothing that assumes a login", async () => {
@@ -301,34 +387,41 @@ describe("UsersScreen", () => {
     expect(dialog.textContent).toContain("Brice Ekane");
   });
 
-  it("gives the Director every row but a Director's, their own included", async () => {
+  it("lets the Director manage every row but a Director's, their own included", async () => {
     render(<UsersScreen />);
     await screen.findByText("Amina Fotso");
 
     for (const name of ["Brice Ekane", "Carine Mbida", "Didier Talla", "Eric Fouda"]) {
-      expect(rowMenuOrNull(name)).not.toBeNull();
+      expect((await offered(name)).length).toBeGreaterThan(1);
     }
     // Direction is appointed by the vendor, never managed from Users (ADR-0009).
-    expect(rowMenuOrNull("Amina Fotso")).toBeNull();
+    expect(await offered("Amina Fotso")).toEqual(["history.action"]);
   });
 
-  it("gives an Administrateur only the field roles of their own branches", async () => {
+  it("lets an Administrateur manage only the field roles of their own branches", async () => {
     meValue = doualaAdmin;
     render(<UsersScreen />);
     await screen.findByText("Amina Fotso");
 
     // Director, Finance, another Administrateur (themselves), and a technician
     // of Yaoundé are beyond them; the Douala driver is theirs.
-    expect(rowMenuOrNull("Amina Fotso")).toBeNull();
-    expect(rowMenuOrNull("Brice Ekane")).toBeNull();
-    expect(rowMenuOrNull("Carine Mbida")).toBeNull();
-    expect(rowMenuOrNull("Eric Fouda")).toBeNull();
-    expect(rowMenuOrNull("Estelle Ngo")).toBeNull();
+    for (const name of ["Amina Fotso", "Brice Ekane", "Carine Mbida", "Eric Fouda", "Estelle Ngo"]) {
+      expect(await offered(name)).toEqual(["history.action"]);
+    }
+    expect(await offered("Didier Talla")).toEqual([
+      "commands.update-member-role.label",
+      "commands.reset-member-pin.label",
+      "commands.deactivate-member.label",
+      "history.action",
+    ]);
+  });
 
+  it("opens a person's history from their row", async () => {
+    render(<UsersScreen />);
+    await screen.findByText("Amina Fotso");
     await userEvent.click(rowMenu("Didier Talla"));
-    expect(await screen.findByRole("menuitem", { name: "commands.update-member-role.label" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "commands.reset-member-pin.label" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "commands.deactivate-member.label" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "history.action" }));
+    expect(await screen.findByRole("dialog", { name: "history-membership" })).toBeTruthy();
   });
 
   it("opens the add form from the header", async () => {

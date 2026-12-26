@@ -9,6 +9,7 @@ export const PANEL_RECORD_KINDS = [
   "entry",
   "trip",
   "document",
+  "warranty",
   "note",
 ] as const;
 export type PanelRecordKind = (typeof PANEL_RECORD_KINDS)[number];
@@ -17,7 +18,7 @@ export type PanelRef = { kind: PanelRecordKind; id: string } | { kind: "readings
 
 /** What `?panel=` accepts; anything else is dropped rather than failing the route. */
 export const PANEL_PATTERN =
-  /^(work_order|issue|entry|trip|document|note):[0-9a-f-]{36}$|^readings$/;
+  /^(work_order|issue|entry|trip|document|warranty|note):[0-9a-f-]{36}$|^readings$/;
 
 export function parsePanel(value: string | undefined): PanelRef | undefined {
   if (value === undefined || !PANEL_PATTERN.test(value)) return undefined;
@@ -55,6 +56,7 @@ export const VEHICLE_ACTION_KEYS = [
   "transfer-branch",
   "add-document",
   "renew-document",
+  "add-warranty",
   "record-revenue",
   "review-entry",
   "reverse-entry",
@@ -66,10 +68,15 @@ export type VehicleActionKey = (typeof VEHICLE_ACTION_KEYS)[number];
  * Steps a record offers besides the catalogue's actions: the refusals and the
  * entry decisions only make sense with the record in front of you.
  */
+/** Done the moment they are tapped: nothing to ask, so no form opens. */
+export type OneTapStepKey = "take-issue" | "take-over-issue" | "let-go-issue";
+
 export type StepKey =
   | VehicleActionKey
   | "reject-work-order"
   | "reject-completion"
+  | "report-not-repaired"
+  | OneTapStepKey
   | "resolve-issue"
   | "dismiss-issue"
   | "raise-severity"
@@ -78,7 +85,9 @@ export type StepKey =
   | "reject-entry"
   | "edit-entry"
   | "add-cost"
-  | "acknowledge-note";
+  | "acknowledge-note"
+  | "correct-warranty"
+  | "end-warranty";
 
 /** One thing to do, on the record it is done to. */
 export interface Step {
@@ -137,10 +146,13 @@ export interface Viewer {
   principalId: string;
   principalType: PrincipalType;
   enabledModules: readonly ModuleCode[];
+  /** The vehicle on screen is the one this person drives; only its own page can say so. */
+  drivesIt?: boolean;
 }
 
-export function viewerOf(me: MeContext): Viewer {
+export function viewerOf(me: MeContext, vehicle?: { drivenByYou?: true | undefined }): Viewer {
   return {
+    ...(vehicle?.drivenByYou === true ? { drivesIt: true } : {}),
     role: me.role,
     principalId: me.principalId,
     principalType: me.principalType,

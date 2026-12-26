@@ -1,6 +1,6 @@
 import { getJson, withSearch } from "./stock-read.js";
 import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { InventoryItem, InventoryItemDetail, InventoryItemListResponse } from "@routiq/contracts";
+import type { InventoryListItem, InventoryItemDetail, InventoryItemListResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 
@@ -68,7 +68,7 @@ export function partSearchQueryOptions(workspaceSlug: string | undefined, q: str
     queryKey: [...stockQueryKey(workspaceSlug), "search", q.trim()],
     enabled: workspaceSlug !== undefined,
     placeholderData: keepPreviousData,
-    queryFn: authed(async (token, signal): Promise<InventoryItem[]> =>
+    queryFn: authed(async (token, signal): Promise<InventoryListItem[]> =>
       (await fetchInventoryItems(token, params, signal)).items,
     ),
   });

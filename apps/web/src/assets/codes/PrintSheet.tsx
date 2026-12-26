@@ -8,11 +8,12 @@ export const LABELS_PER_PAGE = 12;
  * While this is on the page, printing gives A4 sheets of labels and nothing of
  * the app, whether from our button or the browser's own menu. The rules live
  * here because an `@page` size in the shared stylesheet would apply to every page.
+ * A document printed from the same page (`#print-root`) goes to paper instead of the labels.
  */
 const PRINT_RULES = `@media print {
   @page { size: A4; margin: 0; }
   html, body { background: none !important; }
-  body > :not([data-print-sheet]) { display: none !important; }
+  body > :not([data-print-sheet]):not(#print-root) { display: none !important; }
 }`;
 
 export function PrintSheet({ vehicles }: { vehicles: readonly AssetCode[] }) {

@@ -10,11 +10,11 @@ import {
   TOGGLEABLE_MODULE_CODES,
   type ProvisionWorkspacePayload,
 } from "@routiq/contracts";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { resolveOperatorContext } from "../src/auth/context.js";
 import { authDb, authPool, pool } from "../src/db/client.js";
 import { platformDb } from "../src/db/platform.js";
-import { principals } from "../src/db/schema.js";
+import { operators, principals } from "../src/db/schema.js";
 import {
   dispatchCommand,
   type CommandOutcome,
@@ -215,11 +215,18 @@ function parseTenantPayload(input: unknown): ProvisionWorkspacePayload {
   throw new CliError(`Invalid tenant file:\n${issues.join("\n")}`);
 }
 
+/**
+ * The command line's own identity: the vendor principal that belongs to no
+ * member of staff, so it never signs with a colleague's name (ADR-0020). It is
+ * looked up, not a constant, because a repeated command is only recognised under
+ * the principal that sent it first.
+ */
 export async function getOrCreateVendorOperator() {
   const [existing] = await authDb
     .select({ id: principals.id })
     .from(principals)
-    .where(eq(principals.principalType, "VENDOR_OPERATOR"))
+    .leftJoin(operators, eq(operators.principalId, principals.id))
+    .where(and(eq(principals.principalType, "VENDOR_OPERATOR"), isNull(operators.id)))
     .orderBy(asc(principals.id))
     .limit(1);
 

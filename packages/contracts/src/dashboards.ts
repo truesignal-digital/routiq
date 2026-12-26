@@ -48,3 +48,43 @@ export const dashboardRows = z
   );
 
 export const dashboardName = z.string().trim().min(1).max(DASHBOARD_NAME_MAX);
+
+/**
+ * The cards of the Dashboard itself (#883), which a person arranges by dragging
+ * them. A list of its own: the widgets above are the shape save-my-dashboard v1
+ * ships with and stay as they are.
+ */
+export const DASHBOARD_CARDS = [
+  "result",
+  "todo",
+  "spending",
+  "trucks",
+  "months",
+  "latest",
+  "why",
+  "branches",
+  "comingUp",
+  "fleet",
+] as const;
+export type DashboardCard = (typeof DASHBOARD_CARDS)[number];
+
+/** The column a card stands in on a wide screen. A phone has one column. */
+export const DASHBOARD_SIDES = ["LEFT", "RIGHT"] as const;
+export type DashboardSide = (typeof DASHBOARD_SIDES)[number];
+
+export interface PlacedCard {
+  card: DashboardCard;
+  side: DashboardSide;
+}
+
+/**
+ * The cards in the order a phone shows them; a wide screen reads each column
+ * from the same list. Empty when the person took every card off.
+ */
+export const placedCards = /* @__PURE__ */ (() =>
+  z
+    .array(z.strictObject({ card: z.enum(DASHBOARD_CARDS), side: z.enum(DASHBOARD_SIDES) }))
+    .max(DASHBOARD_CARDS.length)
+    .refine((cards) => new Set(cards.map(({ card }) => card)).size === cards.length, {
+      message: "A card appears at most once on the dashboard",
+    }))();

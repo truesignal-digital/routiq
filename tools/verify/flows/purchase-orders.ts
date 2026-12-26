@@ -6,11 +6,7 @@ import { listRow, openListRow } from "../list-row.js";
 
 /**
  * Ask to buy and approve (docs/specs/stock-management.md). Preconditions:
- * Stock and Purchasing on for transports-ngwa on this slot only
- * (`entitlement --enable-module INVENTORY`, then `PURCHASING`), the items
- * "Pneu 315/80 R22.5" and "Filtre à huile" and the supplier "Garage Akwa",
- * created with `create-inventory-item` and `register-supplier` through
- * `pnpm verify api`. The Technicien orders 8 tires at 150 000 and 10 filters
+ * the seeded store (`pnpm verify up --reseed`). The Technicien orders 8 tires at 150 000 and 10 filters
  * at 5 000 for Douala; the order waits and offers the requester no Approve.
  * The Administrateur opens it from Stock › Purchase orders and approves it.
  * The Technicien then receives the delivery: 7 good tires, 1 damaged, every
@@ -25,15 +21,15 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   const form = page.getByRole("dialog", { name: t("Nouveau bon de commande", "New purchase order") });
   await form.waitFor();
 
-  await pickItem(page, 0, "pneu", /Pneu 315\/80/);
+  await pickItem(page, 0, "tire", /Tire 315\/80/);
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("8");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("150000");
   await form.getByRole("combobox", { name: t("Fournisseur", "Supplier") }).click();
-  await page.getByRole("option", { name: /Garage Akwa/ }).click();
+  await page.getByRole("option", { name: /Auto Pièces Akwa/ }).click();
   const douala = form.getByRole("radio", { name: "Douala", exact: true });
   if ((await douala.count()) > 0) await form.getByText("Douala", { exact: true }).click();
   await form.getByRole("button", { name: t("Ajouter un article", "Add an item") }).click();
-  await pickItem(page, 1, "fil", /Filtre à huile/);
+  await pickItem(page, 1, "oil", /Oil filter/);
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).nth(1).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).nth(1).fill("5000");
   const total = form.locator("[data-slot='order-total']");
@@ -86,7 +82,7 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   await openListRow(page, order.orderNumber);
   await action(t("Recevoir une livraison", "Receive a delivery")).click();
   const receive = page.getByRole("dialog", { name: t("Recevoir une livraison", "Receive a delivery") });
-  const tires = receive.getByRole("group", { name: /Pneu 315\/80/ });
+  const tires = receive.getByRole("group", { name: /Tire 315\/80/ });
   await tires.getByLabel(t("Entré au magasin", "Put in the store")).fill("7");
   await tires.getByLabel(t("Non accepté", "Not accepted"), { exact: true }).fill("1");
   await tires.getByText(t("Abîmé", "Damaged"), { exact: true }).click();
@@ -129,15 +125,15 @@ const flow: DriveScript = async ({ page, nav, t, shot, quiet, log, apiGet }) => 
   const issue = page.getByRole("dialog", { name: t("Sortir des articles", "Take items out") });
   const item = issue.getByLabel(t("Article", "Item"), { exact: false }).first();
   await item.click();
-  await item.pressSequentially("pneu", { delay: 80 });
-  await page.getByRole("option", { name: /Pneu 315\/80/ }).first().click();
+  await item.pressSequentially("tire", { delay: 80 });
+  await page.getByRole("option", { name: /Tire 315\/80/ }).first().click();
   await issue.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("1");
   await quiet();
   await shot("take-out", { caption: "Boris takes one tire out of the store for VH003", highlight: issue });
   await issue.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
   await issue.waitFor({ state: "detached" });
   await nav(`/assets/${vehicleId}/money`);
-  const cost = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Pneu 315/80 R22\\.5 × 1`)).first();
+  const cost = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Tire 315/80 R22\\.5 × 1`)).first();
   await cost.waitFor();
   await quiet();
   await shot("vehicle-cost", { caption: "The tire's 150 000 FCFA is on VH003, once", highlight: cost });

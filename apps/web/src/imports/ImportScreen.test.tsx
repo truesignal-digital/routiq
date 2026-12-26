@@ -588,6 +588,6 @@ describe("a stock list of two stores", () => {
     resetSearch({ step: "check" });
     show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 }, compared: [row()] }));
     expect(await screen.findByText(/^The stock enters on .*2026\. Nothing is recorded in Money/)).toBeTruthy();
-    expect(await screen.findByText("1,200")).toBeTruthy();
+    expect(await screen.findByText("1 200")).toBeTruthy();
   });
 });

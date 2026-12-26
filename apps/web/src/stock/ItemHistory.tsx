@@ -11,7 +11,7 @@ import { formatDate, formatMoney } from "@/lib/format.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
 import { useReasonText } from "./Counts.js";
 import { toReturnable } from "./Issues.js";
-import { formatSignedCount, movementSource, movementTitle, OPENS_RECEIPT, whyText } from "./Movements.js";
+import { formatSignedCount, isValueCorrection, movementSource, movementTitle, OPENS_RECEIPT, whyText } from "./Movements.js";
 import { MovementState } from "./MovementState.js";
 import { canIssueStock } from "./permissions.js";
 import { ReceiptPanel } from "./Receipts.js";
@@ -41,7 +41,7 @@ export function ItemHistory({ item }: { item: { id: string; name: string; unit: 
   const details = (row: StockMovementListItem): string =>
     [
       formatDate(row.economicDate, undefined, "short"),
-      whyText(row, t),
+      isValueCorrection(row) ? null : whyText(row, t),
       ...(row.count == null
         ? []
         : [
@@ -90,6 +90,15 @@ export function ItemHistory({ item }: { item: { id: string; name: string; unit: 
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-medium">{movementTitle(row, t)}</span>
                   <span className="text-muted-foreground">{details(row)}</span>
+                  {isValueCorrection(row) && (
+                    <span className="text-muted-foreground">
+                      {row.valueMinor === null
+                        ? whyText(row, t)
+                        : t("stock.movements.valueCorrectedBy", {
+                            amount: formatMoney(row.valueMinor, { currency: row.currency, sign: { context: "net" } }),
+                          })}
+                    </span>
+                  )}
                   <MovementState row={row} />
                 </span>
                 <span className="whitespace-nowrap font-medium tabular-nums">{formatSignedCount(row.quantity)}</span>

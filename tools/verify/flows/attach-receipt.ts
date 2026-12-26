@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Upload through object storage: VH003 → To do → "Attach receipt" on an entry
@@ -30,7 +31,7 @@ const receiptImage = async (page: Page) => {
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await quiet();
 

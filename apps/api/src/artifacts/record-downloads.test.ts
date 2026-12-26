@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   assetDocumentsReadResponse,
+  historyListResponse,
   issueDetail,
   type RecordArtifact,
 } from "@routiq/contracts";
@@ -288,6 +289,70 @@ describe("record-scoped downloads", () => {
         [admin, route(randomUUID(), photo)],
         [admin, route(issueId, await upload(admin))],
         [dlaOnly, generic(photo)],
+      ] as const) {
+        expect((await api.get(actor.token, url)).status, url).toBe(404);
+      }
+      expect(storage.presignGet).not.toHaveBeenCalled();
+    });
+
+    it("downloads the photo of a repair sent back, also once a newer one replaced it", async () => {
+      const technician = await seedActor(db, { workspaceId, role: "TECHNICIAN" });
+      const photos: string[] = [];
+      for (let round = 0; round < 2; round += 1) {
+        const workOrderId = randomUUID();
+        const planned = await api.ok(technician.token, "create-work-order", {
+          workOrderId,
+          assetId: dlaTruck,
+          issueId,
+          description: "Pneu",
+          expectedCostMinor: 0,
+        });
+        await api.ok(
+          technician.token,
+          "complete-work-order",
+          { workOrderId, actualCostMinor: 0 },
+          { expectedVersion: planned.rowVersion },
+        );
+        photos.push(await upload(admin));
+        await api.ok(
+          admin.token,
+          "report-repair-not-fixed",
+          { workOrderId, reason: "Toujours à plat", newIssueId: randomUUID() },
+          { sourceArtifactIds: [photos[round]] },
+        );
+      }
+      for (const sent of photos) {
+        expect((await api.get(dlaOnly.token, route(issueId, sent))).status).toBe(200);
+        expect((await api.get(ydeOnly.token, route(issueId, sent))).status).toBe(404);
+      }
+    });
+
+    it("downloads from the record's history, for its readers and from its own event only", async () => {
+      const history = historyListResponse.parse(
+        (await api.get(dlaOnly.token, `/v1/history/operational_issue/${issueId}`)).body,
+      );
+      const reported = history.items.at(-1);
+      expect(reported).toMatchObject({ eventType: "operational_issue.reported", files: [fileEntry(photo)] });
+      const fromHistory = (eventId: string, artifactId: string, issue = issueId) =>
+        `/v1/history/operational_issue/${issue}/${eventId}/artifacts/${artifactId}/download-url`;
+      for (const actor of [admin, dlaOnly]) {
+        const response = await api.get(actor.token, fromHistory(reported!.eventId, photo));
+        expect(response.body).toEqual({ url: expect.stringContaining(`finalized-artifacts/${photo}/`) });
+      }
+      storage.presignGet.mockClear();
+
+      const other = randomUUID();
+      await api.ok(admin.token, "report-issue", {
+        issueId: other,
+        assetId: dlaTruck,
+        description: "Phare cassé",
+        safetyCritical: false,
+      });
+      for (const [actor, url] of [
+        [ydeOnly, fromHistory(reported!.eventId, photo)],
+        [admin, fromHistory(randomUUID(), photo)],
+        [admin, fromHistory(reported!.eventId, await upload(admin))],
+        [admin, fromHistory(reported!.eventId, photo, other)],
       ] as const) {
         expect((await api.get(actor.token, url)).status, url).toBe(404);
       }

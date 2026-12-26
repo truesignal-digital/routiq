@@ -98,6 +98,8 @@ const WORK_ORDER = {
   rejectedAt: null,
   rowVersion: 1,
   createdBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
+  takenBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
+  sentBack: null,
   completedBy: null,
 };
 
@@ -230,8 +232,8 @@ const PAGES: {
   },
   {
     name: "Maintenance",
-    Overview: MaintenanceOverview,
-    tile: "Work orders open",
+    Overview: () => <MaintenanceOverview onAction={() => undefined} />,
+    tile: "Repairs under way",
     href: "/maintenance/work-orders?only=open",
     List: MaintenanceScreen,
     listPath: "/maintenance/work-orders",

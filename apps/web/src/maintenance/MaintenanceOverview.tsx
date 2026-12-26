@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { FleetUsageResponse, MaintenanceSummary } from "@routiq/contracts";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
+import { FormDialog, FormDialogHeader } from "@/components/command-form.js";
 import { MonthColumns } from "@/components/overview/month-columns.js";
 import { TO_DO_LIMIT, ToDoList } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
@@ -12,29 +14,37 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todoItem } from "@/dashboard/attention-words.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
-import { formatCount, formatDate, formatMonth } from "@/lib/format.js";
+import { MyBalanceCard } from "@/finance/payments/MyBalanceCard.js";
+import { formatCount, formatDate, formatMonth, startOfSentence } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { roleLanding } from "@/shell/landing.js";
+import type { MaintenanceDialog } from "./MaintenanceDialogs.js";
+import { useIsMobile } from "@/hooks/use-mobile.js";
+import { RepairInbox } from "./RepairInbox.js";
 import { useMaintenanceSummary } from "./useMaintenance.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
 /**
- * Maintenance › Overview (#665, dashboards.html#maintenance): what is off the
- * road, for how long and at what cost. Repair cost comes from work orders
+ * Maintenance › Overview (#885, #665): the inbox, then what is off the road,
+ * for how long and at what cost. Repair cost comes from work orders
  * only, and only for the roles allowed to read it; nothing here is revenue or
  * profit, so a technician sees all of it.
  */
-export function MaintenanceOverview() {
+export function MaintenanceOverview({ onAction }: { onAction: (dialog: MaintenanceDialog) => void }) {
   const { t, i18n } = useTranslation();
+  const me = useMeContext();
   const summaryQuery = useMaintenanceSummary();
   const usageQuery = useFleetUsage(PAGE_USAGE_RANGE);
   const summary = summaryQuery.data;
   const language = i18n.resolvedLanguage;
   const tiles = metricTiles(maintenanceTiles(summary, t, language));
-
-  return (
-    <div data-slot="maintenance-overview" className="flex flex-col gap-5">
+  // Whoever lands here starts the day here: the work first, the figures after it.
+  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
+  // On a phone the figures would push the first thing to do off the screen.
+  const workFirst = useIsMobile() || firstPage;
+  const figures = (
+    <>
       {summaryQuery.isError && (
         <ErrorState
           message={t("maintenance.overview.loadFailed")}
@@ -45,32 +55,37 @@ export function MaintenanceOverview() {
       {tiles !== undefined && (
         <MetricStrip tiles={tiles} isPending={summaryQuery.isPending} isError={summaryQuery.isError} />
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Maintenance off: no day is counted off the road, so the chart goes. */}
-        {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
-          <OffRoadCard usage={usageQuery.data} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
-        )}
-        {/* On a phone people act first: To do comes before the chart. */}
-        <ToDoCard />
-      </div>
+    </>
+  );
+
+  return (
+    <div data-slot="maintenance-overview" className="flex flex-col gap-6">
+      {!workFirst && figures}
+      {firstPage && <MyBalanceCard />}
+      <RepairInbox onAction={onAction} />
+      {firstPage && <OtherWork />}
+      {workFirst && figures}
+      {/* Maintenance off: no day is counted off the road, so the chart goes. */}
+      {(usageQuery.isPending || usageQuery.isError || usageQuery.data?.offRoadByMonth != null) && (
+        <OffRoadCard usage={usageQuery.data} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
+      )}
     </div>
   );
 }
 
 /**
- * The same rows as the first page's To do, so the two never disagree. A
- * technician opens on this page and has no other list, so theirs is everything
- * that waits for them: repairs, deliveries, transfers, documents.
+ * What else waits for whoever has no other first page: deliveries, transfers,
+ * documents. The same rows as everyone's To do, less those the inbox holds;
+ * nothing waiting, nothing shown.
  */
-function ToDoCard() {
+function OtherWork() {
   const { t, i18n } = useTranslation();
-  const me = useMeContext();
   const [all, setAll] = useState(false);
-  const firstPage = roleLanding(me?.role, me?.enabledModules) === "/maintenance";
-  const todo = useTodo(me !== undefined, firstPage ? undefined : "repairs");
+  const todo = useTodo(true, "besides-inbox");
   const rows = todo.data?.rows ?? [];
+  if (!todo.isError && rows.length === 0) return null;
   return (
-    <Card className="order-first lg:order-none">
+    <Card>
       <CardHeader>
         <CardTitle>{t("maintenance.overview.todo.title")}</CardTitle>
       </CardHeader>
@@ -81,13 +96,11 @@ function ToDoCard() {
             retryLabel={t("maintenance.retry")}
             onRetry={() => void todo.refetch()}
           />
-        ) : todo.data === undefined ? (
-          <Skeleton className="h-24 w-full" />
         ) : (
           <>
             <ToDoList
               items={rows.map((row) => todoItem(row, t, i18n.resolvedLanguage))}
-              empty={t(firstPage ? "dashboard.todo.empty" : "maintenance.overview.todo.empty")}
+              empty={null}
               limit={all ? rows.length : TO_DO_LIMIT}
               actionBelowOnPhone
             />
@@ -127,6 +140,8 @@ function OffRoadCard({
   const partial = months?.find((month) => month.partial);
   // Twelve zeros read as a broken chart: one sentence says it.
   const quiet = months?.every((month) => month.days === 0) ?? false;
+  const [opened, setOpened] = useState<string | null>(null);
+  const openedMonth = months?.find((month) => month.periodCode === opened);
   return (
     <Card data-slot="days-off-road">
       <CardHeader>
@@ -143,6 +158,7 @@ function OffRoadCard({
           <MonthColumns
             monthHeader={t("maintenance.overview.offRoad.monthHeader")}
             valueHeader={t("maintenance.overview.offRoad.valueHeader")}
+            onOpen={(column) => setOpened(column.key)}
             columns={months.map((month) => {
               const name = shortMonth(month.periodCode, language, "long");
               const values = { month: name, days: month.days };
@@ -171,8 +187,67 @@ function OffRoadCard({
             {t("maintenance.overview.offRoad.open")}
           </Link>
         </div>
+        {usage !== undefined && openedMonth !== undefined && (
+          <OffRoadMonth usage={usage} month={openedMonth} onClose={() => setOpened(null)} />
+        )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Which vehicles a month's days belong to; a row opens that vehicle's repairs. */
+function OffRoadMonth({
+  usage,
+  month,
+  onClose,
+}: {
+  usage: FleetUsageResponse;
+  month: NonNullable<FleetUsageResponse["offRoadByMonth"]>[number];
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
+  const name = startOfSentence(formatMonth(month.periodCode, language), language);
+  return (
+    <FormDialog onClose={onClose}>
+      <FormDialogHeader
+        title={month.partial ? t("maintenance.overview.offRoad.monthPartial", { month: name }) : name}
+        description={t("maintenance.overview.offRoad.valueHeader")}
+      />
+      {month.vehicles.length === 0 ? (
+        <p className="p-4 text-sm">{t("maintenance.overview.offRoad.monthNone")}</p>
+      ) : (
+        <>
+          <ul data-slot="off-road-vehicles" className="min-h-0 flex-1 divide-y overflow-y-auto">
+            {month.vehicles.map(({ assetId, days }) => {
+              const vehicle = usage.vehicles.find((row) => row.assetId === assetId);
+              return (
+                <li key={assetId}>
+                  <Link
+                    to="/assets/$assetId/maintenance"
+                    params={{ assetId }}
+                    className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{vehicle?.assetCode}</span>
+                      {vehicle?.registrationNumber != null && (
+                        <span className="text-muted-foreground">{` · ${vehicle.registrationNumber}`}</span>
+                      )}
+                    </span>
+                    <span className="tabular-nums">{t("maintenance.overview.offRoad.days", { days })}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="flex shrink-0 justify-between gap-4 border-t px-4 py-3 font-semibold">
+            <span>{t("maintenance.overview.offRoad.total")}</span>
+            <span className="tabular-nums">{t("maintenance.overview.offRoad.days", { days: month.days })}</span>
+          </p>
+        </>
+      )}
+    </FormDialog>
   );
 }
 

@@ -210,6 +210,8 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
           z.object({
             periodCode: monthCode,
             days: count,
+            /** Whose days they are, most days first; each is one of `vehicles`. */
+            vehicles: z.array(z.object({ assetId: z.uuid(), days: count })),
             /** The current month, counted to today. */
             partial: z.boolean(),
           }),

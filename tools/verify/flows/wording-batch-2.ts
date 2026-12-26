@@ -2,7 +2,7 @@ import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
 import { leaveConfirmation, REPAIRED, reportProblem } from "../report-problem.js";
-import { waitForRecordPage } from "../list-row.js";
+import { openListRow, waitForRecordPage } from "../list-row.js";
 
 /**
  * Wording batch 2 (#562, #563, #564, #573, #585).
@@ -53,21 +53,21 @@ async function groundedNamesTheOtherProblem(ctx: DriveContext) {
   const { page, t, shot, quiet, apiGet, log } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
 
   const status = statusBlock(ctx);
-  await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await status.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const form = page.getByRole("dialog").last();
   await form.waitFor();
   await form.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await form.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const noCost = form.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
-  await form.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await form.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
   await closeDialogs(page);
   await status.getByText(REPAIRED[ctx.lang]).waitFor();
@@ -117,7 +117,7 @@ async function lockDialogs(ctx: DriveContext) {
   log(`api cross-check: periods ${list.map((p) => `${p.periodCode} ${p.status}`).join(", ")}`);
 
   await nav("/finance/periods");
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await page.getByRole("tab", { name: t("Mois comptables", "Accounting months"), exact: true, selected: true }).waitFor();
   await quiet();
   const actions = page.getByRole("button", { name: t("Actions", "Actions"), exact: true });
   await actions.first().waitFor();
@@ -171,15 +171,11 @@ async function tripHistory(ctx: DriveContext, label: string, word: string) {
   const sheet = page.getByRole("region", { name: t("Historique du dossier", "Record history") });
   await sheet.waitFor();
   await quiet();
-  let closed = sheet.getByText(word, { exact: true });
-  if ((await closed.count()) === 0) {
-    await sheet.getByRole("button", { name: t("Tout afficher", "Show all"), exact: true }).click();
-    closed = sheet.getByText(word, { exact: true });
-  }
+  const closed = sheet.getByTestId("history-line").filter({ hasText: word });
   await closed.first().waitFor({ timeout: 5_000 }).catch(async () => {
     throw new Error(`${label}: no "${word}" in ${(await sheet.textContent()) ?? ""}`);
   });
-  if (/Activit(y|é) (closed|clôturée)/.test((await sheet.textContent()) ?? "")) {
+  if (/closed the activity|a clôturé l'activité/.test((await sheet.textContent()) ?? "")) {
     throw new Error(`${label}: the history still says Activity closed`);
   }
   await settle(ctx);
@@ -248,10 +244,10 @@ const flow: DriveScript = async (ctx) => {
   // Direction: only Direction and Finance manage accounting months.
   await signInAs(page, "director");
   await lockDialogs(ctx);
-  await tripHistory(ctx, "trucking-history", t("Trajet clôturé", "Trip closed"));
+  await tripHistory(ctx, "trucking-history", t("a clôturé le trajet", "closed the trip"));
 
   await signInAs(page, "passenger-admin");
-  await tripHistory(ctx, "passenger-history", t("Voyage clôturé", "Trip closed"));
+  await tripHistory(ctx, "passenger-history", t("a clôturé le voyage", "closed the trip"));
   await managerEmptySheet(ctx);
 
   await signInAs(page, "driver");

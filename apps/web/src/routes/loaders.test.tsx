@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ASSET_ID } from "../vehicle/test/fixtures.js";
 import { closeVehicle, openVehicle, requested } from "../vehicle/test/harness.js";
@@ -69,4 +69,15 @@ it("starts the same page's reads while its module is on", async () => {
   });
   await screen.findByRole("heading", { level: 1, name: "Maintenance" });
   expect(maintenanceReads(recorded).length).toBeGreaterThan(0);
+});
+
+it.each(["/finance/periods", "/finance/periods/2026-09"])("asks for %s only when the role may open accounting months (#890)", async (path) => {
+  const modules = ["ASSETS", "FINANCE"] as const;
+  const cashier = await openVehicle(path, { role: "CASHIER", modules: [...modules] });
+  expect(await screen.findByText("Your role does not allow this action.")).toBeTruthy();
+  expect(requested(cashier.recorded, `/v1${path}`)).toEqual([]);
+  cleanup();
+
+  const finance = await openVehicle(path, { role: "FINANCE", modules: [...modules] });
+  await waitFor(() => expect(requested(finance.recorded, `/v1${path}`)).not.toHaveLength(0));
 });

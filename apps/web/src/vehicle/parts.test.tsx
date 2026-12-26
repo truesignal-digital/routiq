@@ -38,13 +38,13 @@ describe("withNodes (#435)", () => {
     await i18n.changeLanguage("en");
     const { container } = render(
       <p>
-        {withNodes((slots) => i18n.t("vehicle.status.grounded.noWorkOrder", slots), {
+        {withNodes((slots) => i18n.t("vehicle.attention.ISSUE_UNPLANNED.title", { ...slots, ref: slots.issue }), {
           issue: <button type="button">A1B2C3D4</button>,
         })}
       </p>,
     );
 
-    expect(container.textContent).toBe("Nobody has planned the repair yet: problem A1B2C3D4 has no work order.");
+    expect(container.textContent).toBe("Repair to plan: problem A1B2C3D4");
     expect(runAround(screen.getByRole("button", { name: "A1B2C3D4" }))).toBeNull();
   });
 });

@@ -3,8 +3,8 @@ import { MAX_SLOT, MIN_SLOT, RESERVED_PORTS, assertVerifyProject, projectName, r
 
 describe("slotPorts", () => {
   it("gives slot N the block 24000+10N", () => {
-    expect(slotPorts(1)).toEqual({ postgres: 24010, storage: 24011, api: 24012, web: 24013 });
-    expect(slotPorts(0)).toEqual({ postgres: 24000, storage: 24001, api: 24002, web: 24003 });
+    expect(slotPorts(1)).toEqual({ postgres: 24010, storage: 24011, api: 24012, web: 24013, consoleApi: 24014, console: 24015 });
+    expect(slotPorts(0)).toEqual({ postgres: 24000, storage: 24001, api: 24002, web: 24003, consoleApi: 24004, console: 24005 });
   });
 
   it("never shares a port between two slots or with the owner's stack", () => {

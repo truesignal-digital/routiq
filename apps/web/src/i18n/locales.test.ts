@@ -4,12 +4,12 @@ import { COMMAND_QUEUEABILITY } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
 import { commandLabelKeys, COMMAND_INTENTS, type CommandLabelRef } from "../commands/labels.js";
 import { NOTIFY_KINDS } from "../lib/notify.js";
-import { allEn as en, allFr as fr } from "../test/words.js";
+import { allEn as en, allFr as fr, allTruckingEn as truckingEn, allTruckingFr as truckingFr } from "../test/words.js";
+import printEn from "./locales/print.en.json";
+import printFr from "./locales/print.fr.json";
 import passengerEn from "./presets/passenger-transport.en.json";
 import passengerFr from "./presets/passenger-transport.fr.json";
 import baseFr from "./locales/fr.json";
-import truckingEn from "./presets/trucking.en.json";
-import truckingFr from "./presets/trucking.fr.json";
 
 function flattenEntries(obj: Record<string, unknown>, prefix = ""): [string, string][] {
   return Object.entries(obj).flatMap(([key, value]): [string, string][] => {
@@ -61,10 +61,13 @@ const CATALOGS = [
   ["fr", fr],
   ["en", en],
 ] as const;
+/** The app's words, and those of the printed copies, which load apart from them. */
+const EVERY_CATALOG = [...CATALOGS, ["print.fr", printFr], ["print.en", printEn]] as const;
 
 describe("locale catalogs", () => {
   it("fr and en expose exactly the same keys", () => {
     expect(flattenKeys(en).sort()).toEqual(flattenKeys(fr).sort());
+    expect(flattenKeys(printEn).sort()).toEqual(flattenKeys(printFr).sort());
   });
 
   it("every notify kind has a root generic line to fall back on", () => {
@@ -76,7 +79,7 @@ describe("locale catalogs", () => {
   });
 
   it("no message is an empty string", () => {
-    for (const [, catalog] of CATALOGS) {
+    for (const [, catalog] of EVERY_CATALOG) {
       for (const key of flattenKeys(catalog)) {
         expect(lookup(catalog, key), key).toBeTruthy();
       }
@@ -84,7 +87,7 @@ describe("locale catalogs", () => {
   });
 
   it("does not contain i18next-style interpolation", () => {
-    for (const [locale, catalog] of CATALOGS) {
+    for (const [locale, catalog] of EVERY_CATALOG) {
       expect(JSON.stringify(catalog), locale).not.toContain("{{");
     }
   });
@@ -96,6 +99,7 @@ describe("locale catalogs", () => {
       ["fr", fr],
       ["trucking.fr", truckingFr],
       ["passenger-transport.fr", passengerFr],
+      ["print.fr", printFr],
     ] as const) {
       for (const [key, value] of flattenEntries(catalog)) {
         expect(value, `${name} ${key}`).not.toMatch(/«(?! )|(?<! )»/);
@@ -106,12 +110,12 @@ describe("locale catalogs", () => {
   // One word per concept (#288): a reported fault is a "problem" in English and
   // a « problème » in French, on every screen, toast, error and history line.
   it("calls a reported fault a problem, never an issue or a signalement", () => {
-    for (const catalog of [en, truckingEn, passengerEn]) {
+    for (const catalog of [en, truckingEn, passengerEn, printEn]) {
       for (const [key, value] of flattenEntries(catalog)) {
         expect(visibleWords(value), key).not.toMatch(/\bissues?\b/i);
       }
     }
-    for (const catalog of [fr, truckingFr, passengerFr]) {
+    for (const catalog of [fr, truckingFr, passengerFr, printFr]) {
       for (const [key, value] of flattenEntries(catalog)) {
         expect(visibleWords(value), key).not.toMatch(/\bsignalements?\b/i);
       }
@@ -121,7 +125,7 @@ describe("locale catalogs", () => {
   // One word per concept (#458): a recorded expense or revenue is an "entry"
   // in English and an « écriture » in French, on the button, the form and the toast.
   it("calls a financial record an entry, never a transaction", () => {
-    for (const catalog of [en, fr, truckingEn, truckingFr, passengerEn, passengerFr]) {
+    for (const catalog of [en, fr, truckingEn, truckingFr, passengerEn, passengerFr, printEn, printFr]) {
       for (const [key, value] of flattenEntries(catalog)) {
         expect(visibleWords(value), key).not.toMatch(/\btransactions?\b/i);
       }
@@ -131,12 +135,12 @@ describe("locale catalogs", () => {
   // The person who regularly drives a vehicle is its "assigned driver", « chauffeur
   // attitré » (ADR-0010, #91). Keys and commands keep the internal name custodian.
   it("calls the custodian the assigned driver, never custodian, gardien or responsable", () => {
-    for (const catalog of [en, truckingEn, passengerEn, fr, truckingFr, passengerFr]) {
+    for (const catalog of [en, truckingEn, passengerEn, fr, truckingFr, passengerFr, printEn, printFr]) {
       for (const [key, value] of flattenEntries(catalog)) {
         expect(visibleWords(value), key).not.toMatch(/custodian|gardien/i);
       }
     }
-    for (const catalog of [fr, truckingFr, passengerFr]) {
+    for (const catalog of [fr, truckingFr, passengerFr, printFr]) {
       for (const [key, value] of flattenEntries(catalog)) {
         if (!/custodian/i.test(key)) continue;
         expect(visibleWords(value), key).not.toMatch(/responsable|répond/i);
@@ -251,6 +255,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** What a printed copy is built from reads the print catalog too; a screen never does. */
+const PRINTED = /[/\\]print[/\\]|-paper\.ts$/;
+
 describe("catalog keys the code asks for", () => {
   // A key moved into `commands.*` must not be left behind in a screen, where
   // i18next would render the key itself.
@@ -260,9 +267,10 @@ describe("catalog keys the code asks for", () => {
       const content = readFileSync(file, "utf8");
       for (const match of content.matchAll(/\bt\(\s*"([a-zA-Z][\w-]*(?:\.[\w-]+)+)"/g)) {
         const key = match[1] ?? "";
-        // The words that load with the import pages are there for those pages alone.
+        // The words that load with the import pages or with a paper are there for those alone.
         const catalog = file.startsWith(join(SRC, "imports")) ? fr : baseFr;
-        if (lookup(catalog, key) === undefined) missing.push(`${file.slice(SRC.length + 1)}: ${key}`);
+        const known = lookup(catalog, key) ?? (PRINTED.test(file) ? lookup(printFr, key) : undefined);
+        if (known === undefined) missing.push(`${file.slice(SRC.length + 1)}: ${key}`);
       }
     }
     expect(missing).toEqual([]);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { periodCode } from "../commands/lock-period.js";
 import { moneyMinor } from "../envelope.js";
 import { nextStepPerson } from "./next-step.js";
 
@@ -25,6 +26,12 @@ export const financeTraceQuery = /* @__PURE__ */ (() =>
       of: z.enum(TRACE_FIGURES),
       from: z.iso.date(),
       to: z.iso.date(),
+      /**
+       * The figure of an accounting month: the entries posted in it, whatever
+       * their date. `from` and `to` still date the ones waiting, which have no
+       * posted month yet.
+       */
+      periodCode: periodCode.optional(),
       /** The branch the entries are filed under, as the page's branch filter. */
       branchId: z.uuid().optional(),
       /** The vehicle's own branch: how "Profit by branch" groups, whatever branch filed the entry. */

@@ -10,6 +10,8 @@ export interface MoneyFigure {
   /** The page's own window, both days included. */
   from: string;
   to: string;
+  /** An accounting month's figure: the entries posted in it, whatever their date. */
+  periodCode?: string | undefined;
   /** The branch the entries are filed under; the shell's when left out. */
   branchId?: string | undefined;
   /** The vehicles' own branch, as Profit by branch groups them. */

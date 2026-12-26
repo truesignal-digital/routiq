@@ -1,3 +1,5 @@
+import type { COMPANY_LOGO_PURPOSE } from "@routiq/contracts";
+
 /** Client side of presign → PUT → finalize (§6 "blobs first"; spine ticket 09 API). */
 
 export interface FinalizedArtifact {
@@ -16,8 +18,8 @@ export async function uploadArtifact(
   fileName: string | undefined,
   token: string,
   fetchImpl: typeof fetch = fetch,
-  /** What the file is for, when it is not proof of a record. The server checks it accordingly. */
-  purpose?: "IMPORT",
+  /** What the file is for, when it is not evidence: an import and a logo each have their own checks. */
+  purpose?: "IMPORT" | typeof COMPANY_LOGO_PURPOSE,
 ): Promise<UploadOutcome> {
   const headers = {
     "content-type": "application/json",

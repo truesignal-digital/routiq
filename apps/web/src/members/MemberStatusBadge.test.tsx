@@ -19,16 +19,16 @@ describe("MemberStatusBadge", () => {
   const cases = [
     ["ACTIVE", "bg-success/10", "lucide-circle-check", "Active"],
     ["LOCKED", "bg-warning/10", "lucide-lock", "Locked"],
-    ["DEACTIVATED", "bg-foreground/[0.05]", null, "Inactive"],
-  ] as const satisfies readonly (readonly [MemberStatus, string, string | null, string])[];
+    ["PIN_PENDING", "bg-info/10", "lucide-key-round", "PIN to choose"],
+    ["DEACTIVATED", "bg-foreground/[0.05]", "lucide-circle-pause", "Inactive"],
+  ] as const satisfies readonly (readonly [MemberStatus, string, string, string])[];
 
   it.each(cases)("shows %s with its one tone, glyph and label", (status, tone, icon, label) => {
     const { container } = render(<MemberStatusBadge status={status} />);
     const badge = container.firstElementChild;
 
     expect(badge?.className).toContain(tone);
-    if (icon === null) expect(badge?.querySelector("svg")).toBeNull();
-    else expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
+    expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
     expect(badge?.textContent).toBe(label);
   });
 });

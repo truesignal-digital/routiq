@@ -24,6 +24,7 @@ import {
   stockCounts,
   stockLocations,
   transferConfirmations,
+  transferOrderLines,
   transferOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -33,6 +34,7 @@ import { stepsFor } from "./next-step.js";
 import { listItem as orderListItem, openOrderSql, orderQuery, PURCHASE_ORDER_READER_ROLES } from "./purchase-orders.js";
 import { invalidRequest } from "./read-gate.js";
 import { isStockCountStale, STOCK_COUNT_READER_ROLES } from "./stock-counts.js";
+import { lineInTransitSql } from "./stock-in-transit.js";
 import { branchInScope, storeInScope } from "./stock-scope.js";
 import {
   openTransferSql,
@@ -248,8 +250,55 @@ async function openTransfers(
           )
           .orderBy(asc(transferConfirmations.createdAt));
 
+  const lines =
+    rows.length === 0
+      ? []
+      : await tx
+          .select({
+            transferId: transferOrderLines.transferId,
+            itemId: transferOrderLines.itemId,
+            name: inventoryItems.name,
+            unit: inventoryItems.unit,
+            requested: sql<number>`sum(${transferOrderLines.quantity})::int`,
+            inTransit: sql<number>`sum(${lineInTransitSql})::int`,
+          })
+          .from(transferOrderLines)
+          .innerJoin(
+            transferOrders,
+            and(
+              eq(transferOrders.workspaceId, transferOrderLines.workspaceId),
+              eq(transferOrders.id, transferOrderLines.transferId),
+            ),
+          )
+          .innerJoin(
+            inventoryItems,
+            and(
+              eq(inventoryItems.workspaceId, transferOrderLines.workspaceId),
+              eq(inventoryItems.id, transferOrderLines.itemId),
+            ),
+          )
+          .where(
+            and(
+              eq(transferOrderLines.workspaceId, auth.workspaceId),
+              inArray(
+                transferOrderLines.transferId,
+                rows.map((row) => row.transfer.id),
+              ),
+            ),
+          )
+          .groupBy(transferOrderLines.transferId, transferOrderLines.itemId, inventoryItems.name, inventoryItems.unit);
+
   return rows.map((row): StockOpenWorkItem => {
     const { transfer } = row;
+    const concerned = lines
+      .filter((line) => line.transferId === transfer.id)
+      .map(({ name, unit, requested, inTransit }) => ({
+        name,
+        unit,
+        quantity: transfer.dispatchedAt === null ? requested : inTransit,
+      }))
+      .filter(({ quantity }) => quantity > 0);
+    const [first] = concerned;
     const source = { id: transfer.sourceBranchId, name: row.sourceBranchName };
     const destination = { id: transfer.destinationBranchId, name: row.destinationBranchName };
     const shared = {
@@ -257,7 +306,14 @@ async function openTransfers(
       kind: "TRANSFER" as const,
       id: transfer.id,
       number: transfer.transferNumber,
-      transfer: { source, destination, requestedUnits: row.requestedUnits, inTransitUnits: row.inTransitUnits },
+      transfer: {
+        source,
+        destination,
+        requestedUnits: row.requestedUnits,
+        inTransitUnits: row.inTransitUnits,
+        itemCount: concerned.length,
+        onlyItem: concerned.length === 1 && first !== undefined ? first : null,
+      },
     };
     if (transfer.decidedAt === null || transfer.decidedByPrincipalId === null) {
       const roles = mayRun("approve-transfer-order");

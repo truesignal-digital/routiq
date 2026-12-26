@@ -1,22 +1,16 @@
-import { isDeepStrictEqual } from "node:util";
 import {
   canReadDocuments,
-  canReadLedger,
   moneyReadScope,
   readsOwnTripsOnly,
   HISTORY_ENTITY_MODULE,
-  HISTORY_MONEY_STATE_KEYS,
-  HISTORY_STATE_KEYS,
   historyEntityType,
   historyEventDiff,
   historyListQuery,
   historyListResponse,
   type HistoryEntityType,
-  type HistoryFieldChange,
-  type ListSort,
-  type ModuleCode,
+  type Role,
 } from "@routiq/contracts";
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, arrayContained, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -28,213 +22,33 @@ import {
   assetAvailabilityIntervals,
   assets,
   auditEvents,
-  commands,
   documents,
   financialEntries,
   meterReadings,
   movementLegs,
+  memberships,
   notes,
   operationalIssues,
+  payments,
   persons,
-  principals,
+  stockLocations,
+  stockMovements,
+  vehicleWarranties,
   workOrders,
   workspaces,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { presentChanges, shownChanges, type MoneyShown } from "./history-present.js";
-import { workOrderMoneyVisibility } from "./work-order-cost.js";
+import { presentChanges } from "./history-present.js";
+import { diffCurrency, diffStates, showsHistoryMoney } from "./history-state.js";
+import { historySort, peopleIn, readLines, type HistoryContext, type HistoryScope } from "./history-lines.js";
+import { STOCK_READER_ROLES } from "./inventory-items.js";
 import { isModuleEnabled } from "../modules/registry.js";
-import { canReadEntry } from "./money-scope.js";
+import { canReadEntry, readableEntrySql } from "./money-scope.js";
+import { SUPPLIER_READER_ROLES } from "./suppliers.js";
 import { canReadTrip } from "./trip-scope.js";
-import {
-  afterKeyset,
-  bindTimestampText,
-  decodeTimestampCursor,
-  encodeKeysetCursor,
-  keysetOrderBy,
-  microsecondKey,
-  type KeysetColumn,
-} from "./cursor.js";
-import { ANY_ROLE, defineRead } from "./define-read.js";
-
-/**
- * Newest first, always. A timeline has one meaningful order, so the sort is not
- * a client choice — but the cursor still carries it, because `decodeKeysetCursor`
- * refuses a boundary minted under any other ordering.
- */
-const historySort: ListSort<"occurredAt"> = {
-  field: "occurredAt",
-  direction: "desc",
-};
-
-/**
- * The events of one command share a transaction timestamp to the microsecond,
- * so the cursor carries it at that precision: a millisecond boundary would
- * skip the rest of a command split across two pages.
- */
-const occurredAtColumn: KeysetColumn = {
-  column: auditEvents.occurredAt,
-  bind: bindTimestampText,
-};
-
-/**
- * State keys that may surface as the timeline's `note` — an allowlist, never a
- * passthrough. `after_state` is a row snapshot: future user-management events
- * will put credential material in there, and nothing reaches a client from it
- * except a key named here.
- */
-const NOTE_STATE_KEYS = [
-  "reason",
-  // Decision notes the maintenance and finance commands write (#308).
-  "approvalNote",
-  "rejectReason",
-  "completionRejectReason",
-  "cancelReason",
-  "dismissReason",
-  "resolutionNote",
-  "releaseNote",
-  "overrideReason",
-  "rejectedReason",
-  "supersedeReason",
-  // The trip's close note.
-  "note",
-] as const;
-
-/** A reason picked from a list (#426): a code the client words, never shown raw. */
-const NOTE_CODE_STATE_KEYS = ["reasonCode"] as const;
-
-/**
- * The first allowlisted key holding a JSON string. The `jsonb_typeof` guard
- * matters: `->>` would happily serialise an object into the note line.
- */
-function firstStringSql(keys: readonly string[]): SQL<string | null> {
-  const candidates = keys.map(
-    (key) =>
-      sql`case when jsonb_typeof(${auditEvents.afterState} -> ${key}::text) = 'string'
-               then ${auditEvents.afterState} ->> ${key}::text end`,
-  );
-  return sql<string | null>`coalesce(${sql.join(candidates, sql`, `)}, null)`;
-}
-
-export function noteSql(): SQL<string | null> {
-  return firstStringSql(NOTE_STATE_KEYS);
-}
-
-export function noteCodeSql(): SQL<string | null> {
-  return firstStringSql(NOTE_CODE_STATE_KEYS);
-}
-
-/**
- * Key names that never leave this process, at any depth, whatever an allowlist
- * says. The allowlist is the gate; this is the second lock on it — a snapshot
- * that starts carrying a PIN hash under an already-allowed key (say inside
- * `crew`) is caught here rather than shipped.
- */
-const CREDENTIAL_KEY_PATTERN =
-  /pin|password|passphrase|secret|token|credential|hash|salt|otp|api[-_]?key|private[-_]?key/i;
-
-const MONEY_STATE_KEYS = new Set<string>(HISTORY_MONEY_STATE_KEYS);
-
-type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
-
-/** Drops credential-shaped keys from nested objects; arrays keep their shape. */
-function stripCredentials(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(stripCredentials);
-  if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.entries(value as Record<string, JsonValue>)
-      .filter(([key]) => !CREDENTIAL_KEY_PATTERN.test(key))
-      .map(([key, nested]) => [key, stripCredentials(nested)]),
-  );
-}
-
-/**
- * A snapshot reduced to what this entity type is allowed to show. Anything the
- * allowlist does not name is gone before the row leaves the read — the response
- * is built from this, never from the raw state.
- */
-function projectState(
-  entityType: HistoryEntityType,
-  state: unknown,
-): Record<string, JsonValue> {
-  if (state === null || typeof state !== "object" || Array.isArray(state)) return {};
-  const snapshot = state as Record<string, JsonValue>;
-  const projected: Record<string, JsonValue> = {};
-  for (const key of HISTORY_STATE_KEYS[entityType]) {
-    if (!Object.hasOwn(snapshot, key)) continue;
-    if (CREDENTIAL_KEY_PATTERN.test(key)) continue;
-    projected[key] = stripCredentials(snapshot[key] ?? null);
-  }
-  return projected;
-}
-
-/**
- * A vehicle's purchase price is a ledger figure (#121): the same rule as the
- * vehicle's own detail and its History tab. A work order's amounts follow the
- * work-order reads: the estimate for every role that reads work-order costs
- * (#390, #640), the rest only while FINANCE is on too (#328). Posting-line
- * totals are money too, under the same rule.
- */
-function showsHistoryMoney(
-  entityType: HistoryEntityType,
-  auth: AuthContext,
-  modules: ReadonlySet<ModuleCode>,
-): MoneyShown {
-  if (entityType === "asset") return canReadLedger(auth.role) && modules.has("FINANCE");
-  if (entityType === "work_order") {
-    const visible = workOrderMoneyVisibility(auth, modules);
-    return (field) => (field === "expectedCostMinor" ? visible.estimate : visible.actual);
-  }
-  return true;
-}
-
-/**
- * The fields that actually moved, in allowlist order. A missing key and a JSON
- * null read the same here: a creation event has no `before_state`, so every
- * field it recorded shows up as "was nothing, is now this".
- */
-export function diffStates(
-  entityType: HistoryEntityType,
-  beforeState: unknown,
-  afterState: unknown,
-): HistoryFieldChange[] {
-  const before = projectState(entityType, beforeState);
-  const after = projectState(entityType, afterState);
-
-  const changes: HistoryFieldChange[] = [];
-  for (const field of HISTORY_STATE_KEYS[entityType]) {
-    const from = before[field] ?? null;
-    const to = after[field] ?? null;
-    if (isDeepStrictEqual(from, to)) continue;
-    changes.push({
-      field,
-      kind: MONEY_STATE_KEYS.has(field) ? "MONEY" : "VALUE",
-      before: from,
-      after: to,
-    });
-  }
-  return changes;
-}
-
-/** The currency the money fields in this event are denominated in. */
-function diffCurrency(
-  beforeState: unknown,
-  afterState: unknown,
-  workspaceDefault: string,
-): string {
-  for (const state of [afterState, beforeState]) {
-    if (state === null || typeof state !== "object") continue;
-    const currency = (state as Record<string, unknown>)["currency"];
-    if (typeof currency === "string" && currency.length === 3) return currency;
-  }
-  return workspaceDefault;
-}
+import { decodeTimestampCursor } from "./cursor.js";
+import { ADMINISTRATORS, ANY_ROLE, defineRead } from "./define-read.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 /**
  * The branch a record belongs to, for the types that have one — their own, or
@@ -289,7 +103,8 @@ function viaAsset(
     | typeof workOrders
     | typeof operationalIssues
     | typeof assetAvailabilityIntervals
-    | typeof notes,
+    | typeof notes
+    | typeof vehicleWarranties,
 ): BranchOf {
   return (tx, workspaceId, entityId) =>
     first(
@@ -339,6 +154,29 @@ const byFinancialEntry: BranchOf = (tx, workspaceId, entityId) =>
       .limit(1),
   );
 
+const byPayment: BranchOf = (tx, workspaceId, entityId) =>
+  first(
+    tx
+      .select({ branchId: payments.branchId })
+      .from(payments)
+      .where(and(eq(payments.workspaceId, workspaceId), eq(payments.id, entityId)))
+      .limit(1),
+  );
+
+/** A movement's branch is its store's. */
+const byStockMovement: BranchOf = (tx, workspaceId, entityId) =>
+  first(
+    tx
+      .select({ branchId: stockLocations.branchId })
+      .from(stockMovements)
+      .innerJoin(
+        stockLocations,
+        and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)),
+      )
+      .where(and(eq(stockMovements.workspaceId, workspaceId), eq(stockMovements.id, entityId)))
+      .limit(1),
+  );
+
 /**
  * Branch scope per history entity type (#58), explicit for every type so a new
  * one cannot fall through to "allow": the Record's key set is the closed
@@ -354,17 +192,54 @@ const HISTORY_BRANCH_SCOPE: Record<HistoryEntityType, BranchOf | "WORKSPACE"> = 
   category: "WORKSPACE",
   document: viaAsset(documents),
   financial_entry: byFinancialEntry,
+  /** Its own rule, `canReadMember`: a person may work in several branches. */
+  membership: "WORKSPACE",
   meter_reading: byMeterReading,
   movement_leg: viaActivity(movementLegs),
   note: viaAsset(notes),
   operational_issue: viaAsset(operationalIssues),
+  payment: byPayment,
   person: byPerson,
   posting_period: "WORKSPACE",
+  stock_movement: byStockMovement,
+  /** A garage serves every branch, as in the supplier list. */
+  supplier: "WORKSPACE",
+  vehicle_warranty: viaAsset(vehicleWarranties),
   work_order: viaAsset(workOrders),
   workspace: "WORKSPACE",
   workspace_module: "WORKSPACE",
   workspace_template: "WORKSPACE",
 };
+
+/** The record types only some roles read, by the rule of the read that lists them. */
+const HISTORY_READERS: Partial<Record<HistoryEntityType, readonly Role[]>> = {
+  membership: ADMINISTRATORS,
+  /** Its changes carry the phone, which the people list keeps to the same roles. */
+  person: ADMINISTRATORS,
+  stock_movement: STOCK_READER_ROLES,
+  supplier: SUPPLIER_READER_ROLES,
+};
+
+/**
+ * Whether the member list shows this person: an administrator of some branches
+ * reaches only those whose every branch is one of theirs.
+ */
+async function canReadMember(tx: TenantTx, auth: AuthContext, principalId: string): Promise<boolean> {
+  if (auth.branchScope === "ALL") return true;
+  const [member] = await tx
+    .select({ principalId: memberships.principalId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.workspaceId, auth.workspaceId),
+        eq(memberships.principalId, principalId),
+        eq(memberships.allBranches, false),
+        arrayContained(memberships.branchIds, auth.branchScope),
+      ),
+    )
+    .limit(1);
+  return member !== undefined;
+}
 
 /**
  * Whether the actor may read this record's history. Outside their branches the
@@ -378,12 +253,15 @@ const HISTORY_BRANCH_SCOPE: Record<HistoryEntityType, BranchOf | "WORKSPACE"> = 
  * timeline is for the roles that read documents. A trip's timeline, and its
  * legs' and segments', follows the trip scope: a driver's own trips only.
  */
-async function canReadHistory(
+export async function canReadHistory(
   tx: TenantTx,
   auth: AuthContext,
   entityType: HistoryEntityType,
   entityId: string,
 ): Promise<boolean> {
+  const readers = HISTORY_READERS[entityType];
+  if (readers !== undefined && !readers.includes(auth.role)) return false;
+  if (entityType === "membership") return canReadMember(tx, auth, entityId);
   const scope = HISTORY_BRANCH_SCOPE[entityType];
   if (scope !== "WORKSPACE" && auth.branchScope !== "ALL") {
     const branchId = await scope(tx, auth.workspaceId, entityId);
@@ -396,7 +274,10 @@ async function canReadHistory(
       return canReadEntry(tx, auth, entityId);
     }
   }
-  if (entityType === "document") return canReadDocuments(auth.role);
+  // Whoever may read an expense may read what was paid for it, and nobody else (ADR-0019).
+  if (entityType === "payment") return canReadPayment(tx, auth, entityId);
+  // A warranty carries its papers, so it follows the same roles.
+  if (entityType === "document" || entityType === "vehicle_warranty") return canReadDocuments(auth.role);
   const tripOf = HISTORY_TRIP_OF[entityType];
   if (tripOf !== undefined && readsOwnTripsOnly(auth.role)) {
     // A driver's own trips only (#545), by the rule the trip reads apply.
@@ -404,6 +285,22 @@ async function canReadHistory(
     return tripId !== undefined && (await canReadTrip(tx, auth, tripId));
   }
   return true;
+}
+
+async function canReadPayment(tx: TenantTx, auth: AuthContext, paymentId: string): Promise<boolean> {
+  const [entry] = await tx
+    .select({ id: financialEntries.id })
+    .from(payments)
+    .innerJoin(
+      financialEntries,
+      and(
+        eq(financialEntries.workspaceId, payments.workspaceId),
+        eq(financialEntries.settlementId, payments.settlementId),
+      ),
+    )
+    .where(and(eq(payments.id, paymentId), readableEntrySql(auth)))
+    .limit(1);
+  return entry !== undefined;
 }
 
 /** The trip a trip-scoped record belongs to: itself, or its parent. */
@@ -426,6 +323,44 @@ const HISTORY_TRIP_OF: Partial<Record<HistoryEntityType, TripOf>> = {
   activity_asset_segment: childTrip(activityAssetSegments),
   movement_leg: childTrip(movementLegs),
 };
+
+/**
+ * The story a repair, a problem or a trip is told in, and the records it is
+ * made of. Undefined for a record that stands alone: its own events are all of
+ * its history.
+ */
+async function storyOf(
+  tx: TenantTx,
+  workspaceId: string,
+  entityType: HistoryEntityType,
+  entityId: string,
+): Promise<{ scope: HistoryScope; story: string } | undefined> {
+  if (entityType === "activity") {
+    return { scope: { of: "trip", tripId: entityId }, story: `activity:${entityId}` };
+  }
+  if (entityType === "operational_issue") {
+    const [issue] = await tx
+      .select({ assetId: operationalIssues.assetId })
+      .from(operationalIssues)
+      .where(and(eq(operationalIssues.workspaceId, workspaceId), eq(operationalIssues.id, entityId)))
+      .limit(1);
+    return issue && { scope: { of: "vehicle", assetId: issue.assetId }, story: `operational_issue:${entityId}` };
+  }
+  if (entityType === "work_order") {
+    const [order] = await tx
+      .select({ assetId: workOrders.assetId, issueId: workOrders.issueId })
+      .from(workOrders)
+      .where(and(eq(workOrders.workspaceId, workspaceId), eq(workOrders.id, entityId)))
+      .limit(1);
+    return (
+      order && {
+        scope: { of: "vehicle", assetId: order.assetId },
+        story: order.issueId === null ? `work_order:${entityId}` : `operational_issue:${order.issueId}`,
+      }
+    );
+  }
+  return undefined;
+}
 
 export function registerHistoryReadRoutes(
   app: FastifyInstance,
@@ -456,7 +391,7 @@ export function registerHistoryReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { cursor, limit } = parsedQuery.data;
+        const { cursor, limit, story, person, from, to } = parsedQuery.data;
 
         const moduleCode = HISTORY_ENTITY_MODULE[entityType];
 
@@ -468,76 +403,26 @@ export function registerHistoryReadRoutes(
             return { error: "REFERENCE_NOT_FOUND" as const };
           }
 
-          const decodedCursor = cursor
-            ? decodeTimestampCursor(cursor, historySort)
-            : undefined;
-          if (cursor && !decodedCursor) {
-            return { error: "VALIDATION_FAILED" as const };
-          }
+          const position = cursor ? decodeTimestampCursor(cursor, historySort) : undefined;
+          if (cursor && !position) return { error: "VALIDATION_FAILED" as const };
 
-          const conditions: SQL[] = [
-            eq(auditEvents.workspaceId, auth.workspaceId),
-            eq(auditEvents.entityType, entityType),
-            eq(auditEvents.entityId, entityId),
-          ];
-          if (decodedCursor) {
-            conditions.push(
-              afterKeyset(
-                occurredAtColumn,
-                historySort.direction,
-                auditEvents.id,
-                decodedCursor,
-              ),
-            );
-          }
-
-          const rows = await tx
-            .select({
-              eventId: auditEvents.id,
-              eventType: auditEvents.eventType,
-              occurredAt: auditEvents.occurredAt,
-              occurredAtKey: microsecondKey(auditEvents.occurredAt),
-              scope: auditEvents.scope,
-              // The generated masking column, not `actor_principal_id`: it is
-              // NULL for PLATFORM events, so the principals join finds nothing
-              // and the vendor operator's identity never crosses the tenant line.
-              actorPrincipalId: auditEvents.tenantActorPrincipalId,
-              actorDisplayName: principals.displayName,
-              commandId: commands.id,
-              commandName: commands.commandType,
-              commandVersion: commands.commandVersion,
-              origin: commands.origin,
-              clientOccurredAt: commands.clientOccurredAt,
-              changedFields: auditEvents.changedFields,
-              // Read here, never sent: they decide `shownFields` (#465).
-              beforeState: auditEvents.beforeState,
-              afterState: auditEvents.afterState,
-              note: noteSql(),
-              noteCode: noteCodeSql(),
-            })
-            .from(auditEvents)
-            .innerJoin(
-              commands,
-              and(
-                eq(commands.workspaceId, auditEvents.workspaceId),
-                eq(commands.id, auditEvents.commandId),
-              ),
-            )
-            .leftJoin(
-              principals,
-              eq(principals.id, auditEvents.tenantActorPrincipalId),
-            )
-            .where(and(...conditions))
-            .orderBy(
-              ...keysetOrderBy(
-                occurredAtColumn,
-                historySort.direction,
-                auditEvents.id,
-              ),
-            )
-            .limit(limit + 1);
-
-          return { rows };
+          const whole = story ? await storyOf(tx, auth.workspaceId, entityType, entityId) : undefined;
+          const context: HistoryContext = {
+            auth,
+            modules,
+            scope: whole?.scope ?? { of: "record", entityType, entityId },
+            told: whole !== undefined,
+            timezone: await workspaceTimezone(tx, auth.workspaceId),
+          };
+          const { lines, nextCursor } = await readLines(tx, context, {
+            story: whole?.story,
+            filter: { person, from, to },
+            cursor: position,
+            limit,
+          });
+          // The choices of the filter do not change from page to page.
+          const people = position === undefined ? await peopleIn(tx, context, whole?.story) : [];
+          return { items: lines, nextCursor, people };
         });
 
         if ("error" in result) {
@@ -550,43 +435,7 @@ export function registerHistoryReadRoutes(
               })
             : reply.status(400).send({ error: { code: result.error } });
         }
-
-        const showMoney = showsHistoryMoney(entityType, auth, modules);
-        const hasNextPage = result.rows.length > limit;
-        const pageRows = result.rows.slice(0, limit);
-        const items = pageRows.map((row) => ({
-          eventId: row.eventId,
-          eventType: row.eventType,
-          occurredAt: row.occurredAt.toISOString(),
-          actor: {
-            principalId: row.actorPrincipalId,
-            displayName: row.actorDisplayName,
-            scope: row.scope,
-          },
-          command: {
-            id: row.commandId,
-            name: row.commandName,
-            version: row.commandVersion,
-            origin: row.origin,
-            clientOccurredAt: row.clientOccurredAt?.toISOString() ?? null,
-          },
-          changedFields: row.changedFields ?? [],
-          shownFields: shownChanges(
-            entityType,
-            diffStates(entityType, row.beforeState, row.afterState),
-            { showMoney },
-          ).map((change) => change.field),
-          note: row.note,
-          noteCode: row.noteCode,
-        }));
-
-        let nextCursor: string | null = null;
-        if (hasNextPage && pageRows.length > 0) {
-          const lastRow = pageRows[pageRows.length - 1]!;
-          nextCursor = encodeKeysetCursor(historySort, lastRow.occurredAtKey, lastRow.eventId);
-        }
-
-        return historyListResponse.parse({ items, nextCursor });
+        return historyListResponse.parse(result);
       } catch (error) {
         req.log.error({ err: error }, "record history read failed");
         return reply.status(500).send({ error: { code: "READ_FAILED" } });

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@routiq/contracts";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { applyNavigate, resetSearch, useTestSearch } from "../test-router.js";
@@ -100,6 +102,17 @@ describe("Trucks › Documents (#665)", () => {
     expect(await screen.findByText("Expired 8 days ago")).toBeTruthy();
     expect(screen.getByText("Due in 6 days")).toBeTruthy();
     expect(requested.some((href) => href === "/v1/coming-up?days=30")).toBe(true);
+  });
+
+  it("exports the documents on screen, the days as dates", async () => {
+    resetSearch({ expiry: "DUE_30" });
+    renderAs("ADMIN");
+    await screen.findByText("Due in 6 days");
+    const { headings, rows } = await exportedFile(userEvent.setup());
+    expect(headings).toEqual(["Vehicle", "Document", "Expires", "Status"]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.[2]).toBeInstanceOf(Date);
+    expect(rows[0]?.[3]).toBe("Due in 6 days");
   });
 
   it("narrows to the filter the Overview's tile put in the address", async () => {

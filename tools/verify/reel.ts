@@ -310,6 +310,18 @@ export function camera(box: Box | undefined, viewport: Viewport, scale: number, 
   return { k, tx: fit(clip.x + clip.width / 2, viewport.width, pane.w), ty: fit(clip.y + clip.height / 2, viewport.height, pane.h) };
 }
 
+/** Where a highlight sits in the pane when its window had another shape: whole and centred, as `object-fit: contain` draws it. */
+export function boxInPane(box: Box, size: Viewport | undefined, viewport: Viewport): Box {
+  if (size === undefined) return box;
+  const s = Math.min(viewport.width / size.width, viewport.height / size.height);
+  return {
+    x: (viewport.width - size.width * s) / 2 + box.x * s,
+    y: (viewport.height - size.height * s) / 2 + box.y * s,
+    width: box.width * s,
+    height: box.height * s,
+  };
+}
+
 export interface PaneState {
   /** The pane's header: who is signed in on a single run, the commit on a comparison. */
   label: string;
@@ -388,7 +400,7 @@ export function stateAt(
       }
       if (step === current && local >= step.play && pane.beat?.box !== undefined && time < timeline.endStart) {
         zoom = zoomCurve(local - step.play, step.dwell);
-        box = pane.beat.box;
+        box = boxInPane(pane.beat.box, pane.beat.size, viewport);
       }
     }
     const pane = layout.panes[i] ?? { w: 0, h: 0 };
@@ -476,7 +488,7 @@ body { background: var(--muted); color: var(--foreground); font-family: var(--fo
 .note { margin-top: 6px; font-size: 19px; color: var(--muted-foreground); min-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note.bad { color: var(--destructive); }
 .window { position: absolute; overflow: hidden; background: var(--background); border-radius: calc(var(--radius) * 1.4); box-shadow: 0 0 0 1px var(--border), 0 12px 32px -12px oklch(0 0 0 / 18%); }
-.window img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.window img { object-fit: contain; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .ring { position: absolute; border: 3px solid var(--primary); border-radius: var(--radius); box-shadow: 0 0 0 6px oklch(0.205 0 0 / 10%); opacity: 0; }
 .caption { position: absolute; left: ${x0}px; top: ${layout.captionY}px; width: ${captionW}px; font-size: 34px; font-weight: 550; line-height: 1.3; }
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 160px; gap: 20px; opacity: 0; }
@@ -540,7 +552,7 @@ function endHtml(after: RunSummary, before: RunSummary | undefined): string {
 
 function sheetHtml(theme: AppTheme, after: RunSummary, title: string): string {
   const cells = after.frames
-    .map((frame, i) => `<figure><img src="${pathToFileURL(path.join(after.dir, frame.frame)).href}"><figcaption><b>${i + 1}</b> ${escape(frame.caption)}</figcaption></figure>`)
+    .map((frame, i) => `<figure><img${(frame.size?.height ?? 0) > (frame.size?.width ?? 0) ? ' class="tall"' : ""} src="${pathToFileURL(path.join(after.dir, frame.frame)).href}"><figcaption><b>${i + 1}</b> ${escape(frame.caption)}</figcaption></figure>`)
     .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 :root { ${theme.tokens} }
@@ -550,6 +562,7 @@ h1 { font: 700 30px/1.2 ${theme.heading}; margin-bottom: 24px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
 figure { display: flex; flex-direction: column; gap: 10px; }
 img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: var(--background); border-radius: calc(var(--radius) * 1.4); box-shadow: 0 0 0 1px var(--border); }
+img.tall { object-fit: contain; }
 b { font-family: ${theme.heading}; margin-right: 6px; }
 </style></head><body><h1>${escape(title)} · ${short(after.commit)}</h1><div class="grid">${cells}</div></body></html>`;
 }

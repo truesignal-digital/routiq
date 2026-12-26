@@ -9,11 +9,11 @@ import { visibleSections } from "./sections.js";
 const SECTIONS = visibleSections("DIRECTOR", [...MODULE_CODES]);
 const SECTION_ROOTS = new Set(SECTIONS.map((section) => section.to));
 /** Pages no sidebar section owns: the trail is Home › page. */
-const STANDALONE = new Set(["/my-settings", "/more/persons", "/more/users", "/more/branches"]);
+const STANDALONE = new Set(["/my-settings", "/more/people/staff", "/more/people/access"]);
 /** The Dashboard's tabs: Home is their section, so the trail is Home › tab. */
 const HOME_TABS = new Set(["/to-do", "/profit-by-vehicle", "/profit-by-branch", "/dashboards"]);
 /** Routes that only redirect never draw a trail. */
-const REDIRECTS = new Set(["/more"]);
+const REDIRECTS = new Set(["/more", "/more/persons", "/more/users", "/more/branches"]);
 
 /** Every page the shell frames, read from the route tree so a new route is covered by default. */
 function shellPaths(): string[] {

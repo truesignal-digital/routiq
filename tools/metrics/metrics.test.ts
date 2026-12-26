@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { NOISE_BYTES, handRaised, initialAssets, judge, measureWebBuild, raise, tighten, type Ceilings, type Values } from "./metrics.js";
+import { NOISE_BYTES, handRaised, initialAssets, judge, measureWebBuild, raise, startLanguages, tighten, type Ceilings, type Values } from "./metrics.js";
 
 const values = (over: Partial<Values> = {}): Values => ({
   "web.initial-js-gzip": 100,
@@ -23,10 +23,45 @@ describe("initialAssets", () => {
 });
 
 describe("measureWebBuild", () => {
+  const LANGUAGES = `<script data-start-languages='{"fr":"/static/fr.js","en":"/static/en.js"}'>start()</script>`;
+  const build = (indexHtml: string, files: Record<string, string>) => {
+    const dist = mkdtempSync(path.join(tmpdir(), "dist-"));
+    mkdirSync(path.join(dist, "static"));
+    writeFileSync(path.join(dist, "index.html"), indexHtml);
+    for (const [name, text] of Object.entries(files)) writeFileSync(path.join(dist, "static", name), text);
+    return measureWebBuild(dist)["web.initial-js-gzip"];
+  };
+  const words = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `word${(i + from) * 7919}`).join(" ");
+  const entry = `<script type="module" src="/static/entry.js"></script>`;
+
+  it("counts the heavier start language, and only that one, in the first load", () => {
+    const files = { "entry.js": "export const a = 1;", "en.js": words(0, 200), "fr.js": words(0, 400) };
+    const alone = build(LANGUAGES + entry, { ...files, "fr.js": "", "en.js": "" });
+    const both = build(LANGUAGES + entry, files);
+    const frenchOnly = build(LANGUAGES + entry, { ...files, "en.js": "" });
+    expect(both).toBe(frenchOnly);
+    expect(both).toBeGreaterThan(alone + 500);
+    expect(build(LANGUAGES + entry, { ...files, "en.js": words(0, 900) })).toBeGreaterThan(both);
+  });
+
+  it("does not count a language twice when index.html also preloads it", () => {
+    const files = { "entry.js": "export const a = 1;", "en.js": "", "fr.js": words(0, 400) };
+    const preload = `<link rel="modulepreload" crossorigin href="/static/fr.js">`;
+    const emptyFile = build(entry + LANGUAGES, { "entry.js": "", "en.js": "", "fr.js": "" }) / 2;
+    expect(build(LANGUAGES + entry + preload, files)).toBe(build(LANGUAGES + entry, files) + emptyFile);
+  });
+
+  it("refuses to measure a build that names no start language, rather than leave it out", () => {
+    expect(() => build(entry, { "entry.js": "export const a = 1;" })).toThrow(/names no start language/);
+    expect(startLanguages(LANGUAGES)).toEqual(["/static/fr.js", "/static/en.js"]);
+  });
+
   it("counts lazy chunks in the total but not in the first load", () => {
     const dist = mkdtempSync(path.join(tmpdir(), "dist-"));
     mkdirSync(path.join(dist, "static"));
-    writeFileSync(path.join(dist, "index.html"), `<script type="module" src="/static/entry.js"></script>`);
+    writeFileSync(path.join(dist, "index.html"), LANGUAGES + entry);
+    writeFileSync(path.join(dist, "static/fr.js"), "");
+    writeFileSync(path.join(dist, "static/en.js"), "");
     writeFileSync(path.join(dist, "static/entry.js"), "export const a = 1;".repeat(50));
     writeFileSync(path.join(dist, "static/lazy.js"), "export const b = 2;".repeat(500));
     const measured = measureWebBuild(dist);

@@ -11,25 +11,30 @@ import type {
   AssetDocumentRead,
   AssetFinanceResponse,
   AssetLookup,
+  AssetWarrantyRead,
   FinancialEntryDetail,
   FinancialEntryListItem,
   FleetUsageResponse,
   IssueDetail,
   IssueListItem,
+  MaintenanceInbox,
   ModuleCode,
   NextStep,
   NoteDetail,
   PrincipalType,
   Role,
   StockIssueListItem,
+  SupplierListItem,
   VehicleHistoryItem,
+  VehicleStory,
+  HistoryPerson,
   WorkOrderDetail,
   WorkOrderListItem,
 } from "@routiq/contracts";
 import { sessionStore } from "../../auth/store.js";
 import { i18n } from "../../i18n/index.js";
 import { router as applicationRouter } from "../../router.js";
-import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me } from "./fixtures.js";
+import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me, vehicleStory } from "./fixtures.js";
 import { QUERY_DEFAULTS } from "../../lib/query-defaults.js";
 
 export const identity = { username: "vehicle-test", workspaceSlug: "vehicle-test" };
@@ -81,19 +86,29 @@ export interface VehicleScenario {
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   /** The fleet's month; unanswered, the page leaves out what it would say. */
   usage?: FleetUsageResponse;
+  /** The vehicle's stories; left out, each line of `history` is its own. */
+  stories?: VehicleStory[];
+  storiesNextCursor?: string | null;
+  /** The lines an opened story answers with, newest first. */
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
+  /** Who the history can be narrowed to. */
+  historyPeople?: HistoryPerson[];
   workOrders?: WorkOrderListItem[];
   workOrderDetails?: WorkOrderDetail[];
   /** The parts the store gave to any work order. */
   storeParts?: StockIssueListItem[];
   issues?: IssueListItem[];
+  /** Maintenance's first page. */
+  inbox?: MaintenanceInbox;
   issueDetails?: IssueDetail[];
   entries?: FinancialEntryListItem[];
   entryDetails?: FinancialEntryDetail[];
   trips?: ActivityListItem[];
   tripDetails?: ActivityDetail[];
   documents?: AssetDocumentRead[];
+  warranties?: AssetWarrantyRead[];
+  suppliers?: SupplierListItem[];
   notes?: NoteDetail[];
   /** Who acts next on whatever is asked about; unanswered, the page names the job instead. */
   nextSteps?: NextStep[];
@@ -108,7 +123,7 @@ export interface CommandBody {
 }
 
 export interface Recorded {
-  requests: Array<{ url: URL; method: string }>;
+  requests: Array<{ url: URL; method: string; bearer: string | undefined }>;
   commands: Array<{ name: string; body: CommandBody }>;
 }
 
@@ -147,7 +162,8 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     const method = init?.method ?? "GET";
-    recorded.requests.push({ url, method });
+    const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
+    recorded.requests.push({ url, method, bearer });
     const p = url.pathname;
 
     if (method === "POST" && p.startsWith("/v1/commands/")) {
@@ -186,7 +202,6 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       });
     }
     if (p === "/v1/me") {
-      const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
       const member = bearer?.startsWith("token-") ? scenario.members?.[bearer.slice("token-".length)] : undefined;
       return json({
         ...me(member ?? scenario.role, scenario.modules ?? ALL_MODULES),
@@ -229,6 +244,15 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return json((scenario.finance ?? ((code) => financeFixture(code ?? "2026-09")))(period));
     }
     if (p === "/v1/assets/usage" && scenario.usage !== undefined) return json(scenario.usage);
+    if (p === `/v1/assets/${ASSET_ID}/stories`) {
+      const stories = scenario.stories ?? (scenario.history ?? []).map((line) => vehicleStory(line));
+      const later = url.searchParams.has("cursor");
+      return json({
+        items: later ? [] : stories,
+        nextCursor: later ? null : (scenario.storiesNextCursor ?? null),
+        people: later ? [] : (scenario.historyPeople ?? []),
+      });
+    }
     if (p === `/v1/assets/${ASSET_ID}/history`) {
       const items = scenario.history ?? [];
       return json({
@@ -245,11 +269,18 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     if (p === `/v1/assets/${ASSET_ID}/documents`) {
       return json({ assetId: ASSET_ID, documents: scenario.documents ?? [] });
     }
+    if (p === `/v1/assets/${ASSET_ID}/warranties`) {
+      return json({ assetId: ASSET_ID, warranties: scenario.warranties ?? [] });
+    }
+    if (p === "/v1/suppliers" && scenario.suppliers !== undefined) {
+      return json({ items: scenario.suppliers, nextCursor: null });
+    }
     if (p === "/v1/work-orders") return json({ items: scenario.workOrders ?? [], nextCursor: null });
     if (p.startsWith("/v1/work-orders/")) {
       const detail = byId(scenario.workOrderDetails, last);
       return detail === undefined ? json({ error: { code: "REFERENCE_NOT_FOUND" } }, 404) : json(detail);
     }
+    if (p === "/v1/maintenance/inbox") return json(scenario.inbox ?? { sections: [], doneWindowDays: 7 });
     if (p === "/v1/stock/issues") return json({ items: scenario.storeParts ?? [] });
     if (p === "/v1/issues") return json({ items: scenario.issues ?? [], nextCursor: null });
     if (p.startsWith("/v1/issues/")) {
@@ -294,7 +325,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
                 : [];
       return json({ kind, categories });
     }
-    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });
+    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null, people: [] });
     if (p === "/v1/dashboard") return json({});
     if (p === "/v1/next-step" && scenario.nextSteps !== undefined) return json({ steps: scenario.nextSteps });
     throw new Error(`Unexpected request: ${method} ${p}`);

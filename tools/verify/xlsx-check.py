@@ -30,8 +30,8 @@ REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}i
 PKG_REL = "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
 
 # Column letters as apps/api/src/reads/entries-export/workbook.ts lays them out.
-ENTRIES = {"date": "A", "number": "B", "type": "G", "amount": "H", "currency": "I", "inTotals": "J", "status": "K"}
-BOOKS = {"date": "A", "number": "B", "type": "G", "amount": "H", "currency": "I", "status": "J", "countsInTotals": "N"}
+ENTRIES = {"date": "A", "number": "B", "type": "H", "amount": "I", "currency": "J", "inTotals": "K", "status": "L"}
+BOOKS = {"date": "A", "number": "B", "type": "H", "amount": "I", "currency": "J", "status": "K", "countsInTotals": "O"}
 BUILTIN_DATE_FORMATS = set(range(14, 23)) | set(range(45, 48))
 
 

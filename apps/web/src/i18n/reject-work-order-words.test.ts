@@ -16,7 +16,7 @@ function rejectionStrings(catalog: typeof en | typeof fr): string[] {
     catalog.maintenance.actions.rejectHint,
     catalog.vehicle.maintenance.refusedOn,
     catalog.vehicle.status.grounded.repairRefused,
-    catalog.vehicle.history.event["work_order-rejected"],
+    catalog.history.event["work_order-rejected"],
   ];
 }
 

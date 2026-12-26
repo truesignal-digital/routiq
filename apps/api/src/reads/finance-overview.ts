@@ -28,6 +28,7 @@ import {
   categories,
   financialEntries,
   financialPostings,
+  postingPeriods,
   workspaces,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -109,9 +110,32 @@ export function overviewSeriesMonths(today: string): string[] {
   );
 }
 
-/** The entry's economic date inside `window`. */
+/**
+ * The entries a period result counts in `window` (ARCHITECTURE.md §3.4): by
+ * their own date, except one that came after its month was closed. That one
+ * counts from the first day of the month it was posted in, so a closed month's
+ * figures never move.
+ */
 export const within = (window: DateWindow): SQL =>
-  and(gte(financialEntries.economicDate, window.from), lte(financialEntries.economicDate, window.to))!;
+  or(
+    and(
+      eq(financialEntries.isLatePosting, false),
+      gte(financialEntries.economicDate, window.from),
+      lte(financialEntries.economicDate, window.to),
+    ),
+    and(
+      eq(financialEntries.isLatePosting, true),
+      sql`${financialEntries.postingPeriodId} in (
+        select p.id from ${postingPeriods} p
+        where p.period_code || '-01' between ${window.from} and ${window.to}
+      )`,
+    ),
+  )!;
+
+/** The month a period result counts an entry in: `within`'s rule, as a value. */
+const countedMonth = sql<string>`case when ${financialEntries.isLatePosting}
+  then (select p.period_code from ${postingPeriods} p where p.id = ${financialEntries.postingPeriodId})
+  else to_char(${financialEntries.economicDate}, 'YYYY-MM') end`;
 
 export const entryJoin = and(
   eq(financialEntries.workspaceId, financialPostings.workspaceId),
@@ -301,7 +325,7 @@ async function loadOverview(
 
   const seriesRows = await tx
     .select({
-      periodCode: sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`,
+      periodCode: countedMonth,
       direction: financialEntries.direction,
       amountMinor: sql<string>`sum(${financialPostings.amountMinor})::text`,
     })
@@ -452,7 +476,7 @@ async function loadOverview(
 
   const trips = tripsOn ? await loadTrips(tx, auth, branchId, period, timezone) : null;
   const vehicles = vehiclesOn ? await loadVehicles(tx, auth, branchId, byVehicle, trips) : null;
-  const branchRows = vehicles === null ? null : await loadBranches(tx, auth, vehicles);
+  const branchRows = vehicles === null ? null : await loadBranches(tx, auth, branchId, vehicles);
 
   const vehicleProfit = [...byVehicle.values()].reduce((sum, money) => sum + money.revenue - money.expense, 0n);
   const companyProfit = (
@@ -816,6 +840,7 @@ async function loadVehicles(
         tripsClosed: trips === null ? null : (carried?.trips ?? 0),
         distanceKm: trips === null ? null : (carried?.km ?? null),
         tripsWithoutKm: trips === null ? null : (carried?.withoutKm ?? 0),
+        hasEntries: money.has(asset.id),
         revenueMinor: serializeMinor(sums.revenue),
         expenseMinor: serializeMinor(sums.expense),
         profitMinor: serializeMinor(sums.revenue - sums.expense),
@@ -874,18 +899,25 @@ export function topVehicles(
   };
 }
 
-/** Vehicle profit by the vehicle's branch, from the vehicle rows, so the two always agree. */
+/**
+ * Vehicle profit by the vehicle's branch, from the vehicle rows, so the two
+ * always agree. Every open branch of the caller's (narrowed by `branchId`),
+ * also one without a vehicle, plus any other branch of a listed vehicle.
+ */
 async function loadBranches(
   tx: TenantTx,
   auth: AuthContext,
+  branchId: string | undefined,
   vehicles: NonNullable<FinanceOverviewResponse["vehicles"]>,
 ): Promise<NonNullable<FinanceOverviewResponse["branches"]>> {
+  const open: SQL[] = [eq(branches.active, true)];
+  if (auth.branchScope !== "ALL") open.push(inArray(branches.id, auth.branchScope));
+  if (branchId !== undefined) open.push(eq(branches.id, branchId));
   const ids = [...new Set(vehicles.map((vehicle) => vehicle.branchId))];
-  if (ids.length === 0) return [];
   const rows = await tx
     .select({ id: branches.id, code: branches.code, name: branches.name })
     .from(branches)
-    .where(and(eq(branches.workspaceId, auth.workspaceId), inArray(branches.id, ids)));
+    .where(and(eq(branches.workspaceId, auth.workspaceId), ids.length === 0 ? and(...open) : or(and(...open), inArray(branches.id, ids))));
   return rows
     .map((branch) => {
       const own = vehicles.filter((vehicle) => vehicle.branchId === branch.id);
@@ -896,6 +928,7 @@ async function loadBranches(
         code: branch.code,
         name: branch.name,
         vehicleCount: own.length,
+        hasEntries: own.some((vehicle) => vehicle.hasEntries),
         revenueMinor: sum((vehicle) => vehicle.revenueMinor),
         expenseMinor: sum((vehicle) => vehicle.expenseMinor),
         vehicleProfitMinor: sum((vehicle) => vehicle.profitMinor),

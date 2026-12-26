@@ -38,6 +38,8 @@ import { useAssetRegistrationReference } from "@/reference/asset-registration.js
 import { useAssets } from "@/assets/useAssets.js";
 import { localizedLabel } from "@/lib/format.js";
 import { toSortParam } from "@/lib/sort-param.js";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
+import { everyPage } from "@/components/table-export";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 
 /** Module-level so the column memo holds across renders. */
@@ -51,6 +53,9 @@ const LIST_COLUMNS: readonly AssetColumnId[] = [
 
 /** Mirrors the read's own default so the header shows the order in force. */
 const DEFAULT_SORTING: SortingState = [{ id: "assetCode", desc: false }];
+
+/** All in the URL, where the Overview's tiles put theirs (#302). */
+const FILTERS = ["search", "status", "availability", "category"] as const;
 
 const PRIMARY_COLUMN = { columnId: "assetCode" } as const;
 
@@ -94,32 +99,7 @@ export function AssetsStub() {
     [enabledModules],
   );
 
-  // The status and availability buckets live in the URL, where the Overview's
-  // tiles put them (#302); the other toolbar filters stay local to the visit.
-  const urlSearch = useSearch({ from: "/app/assets/list" });
-  const [localFilters, setLocalFilters] = useState<DataTableFilterValues>({});
-  const filterValues = useMemo<DataTableFilterValues>(
-    () => ({
-      ...localFilters,
-      ...(urlSearch.status === undefined ? {} : { status: urlSearch.status }),
-      ...(urlSearch.availability === undefined ? {} : { availability: urlSearch.availability }),
-    }),
-    [localFilters, urlSearch.status, urlSearch.availability],
-  );
-  const setFilterValues = (values: DataTableFilterValues) => {
-    const { status, availability, ...rest } = values;
-    setLocalFilters(rest);
-    if ((status ?? "") !== (urlSearch.status ?? "") || (availability ?? "") !== (urlSearch.availability ?? "")) {
-      void navigate({
-        to: "/assets/list",
-        replace: true,
-        search: {
-          status: STATUS_OPTIONS.find((option) => option === status),
-          availability: AVAILABILITY_OPTIONS.find((option) => option === availability),
-        },
-      });
-    }
-  };
+  const [filterValues, setFilterValues] = useUrlFilters(FILTERS);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   const [pending, setPending] = useState<{
@@ -131,13 +111,13 @@ export function AssetsStub() {
   const reference = useAssetRegistrationReference();
   const columns = useAssetColumns(LIST_COLUMNS);
 
-  const search = filterValues["search"] ?? "";
-  const category = filterValues["category"] ?? "";
-  const statusChoice = filterValues["status"] ?? "";
+  const search = filterValues.search ?? "";
+  const category = filterValues.category ?? "";
+  const statusChoice = filterValues.status ?? "";
   const statusQuery = assetFilterQuery(
     isAssetFilter(statusChoice) ? statusChoice : "ALL",
   );
-  const availability = AVAILABILITY_OPTIONS.find((option) => option === filterValues["availability"]);
+  const availability = AVAILABILITY_OPTIONS.find((option) => option === filterValues.availability);
 
   // The branch is not in here — `useAssets` is a branch-scoped read, so the
   // shell's agency reaches it by itself.
@@ -184,6 +164,7 @@ export function AssetsStub() {
       {
         columnId: "category",
         type: "select",
+        more: true,
         placeholder: t("assets.filters.category"),
         options: (reference.data?.assetClasses ?? []).map((assetClass) => ({
           value: assetClass.code,
@@ -240,6 +221,7 @@ export function AssetsStub() {
                 onSelect: () => void navigate({ to: "/assets/codes" }),
               },
             ]}
+            exportAs={{ fileName: t("dataTable.fileNames.vehicles"), loadAll: () => everyPage(assetsQuery) }}
             enableColumnVisibility
             filters={filters}
             filterValues={filterValues}
