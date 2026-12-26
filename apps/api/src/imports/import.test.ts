@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { ImportResponse, ImportRowsResponse, ImportsResponse, Role } from "@routiq/contracts";
-import { and, count, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "../auth/local.js";
 import { approvalRules, assets, backgroundJobs, branches, commands, memberships, meterReadings, workspaceModules } from "../db/schema.js";
@@ -235,7 +235,7 @@ describe("importing vehicles", () => {
   it("puts a vehicle in service and keeps its odometer when the person says so", async () => {
     const { importId } = await start(BY_HAND);
     await agreeToColumns(importId);
-    await answerAll(importId, { "in-service": "SINCE_PURCHASE", "asset-code": "PLATE" });
+    await answerAll(importId, { "in-service": "SINCE_PURCHASE", "asset-code": "PLATE", "reading-date": "2026-11-30" });
     const wrong = await rows(importId, "?state=TO_FIX");
     const body = wrong.find((row) => row.issues.some((issue) => issue.field === "assetClass"));
     await ok(
@@ -253,8 +253,10 @@ describe("importing vehicles", () => {
     const saved = await vehicles();
     expect(saved).toHaveLength(counts.ready);
     expect(new Set(saved.map((vehicle) => vehicle.lifecycleStatus))).toEqual(new Set(["IN_SERVICE"]));
-    const [readings] = await ctx.db.select({ n: count() }).from(meterReadings).where(eq(meterReadings.workspaceId, workspaceId));
-    expect(readings?.n).toBeGreaterThan(0);
+    // The file gave a day and no hour, so both vehicle reads give the day alone.
+    const [reading] = await ctx.db.select().from(meterReadings).where(eq(meterReadings.workspaceId, workspaceId));
+    expect((await get(`/v1/assets/${reading?.assetId}`)).json().lastReading).toMatchObject({ observedOn: "2026-11-30" });
+    expect((await get(`/v1/assets/${reading?.assetId}/readings`)).json().items).toMatchObject([{ observedOn: "2026-11-30" }]);
   });
 
   it("asks about vehicles the file calls sold, and leaves them out or in as told", async () => {

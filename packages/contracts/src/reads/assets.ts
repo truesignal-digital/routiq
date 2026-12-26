@@ -249,6 +249,8 @@ export const assetLastReading = z.object({
   readingType: meterReadingType,
   value: z.number().int().nonnegative(),
   observedAt: z.iso.datetime(),
+  /** The company day alone, when the reading came from a customer's file: no time was written there. */
+  observedOn: z.iso.date().nullable(),
   source: meterReadingSource,
   activityId: z.uuid().nullable(),
   recordedBy: historyActor,

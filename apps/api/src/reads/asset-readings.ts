@@ -12,6 +12,7 @@ import type { Db } from "../db/client.js";
 import { activities, commands, meterReadings, principals } from "../db/schema.js";
 import { toActor } from "./actors.js";
 import { requireScopedAsset } from "./asset-scope.js";
+import { currentBusinessDate } from "./business-date.js";
 import {
   bindTimestampText,
   decodeTimestampCursor,
@@ -22,6 +23,7 @@ import { invalidRequest, sendReadFailure } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { readableTripSql } from "./trip-scope.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 const readingSort: ListSort<"observedAt"> = { field: "observedAt", direction: "desc" };
 
@@ -68,7 +70,7 @@ export function registerAssetReadingReadRoutes(
         const decodedCursor = cursor ? decodeTimestampCursor(cursor, readingSort) : undefined;
         if (cursor && !decodedCursor) throw invalidRequest();
 
-        const rows = await read(async (tx) => {
+        const { rows, timezone } = await read(async (tx) => {
           await requireScopedAsset(tx, auth, assetId);
 
           const conditions: SQL[] = [
@@ -96,7 +98,7 @@ export function registerAssetReadingReadRoutes(
             );
           }
 
-          return tx
+          const found = await tx
             .select({
               id: meterReadings.id,
               readingType: meterReadings.readingType,
@@ -111,6 +113,7 @@ export function registerAssetReadingReadRoutes(
               supersededById: meterReadings.supersededById,
               supersedeReason: meterReadings.supersedeReason,
               origin: commands.origin,
+              importRowId: commands.importRowId,
               principalId: commands.tenantActorPrincipalId,
               displayName: principals.displayName,
               scope: commands.scope,
@@ -135,6 +138,7 @@ export function registerAssetReadingReadRoutes(
             .where(and(...conditions))
             .orderBy(desc(meterReadings.observedAt), desc(meterReadings.createdAt), asc(meterReadings.id))
             .limit(limit + 1);
+          return { rows: found, timezone: await workspaceTimezone(tx, auth.workspaceId) };
         });
 
         const pageRows = rows.slice(0, limit);
@@ -150,6 +154,7 @@ export function registerAssetReadingReadRoutes(
             readingType: row.readingType,
             value: serializeMinor(row.value),
             observedAt: row.observedAt.toISOString(),
+            observedOn: row.importRowId === null ? null : currentBusinessDate(row.observedAt, timezone),
             source: row.source,
             activityId: row.activityId,
             activityNumber: row.activityNumber,

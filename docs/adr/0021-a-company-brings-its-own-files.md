@@ -27,8 +27,7 @@ marked **(recommended)**. They are built as written and can change.
   several kinds is imported once per kind.
 - **The original is never changed.** The file is kept as a source artifact. Each
   row keeps what the file said, and what the person changed is stored beside it.
-  Columns
-  that hold pay or PIN codes are never copied out of the file.
+  Columns that hold pay or PIN codes are never copied out of the file.
 - **What we cannot read is a question.** It never becomes 0 or an empty cell.
   Three choices are also questions, not notes: using the plate as the permanent
   vehicle code, importing rows hidden in Excel, and copying a date down into the
@@ -75,12 +74,11 @@ marked **(recommended)**. They are built as written and can change.
 
 | Slice | State when this record merges |
 |---|---|
-| Vehicles from an exact CSV template, sent by the browser | Built, replaced by the next row |
-| Vehicles, start to finish, from the company's own file | Planned |
+| Vehicles, start to finish, from the company's own file | Built (#919); it replaced the exact CSV template sent by the browser |
 | Suppliers, parts and starting stock | Planned |
 | People, odometer readings and vehicle papers | Planned |
 | Old expenses | Planned |
-| Fuel with litres | Planned, after #899 |
+| Fuel with litres | Planned |
 
 Not in the first version: remembering past column matches, splitting one column
 in two, keeping rows for a module that is off, several kinds in one import, and

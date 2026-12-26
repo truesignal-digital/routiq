@@ -26,7 +26,7 @@ import { useActiveSession } from "@/auth/store.js";
 import { useCategories } from "@/categories/useCategories.js";
 import { useWorkspaceToday } from "@/auth/workspace-day.js";
 import { applyTemplateFieldMetadata } from "@/commands/field-errors";
-import { formatDate, formatDateTime, formatLitres, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
+import { formatDate, formatLitres, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
 import { notifyCommandSuccess, notifyInfo } from "@/lib/notify.js";
 import { cn } from "@/lib/utils";
 import { commandClient } from "../../commands/instance.js";
@@ -46,6 +46,7 @@ import {
 } from "../details/model.js";
 import { makeAndModel } from "../header/IdentityStrip.js";
 import { LinkButton } from "../parts.js";
+import { readingDate } from "../readingDate.js";
 
 /** A null value is one nobody recorded: the card names them all once, on its last line. */
 type Row = readonly [string, ReactNode];
@@ -216,7 +217,7 @@ function useNowRows(): Row[] {
           </LinkButton>
           <span className="block text-xs font-normal text-muted-foreground">
             {t("vehicle.details.readingMeta", {
-              date: formatDateTime(reading.observedAt, locale),
+              date: readingDate(reading, locale),
               source: t(`vehicle.readings.source.${reading.source}`),
               by: reading.recordedBy.displayName ?? t("history.actor.unknown"),
             })}
