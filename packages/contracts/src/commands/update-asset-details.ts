@@ -30,11 +30,15 @@ export const assetDetailFields = {
   /** Not in the future: the server checks that against the workspace's business date. */
   acquisitionDate: z.iso.date(),
   acquisitionAmountMinor: moneyMinor.nonnegative(),
+  /** A code from the workspace's FUEL_TYPE list; the server checks that it is there. */
+  fuelTypeCode: z.string().min(1).max(80),
+  /** What the vehicle's tanks hold together, in whole litres. */
+  tankLitres: z.number().int().positive().max(99_999),
   /** One template specification value; `null` clears it. */
   customValue: z.union([z.string().trim().min(1).max(120), z.number(), z.boolean(), z.null()]),
 } as const;
 
-export const ASSET_DETAIL_FIELDS = [
+const ASSET_DETAIL_V1_FIELDS = [
   "registrationNumber",
   "manufacturer",
   "model",
@@ -44,6 +48,8 @@ export const ASSET_DETAIL_FIELDS = [
   "acquisitionAmountMinor",
   "customValues",
 ] as const;
+
+export const ASSET_DETAIL_FIELDS = [...ASSET_DETAIL_V1_FIELDS, "fuelTypeCode", "tankLitres"] as const;
 
 export type AssetDetailField = (typeof ASSET_DETAIL_FIELDS)[number];
 
@@ -58,34 +64,58 @@ export type AssetDetailField = (typeof ASSET_DETAIL_FIELDS)[number];
  * and everything the vehicle's own actions change (branch, custodian,
  * lifecycle, availability, readings). `expectedVersion` is required.
  */
+const assetDetailsV1Shape = {
+  assetId: z.uuid(),
+  registrationNumber: assetDetailFields.registrationNumber.nullable().optional(),
+  manufacturer: assetDetailFields.manufacturer.nullable().optional(),
+  model: assetDetailFields.model.nullable().optional(),
+  modelYear: assetDetailFields.modelYear.nullable().optional(),
+  chassisNumber: assetDetailFields.chassisNumber.nullable().optional(),
+  acquisitionDate: assetDetailFields.acquisitionDate.nullable().optional(),
+  acquisitionAmountMinor: assetDetailFields.acquisitionAmountMinor.nullable().optional(),
+  customValues: z.record(z.string().min(1).max(60), assetDetailFields.customValue).optional(),
+};
+
+function changesSomething(
+  fields: readonly AssetDetailField[],
+): (payload: Partial<Record<AssetDetailField, unknown>>) => boolean {
+  return (payload) =>
+    fields.some((field) => {
+      const value = payload[field];
+      return field === "customValues"
+        ? value !== undefined && Object.keys(value as Record<string, unknown>).length > 0
+        : value !== undefined;
+    });
+}
+
+/** v1, frozen as shipped: without the fuel type and the tank size. */
+export const updateAssetDetailsV1Payload = z
+  .strictObject(assetDetailsV1Shape)
+  .refine(changesSomething(ASSET_DETAIL_V1_FIELDS), { error: "NO_CHANGES" });
+
+/** v2 (#766): what the vehicle runs on and how much its tank holds. */
 export const updateAssetDetailsPayload = z
   .strictObject({
-    assetId: z.uuid(),
-    registrationNumber: assetDetailFields.registrationNumber.nullable().optional(),
-    manufacturer: assetDetailFields.manufacturer.nullable().optional(),
-    model: assetDetailFields.model.nullable().optional(),
-    modelYear: assetDetailFields.modelYear.nullable().optional(),
-    chassisNumber: assetDetailFields.chassisNumber.nullable().optional(),
-    acquisitionDate: assetDetailFields.acquisitionDate.nullable().optional(),
-    acquisitionAmountMinor: assetDetailFields.acquisitionAmountMinor.nullable().optional(),
-    customValues: z.record(z.string().min(1).max(60), assetDetailFields.customValue).optional(),
+    ...assetDetailsV1Shape,
+    fuelTypeCode: assetDetailFields.fuelTypeCode.nullable().optional(),
+    tankLitres: assetDetailFields.tankLitres.nullable().optional(),
   })
-  .refine(
-    (payload) =>
-      ASSET_DETAIL_FIELDS.some((field) =>
-        field === "customValues"
-          ? payload.customValues !== undefined && Object.keys(payload.customValues).length > 0
-          : payload[field] !== undefined,
-      ),
-    { error: "NO_CHANGES" },
-  );
+  .refine(changesSomething(ASSET_DETAIL_FIELDS), { error: "NO_CHANGES" });
 
 export const updateAssetDetailsCommand = z.strictObject({
   name: z.literal("update-asset-details"),
-  version: z.literal(1),
+  version: z.literal(2),
   envelope: commandEnvelope,
   payload: updateAssetDetailsPayload,
 });
 
+export const updateAssetDetailsV1Command = /* @__PURE__ */ z.strictObject({
+  name: z.literal("update-asset-details"),
+  version: z.literal(1),
+  envelope: commandEnvelope,
+  payload: updateAssetDetailsV1Payload,
+});
+
+export type UpdateAssetDetailsV1Payload = z.infer<typeof updateAssetDetailsV1Payload>;
 export type UpdateAssetDetailsPayload = z.infer<typeof updateAssetDetailsPayload>;
 export type UpdateAssetDetailsCommand = z.infer<typeof updateAssetDetailsCommand>;

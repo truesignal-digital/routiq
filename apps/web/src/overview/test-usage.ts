@@ -32,6 +32,7 @@ function vehicle(
       costPerKmMinor: fuelPerKmMinor === null ? null : fuelPerKmMinor * 2,
       fuelPerKmMinor,
       fuelAboveMedianPercent,
+      litresPer100Km: null,
     },
   };
 }

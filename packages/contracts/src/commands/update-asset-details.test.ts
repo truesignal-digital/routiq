@@ -4,13 +4,14 @@ import {
   latestModelYear,
   updateAssetDetailsCommand,
   updateAssetDetailsPayload,
+  updateAssetDetailsV1Payload,
 } from "./update-asset-details.js";
 
 const ASSET_ID = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 
 const command = (payload: Record<string, unknown>) => ({
   name: "update-asset-details",
-  version: 1,
+  version: 2,
   envelope: {
     commandId: "0d1f7a3c-0b6e-4a5f-9d2c-7e8b1a2c3d4e",
     idempotencyKey: "device1-0042",
@@ -43,6 +44,20 @@ describe("update-asset-details contract", () => {
   it("refuses a call that changes nothing", () => {
     expect(updateAssetDetailsPayload.safeParse({ assetId: ASSET_ID }).success).toBe(false);
     expect(updateAssetDetailsPayload.safeParse({ assetId: ASSET_ID, customValues: {} }).success).toBe(false);
+  });
+
+  it("takes a fuel type and a tank size in whole litres, and clears them", () => {
+    const fields = { fuelTypeCode: "DIESEL", tankLitres: 400 };
+    expect(updateAssetDetailsPayload.parse({ assetId: ASSET_ID, ...fields })).toEqual({ assetId: ASSET_ID, ...fields });
+    expect(updateAssetDetailsPayload.safeParse({ assetId: ASSET_ID, fuelTypeCode: null, tankLitres: null }).success).toBe(true);
+    for (const tankLitres of [0, -400, 400.5]) {
+      expect(updateAssetDetailsPayload.safeParse({ assetId: ASSET_ID, tankLitres }).success, String(tankLitres)).toBe(false);
+    }
+  });
+
+  it("v1 stays as shipped and refuses the fuel fields", () => {
+    expect(updateAssetDetailsV1Payload.safeParse({ assetId: ASSET_ID, modelYear: 2019 }).success).toBe(true);
+    expect(updateAssetDetailsV1Payload.safeParse({ assetId: ASSET_ID, tankLitres: 400 }).success).toBe(false);
   });
 
   it("refuses the fields it does not edit", () => {

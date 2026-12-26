@@ -11,12 +11,14 @@ import { RecordFileRow } from "@/components/record-file-row.js";
 import {
   formatDate,
   formatDateTime,
+  formatLitres,
   formatMoney,
   formatPaymentMethod,
   localizedLabel,
+  notRecorded,
 } from "@/lib/format.js";
 import { FileText } from "lucide-react";
-import { amountKind, entryAssets } from "@/finance/model.js";
+import { amountKind, entryAssets, isFuelEntry } from "@/finance/model.js";
 import { cn } from "@/lib/utils.js";
 
 /**
@@ -88,6 +90,14 @@ export function EntrySummary({ entryId }: { entryId: string }) {
             </span>
           </dd>
         </div>
+        {isFuelEntry(entry) && (
+          <div>
+            <dt className="text-xs font-semibold text-muted-foreground">{t("finance.record.litresLabel")}</dt>
+            <dd className="mt-1 tabular-nums">
+              {formatLitres(entry.litres) ?? notRecorded()}
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-xs font-semibold text-muted-foreground">
             {t("finance.entries.detail.recordedByLabel")}

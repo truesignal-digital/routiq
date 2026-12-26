@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CANCELLATION_REASON_CODES } from "@routiq/contracts";
+import { CANCELLATION_REASON_CODES, FUEL_CATEGORY_CODE } from "@routiq/contracts";
 // Money parsing is shared with every form that takes an amount, so it lives in lib.
 export { parseMoneyXaf } from "../lib/format.js";
 import type {
@@ -51,6 +51,8 @@ export interface FinanceFormState {
   /** The supplier picked from the list (record-expense v2, ADR-0016); the server writes its name. */
   supplierId?: string;
   description?: string;
+  /** The litres of a fuel expense (#766); the server refuses them on anything else. */
+  litres?: number;
   paymentReference?: string;
   assetId?: string;
   /** The trip the amount was spent on: a dimension on the line, never a second entry. */
@@ -71,7 +73,7 @@ function singlePosting(form: FinanceFormState) {
 }
 
 /**
- * Map form state to a record-expense.v2 payload. Single posting equal to entry
+ * Map form state to a record-expense.v3 payload. Single posting equal to entry
  * amount, optional assetId with DIRECT attribution. A picked supplier goes as
  * `supplierId` alone: the server writes its current name into the payee, so
  * no typed text rides along with it.
@@ -92,6 +94,7 @@ export function toRecordExpensePayload(
       ? { counterpartyName: form.counterpartyName }
       : { supplierId: form.supplierId }),
     description: form.description,
+    litres: form.litres,
     estimateStatus: "ACTUAL",
     postings: [singlePosting(form)],
   };
@@ -135,6 +138,7 @@ export function toUpdatePendingEntryPayload(
     paymentReference: form.paymentReference,
     counterpartyName: form.counterpartyName,
     description: form.description,
+    litres: form.litres,
     estimateStatus: "ACTUAL",
     postings: [singlePosting(form)],
   };
@@ -228,4 +232,9 @@ export function cancellationReasonWords(
 
 function isCancellationReasonCode(code: string): code is CancellationReasonCode {
   return (CANCELLATION_REASON_CODES as readonly string[]).includes(code);
+}
+
+/** A fuel purchase, the only entry that has litres (#766); a cancellation of one has none of its own. */
+export function isFuelEntry(entry: Pick<FinancialEntryDetail, "category" | "direction" | "reversesEntryId">): boolean {
+  return entry.direction === "EXPENSE" && entry.category.code === FUEL_CATEGORY_CODE && entry.reversesEntryId === null;
 }
