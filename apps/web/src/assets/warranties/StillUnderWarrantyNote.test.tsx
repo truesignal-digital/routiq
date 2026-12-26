@@ -29,7 +29,9 @@ const warranty = (over: Partial<AssetWarrantyRead> = {}): AssetWarrantyRead => (
   artifacts: [],
   ...over,
 });
-const COVERED = /^Still under warranty until 31 December 2027 or 100\s000 km, whichever comes first — Concession Akwa$/;
+const line = (text: RegExp) => (_: string, element: Element | null) =>
+  element?.matches("span.block") === true && text.test(element.textContent ?? "");
+const COVERED = line(/^Still under warranty until 31 December 2027 or 100\s000\skm, whichever comes first —\sConcession Akwa$/);
 const STILL = /Still under warranty/;
 
 const openOrder = async (warranties: AssetWarrantyRead[], role: Role = "TECHNICIAN") => {
@@ -61,7 +63,7 @@ describe("a work order on a vehicle under warranty", () => {
       warranty({ kmLimit: null, endDate: "2028-06-30", supplier: { id: WORK_ORDER_ID, name: "Carrosserie Bonabéri" } }),
     ]);
     expect(await panel.findByText(COVERED)).toBeTruthy();
-    expect(panel.getByText("Still under warranty until 30 June 2028 — Carrosserie Bonabéri")).toBeTruthy();
+    expect(panel.getByText(line(/^Still under warranty until 30 June 2028 —\sCarrosserie Bonabéri$/))).toBeTruthy();
     expect(panel.getAllByText("No km reading yet: only the dates count.")).toHaveLength(1);
   });
 

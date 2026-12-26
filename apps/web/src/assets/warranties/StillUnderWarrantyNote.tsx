@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/format.js";
+import { withNodes } from "@/lib/with-nodes.js";
 import { useMeContext } from "../../auth/me.js";
 import { Note } from "../../vehicle/parts.js";
 import { canViewWarranties } from "../permissions.js";
@@ -21,12 +22,16 @@ function InForce({ assetId }: { assetId: string }) {
   return (
     <Note tone="covered">
       {inForce.map(({ id, endDate, kmLimit, supplier }) => {
-        const cover = { date: formatDate(endDate, i18n.language), supplier: supplier.name };
+        const date = formatDate(endDate, i18n.language);
         return (
-          <span key={id} className="block">
-            {kmLimit === null
-              ? t("assets.warranties.stillUnder", cover)
-              : t("assets.warranties.stillUnderOrKm", { ...cover, km: kmLimit })}
+          <span key={id} className="mt-1 block first:mt-0">
+            {withNodes(
+              (slots) =>
+                kmLimit === null
+                  ? t("assets.warranties.stillUnder", { ...slots, date })
+                  : t("assets.warranties.stillUnderOrKm", { ...slots, date, km: kmLimit }),
+              { supplier: <span className="font-medium">{supplier.name}</span> },
+            )}
           </span>
         );
       })}
