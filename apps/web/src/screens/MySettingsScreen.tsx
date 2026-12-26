@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { KeyRound, Lock } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { KeyRound, Loader2, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Role } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -11,7 +11,9 @@ import { SegmentedChoice } from "@/components/segmented-choice";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { chooseLanguage } from "@/i18n/language.js";
+import { chooseLanguage } from "@/i18n/choose-language.js";
+import type { AppLanguage } from "@/i18n/language.js";
+import { closeToast, notifyLanguageFailed } from "@/lib/notify.js";
 import { useBranchScopeLabel } from "@/members/BranchScopeField.js";
 import { ChangeMyPinForm } from "@/members/ChangeMyPinForm.js";
 import { IdentityHeader } from "@/members/IdentityHeader.js";
@@ -54,6 +56,21 @@ export function MySettingsScreen() {
   const me = useMeContext();
   const scopeLabel = useBranchScopeLabel(useAssetRegistrationReference().data?.branches);
   const [changingPin, setChangingPin] = useState(false);
+  const [downloading, setDownloading] = useState<AppLanguage>();
+  const failure = useRef<string>(undefined);
+
+  async function pickLanguage(language: AppLanguage) {
+    if (downloading !== undefined) return;
+    if (failure.current !== undefined) closeToast(failure.current);
+    setDownloading(language);
+    try {
+      await chooseLanguage(i18n, language);
+    } catch {
+      failure.current = notifyLanguageFailed();
+    } finally {
+      setDownloading(undefined);
+    }
+  }
 
   return (
     <PageContainer>
@@ -78,12 +95,22 @@ export function MySettingsScreen() {
           <SettingsCard title={t("mySettings.display")} hint={t("mySettings.thisDevice")}>
             <div>
               <h3 className="text-sm font-medium">{t("mySettings.language")}</h3>
-              <div className="mt-2" role="group" aria-label={t("mySettings.language")}>
+              <div className="mt-2" role="group" aria-label={t("mySettings.language")} aria-busy={downloading !== undefined}>
                 <SegmentedChoice
                   name="language"
-                  options={LANGUAGES}
+                  options={LANGUAGES.map((option) => ({
+                    ...option,
+                    label: (
+                      <span className="relative">
+                        {option.label}
+                        {option.value === downloading && (
+                          <Loader2 className="absolute top-0.5 left-full ml-2 animate-spin motion-reduce:animate-none" aria-hidden />
+                        )}
+                      </span>
+                    ),
+                  }))}
                   value={LANGUAGES.find(({ lang }) => lang === i18n.resolvedLanguage)?.value}
-                  onPick={(code) => void chooseLanguage(i18n, code)}
+                  onPick={(code) => void pickLanguage(code)}
                 />
               </div>
             </div>

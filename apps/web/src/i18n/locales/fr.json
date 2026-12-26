@@ -512,6 +512,7 @@
   "mySettings": {
     "title": "Mes réglages",
     "language": "Langue",
+    "languageFailed": "L'anglais n'a pas pu être téléchargé. L'application reste en français. Vérifiez votre connexion, puis réessayez.",
     "appearance": {
       "label": "Apparence",
       "light": "Clair",

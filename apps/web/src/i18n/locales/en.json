@@ -512,6 +512,7 @@
   "mySettings": {
     "title": "My settings",
     "language": "Language",
+    "languageFailed": "French could not be downloaded. The app stays in English. Check your connection, then try again.",
     "appearance": {
       "label": "Appearance",
       "light": "Light",

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
+import { startLanguage } from "./start-language.js";
 
 function appVersion(): string {
   if (process.env.ROUTIQ_VERSION) return process.env.ROUTIQ_VERSION;
@@ -27,6 +28,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    startLanguage(),
     {
       // In index.html, not in the JS: a version baked into one file renames it, every file
       // importing it gets renamed in turn, and the gzip totals then move with each commit.
@@ -34,6 +36,8 @@ export default defineConfig({
       transformIndexHtml: () => [{ tag: "meta", attrs: { name: "routiq-version", content: appVersion() }, injectTo: "head" }],
     },
   ],
+  // Texts are only ever read whole: one JSON.parse is smaller than an export per section, and starts faster.
+  json: { namedExports: false },
   // /assets/* is the app's truck routes; built files must not share it (#124).
   build: {
     assetsDir: "static",

@@ -1,10 +1,17 @@
 import { configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
+import { loadCatalog } from "./i18n/catalogs.js";
+import { startI18n } from "./i18n/index.js";
+import { readStoredLanguage } from "./i18n/language.js";
 import { installAppModules } from "./modules/index.js";
 import { resetSearch } from "./test-router.js";
 
 // As main.tsx does: every test sees the application's module manifests.
 installAppModules();
+
+// The app downloads one language; tests switch between both without waiting.
+await Promise.all([loadCatalog("fr"), loadCatalog("en")]);
+startI18n(readStoredLanguage());
 
 /**
  * `findBy*` and `waitFor` give up after testing-library's 1 s default, and a
