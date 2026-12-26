@@ -81,7 +81,6 @@ describe("register affordances by role", () => {
     renderWith("CASHIER");
     expect(screen.queryByRole("link", { name: /enregistrer un actif/i })).toBeNull();
     expect(document.querySelector('a[href="/assets/new"]')).toBeNull();
-    expect(document.querySelector('a[href="/assets/import"]')).toBeNull();
   });
 
   it("offers one button in the page header, and Import in the list's own menu", async () => {
@@ -91,7 +90,7 @@ describe("register affordances by role", () => {
     expect(await screen.findByRole("menuitem", { name: "Importer" })).toBeDefined();
   });
 
-  it("keeps Import out of the list's menu for a role that may not register a truck", () => {
+  it("keeps Import out of the list's menu for a role that may not import", () => {
     renderWith("CASHIER");
     expect(document.querySelector("[data-slot='list-actions']")).toBeNull();
     expect(screen.getByRole("button", { name: "Affichage" })).toBeDefined();

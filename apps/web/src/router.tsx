@@ -15,6 +15,7 @@ import {
   ASSET_AVAILABILITY_FILTERS,
   financialEntryFilters,
   issueStatus,
+  IMPORT_KIND_CODES,
   PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
@@ -37,6 +38,7 @@ import {
   TabSkeleton,
   WideRecordSkeleton,
 } from "./components/page-skeletons.js";
+import { IMPORT_STEPS } from "./imports/steps.js";
 import { ScreenError, ScreenPending, SectionError } from "./shell/RoutePending.js";
 import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
 
@@ -46,7 +48,6 @@ import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
  * and search validation run before a screen's code arrives.
  */
 const AssetRegisterScreen = lazyScreen(() => import("./screens/AssetRegisterScreen.js"), "AssetRegisterScreen");
-const ImportVehiclesScreen = lazyScreen(() => import("./assets/import/ImportVehiclesScreen.js"), "ImportVehiclesScreen");
 // The Trucks page's frame, its Overview and its list load as one chunk, like
 // the Money tabs (#664); the Documents tab is the Documents module's own file.
 const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFrame");
@@ -55,6 +56,8 @@ const AssetsStub = lazyScreen(() => import("./assets/TrucksPage.js"), "AssetsStu
 const FleetDocumentsTab = lazyScreen(() => import("./documents/FleetDocumentsTab.js"), "FleetDocumentsTab");
 const BranchesScreen = lazyScreen(() => import("./screens/BranchesScreen.js"), "BranchesScreen");
 const CompanySettingsScreen = lazyScreen(() => import("./screens/CompanySettingsScreen.js"), "CompanySettingsScreen");
+const ImportsScreen = lazyScreen(() => import("./imports/ImportsScreen.js"), "ImportsScreen");
+const ImportScreen = lazyScreen(() => import("./imports/ImportScreen.js"), "ImportScreen");
 const DashboardScreen = lazyScreen(() => import("./screens/DashboardScreen.js"), "DashboardScreen");
 const DashboardTodoPage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardTodoPage");
 const DashboardHome = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardHome");
@@ -170,6 +173,7 @@ const LOADERS = {
   stock: () => import("./routes/stock.loader.js"),
   purchasing: () => import("./routes/purchasing.loader.js"),
   suppliers: () => import("./routes/suppliers.loader.js"),
+  imports: () => import("./routes/imports.loader.js"),
 };
 
 /**
@@ -359,11 +363,13 @@ const assetsNewRoute = createRoute({
   component: AssetRegisterScreen,
 });
 
+/** The vehicle import became one of the kinds on the Import page (ADR-0021); old links keep working. */
 const assetsImportRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assets/import",
-  pendingComponent: ScreenPending,
-  component: ImportVehiclesScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/more/import", search: { kind: "VEHICLES" }, replace: true });
+  },
 });
 
 /**
@@ -848,6 +854,24 @@ const companySettingsRoute = createRoute({
   component: CompanySettingsScreen,
 });
 
+const importsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/import",
+  validateSearch: z.object({ kind: z.enum(IMPORT_KIND_CODES).optional().catch(undefined) }),
+  loader: (args) => startReads(args, () => LOADERS.imports().then((load) => load.imports(args))),
+  pendingComponent: SettingsListSkeleton,
+  component: ImportsScreen,
+});
+
+const importRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/import/$importId",
+  validateSearch: z.object({ step: z.enum(IMPORT_STEPS).optional().catch(undefined) }),
+  loader: (args) => startReads(args, () => LOADERS.imports().then((load) => load.oneImport(args))),
+  pendingComponent: ScreenPending,
+  component: ImportScreen,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   choosePinRoute,
@@ -891,6 +915,8 @@ const routeTree = rootRoute.addChildren([
     usersRoute,
     branchesRoute,
     companySettingsRoute,
+    importsRoute,
+    importRoute,
   ]),
 ]);
 
@@ -973,7 +999,8 @@ export const SCREENS_BY_USE = [
   FinanceSuppliersScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,
-  ImportVehiclesScreen,
+  ImportsScreen,
+  ImportScreen,
   MySettingsScreen,
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,

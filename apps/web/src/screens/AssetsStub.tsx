@@ -31,6 +31,7 @@ import {
 import { useAssetColumns, type AssetColumnId } from "@/assets/assetColumns.js";
 import { assetFilterQuery, isAssetFilter } from "@/assets/display.js";
 import { canManageAssets } from "@/assets/permissions.js";
+import { canManageCompanySettings } from "@/settings/permissions.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
 import { useAssets } from "@/assets/useAssets.js";
@@ -78,6 +79,7 @@ export function AssetsStub() {
   const me = useMeContext();
   // The shell opens this page only while Assets is on (`ModulePageGate`).
   const canManage = canManageAssets(me?.role, me?.enabledModules);
+  const canImport = me !== undefined && canManageCompanySettings(me.role);
   // The row's Documents entry opens the vehicle's Documents tab, so it goes with the tab.
   const documentsEnabled = contributes("vehicleTabs", "documents", me?.enabledModules);
 
@@ -219,13 +221,13 @@ export function AssetsStub() {
             columns={columns}
             data={assets}
             getRowId={(asset) => asset.id}
-            {...(canManage && {
+            {...(canImport && {
               listActions: [
                 {
                   key: "import",
-                  label: t("assets.import.action"),
+                  label: t("imports.action"),
                   icon: FileUp,
-                  onSelect: () => void navigate({ to: "/assets/import" }),
+                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "VEHICLES" } }),
                 },
               ],
             })}

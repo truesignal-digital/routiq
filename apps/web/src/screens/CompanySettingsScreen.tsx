@@ -1,8 +1,10 @@
-import { Settings } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { FileUp, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { PermissionDenied } from "@/components/permission-denied.js";
+import { buttonVariants } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
 import { ApprovalSettings } from "@/settings/ApprovalSettings.js";
 import { canManageCompanySettings } from "@/settings/permissions.js";
@@ -25,7 +27,15 @@ export function CompanySettingsScreen() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("settings.title")} />
+      <PageHeader
+        title={t("settings.title")}
+        actions={
+          <Link to="/more/import" className={buttonVariants({ variant: "outline" })}>
+            <FileUp className="size-4" aria-hidden />
+            {t("imports.title")}
+          </Link>
+        }
+      />
       <div className="mt-6">
         <ApprovalSettings />
       </div>

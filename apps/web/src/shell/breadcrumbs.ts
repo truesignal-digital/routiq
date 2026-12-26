@@ -9,6 +9,8 @@ export interface Crumb {
   label?: string;
   /** Where the crumb navigates. The trail's last crumb is the current page and has none. */
   to?: string;
+  /** A page no section owns, which whoever reads this one can open too. */
+  open?: true;
   /** The crumb naming the record a detail route shows. */
   record?: true;
 }
@@ -39,7 +41,6 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/profit-by-branch", trail: [{ labelKey: "dashboard.tabs.branches" }] },
   { pattern: "/dashboards", trail: [{ labelKey: "dashboard.saved.title" }] },
   { pattern: "/assets/new", trail: [{ labelKey: "commands.register-asset.label" }] },
-  { pattern: "/assets/import", trail: [{ labelKey: "assets.import.title" }] },
   // The module pages' tabs (#665): Overview is the section itself, the others
   // name their tab under it. Before the record patterns, or "list" reads as a
   // vehicle or a trip.
@@ -104,6 +105,15 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/more/users", trail: [{ labelKey: "users.title" }] },
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },
+  { pattern: "/more/import", trail: [{ labelKey: "settings.title", to: "/more/company" }, { labelKey: "imports.title" }] },
+  {
+    pattern: "/more/import/$importId",
+    trail: [
+      { labelKey: "settings.title", to: "/more/company" },
+      { labelKey: "imports.title", to: "/more/import", open: true },
+      { labelKey: "imports.record", record: true },
+    ],
+  },
 ];
 
 function segments(path: string): string[] {
@@ -160,7 +170,7 @@ export function breadcrumbTrail(
           // A page that is itself a sidebar row (Users, Branches) is already named by its section crumb.
           crumb.labelKey !== section?.labelKey &&
           // A link into a place the viewer does not have would open a page they cannot use.
-          reachable(sections, crumb.to),
+          (crumb.open === true || reachable(sections, crumb.to)),
       ),
     );
   }

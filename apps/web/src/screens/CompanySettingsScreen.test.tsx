@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ModuleCode, Role } from "@routiq/contracts";
 import { i18n } from "../i18n/index.js";
@@ -11,6 +12,10 @@ vi.mock("../auth/me.js", async (importOriginal) => ({
 }));
 vi.mock("../settings/ApprovalSettings.js", () => ({
   ApprovalSettings: () => <section aria-label="approvals" />,
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
 
 const { CompanySettingsScreen } = await import("./CompanySettingsScreen.js");
