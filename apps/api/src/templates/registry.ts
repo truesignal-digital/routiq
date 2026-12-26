@@ -66,6 +66,10 @@ export async function presetEnablement(
  * being stable rather than on row insertion order.
  */
 export async function enabledPresets(tx: Tx, workspaceId: string): Promise<TemplateCode[]> {
-  const rows = await readTemplateRows(tx, workspaceId);
+  return presetsOn(await readTemplateRows(tx, workspaceId));
+}
+
+/** The same set from rows a caller already read: the Console lists many workspaces at once. */
+export function presetsOn(rows: TemplateRow[]): TemplateCode[] {
   return TEMPLATE_CODES.filter((code) => enablementOf(rows, code) !== "DISABLED");
 }

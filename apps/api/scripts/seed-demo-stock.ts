@@ -86,7 +86,7 @@ export async function seedStock({ slug, workspaceId, kit, people, trailerId, day
       .where(eq(schema.workspaceModules.workspaceId, workspaceId));
     for (const code of ["INVENTORY", "PURCHASING"] as const) {
       if (modules.some((module) => module.code === code && module.enabled)) continue;
-      await changeEntitlement(slug, { kind: "module", code, enabled: true });
+      await changeEntitlement(slug, { kind: "module", code, enabled: true, reason: "Demo company" });
     }
   }
 

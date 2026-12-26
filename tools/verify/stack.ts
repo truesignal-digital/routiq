@@ -39,7 +39,7 @@ export interface SlotState {
   /** "built": the web app was built and is served by vite preview; "dev": the Vite dev server. */
   web?: "dev" | "built";
   /** Our own Console, with `up --console`. */
-  console?: { url: string; api: string; secretKey: string; databasePassword: string };
+  console?: { url: string; api: string; secretKey: string; commandPayloadHmacKey: string; databasePassword: string };
 }
 
 const statePath = (slot: number) => path.join(slotDir(slot), "state.json");
@@ -102,7 +102,7 @@ function apiEnv(state: SlotState): NodeJS.ProcessEnv {
  * to start beside a variable that opens a company's data (ADR-0020).
  */
 function consoleApiEnv(state: SlotState & Required<Pick<SlotState, "console">>): NodeJS.ProcessEnv {
-  const { url, secretKey, databasePassword } = state.console;
+  const { url, secretKey, commandPayloadHmacKey, databasePassword } = state.console;
   return {
     PATH: process.env["PATH"],
     HOME: process.env["HOME"],
@@ -110,6 +110,7 @@ function consoleApiEnv(state: SlotState & Required<Pick<SlotState, "console">>):
     PORT: String(state.ports.consoleApi),
     CONSOLE_URL: url,
     CONSOLE_SECRET_KEY: secretKey,
+    COMMAND_PAYLOAD_HMAC_KEY: commandPayloadHmacKey,
     CONSOLE_DATABASE_URL: `postgres://routiq_console:${databasePassword}@127.0.0.1:${state.ports.postgres}/routiq_dev`,
   };
 }
@@ -147,7 +148,13 @@ function seed(state: SlotState, reset: boolean): void {
 async function startConsole(state: SlotState): Promise<void> {
   const dir = slotDir(state.slot);
   const url = `http://localhost:${state.ports.console}`;
-  const console = { url, api: `http://127.0.0.1:${state.ports.consoleApi}`, secretKey: randomBytes(32).toString("hex"), databasePassword: randomBytes(18).toString("hex") };
+  const console = {
+    url,
+    api: `http://127.0.0.1:${state.ports.consoleApi}`,
+    secretKey: randomBytes(32).toString("hex"),
+    commandPayloadHmacKey: randomBytes(32).toString("hex"),
+    databasePassword: randomBytes(18).toString("hex"),
+  };
   state.console = console;
   const logFiles = { consoleApi: path.join(state.runDir, "console-api.log"), console: path.join(state.runDir, "console.log") };
   Object.assign(state.logs, logFiles);

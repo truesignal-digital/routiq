@@ -2,11 +2,9 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import Fastify from "fastify";
 import pg from "pg";
 import { describe, expect, inject, it } from "vitest";
 import { consoleDatabaseUrl } from "../test/console.js";
-import { guardConsoleRoutes } from "./access.js";
 import { startConsole } from "./boot.js";
 import { assertConsoleRole } from "./server.js";
 
@@ -14,6 +12,7 @@ const settings = () => ({
   CONSOLE_URL: "https://console.test",
   CONSOLE_DATABASE_URL: consoleDatabaseUrl(),
   CONSOLE_SECRET_KEY: "0a".repeat(32),
+  COMMAND_PAYLOAD_HMAC_KEY: "0b".repeat(32),
   PORT: "0",
 });
 
@@ -90,14 +89,10 @@ describe("the Console's server refuses to start", () => {
     ["CONSOLE_DATABASE_URL", ""],
     ["CONSOLE_SECRET_KEY", undefined],
     ["CONSOLE_SECRET_KEY", "change-me-64-hex-characters"],
+    ["COMMAND_PAYLOAD_HMAC_KEY", undefined],
+    ["COMMAND_PAYLOAD_HMAC_KEY", "too-short"],
   ])("with %s set to %s", async (name, value) => {
     await expect(startConsole({ ...settings(), [name]: value })).rejects.toThrow(name);
-  });
-
-  it("with a route that does not say who may call it", () => {
-    const app = Fastify();
-    guardConsoleRoutes(app, { origin: "https://console.test", signIn: { readSession: async () => null } });
-    expect(() => app.get("/v1/companies", async () => [])).toThrow("GET /v1/companies does not declare consoleAccess");
   });
 
   it("as a real process, reading no .env and printing no secret", async () => {

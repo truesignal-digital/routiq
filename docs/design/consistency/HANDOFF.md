@@ -43,7 +43,7 @@ Re-checked 2026-10-04 on `origin/develop`, which is still `6399529` (no merges s
 
 
 - Trip statuses are `OPEN` and `CLOSED` only, and `create-activity` requires `startedAt`. Scheduling needs a lifecycle change (needs an ADR).
-- `enable-module`, `disable-module` and `set-template-preset` are platform scope (ADR-0005, #362): only a vendor operator runs them, from `apps/api/scripts/entitlement.ts`. The Console has its sign-in (#364); its companies and modules screens are not built (#366).
+- `enable-module`, `disable-module` and `set-template-preset` are platform scope (ADR-0005, #362): only a vendor operator runs them. Modules: from the Console (#366) or `apps/api/scripts/entitlement.ts`, each time with a reason. Presets: from the command line only.
 - These are backend only, with no screen: categories (`create-category`, `relabel-category`, `deactivate-category`, `reactivate-category`), `update-approval-threshold`, `provision-workspace` (platform scope, CLI at `apps/api/scripts/provision.ts`), and `create-activity`.
 - The six team roles (Direction, Administrator, Finance, Cashier, Technician, Driver) were decided on 2026-09-27 but are not in the code. The code still has `ADMIN`, `OPS_MANAGER`, `FIELD_SUBMITTER`, `MAINTENANCE`, `FINANCE_APPROVER`, `EXECUTIVE_VIEWER`. The docs are on branch `docs/roles-and-access` (uncommitted, in another worktree).
 - The customer on a trip is free text (`customerName`). "Party" is named in ARCHITECTURE.md but has no table.

@@ -53,6 +53,7 @@ prepare_console_env() {
 # Written by ops/prod/deploy.sh; keys documented in ops/prod/console.env.example.
 CONSOLE_DATABASE_URL=postgres://routiq_console:$console_pw$db_url
 CONSOLE_SECRET_KEY=$key
+COMMAND_PAYLOAD_HMAC_KEY=$(openssl rand -hex 32)
 CONSOLE_URL=$console_url
 EOF
     mv "$new" "$file"
@@ -61,7 +62,7 @@ EOF
   fi
 
   [[ -r $file ]] || die "$file is unreadable"
-  for key in CONSOLE_DATABASE_URL CONSOLE_SECRET_KEY; do
+  for key in CONSOLE_DATABASE_URL CONSOLE_SECRET_KEY COMMAND_PAYLOAD_HMAC_KEY; do
     [[ -n $(envval "$key" "$file") ]] || die "$key is missing or empty in $file"
     [[ $(envval "$key" "$file") != *change-me* ]] || die "$key still holds the example value in $file"
   done

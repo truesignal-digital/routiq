@@ -16,7 +16,11 @@ export interface PlatformDb {
   readonly bypassRls: Db;
 }
 
-/** Marks a connection as the platform escape hatch. CLI and tests only — never a request path. */
+/**
+ * Marks a connection as the one platform commands run on: the owner's in the
+ * CLI and tests, `routiq_console`'s in the Console's server, which bypasses no
+ * row rule (ADR-0020). Never in a request to the company app's server.
+ */
 export function platformDb(db: Db): PlatformDb {
   return { bypassRls: db };
 }

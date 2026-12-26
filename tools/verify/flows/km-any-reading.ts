@@ -11,8 +11,8 @@ import { fillProblem, leaveConfirmation, reportProblem } from "../report-problem
  * and `GET /v1/assets/usage`.
  *
  * Precondition (vendor CLI, see features/settings.md):
- *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module ACTIVITIES
- * Turn it back on with --enable-module ACTIVITIES, or `pnpm verify up --reseed`.
+ *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module ACTIVITIES --reason "test"
+ * Turn it back on with --enable-module ACTIVITIES --reason "test", or `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:km-any-reading --role technician --lang en --reel
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {

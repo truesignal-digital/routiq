@@ -1,3 +1,5 @@
+import { MIN_KEY_LENGTH, PAYLOAD_HMAC_KEY_ENV } from "../commands/payload-fingerprint.js";
+
 export interface ConsoleConfig {
   /** The one origin the web app is served from. Writes from any other are refused. */
   origin: string;
@@ -37,6 +39,11 @@ export function readConsoleConfig(env: NodeJS.ProcessEnv): ConsoleConfig {
   const secretKey = required(env, "CONSOLE_SECRET_KEY");
   if (!/^[0-9a-f]{64}$/i.test(secretKey)) {
     throw new Error("CONSOLE_SECRET_KEY must be 64 hexadecimal characters.");
+  }
+  // Used by the command pipeline, which reads it itself: checked here so that a
+  // missing key stops the boot and not the first switch.
+  if (required(env, PAYLOAD_HMAC_KEY_ENV).length < MIN_KEY_LENGTH) {
+    throw new Error(`${PAYLOAD_HMAC_KEY_ENV} must be at least ${MIN_KEY_LENGTH} characters.`);
   }
   const port = Number(env["PORT"] ?? 3002);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("PORT must be a port number.");

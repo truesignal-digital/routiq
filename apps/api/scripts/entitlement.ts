@@ -3,11 +3,12 @@
  * vendor operator (ADR-0005), through the `enable-module` / `disable-module` /
  * `set-template-preset` platform commands:
  *
- *   pnpm --filter @routiq/api entitlement --workspace <slug> --disable-module FINANCE
+ *   pnpm --filter @routiq/api entitlement --workspace <slug> --disable-module FINANCE --reason "<why>"
  *   pnpm --filter @routiq/api entitlement --workspace <slug> --enable-preset PASSENGER_TRANSPORT
  *
  * Exactly one of --enable-module, --disable-module, --enable-preset,
- * --disable-preset. Tenants cannot make these changes from the app.
+ * --disable-preset. A module change needs --reason, which the workspace reads in
+ * its own history (ADR-0020). Tenants cannot make these changes from the app.
  */
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
@@ -23,7 +24,7 @@ import "../src/commands/set-template-preset.js";
 import { getOrCreateVendorOperator } from "./provision.js";
 
 export type EntitlementChange =
-  | { kind: "module"; code: (typeof TOGGLEABLE_MODULE_CODES)[number]; enabled: boolean }
+  | { kind: "module"; code: (typeof TOGGLEABLE_MODULE_CODES)[number]; enabled: boolean; reason: string }
   | { kind: "preset"; code: (typeof TEMPLATE_CODES)[number]; enabled: boolean };
 
 export async function changeEntitlement(
@@ -36,15 +37,17 @@ export async function changeEntitlement(
     change.kind === "module"
       ? {
           name: change.enabled ? "enable-module" : "disable-module",
-          payload: { workspaceSlug, moduleCode: change.code },
+          version: 3,
+          payload: { workspaceSlug, moduleCode: change.code, reason: change.reason },
         }
       : {
           name: "set-template-preset",
+          version: 2,
           payload: { workspaceSlug, presetCode: change.code, enabled: change.enabled },
         };
   const response = await dispatchCommand(platformDb(authDb), operator, {
     name: request.name,
-    version: 2,
+    version: request.version,
     envelope: {
       commandId: randomUUID(),
       idempotencyKey: `entitlement:${workspaceSlug}:${change.kind}:${change.code}:${randomUUID()}`,
@@ -65,7 +68,8 @@ export async function changeEntitlement(
 
 const USAGE =
   "Usage: pnpm --filter @routiq/api entitlement --workspace <slug> " +
-  "(--enable-module <code> | --disable-module <code> | --enable-preset <code> | --disable-preset <code>)";
+  "(--enable-module <code> --reason <why> | --disable-module <code> --reason <why> | " +
+  "--enable-preset <code> | --disable-preset <code>)";
 
 function parseChange(values: Record<string, string | undefined>): EntitlementChange {
   const given = (["enable-module", "disable-module", "enable-preset", "disable-preset"] as const).filter(
@@ -78,8 +82,11 @@ function parseChange(values: Record<string, string | undefined>): EntitlementCha
   if (flag.endsWith("module")) {
     const moduleCode = TOGGLEABLE_MODULE_CODES.find((candidate) => candidate === code);
     if (!moduleCode) throw new Error(`Unknown module ${code}. Allowed: ${TOGGLEABLE_MODULE_CODES.join(", ")}`);
-    return { kind: "module", code: moduleCode, enabled };
+    const reason = values.reason?.trim();
+    if (!reason) throw new Error(`A module change needs a reason, kept in the workspace's own history.\n${USAGE}`);
+    return { kind: "module", code: moduleCode, enabled, reason };
   }
+  if (values.reason !== undefined) throw new Error(`A preset change keeps no reason.\n${USAGE}`);
   const presetCode = TEMPLATE_CODES.find((candidate) => candidate === code);
   if (!presetCode) throw new Error(`Unknown preset ${code}. Allowed: ${TEMPLATE_CODES.join(", ")}`);
   return { kind: "preset", code: presetCode, enabled };
@@ -95,6 +102,7 @@ if (entrypoint !== undefined && import.meta.url === pathToFileURL(resolve(entryp
         "disable-module": { type: "string" },
         "enable-preset": { type: "string" },
         "disable-preset": { type: "string" },
+        reason: { type: "string" },
       },
       strict: true,
       allowPositionals: false,

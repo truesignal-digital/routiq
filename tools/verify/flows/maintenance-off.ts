@@ -12,8 +12,8 @@ import { openListRow } from "../list-row.js";
  * MODULE_DISABLED, and the work orders still in the books.
  *
  * Precondition (vendor CLI, see features/settings.md):
- *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module MAINTENANCE
- * Turn it back on with --enable-module MAINTENANCE, or `pnpm verify up --reseed`.
+ *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module MAINTENANCE --reason "test"
+ * Turn it back on with --enable-module MAINTENANCE --reason "test", or `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:maintenance-off --role director --lang en
  *      pnpm verify drive flow:maintenance-off --role technician --lang en --viewport 390x844
  */

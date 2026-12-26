@@ -66,6 +66,8 @@ export async function createTestApp(options: { isolated?: boolean; publicOrigin?
     app,
     db,
     runtimeDb,
+    /** The owner's address of this file's database, for a test that connects as another role. */
+    databaseUrl: ownerConnectionString,
     async close() {
       await app.close();
       await runtimePool.end();

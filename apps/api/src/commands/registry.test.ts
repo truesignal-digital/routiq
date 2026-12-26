@@ -226,7 +226,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
   },
   {
     path: "workspaceSlug",
-    commands: ["enable-module.v2", "disable-module.v2", "set-template-preset.v2"],
+    commands: ["enable-module.v2", "disable-module.v2", "enable-module.v3", "disable-module.v3", "set-template-preset.v2"],
     meaning: "the workspace whose modules or presets a vendor operator changes (platform scope, operator session; ADR-0005)",
   },
 ];

@@ -158,17 +158,22 @@ company's modules from the command line. The demo has no Console either.
    has no such line; add it.
 4. **Deploy.** Run **Deploy production** with a release tag that contains the
    Console. The tag already deployed will do. The deploy writes
-   `/srv/routiq/console.env` (mode 600) with a fresh database password and a
-   fresh key, gives the password to `routiq_console` after migrating, starts the
+   `/srv/routiq/console.env` (mode 600) with a fresh database password and
+   two fresh keys, gives the password to `routiq_console` after migrating, starts the
    two containers and checks them. The runner user must be able to create files
    in `/srv/routiq`.
 5. **Password manager.** Copy `/srv/routiq/console.env` next to `prod.env`. A
-   database backup does not contain its key, and without that key nobody's
-   authenticator works.
+   database backup does not contain its keys, and without `CONSOLE_SECRET_KEY`
+   nobody's authenticator works.
 
-The deploy never overwrites the two secrets. It stops before building anything
+The deploy never overwrites the three secrets. It stops before building anything
 if one of them is missing or still an example value. To change the address, edit
 `CONSOLE_URL` in `prod.env` and deploy; the copy in `console.env` follows.
+
+A `console.env` written before the Console could switch modules has no
+`COMMAND_PAYLOAD_HMAC_KEY`, and the deploy stops with that name. Add the line with
+a fresh value from `openssl rand -hex 32`, never the one in `prod.env`, copy the
+file into the password manager again, and deploy.
 
 ### Accounts
 

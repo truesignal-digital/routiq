@@ -7,6 +7,8 @@ import { TOGGLEABLE_MODULE_CODES } from "../modules.js";
  * platform-scope command a vendor operator runs against a named workspace. v1
  * named no workspace because it ran inside the caller's own; it stays
  * registered only so a tenant still sending it gets the platform-scope refusal.
+ * v3, which gives the reason, is in `../console.ts`: this file is part of the
+ * company app's first download.
  */
 export const enableModulePayload = z.strictObject({
   moduleCode: z.enum(TOGGLEABLE_MODULE_CODES),

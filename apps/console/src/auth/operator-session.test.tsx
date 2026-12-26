@@ -1,66 +1,20 @@
 import { focusManager } from "@tanstack/react-query";
-import { createBrowserHistory } from "@tanstack/react-router";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "../App";
-import { i18n } from "../i18n";
+import { act, screen, waitFor } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
 import en from "../i18n/locales/en.json";
 import fr from "../i18n/locales/fr.json";
-import { createAppRouter } from "../router";
-import { createQueryClient } from "./session";
+import { NOBODY, answers, button, callsTo, fakeServer, inMinutes, open, queryClient, refusal, signedIn } from "../test/console";
 
-type Answer = { status: number; body?: unknown } | "offline";
-type Call = { path: string; body: unknown };
-
-const refusal = (status: number, code: string, retryAfterSeconds?: number): Answer => ({
-  status,
-  body: { error: { code, ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }) } },
-});
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
-const signedIn = (): Answer => ({
-  status: 200,
-  body: { operator: { username: "awa", displayName: "Awa Ndongo" }, expiresAt: inMinutes(480) },
-});
-const NOBODY = refusal(401, "SESSION_REQUIRED");
 const STEP = "step-value-kept-in-memory";
 const LINK = "setup-link-token-0123456789abcdefghijklmnop";
 const SECRET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const PASSWORD = "correct horse battery";
 
-let answers: Record<string, Answer | (() => Answer)>;
-let calls: Call[];
-let client: ReturnType<typeof createQueryClient> | undefined;
-
-function serve(url: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const path = String(url);
-  calls.push({ path, body: typeof init?.body === "string" ? (JSON.parse(init.body) as unknown) : undefined });
-  const planned = answers[path];
-  const answer = typeof planned === "function" ? planned() : planned;
-  if (answer === undefined) throw new Error(`no answer planned for ${path}`);
-  if (answer === "offline") return Promise.reject(new TypeError("Failed to fetch"));
-  return Promise.resolve(
-    answer.body === undefined
-      ? new Response(null, { status: answer.status })
-      : Response.json(answer.body, { status: answer.status }),
-  );
-}
-
-const callsTo = (path: string) => calls.filter((call) => call.path === path);
-
-function open(address: string) {
-  window.history.replaceState(null, "", address);
-  const queries = createQueryClient();
-  client = queries;
-  render(<App client={queries} router={createAppRouter(createBrowserHistory())} />);
-  return userEvent.setup();
-}
-
-const home = () => screen.findByRole("heading", { name: fr.home.greeting.replace("{name}", "Awa Ndongo") });
+const home = () => screen.findByRole("heading", { name: fr.companies.title });
 const passwordStep = () => screen.findByLabelText(fr.signIn.username);
 const codeStep = () => screen.findByLabelText(fr.code.label);
 const typed = (field: HTMLElement) => (field instanceof HTMLInputElement ? field.value : undefined);
-const button = (name: string) => screen.getByRole("button", { name });
 
 async function givePassword(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await passwordStep(), "awa");
@@ -73,10 +27,10 @@ async function giveCode(user: ReturnType<typeof userEvent.setup>, code = "123 45
   await user.click(button(fr.code.signIn));
 }
 
-beforeEach(async () => {
-  calls = [];
-  answers = {
-    "/v1/session": NOBODY,
+fakeServer();
+
+beforeEach(() => {
+  Object.assign(answers, {
     "/v1/sign-in/password": () => ({ status: 200, body: { step: STEP, expiresAt: inMinutes(5) } }),
     "/v1/sign-in/code": () => {
       answers["/v1/session"] = signedIn;
@@ -98,18 +52,7 @@ beforeEach(async () => {
       answers["/v1/session"] = signedIn;
       return signedIn();
     },
-  };
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.stubGlobal("fetch", vi.fn(serve));
-  await i18n.changeLanguage("fr-CM");
-});
-
-afterEach(() => {
-  cleanup();
-  client?.clear();
-  focusManager.setFocused(undefined);
-  vi.unstubAllGlobals();
+  } satisfies typeof answers);
 });
 
 describe("the protected pages", () => {
@@ -161,12 +104,12 @@ describe("the protected pages", () => {
     answers["/v1/session"] = signedIn;
     const user = open("/");
     await home();
-    await client?.fetchQuery({ queryKey: ["anything"], queryFn: () => Promise.resolve("read while signed in") });
+    await queryClient()?.fetchQuery({ queryKey: ["anything"], queryFn: () => Promise.resolve("read while signed in") });
     await user.click(button(fr.shell.signOut));
     await passwordStep();
     expect(callsTo("/v1/sign-out")).toHaveLength(1);
-    expect(client?.getQueryData(["anything"])).toBeUndefined();
-    expect(client?.getQueryData(["session"]) ?? null).toBeNull();
+    expect(queryClient()?.getQueryData(["anything"])).toBeUndefined();
+    expect(queryClient()?.getQueryData(["session"]) ?? null).toBeNull();
     expect(document.body.textContent).not.toContain("Awa Ndongo");
     expect(screen.queryByText(fr.signIn.ended)).toBeNull();
   });

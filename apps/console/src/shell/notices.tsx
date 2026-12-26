@@ -47,7 +47,7 @@ export function NotFoundPage() {
   return (
     <SignedOutPage title={t("notFound.title")} lead={t("notFound.body")}>
       <Link to="/" className={buttonVariants()}>
-        {t("notFound.home")}
+        {t("notFound.companies")}
       </Link>
     </SignedOutPage>
   );

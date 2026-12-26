@@ -8,8 +8,8 @@ sign in. It extends [ADR-0005](0005-module-entitlements-are-platform-scope.md),
 which left module changes to the command line, and amends
 [ADR-0006](0006-writes-outside-the-command-pipeline.md) for staff sign-in.
 (Owner decisions 2026-10-08 and 2026-12-25; the owner approved this record on
-2026-12-25, #360. Staff sign-in and the database role are built, #364. The
-screens are not, #366.)
+2026-12-25, #360. Built: staff sign-in and the database role, #364; the
+companies and their module switches, #366.)
 
 One rule decides the rest: access to the Console never brings access to a
 company's trips, money or customers.
@@ -39,8 +39,8 @@ company's trips, money or customers.
   schema below.
 - Console reads do not use `defineRead`, which scopes a read to one company, a
   role and branches. They get a declaration of their own that names the fields
-  returned, and the server refuses to start with an undeclared route. The pull
-  request that builds the first one (#366) adds this exception to `CLAUDE.md`.
+  returned: a field outside it is taken out of the answer, and the server refuses
+  to start with an undeclared route. `CLAUDE.md` names this exception.
 
 **What it reads and writes**
 
@@ -147,10 +147,12 @@ more than this record allows.
 | Test | Proves | Issue |
 |---|---|---|
 | `apps/api/src/db/console-grants.test.ts` | `routiq_console` is refused on every table and column not listed above, including new ones and `principals`. It sees module receipts, and our own module and preset history, and no other receipt or history row, even with `app.workspace_id` set. It cannot write any other kind of receipt or history row | #364 |
-| `apps/api/src/console/boot.test.ts` | The server refuses to start as another role, with an owner database URL, or with an undeclared route | #364 |
+| `apps/api/src/console/boot.test.ts` | The server refuses to start as another role or with an owner database URL | #364 |
+| `apps/api/src/console/access.test.ts` | A route that does not say who may call it, and which fields it returns, refuses to start; a field outside them never leaves the server | #364, #366 |
 | `apps/api/src/auth/operator-login.test.ts` | A company's App Access is refused. A password alone opens nothing. A code cannot be reused. Wrong tries lock the account; fifteen wrong codes in 30 days close it, and wrong passwords never do. An unknown username and a locked account get the same answer, after the same wait. Expired, signed-out, reset and disabled sessions are refused. A write from another origin is refused. The command line signs as its own principal | #364 |
 | `apps/console/src/auth/operator-session.test.tsx` | No Console page renders without a full session | #364 |
-| `apps/api/src/reads/platform-tenants.test.ts` | No response carries a field outside the table | #366 |
+| `apps/api/src/reads/platform-tenants.test.ts` | No response carries a field outside the table. The history shows our own changes only | #366 |
+| `apps/console/src/tenants/TenantScreen.test.tsx` | A switch names its company and module, asks for a reason every time, waits while another module holds it, and claims a change only once it has read it back. No price | #366 |
 | `apps/api/src/commands/module-toggle.test.ts` | Company roles are refused (#362, exists). v3 refuses a switch without a reason; v2 still works. Vehicles cannot be turned off in any version. A Console session can send only the two module commands, and only as v3. A switch changes one company only | #362, #366, #903 |
 | `apps/api/src/commands/provision-workspace.test.ts` | No version creates a company with Vehicles off | #903 |
 | `apps/api/src/reads/platform-health.test.ts`, `platform-audit.test.ts` | Health figures come from the listed measures only and never open a record; our own history shows no company data | #370 |

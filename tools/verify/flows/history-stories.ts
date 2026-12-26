@@ -26,7 +26,7 @@ const PROBLEM = "Freins qui chauffent en descente";
  * Then the filters, and the same lines in a record's own history.
  * Preconditions after `pnpm verify up --reseed`: Stock on for transports-ngwa
  * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa
- * --enable-module INVENTORY` against the slot's database).
+ * --enable-module INVENTORY --reason "test"` against the slot's database).
  * Any role, fr or en, desktop or `--viewport 360x780`. The first run writes
  * the repair, the next ones read it.
  * Needs VH001 on the road with no open problem: reseed after another flow grounded it.

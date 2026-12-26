@@ -18,7 +18,7 @@ type Count = { status: string; item: { id: string }; countedQuantity: number; sy
  * Arranges its own items through real commands, with a free name each run, so it
  * needs no reseed. Precondition: Stock on for transports-ngwa
  * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa
- * --enable-module INVENTORY` against the slot's database).
+ * --enable-module INVENTORY --reason "test"` against the slot's database).
  *
  * As the Administrateur, who may do all three (Direction doesn't count).
  *
