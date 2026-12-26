@@ -1322,6 +1322,7 @@
     "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts.",
     "BRANCH_INACTIVE_AT_COMMIT": "Branch closed: this record was captured before the branch was deactivated.",
     "GROUNDING_ISSUE_STILL_OPEN": "The vehicle is back on the road, but the problem that stopped it is still open.",
+    "PERSON_LOGIN_STILL_ACTIVE": "This person can still sign in. Ask someone who may switch their login off.",
     "VEHICLE_DOUBLE_BOOKED": "This vehicle is already booked on another activity at the same time.",
     "DRIVER_DOUBLE_BOOKED": "This driver is already booked on another activity at the same time.",
     "VEHICLE_GROUNDED": "This vehicle is off the road right now. It must be put back on the road before it leaves.",

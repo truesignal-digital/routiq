@@ -1322,6 +1322,7 @@
     "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter.",
     "BRANCH_INACTIVE_AT_COMMIT": "Agence fermée : cette saisie a été effectuée avant sa désactivation.",
     "GROUNDING_ISSUE_STILL_OPEN": "Le véhicule est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
+    "PERSON_LOGIN_STILL_ACTIVE": "Cette personne peut encore se connecter. Demandez à quelqu'un qui peut désactiver son identifiant.",
     "VEHICLE_DOUBLE_BOOKED": "Ce véhicule est déjà prévu sur une autre activité au même moment.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur une autre activité au même moment.",
     "VEHICLE_GROUNDED": "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",

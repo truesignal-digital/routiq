@@ -40,7 +40,7 @@ export const reportRepairNotFixed: CommandDefinition<ReportRepairNotFixedPayload
     const alreadySentBack =
       workOrder.status === "APPROVED"
         ? workOrder.completionRejectReason !== null
-        : workOrder.status === "COMPLETED" && issue?.status === "OPEN" && !completionStands(workOrder, issue);
+        : workOrder.status === "COMPLETED" && issue !== null && !completionStands(workOrder, issue);
     if (alreadySentBack) throw new CommandError(409, "REPAIR_ALREADY_SENT_BACK");
     if (
       workOrder.status !== "COMPLETED" &&

@@ -1,6 +1,6 @@
 import { updatePersonPayload, type UpdatePersonPayload } from "@routiq/contracts";
-import { and, eq, sql } from "drizzle-orm";
-import { persons } from "../db/schema.js";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { memberships, persons } from "../db/schema.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
 import {
   appendAuditEvent,
@@ -21,6 +21,22 @@ async function findPerson(tx: Tx, ctx: CommandContext, personId: string): Promis
     .where(and(eq(persons.workspaceId, ctx.workspaceId), eq(persons.id, personId)))
     .limit(1);
   return row;
+}
+
+async function stillSignsIn(tx: Tx, ctx: CommandContext, person: PersonRow): Promise<boolean> {
+  if (person.membershipId === null) return false;
+  const [member] = await tx
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.workspaceId, ctx.workspaceId),
+        eq(memberships.id, person.membershipId),
+        isNull(memberships.deactivatedAt),
+      ),
+    )
+    .limit(1);
+  return member !== undefined;
 }
 
 function personState(row: PersonRow): Record<string, unknown> {
@@ -121,7 +137,12 @@ const updatePerson: CommandDefinition<UpdatePersonPayload> = {
       changedFields: Object.keys(afterState).filter((field) => beforeState[field] !== afterState[field]),
     });
 
-    return { recordId: personId, rowVersion: after.rowVersion, warnings: target?.warnings ?? [] };
+    const leftWithLogin = before.active && !after.active && (await stillSignsIn(tx, ctx, after));
+    return {
+      recordId: personId,
+      rowVersion: after.rowVersion,
+      warnings: [...(target?.warnings ?? []), ...(leftWithLogin ? (["PERSON_LOGIN_STILL_ACTIVE"] as const) : [])],
+    };
   },
 };
 

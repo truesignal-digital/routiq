@@ -230,6 +230,15 @@ describe("update-person.v1 (#887)", () => {
       expect(events.map((event) => event.eventType).sort()).toEqual(["member.deactivated", "person.updated"]);
     });
 
+    it("warns when they leave and their login still signs in", async () => {
+      const { personId, login } = await linked("Parti sans prévenir");
+      const reply = await update(director, personId, { active: false }, 2);
+      expect(reply).toMatchObject({ status: 200, body: { warnings: ["PERSON_LOGIN_STILL_ACTIVE"] } });
+      expect((await api.get(login.token, "/v1/me")).status).toBe(200);
+      const again = await update(director, personId, { phone: "677111222" }, 3);
+      expect(again).toMatchObject({ status: 200, body: { warnings: [] } });
+    });
+
     it("gives both the corrected name", async () => {
       const { personId, login } = await linked("Paul Esomba");
       const displayName = "Paul Essomba";
@@ -273,6 +282,15 @@ describe("update-person.v1 (#887)", () => {
       ((await api.get(actor.token, `/v1/persons?${query}`)).body as { items: Array<Record<string, unknown>> }).items;
     expect(await found(director, "search=zz-9")).toMatchObject([{ displayName: "Cherché", phone: "655123456" }]);
     expect((await found(cashier, "search=zz-9"))[0]).not.toHaveProperty("phone");
+
+    const personId = (await found(director, "search=zz-9"))[0]!["id"] as string;
+    expect((await update(director, personId, { phone: "655999999" })).status).toBe(200);
+    const history = await api.get(director.token, `/v1/history/person/${personId}`);
+    expect(JSON.stringify(history.body)).toContain("655999999");
+    for (const role of ["FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const) {
+      const actor = await seedActor(ctx.db, { workspaceId, role });
+      expect((await api.get(actor.token, `/v1/history/person/${personId}`)).status, role).toBe(404);
+    }
     expect((await found(director, "defaultRole=CLERK")).map((item) => item["displayName"])).toEqual(["Cherché"]);
   });
 });

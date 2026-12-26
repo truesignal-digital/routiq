@@ -276,6 +276,12 @@ describe("a repair sent back", () => {
         { id: second, sentBack: false },
       ],
     });
+    // The first repair already failed once: it cannot undo what the second one solved.
+    expect(await notFixed(driver, workOrderId)).toMatchObject({
+      status: 409,
+      body: { error: { code: "REPAIR_ALREADY_SENT_BACK" } },
+    });
+    expect((await problem(issueId)).status).toBe("RESOLVED");
     expect((await notFixed(driver, second)).status).toBe(200);
     expect((await problem(issueId)).sentBack).toMatchObject({ open: true, workOrderId: second });
   });

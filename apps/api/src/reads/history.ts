@@ -211,6 +211,8 @@ const HISTORY_BRANCH_SCOPE: Record<HistoryEntityType, BranchOf | "WORKSPACE"> = 
 /** The record types only some roles read, by the rule of the read that lists them. */
 const HISTORY_READERS: Partial<Record<HistoryEntityType, readonly Role[]>> = {
   membership: ADMINISTRATORS,
+  /** Its changes carry the phone, which the people list keeps to the same roles. */
+  person: ADMINISTRATORS,
   stock_movement: STOCK_READER_ROLES,
   supplier: SUPPLIER_READER_ROLES,
 };

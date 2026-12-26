@@ -437,6 +437,11 @@ export const COMMAND_WARNING_CODES = [
    */
   "GROUNDING_ISSUE_STILL_OPEN",
   /**
+   * A person was marked inactive while their login still signs in: whoever may
+   * not change that login leaves it to someone who may (#887).
+   */
+  "PERSON_LOGIN_STILL_ACTIVE",
+  /**
    * The planned vehicle is on another planned or running trip whose booked
    * window overlaps this one (ADR-0012 §4). Warn, don't block: two short runs
    * fit in one day. `warningMetadata.VEHICLE_DOUBLE_BOOKED.tripIds` names them.
