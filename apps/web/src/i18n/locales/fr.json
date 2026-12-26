@@ -578,6 +578,80 @@
     },
     "fileNotAdded": "Un fichier n'a pas été ajouté. Vous pouvez enregistrer sans lui."
   },
+  "forms": {
+    "title": "Formulaires",
+    "choose": "Choisir et imprimer",
+    "seeAll": "Voir tous les formulaires",
+    "loading": "Chargement…",
+    "loadFailed": "La liste n'a pas pu être chargée.",
+    "retry": "Réessayer",
+    "none": "Rien à imprimer ici pour l'instant. Le document apparaît dès qu'il est enregistré.",
+    "noneFound": "Rien ne correspond à votre recherche.",
+    "notOffered": "Il n'y a pas de formulaire à imprimer ici pour vous.",
+    "deliveryNote": "Bon de livraison {number}",
+    "movement": "#{number} · {count} × {item}",
+    "columns": {
+      "document": "Document",
+      "about": "Détails",
+      "date": "Date",
+      "amount": "Montant"
+    },
+    "items": {
+      "trip-sheet": {
+        "name": "Feuille d'activité",
+        "when": "Accompagne le chauffeur sur la route : le véhicule, l'itinéraire, le chargement et l'argent.",
+        "search": "Numéro, client ou véhicule…"
+      },
+      "problem-report": {
+        "name": "Fiche de problème",
+        "when": "Un chauffeur sans l'application note ce qui ne va pas sur le véhicule."
+      },
+      "work-order": {
+        "name": "Ordre de travail",
+        "when": "Dit au mécanicien ou au garage ce qu'il faut réparer, et qui a donné son accord.",
+        "search": "Réparation, véhicule ou numéro…"
+      },
+      "purchase-order": {
+        "name": "Bon de commande",
+        "when": "Remis au fournisseur : ce qu'il doit livrer et à quel prix.",
+        "search": "Fournisseur ou numéro…"
+      },
+      "delivery": {
+        "name": "Bon de réception d'une commande",
+        "when": "Signé quand le fournisseur livre ce qui a été commandé.",
+        "search": "Fournisseur, commande ou bon de livraison…"
+      },
+      "stock-receipt": {
+        "name": "Bon de réception",
+        "when": "Prouve ce qui est entré au magasin, avec ou sans commande.",
+        "search": "Article ou numéro…"
+      },
+      "stock-issue": {
+        "name": "Bon de sortie de stock",
+        "when": "Signé par la personne qui prend un article au magasin.",
+        "search": "Article ou numéro…"
+      },
+      "transfer": {
+        "name": "Bon de transfert",
+        "when": "Accompagne les articles envoyés d'une agence à une autre.",
+        "search": "Agence ou numéro…"
+      },
+      "count-sheet": {
+        "name": "Feuille d'inventaire",
+        "when": "Liste les articles du magasin, pour noter ce qui est sur l'étagère."
+      },
+      "money-voucher": {
+        "name": "Bon de dépense ou de recette",
+        "when": "Se classe avec les justificatifs, pour l'argent dépensé ou reçu, avec les signatures.",
+        "search": "Motif, payé à ou numéro…"
+      },
+      "payment": {
+        "name": "Preuve de paiement",
+        "when": "Signée par la personne ou le garage qui a reçu l'argent.",
+        "search": "Personne, garage, véhicule…"
+      }
+    }
+  },
   "fileUpload": {
     "dropzone": "Ajouter une photo ou un fichier",
     "removeFile": "Retirer {name}",
@@ -1223,7 +1297,8 @@
       "vehicleCosts": "couts-par-vehicule",
       "branchProfit": "benefice-par-agence",
       "branchCosts": "couts-par-agence",
-      "owed": "a-regler"
+      "owed": "a-regler",
+      "forms": "documents-a-imprimer"
     }
   },
   "breadcrumb": {

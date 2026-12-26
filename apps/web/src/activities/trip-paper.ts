@@ -68,16 +68,12 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
           { label: t("trip.arrival"), value: when(trip.endedAt) },
           { label: t("activities.detail.startKm"), value: km(start) },
           { label: t("activities.detail.endKm"), value: km(end) },
-          ...(trip.distanceKm == null
-            ? []
-            : [{ label: t("activities.detail.overview.distance"), value: t("activities.detail.km", { count: trip.distanceKm }) }]),
         ],
       },
       {
         kind: "facts",
         title: t("activities.detail.sections.job"),
         facts: [
-          { label: t("activities.detail.type"), value: localizedLabel(trip.activityType, locale) },
           { label: t("activities.detail.customer"), value: trip.customerName },
           { label: t("activities.detail.clientReferenceLabel"), value: trip.clientReference },
           ...(trip.amountToCollectMinor == null
@@ -283,7 +279,7 @@ export function blankTripPaper(context: PaperContext): Paper {
         title: t("activities.detail.legs"),
         columns: legColumns(passengers, context),
         rows: [],
-        blankRows: 3,
+        blankRows: 2,
       },
       ...(contributes("fields", "trip.money", me.enabledModules) ? [expensesByHand(4, context)] : []),
       { kind: "text", title: t("trip.remarks"), lines: 1 },

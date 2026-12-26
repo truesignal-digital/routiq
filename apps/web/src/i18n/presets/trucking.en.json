@@ -143,6 +143,24 @@
       }
     }
   },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Trip sheet",
+        "when": "Follows the driver on the road: the truck, the route, the load and the money.",
+        "search": "Number, client or truck…"
+      },
+      "problem-report": {
+        "when": "A driver without the app writes down what is wrong with the truck."
+      },
+      "work-order": {
+        "search": "Repair, truck or number…"
+      },
+      "payment": {
+        "search": "Person, garage, truck…"
+      }
+    }
+  },
   "activities": {
     "title": "Trips",
     "sheetTitle": "Trip sheet",

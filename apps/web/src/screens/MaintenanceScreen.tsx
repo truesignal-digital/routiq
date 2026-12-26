@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMatches, useNavigate, useSearch } from "@tanstack/react-router";
 import type { VisibilityState } from "@tanstack/react-table";
 import { ClipboardList, FileWarning, Printer } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { issueStatuses, workOrderStatuses } from "@routiq/contracts";
@@ -11,11 +12,10 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { everyPage } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
+import { useActiveSession } from "@/auth/store.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { useIssueColumns, useWorkOrderColumns } from "@/maintenance/columns.js";
 import { usePrint } from "@/print/usePrint.js";
-import { localizedLabel } from "@/lib/format.js";
-import { useCategories } from "@/categories/useCategories.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   CancelWorkOrderDialog,
@@ -278,16 +278,11 @@ function ProblemsTab({
   const issuesQuery = useIssues(issueViewParams(search));
   const issueColumns = useIssueColumns();
   const print = usePrint();
-  const kinds = useCategories("ISSUE_TYPE", onStart !== undefined).data ?? [];
+  const queryClient = useQueryClient();
+  const workspaceSlug = useActiveSession()?.workspaceSlug;
   const printBlank = () =>
     print(async (context) =>
-      (await import("@/maintenance/problem-report-paper.js")).problemReportPaper(
-        // "Other" is ticked once nothing before it fits.
-        [...kinds.filter((kind) => kind.code !== "OTHER"), ...kinds.filter((kind) => kind.code === "OTHER")].map((kind) =>
-          localizedLabel(kind, context.locale),
-        ),
-        context,
-      ),
+      (await import("@/maintenance/problem-report-paper.js")).blankProblemReport(context, { queryClient, workspaceSlug }),
     );
   const issueRows = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 

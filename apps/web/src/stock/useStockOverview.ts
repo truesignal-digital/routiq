@@ -112,6 +112,8 @@ export function useStockLevels(params: StockLevelsParams = {}, enabled = true) {
 export interface StockLedgerParams extends BranchScopedParams {
   kind?: StockMovementKind;
   itemId?: string;
+  /** An item's name, or a movement's number. */
+  search?: string | undefined;
 }
 
 export function fetchStockLedger(
@@ -123,6 +125,7 @@ export function fetchStockLedger(
   const url = withSearch("/v1/stock/movements", {
     kind: params.kind,
     itemId: params.itemId,
+    search: params.search,
     branchId: params.branchId,
     cursor: params.cursor,
   });

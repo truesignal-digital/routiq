@@ -106,6 +106,8 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
       { labelKey: "finance.periods.columns.period", record: true },
     ],
   },
+  { pattern: "/forms", trail: [{ labelKey: "forms.title" }] },
+  { pattern: "/forms/$form", trail: [{ labelKey: "forms.columns.document", record: true }] },
   { pattern: "/my-settings", trail: [{ labelKey: "mySettings.title" }] },
   { pattern: "/more/people", trail: [{ labelKey: "persons.title" }] },
   { pattern: "/more/people/staff", trail: [{ labelKey: "persons.title" }] },

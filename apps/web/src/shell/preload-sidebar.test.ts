@@ -39,6 +39,7 @@ it("preloads every row Direction sees, in sidebar order, but not Home", async ()
     "/maintenance",
     "/stock",
     "/finance",
+    "/forms",
     "/more/suppliers",
     "/more/people",
     "/more/company",

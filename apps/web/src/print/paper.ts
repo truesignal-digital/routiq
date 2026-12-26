@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import type { MeContext } from "../auth/me.js";
 
@@ -101,6 +102,12 @@ export interface PaperContext {
   currentBranch: { id: string; code: string; name: string } | null;
   /** A branch's name, or its code when it is outside the person's list. */
   branchName: (branch: { id?: string | null | undefined; code?: string | null | undefined }) => string | null;
+}
+
+/** Where a blank form reads the lists it prints: the store's items, the kinds of problem. */
+export interface PaperSource {
+  queryClient: QueryClient;
+  workspaceSlug: string | undefined;
 }
 
 /** A paper that counts for nothing is not signed any more: only the boxes that already name someone stay. */

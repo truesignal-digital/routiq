@@ -12,11 +12,13 @@ import type { SlotState } from "../stack.js";
  * pages, keep its rows whole and put its frame, its date, branch and person, its
  * amounts and its signature boxes in the same place as every other document. The first run writes what
  * the seed lacks (long lists, long names, a cancelled order, a payment).
+ * It starts on the Forms page (#942) and prints every form the role is offered
+ * there; a driver, a cashier and Finance stop after it.
  * As a technician it checks that no paper carries an amount the screen hides;
  * as Direction it prints under each kind of company logo, then removes it.
  * The PDFs land in `pdf/` of the run's evidence folder.
  * Mutates the slot; reset with `pnpm verify up --reseed`.
- * Run: pnpm verify drive flow:print-copies --role admin|technician|director --lang fr [--viewport 390x844]
+ * Run: pnpm verify drive flow:print-copies --role admin|technician|director|finance|cashier|driver --lang fr [--viewport 390x844]
  */
 const LONG_SUPPLIER = "Établissements Ngo Bassong et Fils, Pièces détachées poids lourds et engins de chantier de Douala-Bassa";
 const LONG_ITEM = "Kit complet de réparation du compresseur d'air avec joints, segments, clapets et roulements pour moteur OM 457 LA Euro 3";
@@ -334,8 +336,8 @@ const flow: DriveScript = async (ctx: DriveContext) => {
   const wrong: string[] = [];
   const frames = new Map<string, string>();
 
-  const paper = async (name: string, press: Locator, expected: { pages?: number; atLeast?: number; says?: string }) => {
-    const shown = account.role === "TECHNICIAN" ? amountsIn(await page.locator("body").innerText()) : undefined;
+  const paper = async (name: string, press: Locator, expected: { pages?: number; atLeast?: number; says?: string; fromList?: boolean }) => {
+    const shown = account.role === "TECHNICIAN" && expected.fromList !== true ? amountsIn(await page.locator("body").innerText()) : undefined;
     await press.waitFor();
     await press.click();
     await page.locator("#print-root .paper").first().waitFor({ state: "attached" });
@@ -413,6 +415,36 @@ const flow: DriveScript = async (ctx: DriveContext) => {
     await page.waitForFunction((text) => document.querySelector("main")?.innerText !== text, before);
     await quiet();
   };
+
+  const choose = t("Choisir et imprimer", "Choose and print");
+  await open("/forms");
+  await shot("forms", { caption: "Every paper this person can print, in one place" });
+  const forms = await main.getByRole("listitem").filter({ has: page.locator("h2") }).evaluateAll((all) =>
+    all.map((row) => ({
+      name: row.querySelector("h2")?.textContent ?? "",
+      list: row.querySelector("a")?.getAttribute("href") ?? undefined,
+      blank: row.querySelector("button") !== null,
+    })),
+  );
+  log(`forms offered: ${forms.map((form) => form.name).join(" | ")}`);
+  for (const [index, form] of forms.entries()) {
+    if (form.blank) await paper(`form-${index + 1}-blank`, main.getByRole("button", { name: `${blank}, ${form.name}`, exact: true }), {
+      fromList: true,
+      ...(form.name === t("Feuille d'inventaire", "Stock count sheet") ? {} : { pages: 1 }),
+    });
+  }
+  for (const [index, form] of forms.entries()) {
+    if (form.list === undefined) continue;
+    if (new URL(page.url()).pathname !== "/forms") await open("/forms");
+    await main.getByRole("link", { name: `${choose}, ${form.name}`, exact: true }).click();
+    await page.waitForURL((url) => url.pathname === form.list);
+    const line = main.getByRole("button", { name: new RegExp(`^${print}, `) }).filter({ visible: true }).first();
+    await line.waitFor();
+    await quiet();
+    await shot(`form-${index + 1}`, { caption: `${form.name}: the latest ones, each with its Print button`, highlight: line });
+    await paper(`form-${index + 1}-${form.list.split("/").at(-1) ?? ""}`, line, { fromList: true });
+  }
+  if (account.role === "DRIVER" || account.role === "CASHIER" || account.role === "FINANCE") return finish();
 
   if (account.role === "DIRECTOR") {
     const form = page.locator("[role=dialog]:not([data-slot=toast])");

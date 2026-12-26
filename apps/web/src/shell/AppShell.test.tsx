@@ -292,7 +292,7 @@ describe("AppShell (sidebar frame)", () => {
 
   it("shows one nav item per enabled module", async () => {
     await renderShell("/assets");
-    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "People", "Company settings"]);
+    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
   });
 
   it("groups the rows under Daily work and Company", async () => {
@@ -477,13 +477,13 @@ describe("AppShell (sidebar frame)", () => {
     it("renames the chrome of a single-preset workspace", async () => {
       me.current = { ...membership(["CORE", "ASSETS", "FINANCE"]), enabledPresets: ["TRUCKING"] };
       await renderShell("/assets");
-      expect(navLinkNames()).toEqual(["Dashboard", "Trucks", "Money", "Suppliers", "People", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Trucks", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
 
     // Runs after the overlay above: also proves unmounting clears it.
     it("keeps the base vocabulary for a mixed fleet", async () => {
       await renderShell("/assets");
-      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "People", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
   });
 
@@ -507,7 +507,7 @@ describe("AppShell (sidebar frame)", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Menu" }));
 
-      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "People", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
 
     it("closes the sheet after navigating", async () => {

@@ -178,10 +178,9 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const queryClient = useQueryClient();
   const print = usePrint();
   const printBlank = () =>
-    print(async (context) => {
-      const { countSheetPaper, itemsToCount } = await import("./count-sheet-paper.js");
-      return countSheetPaper(await itemsToCount(queryClient, workspaceSlug, context.currentBranch?.id), context);
-    });
+    print(async (context) =>
+      (await import("./count-sheet-paper.js")).blankCountSheet(context, { queryClient, workspaceSlug }),
+    );
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
   const shown = filterValues.status as CountStanding | undefined;
   const filters: DataTableFilter[] = [

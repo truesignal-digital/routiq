@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { Package } from "lucide-react";
-import { STOCK_PAGE_ROLES } from "../../stock/permissions.js";
+import { canCountStock, canReadStock, canReadTransfers, STOCK_PAGE_ROLES } from "../../stock/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
@@ -50,6 +50,23 @@ export const inventoryManifest: WebModuleManifest = {
       width: "line-items",
     },
     "count-items": { form: lazyScreen(() => import("../../stock/CountStockForm.js"), "CountStockForm") },
+  },
+  printForms: {
+    "stock-receipt": {
+      records: { offered: canReadStock, list: lazyScreen(() => import("../../stock/PrintMovements.js"), "PrintReceipts") },
+    },
+    "stock-issue": {
+      records: { offered: canReadStock, list: lazyScreen(() => import("../../stock/PrintMovements.js"), "PrintIssues") },
+    },
+    transfer: {
+      records: { offered: canReadTransfers, list: lazyScreen(() => import("../../stock/PrintTransfers.js"), "PrintTransfers") },
+    },
+    "count-sheet": {
+      blank: {
+        offered: canCountStock,
+        build: async (context, source) => (await import("../../stock/count-sheet-paper.js")).blankCountSheet(context, source),
+      },
+    },
   },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),

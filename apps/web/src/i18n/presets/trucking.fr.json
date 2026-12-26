@@ -143,6 +143,24 @@
       }
     }
   },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Feuille de trajet",
+        "when": "Accompagne le chauffeur sur la route : le camion, l'itinéraire, le chargement et l'argent.",
+        "search": "Numéro, client ou camion…"
+      },
+      "problem-report": {
+        "when": "Un chauffeur sans l'application note ce qui ne va pas sur le camion."
+      },
+      "work-order": {
+        "search": "Réparation, camion ou numéro…"
+      },
+      "payment": {
+        "search": "Personne, garage, camion…"
+      }
+    }
+  },
   "activities": {
     "title": "Trajets",
     "sheetTitle": "Feuille de trajet",

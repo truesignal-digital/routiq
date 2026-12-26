@@ -63,6 +63,8 @@ const ProfitByBranchPage = lazyScreen(() => import("./screens/FinanceDashboard.j
 const MyDashboardsScreen = lazyScreen(() => import("./screens/FinanceDashboards.js"), "MyDashboardsScreen");
 const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
+const FormsScreen = lazyScreen(() => import("./screens/FormsScreen.js"), "FormsScreen");
+const FormRecordsScreen = lazyScreen(() => import("./screens/FormRecordsScreen.js"), "FormRecordsScreen");
 const PeopleScreen = lazyScreen(() => import("./screens/PeopleScreen.js"), "PeopleScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
 const SuppliersScreen = lazyScreen(() => import("./screens/SuppliersScreen.js"), "SuppliersScreen");
@@ -864,6 +866,21 @@ const mySettingsRoute = createRoute({
   component: MySettingsScreen,
 });
 
+const formsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/forms",
+  pendingComponent: ScreenPending,
+  component: FormsScreen,
+});
+
+const formRecordsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/forms/$form",
+  validateSearch: z.object({ search: z.string().optional().catch(undefined) }),
+  pendingComponent: SettingsListSkeleton,
+  component: FormRecordsScreen,
+});
+
 // The administration pages keep their /more paths so existing links still work.
 const peopleRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -968,6 +985,8 @@ const routeTree = rootRoute.addChildren([
     transferOrderDetailRoute,
     financeApprovalsRoute,
     moreRoute,
+    formsRoute,
+    formRecordsRoute,
     mySettingsRoute,
     peopleRoute,
     peopleStaffRoute,
@@ -1067,6 +1086,8 @@ export const SCREENS_BY_USE = [
   FinancePeriodsScreen,
   FinancePeriodScreen,
   MyDashboardsScreen,
+  FormsScreen,
+  FormRecordsScreen,
   PeopleScreen,
   PersonsScreen,
   SuppliersScreen,

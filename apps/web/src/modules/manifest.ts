@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { QueryClient } from "@tanstack/react-query";
 import { UserRound, type LucideIcon } from "lucide-react";
 import type {
   ModuleCode,
@@ -10,7 +11,9 @@ import type {
 import type { ActionChoiceKey } from "../action/keys.js";
 import type { FormDialogWidth } from "../components/command-form.js";
 import type { HomeCardKey } from "../dashboard/cards.js";
+import type { PrintFormKey } from "../forms/keys.js";
 import { isRouteActive } from "../lib/route-match.js";
+import type { Paper, PaperContext, PaperSource } from "../print/paper.js";
 import type { LazyScreen } from "../shell/lazy-screen.js";
 import type { ShellSection } from "../shell/sections.js";
 import type { VehicleTab } from "../vehicle/VehicleTabsNav.js";
@@ -19,7 +22,7 @@ import type { PanelRef, VehicleActionKey } from "../vehicle/model.js";
 /**
  * The module contract on the web side (AGENTS.md, "Core vs modules"). Core
  * owns the slots: the sidebar, the phone bar, Home, the Action list, the
- * vehicle's tabs, actions, record panel and timeline, and the fields listed
+ * Forms page, the vehicle's tabs, actions, record panel and timeline, and the fields listed
  * in FIELD_SLOTS.
  * A module fills them through its manifest under `src/modules/<module>/`;
  * the composition entry (`src/modules/index.ts`) installs the manifests, and
@@ -109,6 +112,29 @@ export type ActionOpens = (
   needs?: readonly ToggleableModuleCode[] | undefined;
 };
 
+/** What the Forms page hands the list of one form's records. */
+export interface PrintListProps {
+  /** What was typed in the list's search box. */
+  search: string | undefined;
+}
+
+type OfferedTo = (role: Role, enabledModules: readonly ModuleCode[]) => boolean;
+
+/**
+ * A paper on the Forms page (#942): printed empty to fill in by hand, printed
+ * from one of its records, or both. `offered` is the module's own role check
+ * for it; the server still decides what each one reads.
+ */
+export interface PrintForm {
+  blank?:
+    | {
+        offered: OfferedTo;
+        build: (context: PaperContext, source: PaperSource) => Promise<Paper>;
+      }
+    | undefined;
+  records?: { offered: OfferedTo; list: LazyScreen<PrintListProps> } | undefined;
+}
+
 export interface WebModuleManifest {
   code: ToggleableModuleCode;
   /**
@@ -136,6 +162,8 @@ export interface WebModuleManifest {
   pageTabs: readonly PageTabKey[];
   /** The Action choices it answers (`action/keys.ts`), and what each opens. */
   actions: Partial<Record<ActionChoiceKey, ActionOpens>>;
+  /** The papers it adds to the Forms page (`forms/keys.ts`). */
+  printForms?: Partial<Record<PrintFormKey, PrintForm>> | undefined;
   /**
    * The vehicle panel's form for an action this module adds, when no core
    * file draws it: the panel renders it in place, and the form reads the
@@ -160,7 +188,8 @@ export type KeyedSlot =
   | "historyKinds"
   | "fields"
   | "pageTabs"
-  | "actions";
+  | "actions"
+  | "printForms";
 
 const KEYED_SLOTS: readonly KeyedSlot[] = [
   "navCounts",
@@ -172,11 +201,13 @@ const KEYED_SLOTS: readonly KeyedSlot[] = [
   "fields",
   "pageTabs",
   "actions",
+  "printForms",
 ];
 
 function keysOf(manifest: WebModuleManifest, slot: KeyedSlot): readonly string[] {
   if (slot === "navCounts") return manifest.navCounts.map((count) => count.key);
   if (slot === "actions") return Object.keys(manifest.actions);
+  if (slot === "printForms") return Object.keys(manifest.printForms ?? {});
   return manifest[slot];
 }
 
@@ -242,6 +273,15 @@ export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
   for (const manifest of installed) {
     const opens = manifest.actions[key];
     if (opens !== undefined) return opens;
+  }
+  return undefined;
+}
+
+/** How a paper of the Forms page is printed; undefined when no installed module prints it. */
+export function modulePrintForm(key: PrintFormKey): PrintForm | undefined {
+  for (const manifest of installed) {
+    const form = manifest.printForms?.[key];
+    if (form !== undefined) return form;
   }
   return undefined;
 }

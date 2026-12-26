@@ -1,5 +1,6 @@
 import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
+  PurchaseDeliveryListResponse,
   PurchaseExpectedItem,
   PurchaseLastPrice,
   PurchaseOrderDetail,
@@ -18,6 +19,8 @@ import { stockQueryKey } from "../stock/useInventoryItems.js";
 export interface PurchaseOrdersParams extends BranchScopedParams {
   /** Absent is every order. */
   status?: PurchaseOrderStatus | undefined;
+  /** A number, or a supplier's name. */
+  search?: string | undefined;
 }
 
 export function isPurchaseOrderList(value: unknown): value is PurchaseOrderListResponse {
@@ -41,14 +44,19 @@ export async function fetchPurchaseOrders(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<PurchaseOrderListResponse> {
-  const url = withSearch("/v1/purchase-orders", { status: params.status, branchId: params.branchId, cursor: params.cursor });
+  const url = withSearch("/v1/purchase-orders", {
+    status: params.status,
+    search: params.search,
+    branchId: params.branchId,
+    cursor: params.cursor,
+  });
   return getJson(token, url, isPurchaseOrderList, "PURCHASE_ORDERS", signal, fetchImpl);
 }
 
 /** The orders delivered to the stores of the caller's branches, newest first, keyset paged. */
 export function purchaseOrdersQueryOptions(workspaceSlug: string | undefined, params: PurchaseOrdersParams) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "orders", params.status ?? "ALL", params.branchId ?? "ALL"],
+    [...stockQueryKey(workspaceSlug), "orders", params.status ?? "ALL", params.branchId ?? "ALL", params.search ?? ""],
     workspaceSlug,
     params,
     fetchPurchaseOrders,
@@ -58,6 +66,47 @@ export function purchaseOrdersQueryOptions(workspaceSlug: string | undefined, pa
 export function usePurchaseOrders(params: PurchaseOrdersParams) {
   const session = useActiveSession();
   return useInfiniteQuery(purchaseOrdersQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
+}
+
+export interface PurchaseDeliveriesParams extends BranchScopedParams {
+  /** An order's number, a supplier's name or a delivery note's number. */
+  search?: string | undefined;
+}
+
+function isPurchaseDeliveryList(value: unknown): value is PurchaseDeliveryListResponse {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as { items?: unknown }).items) &&
+    "nextCursor" in value
+  );
+}
+
+function fetchPurchaseDeliveries(
+  token: string,
+  params: PurchaseDeliveriesParams & { cursor?: string },
+  signal?: AbortSignal,
+): Promise<PurchaseDeliveryListResponse> {
+  const url = withSearch("/v1/purchase-orders/deliveries", {
+    search: params.search,
+    branchId: params.branchId,
+    cursor: params.cursor,
+  });
+  return getJson(token, url, isPurchaseDeliveryList, "PURCHASE_DELIVERIES", signal, fetch);
+}
+
+/** What suppliers delivered on the orders of the caller's branches, newest first, keyset paged. */
+export function usePurchaseDeliveries(callerParams: PurchaseDeliveriesParams) {
+  const slug = useActiveSession()?.workspaceSlug;
+  const params = useBranchScopedParams(callerParams);
+  return useInfiniteQuery(
+    listQueryOptions(
+      [...stockQueryKey(slug), "deliveries", params.search ?? "", params.branchId ?? "ALL"],
+      slug,
+      params,
+      fetchPurchaseDeliveries,
+    ),
+  );
 }
 
 /** One order with its lines and every version sent. */

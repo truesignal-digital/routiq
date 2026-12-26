@@ -1,5 +1,6 @@
-import { House, SlidersHorizontal, Store, UserRound, type LucideIcon } from "lucide-react";
+import { House, Printer, SlidersHorizontal, Store, UserRound, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
+import { offeredForms } from "../forms/forms.js";
 import { isRouteActive } from "../lib/route-match.js";
 import { PEOPLE_PATH, visiblePeopleTabs } from "../members/peopleTabs.js";
 import { moduleNavRows } from "../modules/manifest.js";
@@ -63,6 +64,16 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
   // The landing route, and the one section every member keeps: its cards are
   // module-gated individually, and with none it says why (#622).
   { key: "home", group: "daily", labelKey: "home.title", to: "/", icon: House },
+  // Every paper a person can print, in one place (#942). After the modules'
+  // own rows, and gone when no module that is on prints anything for them.
+  {
+    key: "forms",
+    group: "daily",
+    labelKey: "forms.title",
+    to: "/forms",
+    icon: Printer,
+    reads: (role, enabledModules) => offeredForms(role, enabledModules).length > 0,
+  },
   // Core, not a module (ADR-0016): every preset pays garages and fuel stations.
   {
     key: "suppliers",

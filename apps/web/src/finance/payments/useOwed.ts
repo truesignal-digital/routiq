@@ -1,5 +1,5 @@
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { OwedDetailResponse, OwedKind, OwedResponse, SettlementPeopleResponse } from "@routiq/contracts";
+import type { OwedDetailResponse, OwedKind, OwedResponse, PaymentListResponse, SettlementPeopleResponse } from "@routiq/contracts";
 import { useActiveSession } from "@/auth/store.js";
 import { authed, listQueryOptions } from "@/lib/list-query.js";
 import { retryUnlessNotFound } from "@/lib/query-retry.js";
@@ -75,6 +75,44 @@ export function owedQueryOptions(workspaceSlug: string | undefined, params: Owed
 export function useOwed(params: OwedParams) {
   const session = useActiveSession();
   return useInfiniteQuery(owedQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
+}
+
+export interface PaymentsParams extends BranchScopedParams {
+  /** A name, a vehicle's code, a repair or a payment's reference. */
+  search?: string | undefined;
+}
+
+function isPaymentList(value: unknown): value is PaymentListResponse {
+  if (typeof value !== "object" || value === null) return false;
+  return Array.isArray((value as { items?: unknown }).items) && "nextCursor" in value;
+}
+
+function fetchPayments(
+  token: string,
+  params: PaymentsParams & { cursor?: string },
+  signal?: AbortSignal,
+): Promise<PaymentListResponse> {
+  const query = new URLSearchParams();
+  for (const key of ["search", "branchId", "cursor"] as const) {
+    const value = params[key];
+    if (value) query.set(key, value);
+  }
+  const search = query.toString();
+  return getJson(token, `/v1/finance/payments${search === "" ? "" : `?${search}`}`, isPaymentList, "PAYMENTS", signal, fetch);
+}
+
+/** Every payment on what is or was owed in the viewer's branches, the last recorded first, keyset paged. */
+export function usePayments(callerParams: PaymentsParams) {
+  const slug = useActiveSession()?.workspaceSlug;
+  const params = useBranchScopedParams(callerParams);
+  return useInfiniteQuery(
+    listQueryOptions(
+      ["ws", slug, "finance", "payments", params.search ?? "", params.branchId ?? "ALL"],
+      slug,
+      params,
+      fetchPayments,
+    ),
+  );
 }
 
 /** One answer and its payments, paid in full or not. */

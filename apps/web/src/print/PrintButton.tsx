@@ -9,10 +9,13 @@ import { usePrint } from "./usePrint.js";
 export function PrintButton({
   build,
   label,
+  of,
 }: {
   build: (context: PaperContext) => Paper | Promise<Paper>;
   /** Names the document where the record around it prints another one. */
   label?: string;
+  /** The document, for a screen reader, where the button's own words are the same on every line of a list. */
+  of?: string;
 }) {
   const { t } = useTranslation();
   const print = usePrint();
@@ -23,7 +26,14 @@ export function PrintButton({
     setBusy(false);
   };
   return (
-    <Button type="button" variant="outline" disabled={busy} aria-busy={busy} onClick={() => void onClick()}>
+    <Button
+      type="button"
+      variant="outline"
+      disabled={busy}
+      aria-busy={busy}
+      aria-label={of === undefined ? undefined : `${label ?? t("common.print")}, ${of}`}
+      onClick={() => void onClick()}
+    >
       {busy ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : <Printer aria-hidden />}
       {label ?? t("common.print")}
     </Button>

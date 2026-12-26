@@ -1,6 +1,7 @@
 import { Banknote } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
 import { canReadFinanceEntries } from "../../finance/permissions.js";
+import { canReadOwedList } from "../../finance/payments/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
@@ -47,5 +48,19 @@ export const financeManifest: WebModuleManifest = {
     fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
     expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },
     revenue: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordRevenueFromAction") },
+  },
+  printForms: {
+    "money-voucher": {
+      records: {
+        offered: canReadFinanceEntries,
+        list: lazyScreen(() => import("../../finance/PrintVouchers.js"), "PrintVouchers"),
+      },
+    },
+    payment: {
+      records: {
+        offered: canReadOwedList,
+        list: lazyScreen(() => import("../../finance/payments/PrintPayments.js"), "PrintPayments"),
+      },
+    },
   },
 };

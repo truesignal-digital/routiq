@@ -64,6 +64,7 @@ const KEYED: Array<[KeyedSlot, readonly string[]]> = [
   ["recordPanels", maintenanceManifest.recordPanels],
   ["historyKinds", maintenanceManifest.historyKinds],
   ["fields", maintenanceManifest.fields],
+  ["printForms", Object.keys(maintenanceManifest.printForms ?? {})],
 ];
 
 describe("Maintenance's manifest", () => {

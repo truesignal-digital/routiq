@@ -9,7 +9,7 @@ import type {
   WorkOrderListResponse,
   WorkOrderStatus,
 } from "@routiq/contracts";
-import { sessionStore, useActiveSession } from "../auth/store.js";
+import { useActiveSession } from "../auth/store.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 import { maintenanceQueryKey } from "./query-key.js";
 
@@ -75,29 +75,21 @@ export async function fetchWorkOrder(
   return (await response.json()) as WorkOrderDetail;
 }
 
+export function workOrderQueryOptions(workspaceSlug: string | undefined, workOrderId: string | undefined) {
+  return queryOptions<WorkOrderDetail>({
+    queryKey: [...maintenanceQueryKey(workspaceSlug), "work-orders", "detail", workOrderId],
+    enabled: workspaceSlug !== undefined && workOrderId !== undefined,
+    queryFn: authed((token, signal) => fetchWorkOrder(token, workOrderId!, signal)),
+  });
+}
+
 /**
  * The chronologie and cost lines behind one row. Fetched when the sheet opens
  * rather than with the list: a queue of fifty work orders would otherwise carry
  * fifty timelines nobody asked for.
  */
 export function useWorkOrder(workOrderId: string | undefined) {
-  const session = useActiveSession();
-
-  return useQuery<WorkOrderDetail>({
-    queryKey: [
-      ...maintenanceQueryKey(session?.workspaceSlug),
-      "work-orders",
-      "detail",
-      workOrderId,
-    ],
-    enabled: session !== undefined && workOrderId !== undefined,
-    queryFn: ({ signal }) => {
-      const token = sessionStore.getToken();
-      if (token === undefined) throw new Error("AUTH_REQUIRED");
-      if (workOrderId === undefined) throw new Error("REFERENCE_NOT_FOUND");
-      return fetchWorkOrder(token, workOrderId, signal);
-    },
-  });
+  return useQuery(workOrderQueryOptions(useActiveSession()?.workspaceSlug, workOrderId));
 }
 
 export interface UseIssuesParams {

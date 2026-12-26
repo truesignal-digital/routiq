@@ -93,6 +93,14 @@
       }
     }
   },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Feuille de voyage",
+        "when": "Accompagne le chauffeur sur la route : le véhicule, l'itinéraire et l'argent."
+      }
+    }
+  },
   "activities": {
     "title": "Voyages",
     "sheetTitle": "Feuille de voyage",

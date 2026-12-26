@@ -578,6 +578,80 @@
     },
     "fileNotAdded": "A file was not added. You can save without it."
   },
+  "forms": {
+    "title": "Forms",
+    "choose": "Choose and print",
+    "seeAll": "See all the forms",
+    "loading": "Loading…",
+    "loadFailed": "The list could not be loaded.",
+    "retry": "Try again",
+    "none": "Nothing to print here yet. It appears as soon as one is recorded.",
+    "noneFound": "Nothing matches your search.",
+    "notOffered": "There is no form for you to print here.",
+    "deliveryNote": "Delivery note {number}",
+    "movement": "#{number} · {count} × {item}",
+    "columns": {
+      "document": "Document",
+      "about": "Details",
+      "date": "Date",
+      "amount": "Amount"
+    },
+    "items": {
+      "trip-sheet": {
+        "name": "Activity sheet",
+        "when": "Follows the driver on the road: the vehicle, the route, the load and the money.",
+        "search": "Number, client or vehicle…"
+      },
+      "problem-report": {
+        "name": "Problem report",
+        "when": "A driver without the app writes down what is wrong with the vehicle."
+      },
+      "work-order": {
+        "name": "Work order",
+        "when": "Tells the mechanic or the garage what to repair, and who agreed to it.",
+        "search": "Repair, vehicle or number…"
+      },
+      "purchase-order": {
+        "name": "Purchase order",
+        "when": "Given to the supplier: what to deliver and at what price.",
+        "search": "Supplier or number…"
+      },
+      "delivery": {
+        "name": "Stock receipt for a purchase order",
+        "when": "Signed when the supplier delivers what was ordered.",
+        "search": "Supplier, order or delivery note…"
+      },
+      "stock-receipt": {
+        "name": "Stock receipt",
+        "when": "Proves what came into the store, with or without an order.",
+        "search": "Item or number…"
+      },
+      "stock-issue": {
+        "name": "Items taken out",
+        "when": "Signed by the person who takes an item out of the store.",
+        "search": "Item or number…"
+      },
+      "transfer": {
+        "name": "Transfer order",
+        "when": "Travels with the items sent from one branch to another.",
+        "search": "Branch or number…"
+      },
+      "count-sheet": {
+        "name": "Stock count sheet",
+        "when": "Lists the items of the store, to write down what is on the shelf."
+      },
+      "money-voucher": {
+        "name": "Expense or revenue voucher",
+        "when": "Goes in the file for money spent or received, with the signatures.",
+        "search": "What for, paid to or number…"
+      },
+      "payment": {
+        "name": "Proof of payment",
+        "when": "Signed by the person or the garage that received the money.",
+        "search": "Person, garage, vehicle…"
+      }
+    }
+  },
   "fileUpload": {
     "dropzone": "Add a photo or a file",
     "removeFile": "Remove {name}",
@@ -1223,7 +1297,8 @@
       "vehicleCosts": "costs-by-vehicle",
       "branchProfit": "profit-by-branch",
       "branchCosts": "costs-by-branch",
-      "owed": "to-settle"
+      "owed": "to-settle",
+      "forms": "printable-documents"
     }
   },
   "breadcrumb": {

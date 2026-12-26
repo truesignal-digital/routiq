@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   Banknote,
   House,
+  Printer,
   Route,
   SlidersHorizontal,
   Store,
@@ -42,21 +43,21 @@ describe("each role's sidebar (#312)", () => {
   // The table in #312, module gates on top.
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
-      daily: ["home", "assets", "activities", "maintenance", "finances"],
+      daily: ["home", "assets", "activities", "maintenance", "finances", "forms"],
       company: ["suppliers", "people", "companySettings"],
     },
     ADMIN: {
-      daily: ["home", "assets", "activities", "maintenance", "finances"],
+      daily: ["home", "assets", "activities", "maintenance", "finances", "forms"],
       company: ["suppliers", "people", "companySettings"],
     },
     FINANCE: {
-      daily: ["home", "assets", "activities", "finances"],
+      daily: ["home", "assets", "activities", "finances", "forms"],
       company: ["suppliers", "people"],
     },
     // Suppliers are core (ADR-0016); a driver meets them only in the forms.
-    CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
-    TECHNICIAN: { daily: ["assets", "maintenance"], company: ["suppliers"] },
-    DRIVER: { daily: ["home", "assets", "activities"] },
+    CASHIER: { daily: ["home", "assets", "finances", "forms"], company: ["suppliers"] },
+    TECHNICIAN: { daily: ["assets", "maintenance", "forms"], company: ["suppliers"] },
+    DRIVER: { daily: ["home", "assets", "activities", "forms"] },
   };
 
   it.each(ROLES)("%s", (role) => {
@@ -146,6 +147,7 @@ describe("row label = page title (#312)", () => {
     activities: "activities/TripsFrame.tsx",
     maintenance: "screens/MaintenanceScreen.tsx",
     finances: "screens/FinanceScreen.tsx",
+    forms: "screens/FormsScreen.tsx",
     people: "members/PeoplePage.tsx",
     suppliers: "screens/SuppliersScreen.tsx",
     companySettings: "screens/CompanySettingsScreen.tsx",
@@ -228,6 +230,7 @@ describe("row icons follow the consistency kit", () => {
     activities: ["route", Route],
     maintenance: ["wrench", Wrench],
     finances: ["money", Banknote],
+    forms: ["printer", Printer],
     people: ["user", UserRound],
     suppliers: [undefined, Store],
     companySettings: ["sliders", SlidersHorizontal],

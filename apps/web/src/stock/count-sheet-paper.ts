@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { StockLevel } from "@routiq/contracts";
-import type { Paper, PaperContext } from "@/print/paper.js";
+import type { Paper, PaperContext, PaperSource } from "@/print/paper.js";
 import { authed } from "../lib/list-query.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { fetchStockLevels } from "./useStockOverview.js";
@@ -34,6 +34,11 @@ export async function itemsToCount(
   });
   const held = items.filter((item) => item.quantity !== 0);
   return held.length > 0 ? held : items;
+}
+
+/** The sheet for the store the person is working in, its items read now. */
+export async function blankCountSheet(context: PaperContext, { queryClient, workspaceSlug }: PaperSource): Promise<Paper> {
+  return countSheetPaper(await itemsToCount(queryClient, workspaceSlug, context.currentBranch?.id), context);
 }
 
 /**
