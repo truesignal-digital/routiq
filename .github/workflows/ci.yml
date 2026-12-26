@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   # Deliberately one job: branch protection needs a single stable required
@@ -60,6 +61,17 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+
+      # Only a release/vX.Y.Z branch with a complete summary goes into main
+      # (docs/howto/releasing.md). Here, not in a job of its own, because `ci`
+      # is the check branch protection requires.
+      - name: Check the release version and its summary
+        if: github.base_ref == 'main'
+        run: node tools/release.ts check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
 
       - run: pnpm install --frozen-lockfile
 
