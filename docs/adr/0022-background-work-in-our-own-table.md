@@ -15,8 +15,9 @@ notifications share it, #918.)
   The handler reads what it needs when it runs.
 - **It belongs to one company** and has the same row rules as other company
   tables. The runner's owner connection only lists companies: those with work
-  due, and all of them once a minute for the daily jobs. Taking the job and
-  doing the work happen inside that company.
+  due, and the active ones once a minute for the daily jobs. Taking the job and
+  doing the work happen inside that company, and a handler never gets the owner
+  connection.
 - **At least once, never exactly once.** A handler can run twice for one job and
   must be safe when it does. An import is safe because each row's command
   takes its idempotency key from the import row, so the database refuses a second
@@ -26,6 +27,10 @@ notifications share it, #918.)
 - **A lease, not a held lock.** The runner takes a job for a minute and renews it
   while working. If the process dies, the lease ends and the job is taken again.
   Every renewal and result checks that the runner still holds the lease.
+- **No step is waited for longer than five minutes.** One call that never
+  answers would otherwise stop its kind of job for every company. The step is
+  told to stop, counts as a failed try, and the runner goes on. A step told to
+  stop can still be going when the next try starts.
 - **Small steps.** An import saves one row per step, so other requests and other
   companies get their turn. Each kind of job has its own turn too: a long import
   does not delay an email.
@@ -60,8 +65,9 @@ local day, from its time zone, not the server's.
 
 ## Built, and still to build
 
-Nothing is built when this record merges. The table and the runner come first, in
-a pull request of their own, so imports and notifications can both start from it.
+The table and the runner are built (#918), in `apps/api/src/jobs/`. No kind of
+job is registered yet: imports and notifications each add their own to
+`definitions.ts`.
 
 ## Alternatives
 
@@ -80,5 +86,7 @@ a pull request of their own, so imports and notifications can both start from it
 - The runner starts with the server, not in tests, which call one step directly.
 - A job starts within a few seconds, not at once.
 - Finished jobs are kept. Nothing deletes them yet.
-- The change that builds the queue adds its one file to the allowlist of guard
-  `A16`.
+- Guard `A16` allows direct writes in `jobs/queue.ts` and nowhere else in the
+  runner.
+- A step that fails is tried again after 10 seconds, 1 minute, 5 minutes, 30
+  minutes and 2 hours, then stops.

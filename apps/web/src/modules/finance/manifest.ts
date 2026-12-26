@@ -44,6 +44,7 @@ export const financeManifest: WebModuleManifest = {
   historyKinds: ["MONEY"],
   fields: ["trip.money"],
   pageTabs: [],
+  importKinds: { EXPENSES: { icon: Banknote, listPath: "/finance/entries" } },
   actions: {
     fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
     expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },

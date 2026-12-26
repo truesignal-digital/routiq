@@ -101,6 +101,24 @@
     }
   },
   "errors": {
+    "IMPORT_FILE_OLD_FORMAT": "This file comes from an old version of Excel (.xls). Open it in Excel, save it as .xlsx, then choose the new file.",
+    "IMPORT_FILE_PASSWORD": "This file is protected by a password. Save a copy without the password, then choose that copy.",
+    "IMPORT_FILE_UNREADABLE": "This file cannot be read. Choose an Excel (.xlsx) or CSV file.",
+    "IMPORT_FILE_EMPTY": "This file has no rows.",
+    "IMPORT_FILE_TOO_LARGE": "This file is too large. Split it into smaller files.",
+    "IMPORT_FILE_ALREADY_USED": "This file was already imported or prepared.",
+    "IMPORT_CHANGED": "The numbers changed since you opened this page. Check them again, then continue.",
+    "IMPORT_NOT_READY": "Some columns still need checking or some questions have no answer.",
+    "IMPORT_ALREADY_RUNNING": "An import is already running in your company. Wait until it has finished.",
+    "IMPORT_ALREADY_CONFIRMED": "This import was already confirmed.",
+    "IMPORT_ROW_SAVED": "This row is already saved in ROUTIQ. Correct it on its own page.",
+    "STOCK_ALREADY_IN_STORE": "This store already holds this item. The row was not added to it.",
+    "ENTRY_RECORDED_SINCE": "The same amount, on the same date, was recorded during the import. The row was not added.",
+    "IMPORT_ROW_FAILED": "This row could not be saved. Continue the import to try again.",
+    "IMPORT_RECEIPT_MISSING": "This row could not be verified. Contact your administrator.",
+    "IMPORT_NOT_FOUND": "This import no longer exists.",
+    "IMPORT_CONFIRMER_ACCESS_LOST": "The person who confirmed may no longer import. Someone else can continue the import.",
+    "IMPORT_MODULE_OFF": "The module for these records was switched off. Switch it on again, then continue the import.",
     "WARRANTY_NOT_CURRENT": "This warranty was already corrected or ended. Open its latest version.",
     "AUTH_INVALID_CREDENTIALS": "Incorrect username or PIN.",
     "VALIDATION_FAILED": "Please check the entered fields.",
@@ -513,66 +531,6 @@
       "loading": "Loading documents…",
       "empty": "Nothing expired and nothing due in the next {days} days.",
       "emptyExpired": "No document has expired."
-    },
-    "import": {
-      "action": "Import",
-      "title": "Import vehicles",
-      "back": "Back to the list",
-      "template": {
-        "title": "File template",
-        "hint": "Fill in one row per vehicle. Write dates like 29/07/2026.",
-        "download": "Download the template",
-        "fileName": "vehicles-template.csv"
-      },
-      "file": {
-        "title": "File to import",
-        "hint": "A CSV file, 500 rows at most.",
-        "choose": "Choose a CSV file",
-        "another": "Choose another file"
-      },
-      "columns": {
-        "line": "Row",
-        "status": "Status",
-        "detail": "Detail"
-      },
-      "lineNumber": "Row {line}",
-      "status": {
-        "ready": "Ready",
-        "error": "To fix",
-        "created": "Registered",
-        "replayed": "Already imported",
-        "approval": "Approval required",
-        "failed": "Failed"
-      },
-      "preview": {
-        "summary": "{ready, plural, one {# row ready} other {# rows ready}}, {errors, plural, one {# row to fix} other {# rows to fix}}"
-      },
-      "confirm": "{count, plural, =0 {No rows to import} one {Import # vehicle} other {Import # vehicles}}",
-      "sending": "Sending: {done} of {total}",
-      "result": {
-        "summary": "{created} registered, {approval} to approve, {failed} failed, {skipped, plural, one {# row not sent} other {# rows not sent}}"
-      },
-      "failedWith": "{message} ({code})",
-      "issues": {
-        "REQUIRED": "{field}: required",
-        "INVALID": "{field}: not a valid value",
-        "TOO_LONG": "{field}: too long",
-        "UNKNOWN_REFERENCE": "{field}: not found in your company",
-        "DUPLICATE_IN_FILE": "{field}: repeated in the file",
-        "ALREADY_REGISTERED": "{field}: already registered",
-        "AMBIGUOUS_NUMBER": "{field}: unclear number. Write 1500 for one thousand five hundred, or 1,5 for one and a half"
-      },
-      "fileErrors": {
-        "NOT_CSV": "Choose a .csv file.",
-        "READ_FAILED": "The file could not be read.",
-        "EMPTY_FILE": "The file is empty.",
-        "UNCLOSED_QUOTE": "Unclosed quote on line {line}.",
-        "UNKNOWN_HEADER": "Unknown column: \"{header}\". Use the template's headers.",
-        "UNNAMED_COLUMN": "A column with no header holds values.",
-        "DUPLICATE_HEADER": "The column \"{header}\" appears twice.",
-        "MISSING_HEADER": "Required column missing: \"{header}\".",
-        "TOO_MANY_ROWS": "The file has {count} rows; {max} at most."
-      }
     }
   },
   "nameMenu": {
@@ -931,6 +889,7 @@
           "SUPPLIED": "Receipt attached",
           "PAYMENT_REFERENCE": "Receipt or transfer number",
           "NOT_EXPECTED": "No receipt expected",
+          "IMPORTED": "Imported from your file, no receipt",
           "NOT_SUPPLIED": "No receipt"
         },
         "evidenceVia": {
@@ -3309,6 +3268,12 @@
       "dashboard-changed": "{who} changed the dashboard",
       "dashboard-arranged": "{who} rearranged their dashboard",
       "dashboard-removed": "{who} removed the dashboard",
+      "import-columns-set": "{who} matched the columns of a file to import",
+      "import-confirmed": "{who} confirmed the import",
+      "import-discarded": "{who} discarded the import",
+      "import-questions-answered": "{who} answered the questions about a file to import",
+      "import-rows-corrected": "{who} corrected rows of a file to import",
+      "import-started": "{who} opened a file to import",
       "command-no_change": "{who} saved without changing anything",
       "note-added": "{who} wrote a note",
       "note-acknowledged": "{who} saw the note",
@@ -3759,6 +3724,36 @@
     }
   },
   "commands": {
+    "start-import": {
+      "label": "Import a file",
+      "submit": "Read the file",
+      "submitting": "Reading the file…"
+    },
+    "set-import-columns": {
+      "label": "Match the columns",
+      "submit": "Continue",
+      "submitting": "Saving…"
+    },
+    "answer-import-questions": {
+      "label": "Answer the questions",
+      "submit": "Continue",
+      "submitting": "Saving…"
+    },
+    "correct-import-rows": {
+      "label": "Correct rows",
+      "submit": "Save",
+      "submitting": "Saving…"
+    },
+    "confirm-import": {
+      "label": "Confirm the import",
+      "submit": "Import",
+      "submitting": "Starting…"
+    },
+    "discard-import": {
+      "label": "Discard the import",
+      "submit": "Discard the import",
+      "submitting": "Discarding…"
+    },
     "record-warranty": {
       "label": "Add a warranty",
       "short": "Warranty",
@@ -4772,6 +4767,7 @@
       "SUPPLIED": "Receipt attached",
       "PAYMENT_REFERENCE": "Payment reference",
       "NOT_EXPECTED": "No receipt expected",
+      "IMPORTED": "Imported from your file, no receipt",
       "NOT_SUPPLIED": "No receipt"
     },
     "trips": {
@@ -5905,5 +5901,10 @@
       "receiptAlt": "Photo of the receipt",
       "open": "Open the entry"
     }
+  },
+  "imports": {
+    "title": "Import",
+    "action": "Import",
+    "record": "Imported file"
   }
 }

@@ -277,6 +277,16 @@ export const COMMAND_QUEUEABILITY = {
    */
   "acknowledge-note": false,
   /*
+   * An import is prepared against what the server read in the file and what
+   * the company already has. Both are only known online.
+   */
+  "start-import": false,
+  "set-import-columns": false,
+  "answer-import-questions": false,
+  "correct-import-rows": false,
+  "confirm-import": false,
+  "discard-import": false,
+  /*
    * Ends the version on screen. Replayed later it could end one that was
    * corrected in between, with nobody there to read the conflict.
    */

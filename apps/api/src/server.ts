@@ -61,6 +61,19 @@ import "./commands/payments.js";
 import "./commands/purchase-orders.js";
 import "./commands/purchase-receipts.js";
 import "./commands/transfer-orders.js";
+import "./commands/start-import.js";
+import "./commands/set-import-columns.js";
+import "./commands/answer-import-questions.js";
+import "./commands/correct-import-rows.js";
+import "./commands/confirm-import.js";
+import "./commands/discard-import.js";
+import "./imports/documents.js";
+import "./imports/expenses.js";
+import "./imports/people.js";
+import "./imports/readings.js";
+import "./imports/stock.js";
+import "./imports/suppliers.js";
+import "./imports/vehicles.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
@@ -104,6 +117,7 @@ import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
 import { registerOwedReadRoutes } from "./reads/owed.js";
 import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
 import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
+import { registerImportReadRoutes } from "./reads/imports.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -185,7 +199,7 @@ export function buildServer({
 
   registerAuthRoutes(app, authDb);
   registerTelemetryRoutes(app, db, authDb, identity);
-  registerCommandRoutes(app, db, requireAuth);
+  registerCommandRoutes(app, db, requireAuth, storage);
   registerAssetReadRoutes(app, db, requireAuth);
   registerAssetCodeReadRoutes(app, db, requireAuth, publicOrigin);
   registerAssetLookupReadRoutes(app, db, requireAuth);
@@ -223,6 +237,7 @@ export function buildServer({
   registerOwedReadRoutes(app, db, requireAuth);
   registerPurchaseOrderReadRoutes(app, db, requireAuth);
   registerTransferOrderReadRoutes(app, db, requireAuth);
+  registerImportReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
@@ -282,7 +297,10 @@ if (isMain) {
   const { initSentry } = await import("./observability/sentry.js");
   initSentry();
   const { authDb, db } = await import("./db/client.js");
+  const { JOB_DEFINITIONS } = await import("./jobs/definitions.js");
+  const { startJobsWithServer } = await import("./jobs/runner.js");
   const app = buildServer({ db, authDb });
+  startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
   const port = Number(process.env["PORT"] ?? 3001);
   app.listen({ port, host: "0.0.0.0" }).catch((err) => {
     app.log.error(err);

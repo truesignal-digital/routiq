@@ -1,5 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { postingPeriods } from "../db/schema.js";
+import { and, eq, isNotNull } from "drizzle-orm";
+import { commands, postingPeriods } from "../db/schema.js";
 import { workspaceTimezone } from "../reads/workspace-day.js";
 import { CommandError } from "./dispatcher.js";
 import type { CommandContext, Tx } from "./dispatcher.js";
@@ -57,12 +57,17 @@ export async function ensurePeriod(
  * locked → late-post to the current calendar month (workspace timezone),
  * auto-created if absent. Current month itself locked → PERIOD_LOCKED: locking
  * the live month deliberately halts posting, and there is no bypass flag.
+ *
+ * An entry an import made never moves to another month (ADR-0021): old money
+ * would show up as this month's. `recordedByCommandId` is the command that
+ * recorded the entry, when a later one posts or reverses it.
  */
 export async function resolvePostingPeriod(
   tx: Tx,
   ctx: CommandContext,
   economicDate: string,
   createdByCommandId: string,
+  recordedByCommandId = createdByCommandId,
 ): Promise<PeriodResolution> {
   const economicCode = periodCodeOf(economicDate);
   const economicPeriod = await ensurePeriod(tx, ctx, economicCode, createdByCommandId);
@@ -71,7 +76,7 @@ export async function resolvePostingPeriod(
   }
 
   const currentCode = currentPeriodCode(new Date(), await workspaceTimezone(tx, ctx.workspaceId));
-  if (currentCode === economicCode) {
+  if (currentCode === economicCode || (await isImported(tx, ctx, recordedByCommandId))) {
     throw new CommandError(409, "PERIOD_LOCKED", { periodCode: economicCode });
   }
   const currentPeriod = await ensurePeriod(tx, ctx, currentCode, createdByCommandId);
@@ -79,6 +84,15 @@ export async function resolvePostingPeriod(
     throw new CommandError(409, "PERIOD_LOCKED", { periodCode: currentCode });
   }
   return { periodId: currentPeriod.id, periodCode: currentCode, isLatePosting: true };
+}
+
+/** The import job alone writes the row a command came from, so a request cannot claim it. */
+export async function isImported(tx: Tx, ctx: CommandContext, commandId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: commands.id })
+    .from(commands)
+    .where(and(eq(commands.workspaceId, ctx.workspaceId), eq(commands.id, commandId), isNotNull(commands.importRowId)));
+  return row !== undefined;
 }
 
 /** Whether this month is closed. Creates nothing: a payment needs no period of its own. */

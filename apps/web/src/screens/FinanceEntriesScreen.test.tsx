@@ -88,10 +88,11 @@ vi.mock("@tanstack/react-router", () => ({
   },
 }));
 
+const signedIn = vi.hoisted(() => ({ role: "MANAGER" }));
 vi.mock("../auth/me.js", () => ({
   useMeContext: () => ({
     principalId: "test-user",
-    role: "MANAGER",
+    role: signedIn.role,
     // Maintenance adds the work order an entry belongs to (#87).
     enabledModules: ["FINANCE", "MAINTENANCE"],
   }),
@@ -438,6 +439,19 @@ describe("FinanceEntriesScreen", () => {
     // Title, sentence, Record an expense and the tabs belong to FinanceScreen.
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("link", { name: /record-expense/ })).toBeNull();
+  });
+
+  it.each([["DIRECTOR", true], ["ADMIN", true], ["FINANCE", false]])("offers the import of old expenses to who may prepare one: %s", async (role, offered) => {
+    const user = userEvent.setup();
+    signedIn.role = role;
+    try {
+      render(<FinanceEntriesScreen />);
+      await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+      await screen.findByRole("menuitem", { name: "finance.export.button" });
+      expect(screen.queryByRole("menuitem", { name: "imports.action" }) !== null).toBe(offered);
+    } finally {
+      signedIn.role = "MANAGER";
+    }
   });
 
   it("leaves the driver's scope to the Money header, which already says it (#264, #664)", () => {

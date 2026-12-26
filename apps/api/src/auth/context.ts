@@ -4,7 +4,7 @@ import type { Db } from "../db/client.js";
 import type { AuthContext, OperatorContext, VerifiedIdentity } from "./types.js";
 
 export async function resolveAuthContext(
-  db: Db,
+  db: Pick<Db, "select">,
   identity: VerifiedIdentity,
 ): Promise<AuthContext | null> {
   const [row] = await db

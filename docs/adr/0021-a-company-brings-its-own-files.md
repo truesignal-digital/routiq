@@ -15,8 +15,8 @@ marked **(recommended)**. They are built as written and can change.
   the fixes, the check, the run and the result. Each module registers the kinds
   of record it can import, the way it registers its commands: the fields, the
   order between kinds, how a row becomes commands, how to recognise a record
-  that is already there, and who may confirm. People and suppliers are core
-  kinds. A kind whose module is off is not offered, and the screen says why.
+  that is already there, and who may confirm. Suppliers are a core kind; people
+  come with the Trips module, like the command that registers them. A kind whose module is off is not offered, and the screen says why.
 - **One place for every kind.** Import is a page under company settings, because
   a company imports mostly when it starts. The vehicle, supplier and stock lists
   link to it with their kind chosen. It has no line of its own in the sidebar.
@@ -27,8 +27,7 @@ marked **(recommended)**. They are built as written and can change.
   several kinds is imported once per kind.
 - **The original is never changed.** The file is kept as a source artifact. Each
   row keeps what the file said, and what the person changed is stored beside it.
-  Columns
-  that hold pay or PIN codes are never copied out of the file.
+  Columns that hold pay or PIN codes are never copied out of the file.
 - **What we cannot read is a question.** It never becomes 0 or an empty cell.
   Three choices are also questions, not notes: using the plate as the permanent
   vehicle code, importing rows hidden in Excel, and copying a date down into the
@@ -64,23 +63,41 @@ marked **(recommended)**. They are built as written and can change.
   corrected like any other.
 - **An old expense never lands in the current month.** An entry whose month is
   closed normally posts to the current month, also when the month closes while
-  the entry waits for approval. An imported entry stores a rule that refuses
-  this instead. The runner sets that rule; it is not a new field in a shipped
-  payload. Direction reopens the month, imports and closes it again.
+  the entry waits for approval. An imported entry is refused instead. ROUTIQ
+  knows it by the command that created it, which names its import row, so there
+  is no new field in a shipped payload and nothing extra is stored. Direction
+  reopens the month, imports and closes it again. Cancelling an imported entry
+  of a closed month needs the month reopened too.
+- **The same expense is not saved twice.** The check against what ROUTIQ already
+  has runs again on each row as it is saved. Equal expenses can be real, so they
+  are compared by count and by the company's own reference, and the person
+  decides. A decision to import covers the rows the person was shown and what
+  they were compared with. When another row joins them, or an equal expense is
+  recorded since, the question opens again. A decision to leave out also covers
+  the rows that join later. One row can be brought back by itself, and that
+  decision covers only what the person saw the row compared with.
+- **Two gaps in that check are accepted.** An equal expense saved in the same
+  instant as an imported row can pass both checks, since neither sees the other.
+  While the import runs, each row is compared with what was recorded after the
+  confirmation, so an older expense still waiting for approval that somebody
+  changes in those minutes to equal a row is missed.
+- **An old expense does not count as missing its receipt.** Its evidence state is
+  "imported": the paper is in the company's own files.
+- **A refund is income, never an expense below zero.** The person picks the
+  income category or leaves the row out.
 - **No `IMPORTED_HISTORY` class.** An imported record is known by the row it came
   from. The origin stays `CSV_IMPORT` for Excel files too, since shipped payloads
   do not change.
 
 ## Built, and still to build
 
-| Slice | State when this record merges |
+| Slice | State |
 |---|---|
-| Vehicles from an exact CSV template, sent by the browser | Built, replaced by the next row |
-| Vehicles, start to finish, from the company's own file | Planned |
-| Suppliers, parts and starting stock | Planned |
-| People, odometer readings and vehicle papers | Planned |
-| Old expenses | Planned |
-| Fuel with litres | Planned, after #899 |
+| Vehicles, start to finish, from the company's own file | Built (#919); it replaced the exact CSV template sent by the browser |
+| Suppliers, parts and starting stock | Built (#920) |
+| People, odometer readings and vehicle papers | Built (#921) |
+| Old expenses | Built (#922) |
+| Fuel with litres | Planned |
 
 Not in the first version: remembering past column matches, splitting one column
 in two, keeping rows for a module that is off, several kinds in one import, and

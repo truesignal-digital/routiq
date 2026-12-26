@@ -5,8 +5,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 import { openListActions } from "../list-toolbar.js";
 
 /**
- * Five small fixes found while testing the pilot train (#773), as the Administrateur:
- * - #774 the vehicle import preview names the asset code of a row To fix;
+ * Four small fixes found while testing the pilot train (#773), as the Administrateur:
  * - #777 the Dashboard's missing-receipt sentence opens the rows it counts
  *   (Money › Entries, evidence=MISSING, this month), as many as it says;
  * - #775 Export to Excel says the file was downloaded, by name;
@@ -22,18 +21,6 @@ const flow: DriveScript = async ({ page, state, t, nav, shot, quiet, log, apiGet
   const wrong: string[] = [];
   const rows = "[data-slot='data-table'] tbody tr, [data-slot='data-table-row']";
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Douala" });
-
-  // #774: a file with one ready row and one row To fix.
-  await nav("/assets/import");
-  await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
-  const csv = `${t("Code de l'actif;Classe d'actif;Agence", "Asset code;Asset class;Branch")}\nVH301;TRUCK;DLA\nVH302;TRUCK;NOWHERE\n`;
-  await page.locator("input[type=file]").setInputFiles({ name: "trucks.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
-  const fixRow = page.locator(rows).filter({ hasText: t("À corriger", "To fix") });
-  await fixRow.first().waitFor({ timeout: 10_000 });
-  const fixText = (await fixRow.first().innerText()).replace(/\s+/g, " ");
-  log(`#774 row to fix: "${fixText}"`);
-  if (!fixText.includes("VH302")) wrong.push(`#774: the row To fix does not name VH302: "${fixText}"`);
-  await shot("import-to-fix", { caption: "Vehicle import: the row to fix names its asset code, VH302", highlight: fixRow.first() });
 
   // #777: one fuel expense this month with no receipt, so the sentence shows.
   await mustCommand(state, "finance", "record-expense", {

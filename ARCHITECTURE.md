@@ -405,7 +405,7 @@ AI agent = a **principal with a restricted role**, going through the same comman
 | Offline | vite-plugin-pwa/Workbox + Dexie | Drafts, outbox, blob queue (§6) |
 | Backend | Node LTS + Fastify + TypeScript strict | One language; first-class schema validation |
 | DB access | Drizzle ORM + explicit SQL views for reports | Type-safe CRUD without hiding Postgres |
-| Jobs | Our own `background_jobs` table, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md); planned) | Saved in the command's transaction; no Redis, no extra dependency |
+| Jobs | Our own `background_jobs` table, run in the API process ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) | Saved in the command's transaction; no Redis, no extra dependency |
 | Auth | Supabase Auth as identity store; app-owned RBAC | But username/PIN provisioning for field roles — no email-dependent flows (§6); behind a thin interface for on-prem swap (§6a) |
 | Storage | Supabase private buckets via **S3 API only**, signed URLs, resumable upload | Receipts legible (light compression), EXIF location stripped, MIME checked by content; RustFS-compatible for on-prem (§6a; MinIO unmaintained) |
 | i18n | i18next + ICU; fr-CM default, en switchable | No sentence concatenation; API errors are stable codes, not English strings; test both languages at mobile widths |
