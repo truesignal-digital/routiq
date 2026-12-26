@@ -418,6 +418,18 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     ],
   },
   {
+    id: "H22",
+    bad: [
+      file("apps/web/src/purchasing/X.tsx", 'date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),'),
+      file("apps/web/src/stock/X.tsx", "formatDate(item.countedAt.slice(0,10))"),
+    ],
+    good: [
+      file("apps/web/src/purchasing/X.tsx", 'date: formatDate(order.createdAt, undefined, "short"),'),
+      // A trip's start is typed in local time, so its first ten characters are its day.
+      file("apps/web/src/activities/X.ts", "const economicDate = state.startedAt.slice(0, 10);"),
+    ],
+  },
+  {
     id: "DS-5",
     // #658: money entry, trip and register-a-truck each picked a width (736, 1 120, 544 px at 1920).
     bad: [

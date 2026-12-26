@@ -89,4 +89,11 @@ describe("an order opened to receive it", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("dates an order made just after midnight in Douala on that day", async () => {
+    vi.stubEnv("TZ", "Africa/Douala");
+    show({ ...approved, createdAt: "2026-07-21T23:20:00.000Z" });
+    expect(await screen.findByText(/22 Jul 2026/)).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
 });

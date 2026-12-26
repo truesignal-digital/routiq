@@ -106,7 +106,7 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
           itemsText,
           t("stock.transfers.facts.requestedBy", {
             name: nameOf(transfer.requester),
-            date: formatDate(transfer.createdAt.slice(0, 10), undefined, "short"),
+            date: formatDate(transfer.createdAt, undefined, "short"),
           }),
           recordNumber("transfer_order", transfer.transferNumber),
         ]}
@@ -368,7 +368,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
             { label: t("stock.parts.columns.unit"), value: (line) => t(`stock.units.${line.item.unit}`) },
           ],
         },
-        cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
+        cell: ({ row }) => <span className="block min-w-40 font-medium whitespace-normal">{row.original.item.name}</span>,
       },
       count("requested", (line) => line.requestedQuantity),
       count("dispatched", (line) => line.dispatchedQuantity),

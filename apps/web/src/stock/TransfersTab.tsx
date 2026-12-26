@@ -36,7 +36,7 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
     const requested = (order: TransferOrderListItem) =>
       t("stock.transfers.requestedLine", {
         name: order.requester.displayName ?? t("history.actor.unknown"),
-        date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),
+        date: formatDate(order.createdAt, undefined, "short"),
       });
     return [
       {

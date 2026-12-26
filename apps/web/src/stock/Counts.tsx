@@ -65,7 +65,7 @@ function useCountColumns(shown: CountStanding | undefined): DataTableColumn<Stoc
     const countedBy = (item: StockCountListItem) =>
       t("stock.counts.countedByLine", {
         name: item.countedBy.displayName ?? "",
-        date: formatDate(item.countedAt.slice(0, 10), undefined, "short"),
+        date: formatDate(item.countedAt, undefined, "short"),
       });
     /** Why nobody decided a count: it still waits, or it matched and needed nobody. */
     const undecided = (item: StockCountListItem) =>

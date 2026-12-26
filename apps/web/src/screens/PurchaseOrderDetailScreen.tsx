@@ -106,7 +106,7 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
           t("stock.orders.facts.to", place),
           t("stock.orders.facts.requestedBy", {
             name: nameOf(order.requester),
-            date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),
+            date: formatDate(order.createdAt, undefined, "short"),
           }),
           recordNumber("purchase_order", order.orderNumber),
         ]}
@@ -353,7 +353,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
     return [
       {
         ...column("item", { phone: "title", exportValue: (line) => line.item.name }),
-        cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
+        cell: ({ row }) => <span className="block min-w-40 font-medium whitespace-normal">{row.original.item.name}</span>,
       },
       {
         ...column("quantity", {

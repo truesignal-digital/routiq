@@ -664,6 +664,12 @@ export const RULES: readonly Rule[] = [
         .flatMap(listsOffTheDataTable),
   },
   {
+    id: "H22",
+    name: "time-keeps-its-day",
+    fix: "Give formatDate the whole time (`formatDate(order.createdAt)`). Cutting it to ten characters keeps the UTC day, which is the day before for anything recorded just after midnight in Douala.",
+    check: linesMatching(/\bformat[A-Z]\w*\([\w.!?]*At\b[!?]*\.slice\(0, ?10\)/, isWebProduction),
+  },
+  {
     id: "DS-1",
     name: "figures-tabular-sans",
     fix: "Figures (money, counts, record numbers, codes) use `tabular-nums` in the sans face, never `font-mono` or a monospace family (apps/web/DESIGN.md).",
