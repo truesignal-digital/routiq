@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  FUEL_CATEGORY_CODE,
   recordExpensePayload,
   type CommandResult,
   type FinancialEntryDetail,
@@ -34,12 +35,15 @@ import { useCurrentBranchCode } from "../shell/branch-context.js";
 import { useCreatedElsewhereNotice } from "../shell/branch-scope.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
 import { Note } from "../vehicle/parts.js";
+import { aboveTank, LitresField } from "./LitresField.js";
 import {
   toRecordExpensePayload,
   toRecordRevenuePayload,
   toUpdatePendingEntryPayload,
   type FinanceFormState,
 } from "./model.js";
+import { toSettlement, type WhoPaidDraft } from "./payments/who-paid.js";
+import { WhoPaidQuestion } from "./payments/WhoPaidQuestion.js";
 import { canReadFinance } from "./permissions.js";
 import { NO_LISTED_TRIP, TripField } from "./TripField.js";
 import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
@@ -125,6 +129,8 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
     direction: z.enum(["EXPENSE", "REVENUE"]),
     categoryCode: contract.categoryCode,
     amountMinor: contract.amountMinor,
+    /** Asked for fuel only. */
+    litres: contract.litres,
     assetId: z.uuid().optional(),
     /** Asked for revenue only. */
     activityId: z.union([z.uuid(), z.literal(NO_LISTED_TRIP)]).optional(),
@@ -144,6 +150,11 @@ type EntryValues = z.infer<ReturnType<typeof entryValues>>;
 /** The trip the person named as the one that earned the money. */
 function namedTrip({ direction, activityId }: EntryValues): string | undefined {
   return direction === "REVENUE" && activityId !== NO_LISTED_TRIP ? activityId : undefined;
+}
+
+/** Litres belong to a fuel expense and to nothing else (#766). */
+function asksLitres({ direction, categoryCode }: Pick<EntryValues, "direction"> & { categoryCode?: string | undefined }) {
+  return direction === "EXPENSE" && categoryCode === FUEL_CATEGORY_CODE;
 }
 
 /** The recorded entry's server status decides which success line is shown. */
@@ -195,6 +206,10 @@ export function RecordEntryForm({
   // Recorded again or edited on a completed work order, it is a late invoice too (#613).
   const lateCost = lateCostProp || prefill?.lateWorkOrderCost === true;
   const entryLink = prefill === undefined ? link : lineLink(prefill);
+  // The garage's bill after the repair: who paid it, once, instead of a payment method (ADR-0019).
+  const asksWhoPaid = lateCost && editing === undefined;
+  const [whoPaid, setWhoPaid] = useState<WhoPaidDraft>({});
+  const asksMethod = !asksWhoPaid && !editing?.settlement;
 
   const reference = useAssetRegistrationReference();
   const branches = reference.data?.branches ?? [];
@@ -206,6 +221,14 @@ export function RecordEntryForm({
       ? (shellBranchCode ?? (branches.length === 1 ? branches[0]?.code : undefined))
       : recordedBranch?.code);
   const askBranch = editing === undefined && knownBranchCode === undefined;
+
+  // The new entry starts with the cancelled one's receipts; any of them can be taken off (#728).
+  const receipts = (recordAgainFrom?.evidenceFiles ?? []).map(({ artifactId, originalFileName, sizeBytes, mimeType }) => ({
+    artifactId,
+    name: originalFileName ?? mimeType,
+    sizeBytes,
+    mimeType,
+  }));
 
   const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
   // Created on first submit, not on render: cancelling opens no intent.
@@ -225,8 +248,11 @@ export function RecordEntryForm({
       paymentMethod: values.paymentMethod ?? DEFAULT_PAYMENT_METHOD,
       ...filled({
         counterpartyName: values.counterpartyName,
-        supplierId: values.direction === "EXPENSE" && editing === undefined ? values.supplierId : undefined,
+        supplierId: values.direction === "EXPENSE" && editing === undefined && !(asksWhoPaid && whoPaid.answer === "NOT_PAID")
+            ? values.supplierId
+            : undefined,
         description: values.description,
+        litres: asksLitres(values) ? values.litres : undefined,
         paymentReference: values.paymentReference,
         assetId: values.assetId,
         activityId: namedTrip(values),
@@ -235,7 +261,7 @@ export function RecordEntryForm({
     };
 
     if (editing !== undefined) {
-      updateIntent.current ??= createCommandIntent<UpdatePayload>(client, "update-pending-entry", 1);
+      updateIntent.current ??= createCommandIntent<UpdatePayload>(client, "update-pending-entry", 2);
       const result = await updateIntent.current.submit(toUpdatePendingEntryPayload(entry), {
         expectedVersion: editing.rowVersion,
       });
@@ -247,8 +273,12 @@ export function RecordEntryForm({
     const proof = values.receipt.length > 0 ? { sourceArtifactIds: values.receipt } : {};
     let result;
     if (values.direction === "EXPENSE") {
-      expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 2);
-      result = await expenseIntent.current.submit(toRecordExpensePayload(entry), proof);
+      expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 4);
+      const settlement = asksWhoPaid ? toSettlement(whoPaid) : null;
+      result = await expenseIntent.current.submit(
+        { ...toRecordExpensePayload(entry), ...(settlement === null ? {} : { settlement }) },
+        proof,
+      );
     } else {
       revenueIntent.current ??= createCommandIntent<RecordPayload>(client, "record-revenue", 1);
       result = await revenueIntent.current.submit(toRecordRevenuePayload(entry), proof);
@@ -269,13 +299,13 @@ export function RecordEntryForm({
   const schema = useMemo(() => entryValues({ askBranch, askReason: lateCost }), [askBranch, lateCost]);
   const [command, version] =
     editing !== undefined
-      ? (["update-pending-entry", 1] as const)
+      ? (["update-pending-entry", 2] as const)
       : initialDirection === "EXPENSE"
-        ? (["record-expense", 2] as const)
+        ? (["record-expense", 4] as const)
         : (["record-revenue", 1] as const);
   const entryForm = useCommandForm(schema, command, version, {
     defaults: () => ({
-      receipt: [],
+      receipt: receipts.map(({ artifactId }) => artifactId),
       ...(prefill === undefined
         ? {
             direction: initialDirection,
@@ -285,12 +315,13 @@ export function RecordEntryForm({
             direction: prefill.direction,
             categoryCode: prefill.category.code,
             amountMinor: prefill.amountMinor,
-            paymentMethod: prefill.paymentMethod,
+            paymentMethod: PAYMENT_METHODS.find((method) => method === prefill.paymentMethod),
             economicDate: prefill.economicDate,
             // Never matched to a supplier by name (ADR-0016): a copied entry picks its supplier again.
             ...filled({
               counterpartyName: prefill.counterpartyName,
               description: prefill.description,
+              litres: prefill.litres,
               paymentReference: prefill.paymentReference,
               assetId: prefill.postings[0]?.assetId ?? pinnedAssetId,
             }),
@@ -303,7 +334,8 @@ export function RecordEntryForm({
     }),
     send,
     // An edit keeps the approver it already waits for.
-    next: ({ direction, amountMinor, categoryCode, branchCode: typedBranch }) => {
+    next: (values) => {
+      const { direction, amountMinor, categoryCode, litres, branchCode: typedBranch } = values;
       const branchCode = typedBranch ?? knownBranchCode;
       if (editing !== undefined || !(amountMinor > 0) || branchCode === undefined) return undefined;
       return {
@@ -311,8 +343,8 @@ export function RecordEntryForm({
         amountMinor,
         categoryCode,
         branchCode,
-        // A late invoice is held for review whatever its amount.
-        ...(lateCost ? { waiting: true, makerId: me?.principalId } : {}),
+        // A late invoice, or more fuel than the tank holds, is held for review whatever the amount.
+        ...(lateCost || (asksLitres(values) && aboveTank(litres, picked.tankLitres)) ? { waiting: true, makerId: me?.principalId } : {}),
       };
     },
     onDone: () => {
@@ -350,8 +382,14 @@ export function RecordEntryForm({
     entryLink === undefined &&
     canViewActivities(me?.enabledModules);
   const sentDate = form.watch("economicDate");
+  const amountMinor = form.watch("amountMinor") ?? 0;
   const day = sentDate ?? todayLocal();
-  const picked = useChosenAsset(askBranch ? pickedAssetId : undefined);
+  const askLitres = asksLitres({ direction, categoryCode: form.watch("categoryCode") });
+  // Litres typed before the category changed would be refused, out of sight.
+  useEffect(() => {
+    if (!askLitres && form.getValues("litres") !== undefined) form.setValue("litres", undefined);
+  }, [askLitres, form]);
+  const picked = useChosenAsset(askBranch || askLitres ? pickedAssetId : undefined);
   const pickedBranchCode = branches.find((branch) => branch.code === picked.branchCode)?.code;
   // The money belongs where the truck does; the person can still say otherwise.
   useEffect(() => {
@@ -399,6 +437,12 @@ export function RecordEntryForm({
     <FormLayout
       kind="record"
       form={entryForm}
+      ready={!asksWhoPaid || toSettlement(whoPaid) !== null}
+      hint={
+        asksWhoPaid && whoPaid.answer === "CASH_DESK" && toSettlement(whoPaid) === null
+          ? t("finance.whoPaid.cashMissing")
+          : undefined
+      }
       surface={surface}
       back={back}
       command={editing !== undefined ? command : direction === "EXPENSE" ? "record-expense" : "record-revenue"}
@@ -459,6 +503,12 @@ export function RecordEntryForm({
         help={lateCost ? t("finance.record.lateCostHint") : undefined}
         main
       />
+      {asksWhoPaid && (
+        <WhoPaidQuestion value={whoPaid} onChange={setWhoPaid} costMinor={amountMinor} client={client} />
+      )}
+      {askLitres && (
+        <LitresField name="litres" label={t("finance.record.litresLabel")} tankLitres={picked.tankLitres} />
+      )}
       {lateCost ? (
         <NoteField
           name="description"
@@ -495,7 +545,9 @@ export function RecordEntryForm({
         />
       )}
       {askBranch && branchField}
-      {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera />}
+      {editing === undefined && (
+        <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera initialFiles={receipts} />
+      )}
       {waitsForReopen ? (
         <Note tone="warning">{t("finance.record.lockedMonthHint", { month: formatMonth(day.slice(0, 7), i18n.language) })}</Note>
       ) : (
@@ -509,16 +561,16 @@ export function RecordEntryForm({
         )
       )}
       <FormOptional
-        summary={t("finance.record.foldSummary", {
+        summary={t(asksMethod ? "finance.record.foldSummary" : "finance.record.foldSummaryDate", {
           date: sentDate === undefined ? t("dateField.today") : formatDate(sentDate, i18n.language),
           method: t(`finance.record.paymentMethods.${(form.watch("paymentMethod") ?? DEFAULT_PAYMENT_METHOD).toLowerCase()}`),
         })}
       >
-        {direction === "EXPENSE" && editing === undefined ? (
+        {asksWhoPaid && whoPaid.answer === "NOT_PAID" ? null : direction === "EXPENSE" && editing === undefined ? (
           <SupplierField
             name="supplierId"
             label={t("finance.record.supplierLabel")}
-            defaultKind={form.watch("categoryCode") === "FUEL" ? "FUEL_STATION" : "GARAGE"}
+            defaultKind={askLitres ? "FUEL_STATION" : "GARAGE"}
             client={client}
             help={
               prefill?.counterpartyName
@@ -542,15 +594,17 @@ export function RecordEntryForm({
           label={t("finance.record.economicDateLabel")}
           help={prefill === undefined ? whenEmpty(t("dateField.today")) : undefined}
         />
-        <ChoiceField
-          name="paymentMethod"
-          label={t("finance.record.paymentMethodLabel")}
-          help={prefill === undefined ? whenEmpty(t("finance.record.paymentMethods.cash")) : undefined}
-          options={PAYMENT_METHODS.map((method) => ({
-            value: method,
-            label: t(`finance.record.paymentMethods.${method.toLowerCase()}`),
-          }))}
-        />
+        {asksMethod && (
+          <ChoiceField
+            name="paymentMethod"
+            label={t("finance.record.paymentMethodLabel")}
+            help={prefill === undefined ? whenEmpty(t("finance.record.paymentMethods.cash")) : undefined}
+            options={PAYMENT_METHODS.map((method) => ({
+              value: method,
+              label: t(`finance.record.paymentMethods.${method.toLowerCase()}`),
+            }))}
+          />
+        )}
         <TextField
           name="paymentReference"
           label={t("finance.record.paymentRefLabel")}

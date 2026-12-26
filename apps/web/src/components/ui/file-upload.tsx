@@ -11,9 +11,17 @@ type UploadState =
   | { kind: "complete" }
   | { kind: "error"; code: string };
 
-interface UploadFile {
+/** A file ROUTIQ already holds, shown as chosen and removable like the others. */
+export interface StoredFile {
   artifactId: string;
-  file: File;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+}
+
+interface UploadFile extends StoredFile {
+  /** Absent on a stored file: there is nothing left to send. */
+  file?: File;
   previewUrl?: string;
   state: UploadState;
 }
@@ -35,6 +43,8 @@ export interface FileUploadProps {
   /** Camera first: the main button opens a phone's camera, with choosing a file under it. */
   camera?: boolean | undefined;
   className?: string;
+  /** Files already stored, read once when the field opens. */
+  initialFiles?: readonly StoredFile[] | undefined;
   uploadImpl?: typeof uploadArtifact;
 }
 
@@ -48,6 +58,7 @@ export function FileUpload({
   accept,
   camera = false,
   className,
+  initialFiles = [],
   uploadImpl = uploadArtifact,
 }: FileUploadProps) {
   const { t, i18n } = useTranslation();
@@ -57,7 +68,9 @@ export function FileUpload({
   const onChangeRef = useRef(onChange);
   const onUploadingChangeRef = useRef(onUploadingChange);
   const onFailedChangeRef = useRef(onFailedChange);
-  const [files, setFiles] = useState<UploadFile[]>([]);
+  const [files, setFiles] = useState<UploadFile[]>(() =>
+    initialFiles.map((stored) => ({ ...stored, state: { kind: "complete" } })),
+  );
   const [dragging, setDragging] = useState(false);
 
   onChangeRef.current = onChange;
@@ -91,6 +104,8 @@ export function FileUpload({
   }
 
   async function startUpload(item: UploadFile) {
+    const { file } = item;
+    if (file === undefined) return;
     const token = sessionStore.getToken();
     if (token === undefined) {
       updateState(item.artifactId, { kind: "error", code: "AUTH_REQUIRED" });
@@ -98,16 +113,16 @@ export function FileUpload({
     }
 
     try {
-      let blob: Blob = item.file;
+      let blob: Blob = file;
       try {
-        blob = await downscaleImage(item.file);
+        blob = await downscaleImage(file);
       } catch {
         // Image optimization is best-effort; the original remains uploadable.
       }
       const result = await uploadImpl(
         item.artifactId,
         blob,
-        item.file.name,
+        item.name,
         token,
       );
       updateState(
@@ -130,6 +145,9 @@ export function FileUpload({
       }
       return {
         artifactId: crypto.randomUUID(),
+        name: file.name,
+        sizeBytes: file.size,
+        mimeType: file.type,
         file,
         ...(previewUrl === undefined ? {} : { previewUrl }),
         state: { kind: "uploading" },
@@ -253,16 +271,16 @@ export function FileUpload({
                   alt=""
                   className="size-full object-cover"
                 />
-              ) : item.file.type.startsWith("image/") ? (
+              ) : item.mimeType.startsWith("image/") ? (
                 <ImageIcon className="size-5" aria-hidden />
               ) : (
                 <FileText className="size-5" aria-hidden />
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{item.file.name}</p>
+              <p className="truncate text-sm font-medium">{item.name}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                <span>{formatFileSize(item.file.size)}</span>
+                <span>{formatFileSize(item.sizeBytes)}</span>
                 {item.state.kind === "uploading" && (
                   <>
                     <span aria-hidden> · </span>
@@ -276,7 +294,7 @@ export function FileUpload({
             )}
             <button
               type="button"
-              aria-label={t("fileUpload.removeFile", { name: item.file.name })}
+              aria-label={t("fileUpload.removeFile", { name: item.name })}
               className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               onClick={() => removeFile(item)}
             >

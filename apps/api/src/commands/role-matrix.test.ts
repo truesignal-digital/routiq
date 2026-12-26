@@ -28,6 +28,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "add-note":                            [x, x, x, x, x, x],
   "acknowledge-note":                    [x, x, x, x, x, x], // Direction's notes; never their author (#98)
   "add-or-renew-document":               [x, x, x, _, _, _],
+  "record-warranty":                     [x, x, x, _, _, _],
+  "end-warranty":                        [x, x, x, _, _, _],
   // Maintenance
   "report-issue":                        [x, x, _, _, x, x],
   "create-work-order":                   [x, x, _, _, x, _],
@@ -40,6 +42,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "resolve-issue":                       [x, x, _, _, x, _],
   "dismiss-issue":                       [x, x, _, _, x, _],
   "change-issue-severity":               [x, x, _, _, x, x], // TEC/DRV raise only; lowering is DIR/ADM (#96)
+  "take-issue":                          [x, x, _, _, x, _],
+  "report-repair-not-fixed":             [x, x, _, _, _, x], // DRIVER: the vehicle they drive (#885)
   "release-asset-to-service":            [x, x, _, _, _, _],
   // Trips
   "create-activity":                     [x, x, _, _, _, x],
@@ -64,18 +68,22 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "approve-entry":                       [x, _, x, _, _, _],
   "reject-entry":                        [x, _, x, _, _, _],
   "reverse-entry":                       [x, _, x, _, _, _],
+  "record-payment":                      [x, _, x, x, _, _], // CASHIER: cash and mobile money only (ADR-0019)
+  "reverse-payment":                     [x, _, x, _, _, _],
   "lock-period":                         [x, _, x, _, _, _],
   "reopen-period":                       [x, _, _, _, _, _],
   "register-supplier":                   [x, x, x, x, x, x], // from the list or the expense form's picker (ADR-0016)
   "update-supplier":                     [x, x, x, _, _, _],
   // People
   "register-person":                     [x, x, _, _, _, _],
+  "update-person":                       [x, x, _, _, _, _],
   "add-member":                          [x, x, _, _, _, _], // ADMIN: field roles in own branches
   "update-member-role":                  [x, x, _, _, _, _],
   "deactivate-member":                   [x, x, _, _, _, _],
   "reactivate-member":                   [x, x, _, _, _, _],
   "reset-member-pin":                    [x, x, _, _, _, _],
   "change-my-pin":                       [x, x, x, x, x, x], // their own PIN only
+  "arrange-my-dashboard":                [x, x, x, _, _, _], // how they arranged the Dashboard, the same readers (#883)
   "save-my-dashboard":                   [x, x, x, _, _, _], // their own dashboards, the Overview's readers (#770)
   "remove-my-dashboard":                 [x, x, x, _, _, _],
   "link-person-login":                   [x, x, _, _, _, _], // ADMIN: logins it may manage, people in its branches
@@ -90,6 +98,10 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-category":                 [x, _, _, _, _, _],
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
+  "update-company-details":              [x, x, _, _, _, _], // the company's name and logo (#889)
+  "set-company-logo":                    [x, x, _, _, _, _],
+  "remove-company-logo":                 [x, x, _, _, _, _],
+  "set-company-theme":                   [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
   // Stock (docs/specs/stock.md, #753)
   "create-inventory-item":               [x, x, _, _, x, _],

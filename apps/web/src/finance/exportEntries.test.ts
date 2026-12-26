@@ -12,7 +12,8 @@ describe("downloadEntriesExport (#429)", () => {
       clicked.push(this.download);
     });
     const fetchImpl = vi.fn(async () =>
-      new Response(new Blob(["xlsx"]), {
+      // Not a Blob: jsdom's is refused by the Response of older Node versions.
+      new Response("xlsx", {
         status: 200,
         headers: {
           "content-disposition": `attachment; filename="ngwa-ecritures-2026-09.xlsx"; filename*=UTF-8''ngwa-%C3%A9critures-2026-09.xlsx`,

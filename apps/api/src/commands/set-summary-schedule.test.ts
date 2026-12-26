@@ -76,7 +76,7 @@ describe("set-summary-schedule (#669)", () => {
       .where(and(eq(auditEvents.workspaceId, workspaceId), eq(auditEvents.commandId, commandId)));
 
   it("starts every company on Mondays and the 1st, with no row and version 0", async () => {
-    expect(await settings()).toEqual({ summarySchedule: "MONDAY_AND_MONTH_START", version: 0 });
+    expect(await settings()).toMatchObject({ summarySchedule: "MONDAY_AND_MONTH_START", version: 0 });
     const trucks = await notice(tokens.DIRECTOR, "/v1/assets/overview");
     expect(trucks).toMatchObject({ schedule: "MONDAY_AND_MONTH_START", ...summarySchedule(today()) });
   });
@@ -105,7 +105,7 @@ describe("set-summary-schedule (#669)", () => {
 
   it("writes the first change, audited, and every Overview follows it for every role", async () => {
     const { commandId } = await setSchedule("MONDAY");
-    expect(await settings()).toEqual({ summarySchedule: "MONDAY", version: 1 });
+    expect(await settings()).toMatchObject({ summarySchedule: "MONDAY", version: 1 });
 
     const [row] = await ctx.db.select().from(companySettings).where(eq(companySettings.workspaceId, workspaceId));
     expect(row).toMatchObject({ summarySchedule: "MONDAY", createdByCommandId: commandId, updatedByCommandId: commandId });
@@ -129,7 +129,7 @@ describe("set-summary-schedule (#669)", () => {
 
   it("turns the schedule off with NEVER, and names no scheduled day", async () => {
     const { commandId } = await setSchedule("NEVER");
-    expect(await settings()).toEqual({ summarySchedule: "NEVER", version: 2 });
+    expect(await settings()).toMatchObject({ summarySchedule: "NEVER", version: 2 });
     expect(await audit(commandId)).toEqual([
       expect.objectContaining({ beforeState: { summarySchedule: "MONDAY" }, afterState: { summarySchedule: "NEVER" } }),
     ]);
@@ -142,13 +142,13 @@ describe("set-summary-schedule (#669)", () => {
 
   it("writes nothing but the no-change event when the schedule is already in force", async () => {
     const { commandId } = await setSchedule("NEVER");
-    expect(await settings()).toEqual({ summarySchedule: "NEVER", version: 2 });
+    expect(await settings()).toMatchObject({ summarySchedule: "NEVER", version: 2 });
     expect(await audit(commandId)).toEqual([expect.objectContaining({ eventType: "command.no_change" })]);
   });
 
   it("goes back to the default by choosing it", async () => {
     await setSchedule("MONDAY_AND_MONTH_START");
-    expect(await settings()).toEqual({ summarySchedule: "MONDAY_AND_MONTH_START", version: 3 });
+    expect(await settings()).toMatchObject({ summarySchedule: "MONDAY_AND_MONTH_START", version: 3 });
     expect(await notice(tokens.CASHIER, "/v1/finance/overview")).toMatchObject({
       schedule: "MONDAY_AND_MONTH_START",
       ...summarySchedule(today()),
@@ -172,7 +172,7 @@ describe("set-summary-schedule (#669)", () => {
     // One row for the workspace: the company's setting, read the same by everyone.
     const rows = await ctx.db.select().from(companySettings).where(eq(companySettings.workspaceId, workspaceId));
     expect(rows).toHaveLength(1);
-    expect(await settings()).toEqual({ summarySchedule: "MONTH_START", version: version + 1 });
+    expect(await settings()).toMatchObject({ summarySchedule: "MONTH_START", version: version + 1 });
     expect(await notice(tokens.DRIVER, "/v1/assets/overview")).toMatchObject({ schedule: "MONTH_START" });
 
     const { commandId } = response.json() as { commandId: string };

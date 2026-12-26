@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+*{box-sizing:border-box}body{margin:0;font-size:14px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.top{display:flex;justify-content:flex-end;gap:4px;margin-bottom:10px}
+.lang{background:none;border:1px solid var(--border);border-radius:8px;min-height:36px;padding:0 12px}
+.lang[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+.col{display:grid;gap:14px}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-size:12px;background:var(--secondary)}
+.who b{display:block}.who small,.mut{color:var(--muted-foreground)}
+h2{font-size:17px;margin:0 0 2px}h3{font-size:14px;margin:18px 0 8px}
+.job{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.sum{font-size:24px;font-weight:680;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{text-align:left;background:var(--background);border:1px solid var(--border);border-radius:12px;padding:12px;min-height:92px;display:flex;flex-direction:column;gap:3px}
+.tile[aria-checked=true]{border-color:var(--info);box-shadow:inset 0 0 0 1px var(--info)}
+.tile[aria-checked=true] svg{color:var(--info)}
+.tile b{font-weight:620}.tile small{color:var(--muted-foreground);line-height:1.3}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.field{margin-top:12px;display:grid;gap:5px}.field input,.field select{width:100%;min-height:44px;border:1px solid var(--border);background:var(--background);border-radius:10px;padding:0 12px}
+.note{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:22px}
+.photo{width:100%;min-height:44px;margin-top:12px;border:1px dashed var(--border);background:none;border-radius:10px;display:flex;gap:8px;align-items:center;justify-content:center}
+.photo[aria-pressed=true]{border-style:solid;color:var(--success)}
+.go{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--foreground);color:var(--background);font-weight:620;margin-top:12px}
+.go:disabled{opacity:.4;cursor:default}
+.again{background:none;border:1px solid var(--border);color:inherit}
+.ok{color:var(--success)}.am{color:var(--warning)}.in{color:var(--info)}
+.empty{padding:14px 0 4px;color:var(--muted-foreground)}
+.todo{display:flex;gap:12px;align-items:flex-start}.todo>div{flex:1;min-width:0}
+.todo b{font-size:16px}
+dl{margin:0;display:grid}dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border)}dl div:first-child{border:0}
+dd{margin:0;font-variant-numeric:tabular-nums;font-weight:620;white-space:nowrap;display:flex;gap:6px;align-items:center}dd svg{width:16px;height:16px}
+</style>
+<div class="top" role="group" aria-label="Language"><button class="lang" data-l="en">English</button><button class="lang" data-l="fr">Français</button></div>
+<div class="grid"><section class="box" id="phone"></section><div class="col"><section class="box" id="next" aria-live="polite"></section><section class="box" id="books" aria-live="polite"></section></div></div>
+<script>
+const I={cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',later:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',store:'<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',cam:'<path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',warn:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>',truck:'<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'};
+const svg=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const T={en:{tech:'Technician',cashier:'Cash desk',fin:'Finance',job:'Front left brake pads',q:'Who paid?',cash:['The cash desk','I was given cash'],me:['Me','I want it back'],later:['Not paid yet','The garage waits'],store:['Our store','I took our parts'],got:'Cash I was given',garage:'Garage',part:'Part',parts:'Brake pads, 1 set',photo:'Photo of the receipt',photoOk:'Receipt added',done:'Finish the repair',again:'Try another answer',fin2:'Repaired',back:a=>`Give back ${a}`,more:a=>`You are owed ${a}`,even:'Nothing to give back',wait:'Nothing yet. Finish the repair first.',none:'Nothing to do',noneStore:'No money moved.',take:a=>`Take back ${a}`,from:'from Hervé',give:a=>`Give ${a}`,to:'to Hervé',pay:a=>`Pay ${a}`,toG:g=>`to ${g}`,bTake:'Cash received',bGive:'Cash given',bPay:'Paid',settled:'Settled',rec:'Receipt seen',norec:'Receipt missing',books:'What the books show',exp:'Repair expense, December',truck:'Cost of VH001',desk:'Cash desk',owedH:'Owed to Hervé',owedG:'Owed to the garage',heldH:'Cash with Hervé',st:'Brake pads in store',sets:n=>n+' sets',nospend:'No new expense',nx:'Next person'},
+fr:{tech:'Technicien',cashier:'Caisse',fin:'Finances',job:'Plaquettes avant gauche',q:'Qui a payé ?',cash:['La caisse','On m’a remis l’argent'],me:['Moi','À me rembourser'],later:['Pas encore payé','Le garage attend'],store:['Notre magasin','J’ai pris nos pièces'],got:'Argent reçu',garage:'Garage',part:'Pièce',parts:'Plaquettes, 1 jeu',photo:'Photo du reçu',photoOk:'Reçu ajouté',done:'Terminer la réparation',again:'Essayer une autre réponse',fin2:'Réparé',back:a=>`À rendre : ${a}`,more:a=>`On vous doit ${a}`,even:'Rien à rendre',wait:'Rien pour l’instant. Terminez la réparation.',none:'Rien à faire',noneStore:'Aucun argent n’est sorti.',take:a=>`Récupérer ${a}`,from:'auprès de Hervé',give:a=>`Remettre ${a}`,to:'à Hervé',pay:a=>`Payer ${a}`,toG:g=>`à ${g}`,bTake:'Argent reçu',bGive:'Argent remis',bPay:'Payé',settled:'Réglé',rec:'Reçu vu',norec:'Reçu manquant',books:'Ce que montrent les comptes',exp:'Dépense de réparation, décembre',truck:'Coût de VH001',desk:'Caisse',owedH:'Dû à Hervé',owedG:'Dû au garage',heldH:'Argent chez Hervé',st:'Plaquettes en magasin',sets:n=>n+' jeux',nospend:'Aucune nouvelle dépense',nx:'Personne suivante'}};
+const C=35000;let s={l:'en',w:null,got:40000,g:'Garage Akwa',ph:false,done:false,set:false};
+const f=n=>n.toLocaleString('fr-FR').replace(/\s/g,'\u00a0')+'\u00a0FCFA',sg=n=>(n>0?'+':n<0?'−':'')+f(Math.abs(n));
+const $=q=>document.querySelector(q);
+const who=(i,n,r)=>`<div class="who"><span class="av">${i}</span><span><b>${n}</b><small>${r}</small></span></div>`;
+const hint=t=>{const d=s.got-C;return d>0?`${svg('cash','in')}${t.back(f(d))}`:d<0?`${svg('warn','am')}${t.more(f(-d))}`:`${svg('ok','ok')}${t.even}`};
+function draw(){const t=T[s.l];document.documentElement.lang=s.l;document.querySelectorAll('.lang').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===s.l));
+ const paper=s.w&&s.w!=='store';
+ let extra='';if(s.w==='cash')extra=`<label class="field">${t.got}<input id="got" inputmode="numeric" value="${s.got}"></label><div class="note" id="hint">${hint(t)}</div>`;
+ if(s.w==='later')extra=`<label class="field">${t.garage}<select id="g">${['Garage Akwa','Garage Bonabéri'].map(g=>`<option ${g===s.g?'selected':''}>${g}</option>`).join('')}</select></label>`;
+ if(s.w==='store')extra=`<label class="field">${t.part}<select><option>${t.parts}</option></select></label>`;
+ $('#phone').innerHTML=who('HN','Hervé',t.tech)+`<div class="job">${svg('truck')}<div style="flex:1"><b>VH001</b><div class="mut">${t.job}</div></div></div><div class="sum" style="margin-top:12px">${f(C)}</div>`+(s.done?`<div class="note ok" style="font-weight:620">${svg('ok')}${t.fin2}</div><div class="mut">${t[s.w][0]}: ${t[s.w][1]}</div><button class="go again" id="again">${t.again}</button>`:
+ `<h3 id="q">${t.q}</h3><div class="tiles" role="radiogroup" aria-labelledby="q">${['cash','me','later','store'].map(k=>`<button class="tile" role="radio" aria-checked="${s.w===k}" data-w="${k}">${svg(k)}<b>${t[k][0]}</b><small>${t[k][1]}</small></button>`).join('')}</div>${extra}${paper?`<button class="photo" id="ph" aria-pressed="${s.ph}">${svg(s.ph?'ok':'cam')}${s.ph?t.photoOk:t.photo}</button>`:''}<button class="go" id="done" ${s.w?'':'disabled'}>${t.done}</button>`);
+ const d=s.got-C;let act=null;if(s.done){if(s.w==='cash'&&d)act=d>0?[t.take(f(d)),t.from,t.bTake]:[t.give(f(-d)),t.to,t.bGive];if(s.w==='me')act=[t.give(f(C)),t.to,t.bGive];if(s.w==='later')act=[t.pay(f(C)),t.toG(s.g),t.bPay]}
+ const p=s.w==='later'?who('NM','Nadège',t.fin):who('CE','Clarisse',t.cashier);
+ const r=paper&&s.done?`<div class="note ${s.ph?'ok':'am'}">${svg(s.ph?'ok':'warn')}${s.ph?t.rec:t.norec}</div>`:'';
+ $('#next').innerHTML=(s.done&&s.w==='store'?'':p)+(!s.done?`<div class="empty">${t.wait}</div>`:!act?`<div class="todo ok">${svg('ok')}<div><b>${t.none}</b>${s.w==='store'?`<div class="mut">${t.noneStore}</div>`:''}</div></div>${r}`:`<div class="todo ${s.set?'ok':''}">${svg(s.set?'ok':'cash',s.set?'':'am')}<div><b>${s.set?t.settled:act[0]}</b><div class="mut">${s.set?act[0]+' ':''}${act[1]}</div></div></div>${r}${s.set?'':`<button class="go" id="set">${act[2]}</button>`}`);
+ const rows=[];const st=s.w==='store';rows.push([t.exp,!s.done?'–':st?t.nospend:f(C)]);rows.push([t.truck,s.done?f(C):'–']);
+ const zero=v=>v?svg('later','am')+f(v):svg('ok','ok')+f(0);
+ if(s.w==='cash'){rows.push([t.desk,sg(s.done?-s.got+(s.set?d:0):-s.got)]);if(!s.done)rows.push([t.heldH,f(s.got)]);else if(d>0)rows.push([t.heldH,zero(s.set?0:d)]);else if(d<0)rows.push([t.owedH,zero(s.set?0:-d)])}
+ if(s.w==='me'&&s.done){rows.push([t.desk,s.set?sg(-C):f(0)]);rows.push([t.owedH,zero(s.set?0:C)])}
+ if(s.w==='later'&&s.done)rows.push([t.owedG,zero(s.set?0:C)]);
+ if(st)rows.push([t.st,t.sets(s.done?5:6)]);
+ $('#books').innerHTML=`<h2 style="font-size:15px;margin-bottom:6px">${t.books}</h2><dl>${rows.map(([a,b])=>`<div><dt class="mut">${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)s.l=b.dataset.l;else if(b.dataset.w)s.w=b.dataset.w;else if(b.id==='ph')s.ph=!s.ph;else if(b.id==='done')s.done=true;else if(b.id==='set')s.set=true;else if(b.id==='again')s={...s,w:null,done:false,set:false,ph:false,got:40000};else return;const k=b.dataset.w;draw();if(k)$(`[data-w=${k}]`).focus()});
+document.addEventListener('input',e=>{if(e.target.id==='got'){s.got=+e.target.value.replace(/\D/g,'')||0;const v=e.target.selectionStart;draw();const i=$('#got');i.focus();i.setSelectionRange(v,v)}if(e.target.id==='g')s.g=e.target.value});
+document.addEventListener('keydown',e=>{const t=e.target.closest?.('.tile');if(!t||!/^Arrow/.test(e.key))return;e.preventDefault();const a=['cash','me','later','store'],n=a[(a.indexOf(t.dataset.w)+(/Right|Down/.test(e.key)?1:3))%4];s.w=n;draw();$(`[data-w=${n}]`).focus()});
+draw();
+</script></html>

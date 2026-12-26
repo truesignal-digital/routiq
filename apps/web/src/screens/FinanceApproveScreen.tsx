@@ -14,12 +14,15 @@ export function FinanceApproveScreen() {
   const me = useMeContext();
   // role-config: only a decider has a queue.
   const canApprove = canApproveEntries(me?.role, me?.enabledModules);
-  const search: { branch?: "all" | undefined } = useSearch({ strict: false });
+  const search: { branch?: string | undefined } = useSearch({ strict: false });
   useEffect(() => {
     if (me !== undefined && !canApprove) void navigate({ to: "/finance/entries", replace: true });
   }, [me, canApprove, navigate]);
   if (!canApprove) return null;
-  // `branch=all` arrives from an overflow line that already named the work
-  // outside the shell's branch, so the queue opens widened.
-  return <WaitingApprovals arrivingWidened={search.branch === "all"} />;
+  return (
+    <WaitingApprovals
+      branch={search.branch}
+      onBranchChange={(branch) => void navigate({ to: ".", replace: true, resetScroll: false, search: { branch } })}
+    />
+  );
 }

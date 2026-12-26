@@ -1,4 +1,4 @@
-import type { CancellationReasonCode } from "@routiq/contracts";
+import { presetWords, type CancellationReasonCode, type PresetWords, type TemplateCode } from "@routiq/contracts";
 
 export type ExportLanguage = "fr" | "en";
 
@@ -13,6 +13,7 @@ export interface ExportWords {
     date: string;
     number: string;
     vehicle: string;
+    plate: string;
     trip: string;
     category: string;
     description: string;
@@ -35,6 +36,8 @@ export interface ExportWords {
   cancellationOf: (entryNumber: string) => string;
   cancellation: string;
   reasons: Record<Exclude<CancellationReasonCode, "OTHER">, string>;
+  /** In the vehicle column of an entry that names none. */
+  noVehicle: string;
   yes: string;
   no: string;
   platformActor: string;
@@ -57,6 +60,7 @@ export interface ExportWords {
     directionFilter: (direction: string) => string;
     categoryFilter: (category: string) => string;
     missingReceipt: string;
+    searchFilter: (search: string) => string;
     ownEntries: string;
     exportedOn: string;
     currency: string;
@@ -79,13 +83,18 @@ export interface ExportWords {
   fileAllTime: string;
 }
 
-const fr: ExportWords = {
+/** The words every company reads alike; `exportWords` adds the ones its preset names. */
+type CommonWords = Omit<ExportWords, "columns" | "noVehicle" | "check"> & {
+  columns: Omit<ExportWords["columns"], "vehicle" | "trip">;
+  check: Omit<ExportWords["check"], "vehicle">;
+};
+
+const fr: CommonWords = {
   sheets: { entries: "Écritures", books: "Grand livre", check: "Contrôle" },
   columns: {
     date: "Date",
     number: "N°",
-    vehicle: "Véhicule",
-    trip: "Trajet",
+    plate: "Immatriculation",
     category: "Catégorie",
     description: "Description",
     type: "Type",
@@ -124,7 +133,6 @@ const fr: ExportWords = {
     company: "Entreprise",
     list: "Liste",
     allEntries: "Écritures",
-    vehicle: (code) => `Véhicule ${code}`,
     period: "Période",
     postingPeriod: (month) => `Période comptable : ${month}`,
     economicMonth: (month) => `Datées de ${month}`,
@@ -139,6 +147,7 @@ const fr: ExportWords = {
     directionFilter: (direction) => `Type : ${direction}`,
     categoryFilter: (category) => `Catégorie : ${category}`,
     missingReceipt: "Justificatif manquant",
+    searchFilter: (search) => `Recherche : « ${search} »`,
     ownEntries: "Vos écritures uniquement",
     exportedOn: "Exporté le",
     currency: "Devise",
@@ -174,13 +183,12 @@ const fr: ExportWords = {
   fileAllTime: "tout",
 };
 
-const en: ExportWords = {
+const en: CommonWords = {
   sheets: { entries: "Entries", books: "Books", check: "Check" },
   columns: {
     date: "Date",
     number: "No.",
-    vehicle: "Vehicle",
-    trip: "Trip",
+    plate: "Plate",
     category: "Category",
     description: "Description",
     type: "Type",
@@ -219,7 +227,6 @@ const en: ExportWords = {
     company: "Company",
     list: "List",
     allEntries: "Entries",
-    vehicle: (code) => `Vehicle ${code}`,
     period: "Period",
     postingPeriod: (month) => `Posting period: ${month}`,
     economicMonth: (month) => `Dated ${month}`,
@@ -234,6 +241,7 @@ const en: ExportWords = {
     directionFilter: (direction) => `Type: ${direction}`,
     categoryFilter: (category) => `Category: ${category}`,
     missingReceipt: "Missing receipt",
+    searchFilter: (search) => `Search: “${search}”`,
     ownEntries: "Your own entries only",
     exportedOn: "Exported on",
     currency: "Currency",
@@ -269,7 +277,17 @@ const en: ExportWords = {
   fileAllTime: "all",
 };
 
-export const EXPORT_WORDS: Record<ExportLanguage, ExportWords> = { fr, en };
+/** The words of one company's file: a trucking company reads "Camion" in it, as it does on screen. */
+export function exportWords(language: ExportLanguage, enabledPresets: readonly TemplateCode[]): ExportWords {
+  const common = { fr, en }[language];
+  const { vehicle, noVehicle, trip }: PresetWords = presetWords(enabledPresets, language);
+  return {
+    ...common,
+    noVehicle,
+    columns: { ...common.columns, vehicle, trip },
+    check: { ...common.check, vehicle: (code) => `${vehicle} ${code}` },
+  };
+}
 
 /** "5 septembre 2026" for `2026-09-05`. */
 export function dayName(words: ExportWords, day: string): string {

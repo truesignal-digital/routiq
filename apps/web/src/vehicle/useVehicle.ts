@@ -5,12 +5,11 @@ import type {
   AssetReadingsResponse,
   CustodianCandidatesResponse,
   FinancialEntryListResponse,
-  HistoryEventDiff,
-  HistoryListResponse,
   IssueDetail,
   NoteDetail,
   VehicleHistoryKind,
   VehicleHistoryResponse,
+  VehicleStoriesResponse,
   WorkOrderDetail,
 } from "@routiq/contracts";
 import { sessionStore, useActiveSession } from "../auth/store.js";
@@ -85,38 +84,61 @@ export function assetFinanceQueryOptions(workspaceSlug: string | undefined, asse
   });
 }
 
-/**
- * The vehicle's timeline over the audit trail, newest first. Money kinds reach
- * only the roles that read the books; the server leaves them out for the rest.
- */
-export function useAssetHistory(
-  assetId: string,
-  kind: VehicleHistoryKind | undefined,
-  limit: number,
-  enabled = true,
-) {
-  const session = useActiveSession();
-  const options = assetHistoryQueryOptions(session?.workspaceSlug, assetId, kind, limit);
-  return useInfiniteQuery({ ...options, enabled: session !== undefined && enabled });
+/** How many the Overview tab shows: its loader asks for the same. */
+export const RECENT_STORIES = 3;
+
+/** Which stories to list: those holding a line that matches. */
+export interface StoryFilters {
+  kind?: VehicleHistoryKind | undefined;
+  person?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
 }
 
-export function assetHistoryQueryOptions(
+/** What happened to the vehicle, one item per story, the one that moved last first. */
+export function useAssetStories(assetId: string, filters: StoryFilters, limit: number) {
+  const session = useActiveSession();
+  return useInfiniteQuery({
+    ...assetStoriesQueryOptions(session?.workspaceSlug, assetId, filters, limit),
+    // A filter keeps the stories it narrows on screen until the narrowed ones arrive.
+    placeholderData: (previous, query) => (query?.queryKey[3] === assetId ? previous : undefined),
+  });
+}
+
+export function assetStoriesQueryOptions(
   workspaceSlug: string | undefined,
   assetId: string,
-  kind: VehicleHistoryKind | undefined,
+  filters: StoryFilters,
   limit: number,
 ) {
   return infiniteQueryOptions({
-    queryKey: [...vehicleQueryKey(workspaceSlug, assetId), "history", kind ?? "ALL", limit],
+    queryKey: [...vehicleQueryKey(workspaceSlug, assetId), "history", "stories", filters, limit],
     retry: retryUnlessNotFound,
     // Loaded by the route loader with these attempts; not repeated on mount (#496).
     retryOnMount: false,
     enabled: workspaceSlug !== undefined,
     initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: VehicleStoriesResponse) => last.nextCursor ?? undefined,
+    queryFn: ({ signal, pageParam }) =>
+      getJson<VehicleStoriesResponse>(
+        withQuery(`/v1/assets/${assetId}/stories`, { ...filters, limit: String(limit), cursor: pageParam }),
+        signal,
+        "STORIES",
+      ),
+  });
+}
+
+/** Every line of one story, newest first; asked for only once the story is opened. */
+export function useStoryLines(assetId: string, storyId: string) {
+  const session = useActiveSession();
+  return useInfiniteQuery({
+    queryKey: [...vehicleQueryKey(session?.workspaceSlug, assetId), "history", "lines", storyId],
+    enabled: session !== undefined,
+    initialPageParam: undefined as string | undefined,
     getNextPageParam: (last: VehicleHistoryResponse) => last.nextCursor ?? undefined,
     queryFn: ({ signal, pageParam }) =>
       getJson<VehicleHistoryResponse>(
-        withQuery(`/v1/assets/${assetId}/history`, { kind, limit: String(limit), cursor: pageParam }),
+        withQuery(`/v1/assets/${assetId}/history`, { story: storyId, limit: "100", cursor: pageParam }),
         signal,
         "HISTORY",
       ),

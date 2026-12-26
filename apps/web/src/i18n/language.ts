@@ -24,15 +24,11 @@ export function readStoredLanguage(): AppLanguage {
   }
 }
 
-/** The user's pick on My settings: remembered for the next load, then applied. */
-export function chooseLanguage(
-  i18n: { changeLanguage: (language: string) => Promise<unknown> },
-  language: AppLanguage,
-): Promise<unknown> {
+/** Remembers the pick on My settings for the next load. */
+export function storeLanguage(language: AppLanguage): void {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   } catch {
     // A device that refuses storage still gets the language for this session.
   }
-  return i18n.changeLanguage(language);
 }

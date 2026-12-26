@@ -84,9 +84,59 @@ describe("the Details card's edit mode", () => {
       registrationNumber: "LT 132 AB",
       customValues: { tonnageCapacity: 26.5 },
     });
-    expect(await screen.findByText("Vehicle details saved.")).toBeTruthy();
+    expect(await screen.findByText("Truck details saved.")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Edit details" })).toBeTruthy();
     expect(await screen.findByText("LT 132 AB", { selector: "dd" })).toBeTruthy();
+  });
+
+  it("records the fuel type from the list and the tank size, and shows both on the card (#766)", async () => {
+    const { recorded, user } = await startEditing({
+      role: "ADMIN",
+      assetReads: [
+        asset(),
+        asset({ fuelType: { code: "DIESEL", labelFr: "Gasoil", labelEn: "Diesel" }, tankLitres: 400, rowVersion: 5 }),
+      ],
+    });
+    const fuelType = screen.getByRole("combobox", { name: "Fuel type" });
+    expect(fuelType.textContent).toContain("Not recorded");
+    await user.click(fuelType);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Not recorded",
+      "Diesel",
+      "Petrol",
+      "Other",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Diesel" }));
+    expect(field("Tank size (litres)").getAttribute("inputmode")).toBe("numeric");
+    await user.type(field("Tank size (litres)"), "400");
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+
+    await waitFor(() => expect(recorded.commands).toHaveLength(1));
+    expect(recorded.commands[0]?.body.version).toBe(2);
+    expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, fuelTypeCode: "DIESEL", tankLitres: 400 });
+    expect(await screen.findByText("Diesel", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText(/^400\sL$/, { selector: "dd" })).toBeTruthy();
+  });
+
+  it("clears both again, and keeps a fuel type the company has turned off since (#766)", async () => {
+    const { recorded, user } = await startEditing({
+      role: "ADMIN",
+      asset: asset({ fuelType: { code: "GPL", labelFr: "GPL", labelEn: "LPG" }, tankLitres: 400 }),
+    });
+    const fuelType = screen.getByRole("combobox", { name: "Fuel type" });
+    expect(fuelType.textContent).toContain("LPG");
+    await user.clear(field("Tank size (litres)"));
+    await user.type(field("Tank size (litres)"), "40.5");
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    expect(await screen.findByText("Enter whole litres, for example 400.")).toBeTruthy();
+    expect(recorded.commands).toEqual([]);
+
+    await user.clear(field("Tank size (litres)"));
+    await user.click(fuelType);
+    await user.click(await screen.findByRole("option", { name: "Not recorded" }));
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await waitFor(() => expect(recorded.commands).toHaveLength(1));
+    expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, fuelTypeCode: null, tankLitres: null });
   });
 
   it("sends nothing when nothing changed", async () => {
@@ -111,12 +161,12 @@ describe("the Details card's edit mode", () => {
     await user.click(screen.getByRole("button", { name: "Save details" }));
 
     const banner = await screen.findByRole("alert");
-    expect(banner.textContent).toContain("Someone else changed this vehicle. Reload to see their changes.");
+    expect(banner.textContent).toContain("Someone else changed this truck. Reload to see their changes.");
     expect(recorded.commands).toHaveLength(1);
     await user.click(within(banner).getByRole("button", { name: "Reload" }));
     await waitFor(() => expect(field("Plate").value).toBe("LT 999 ZZ"));
     expect(field("Model").value).toBe("Actros 2644");
-    expect(screen.queryByText(/Someone else changed this vehicle/)).toBeNull();
+    expect(screen.queryByText(/Someone else changed this truck/)).toBeNull();
   });
 
   it("keeps what is being typed when the vehicle is read again in the background", async () => {
@@ -233,7 +283,7 @@ describe("the Details card's edit mode", () => {
     await user.clear(field("Plate"));
     await user.type(field("Plate"), "CE 777 AA");
     await user.click(screen.getByRole("button", { name: "Save details" }));
-    expect(await screen.findByText("Another vehicle already has this plate.")).toBeTruthy();
+    expect(await screen.findByText("Another truck already has this plate.")).toBeTruthy();
     expect(field("Plate").getAttribute("aria-invalid")).toBe("true");
   });
 
@@ -288,7 +338,7 @@ describe("the Details card's edit mode", () => {
     await user.clear(plate);
     await user.type(plate, "CE 777 AA");
     await user.click(screen.getByRole("button", { name: "Enregistrer les informations" }));
-    expect(await screen.findByText("Un autre véhicule a déjà cette immatriculation.")).toBeTruthy();
+    expect(await screen.findByText("Un autre camion a déjà cette immatriculation.")).toBeTruthy();
   });
 
   it("shows the amount the same way in the card and in the field", async () => {
@@ -341,9 +391,9 @@ describe("who may edit", () => {
   });
 
   it.each([
-    ["en", "SOLD", "This vehicle is sold; its details can't be changed."],
-    ["en", "WRITTEN_OFF", "This vehicle is written off; its details can't be changed."],
-    ["fr-CM", "RETIRED", "Ce véhicule est retiré du service ; ses informations ne peuvent plus être modifiées."],
+    ["en", "SOLD", "This truck is sold; its details can't be changed."],
+    ["en", "WRITTEN_OFF", "This truck is written off; its details can't be changed."],
+    ["fr-CM", "RETIRED", "Ce camion est retiré du service ; ses informations ne peuvent plus être modifiées."],
   ] as const)("%s: a %s vehicle has no button, and says why", async (locale, status, message) => {
     await openVehicle(DETAILS, { role: "ADMIN", locale, asset: asset({ lifecycleStatus: status }) });
     expect(await screen.findByText(message)).toBeTruthy();
@@ -380,18 +430,23 @@ describe("History", () => {
           params: {},
           changes: [
             { field: "registrationNumber", kind: "VALUE", before: "LT 123 AB", after: "LT 132 AB" },
+            { field: "fuelTypeCode", kind: "NAME", before: null, after: { fr: "Gasoil", en: "Diesel" } },
+            { field: "tankLitres", kind: "VALUE", before: null, after: 400 },
             { field: "acquisitionAmountMinor", kind: "MONEY", before: null, after: 45_000_000 },
-            { field: "customValues", kind: "VALUE", before: { axleCount: 3 }, after: { axleCount: 4 } },
+            { field: "customValues.axleCount", kind: "VALUE", before: 3, after: 4 },
           ],
         }),
       ],
     });
-    expect(await screen.findByText("Details edited")).toBeTruthy();
-    const detail = screen.getByText(/Plate: LT 123 AB → LT 132 AB/);
-    const text = detail.textContent?.replace(/[\u00a0\u202f]/g, " ");
-    expect(text).toContain("Price paid: Not recorded → 45 000 000 FCFA");
-    expect(text).toContain("Axle count: 3 → 4");
-    expect(screen.getByText("Boris")).toBeTruthy();
+    const line = await screen.findByTestId("history-story");
+    const text = line.textContent?.replace(/\s/g, " ");
+    expect(text).toContain("Boris changed the truck's details");
+    expect(text).toContain("registration: LT 123 ABbefore: LT 123 AB, LT 132 AB");
+    expect(text).toContain("fuel type: Diesel");
+    expect(text).toContain("tank size: 400 L");
+    expect(text).toContain("acquisition price: 45 000 000 FCFA");
+    expect(text).toContain("Axle count: 3before: 3, 4");
+    expect([...line.querySelectorAll("del")].map((old) => old.textContent)).toEqual(["LT 123 AB", "3"]);
   });
 });
 
@@ -399,23 +454,25 @@ describe("History", () => {
 // driver on every surface; "custodian" stays an internal name.
 describe("the assigned driver", () => {
   it.each([
-    ["en", "Assigned driver", "Assigned driver changed to Awa", "Assigned driver removed"],
-    ["fr-CM", "Chauffeur attitré", "Nouveau chauffeur attitré : Awa", "Chauffeur attitré retiré"],
-  ] as const)("reads as the assigned driver in the header, Details and History (%s)", async (locale, label, changed, removed) => {
-    const assigned = (params: Record<string, string | null>, eventId: string) =>
+    ["en", "Assigned driver", "assigned driver: ", "none"],
+    ["fr-CM", "Chauffeur attitré", "chauffeur attitré : ", "aucun"],
+  ] as const)("reads as the assigned driver in the header, Details and History (%s)", async (locale, label, field, none) => {
+    const named = (name: string | null) => (name === null ? null : { fr: name, en: name });
+    const assigned = (before: string | null, after: string | null, eventId: string) =>
       historyItem({
         eventId,
         eventType: "asset.assigned",
         kind: "LIFECYCLE",
         subject: { entityType: "asset", id: ASSET_ID, number: null },
-        params,
+        params: { custodianDisplayName: after, previousCustodianDisplayName: before },
+        changes: [{ field: "custodianMembershipId", kind: "NAME", before: named(before), after: named(after) }],
       });
     await openVehicle(DETAILS, {
       role: "ADMIN",
       locale,
       history: [
-        assigned({ custodianDisplayName: "Awa", previousCustodianDisplayName: "Sali" }, "00000000-0000-4000-8000-0000000000e1"),
-        assigned({ custodianDisplayName: null, previousCustodianDisplayName: "Awa" }, "00000000-0000-4000-8000-0000000000e2"),
+        assigned("Sali", "Awa", "00000000-0000-4000-8000-0000000000e1"),
+        assigned("Awa", null, "00000000-0000-4000-8000-0000000000e2"),
       ],
     });
     expect(await screen.findByText(label, { selector: "dt" })).toBeTruthy();
@@ -428,11 +485,18 @@ describe("the assigned driver", () => {
       role: "ADMIN",
       locale,
       history: [
-        assigned({ custodianDisplayName: "Awa", previousCustodianDisplayName: "Sali" }, "00000000-0000-4000-8000-0000000000e1"),
-        assigned({ custodianDisplayName: null, previousCustodianDisplayName: "Awa" }, "00000000-0000-4000-8000-0000000000e2"),
+        assigned("Sali", "Awa", "00000000-0000-4000-8000-0000000000e1"),
+        assigned("Awa", null, "00000000-0000-4000-8000-0000000000e2"),
       ],
     });
-    expect(await screen.findByText(changed)).toBeTruthy();
-    expect(screen.getByText(removed)).toBeTruthy();
+    const [changed, removed] = await screen.findAllByTestId("history-story");
+    const value = (line: HTMLElement | undefined) => {
+      const change = within(line!).getAllByRole("listitem").at(-1);
+      return [change?.querySelector("del")?.textContent, change?.lastElementChild?.textContent];
+    };
+    expect(changed!.textContent).toContain(field.trim());
+    expect(value(changed)).toEqual(["Sali", "Awa"]);
+    expect(value(removed)).toEqual(["Awa", none]);
+    expect(document.body.textContent).not.toMatch(/custodian|gardien|responsable/i);
   });
 });

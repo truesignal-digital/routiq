@@ -1,5 +1,5 @@
 {
-  "id": "a81c4038-54a0-422c-9868-64f6eff00dae",
+  "id": "984a8064-8d0c-4fdb-a0e2-d2de374521d8",
   "prevId": "42c32422-1a3f-4662-a6c4-d474842f135c",
   "version": "7",
   "dialect": "postgresql",
@@ -257,9 +257,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activities_ws_branch_started_idx": {
           "name": "activities_ws_branch_started_idx",
@@ -284,9 +284,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activities_ws_status_idx": {
           "name": "activities_ws_status_idx",
@@ -305,9 +305,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activities_ws_branch_planned_idx": {
           "name": "activities_ws_branch_planned_idx",
@@ -332,10 +332,10 @@
             }
           ],
           "isUnique": false,
-          "where": "\"activities\".\"status\" IN ('PLANNED', 'OPEN')",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"activities\".\"status\" IN ('PLANNED', 'OPEN')",
+          "concurrently": false
         },
         "activities_ws_planned_asset_idx": {
           "name": "activities_ws_planned_asset_idx",
@@ -354,9 +354,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activities_ws_planned_driver_idx": {
           "name": "activities_ws_planned_driver_idx",
@@ -375,141 +375,141 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "activities_workspace_id_workspaces_id_fk": {
           "name": "activities_workspace_id_workspaces_id_fk",
           "tableFrom": "activities",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_branch_id_branches_id_fk": {
           "name": "activities_branch_id_branches_id_fk",
           "tableFrom": "activities",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_activity_type_id_categories_id_fk": {
           "name": "activities_activity_type_id_categories_id_fk",
           "tableFrom": "activities",
-          "tableTo": "categories",
           "columnsFrom": [
             "activity_type_id"
           ],
+          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_closed_by_command_id_commands_id_fk": {
           "name": "activities_closed_by_command_id_commands_id_fk",
           "tableFrom": "activities",
-          "tableTo": "commands",
           "columnsFrom": [
             "closed_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_planned_asset_id_assets_id_fk": {
           "name": "activities_planned_asset_id_assets_id_fk",
           "tableFrom": "activities",
-          "tableTo": "assets",
           "columnsFrom": [
             "planned_asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_planned_driver_person_id_persons_id_fk": {
           "name": "activities_planned_driver_person_id_persons_id_fk",
           "tableFrom": "activities",
-          "tableTo": "persons",
           "columnsFrom": [
             "planned_driver_person_id"
           ],
+          "tableTo": "persons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_planned_origin_place_id_places_id_fk": {
           "name": "activities_planned_origin_place_id_places_id_fk",
           "tableFrom": "activities",
-          "tableTo": "places",
           "columnsFrom": [
             "planned_origin_place_id"
           ],
+          "tableTo": "places",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_planned_destination_place_id_places_id_fk": {
           "name": "activities_planned_destination_place_id_places_id_fk",
           "tableFrom": "activities",
-          "tableTo": "places",
           "columnsFrom": [
             "planned_destination_place_id"
           ],
+          "tableTo": "places",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_cancelled_by_command_id_commands_id_fk": {
           "name": "activities_cancelled_by_command_id_commands_id_fk",
           "tableFrom": "activities",
-          "tableTo": "commands",
           "columnsFrom": [
             "cancelled_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activities_created_by_command_id_commands_id_fk": {
           "name": "activities_created_by_command_id_commands_id_fk",
           "tableFrom": "activities",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -621,9 +621,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activity_segments_ws_asset_started_idx": {
           "name": "activity_segments_ws_asset_started_idx",
@@ -648,102 +648,102 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "activity_asset_segments_workspace_id_workspaces_id_fk": {
           "name": "activity_asset_segments_workspace_id_workspaces_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_activity_id_activities_id_fk": {
           "name": "activity_asset_segments_activity_id_activities_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "activities",
           "columnsFrom": [
             "activity_id"
           ],
+          "tableTo": "activities",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_asset_id_assets_id_fk": {
           "name": "activity_asset_segments_asset_id_assets_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_substitutes_segment_id_activity_asset_segments_id_fk": {
           "name": "activity_asset_segments_substitutes_segment_id_activity_asset_segments_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "activity_asset_segments",
           "columnsFrom": [
             "substitutes_segment_id"
           ],
+          "tableTo": "activity_asset_segments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_start_reading_id_meter_readings_id_fk": {
           "name": "activity_asset_segments_start_reading_id_meter_readings_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "meter_readings",
           "columnsFrom": [
             "start_reading_id"
           ],
+          "tableTo": "meter_readings",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_end_reading_id_meter_readings_id_fk": {
           "name": "activity_asset_segments_end_reading_id_meter_readings_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "meter_readings",
           "columnsFrom": [
             "end_reading_id"
           ],
+          "tableTo": "meter_readings",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_asset_segments_created_by_command_id_commands_id_fk": {
           "name": "activity_asset_segments_created_by_command_id_commands_id_fk",
           "tableFrom": "activity_asset_segments",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -824,9 +824,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "activity_people_ws_person_idx": {
           "name": "activity_people_ws_person_idx",
@@ -845,63 +845,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "activity_people_workspace_id_workspaces_id_fk": {
           "name": "activity_people_workspace_id_workspaces_id_fk",
           "tableFrom": "activity_people",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_people_activity_id_activities_id_fk": {
           "name": "activity_people_activity_id_activities_id_fk",
           "tableFrom": "activity_people",
-          "tableTo": "activities",
           "columnsFrom": [
             "activity_id"
           ],
+          "tableTo": "activities",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_people_person_id_persons_id_fk": {
           "name": "activity_people_person_id_persons_id_fk",
           "tableFrom": "activity_people",
-          "tableTo": "persons",
           "columnsFrom": [
             "person_id"
           ],
+          "tableTo": "persons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "activity_people_created_by_command_id_commands_id_fk": {
           "name": "activity_people_created_by_command_id_commands_id_fk",
           "tableFrom": "activity_people",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -977,63 +977,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "approval_rule_acknowledgements_workspace_id_workspaces_id_fk": {
           "name": "approval_rule_acknowledgements_workspace_id_workspaces_id_fk",
           "tableFrom": "approval_rule_acknowledgements",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rule_acknowledgements_change_id_approval_rule_changes_id_fk": {
           "name": "approval_rule_acknowledgements_change_id_approval_rule_changes_id_fk",
           "tableFrom": "approval_rule_acknowledgements",
-          "tableTo": "approval_rule_changes",
           "columnsFrom": [
             "change_id"
           ],
+          "tableTo": "approval_rule_changes",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rule_acknowledgements_membership_id_memberships_id_fk": {
           "name": "approval_rule_acknowledgements_membership_id_memberships_id_fk",
           "tableFrom": "approval_rule_acknowledgements",
-          "tableTo": "memberships",
           "columnsFrom": [
             "membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rule_acknowledgements_created_by_command_id_commands_id_fk": {
           "name": "approval_rule_acknowledgements_created_by_command_id_commands_id_fk",
           "tableFrom": "approval_rule_acknowledgements",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1097,9 +1097,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "approval_rule_changes_ws_changed_idx": {
           "name": "approval_rule_changes_ws_changed_idx",
@@ -1118,37 +1118,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "approval_rule_changes_workspace_id_workspaces_id_fk": {
           "name": "approval_rule_changes_workspace_id_workspaces_id_fk",
           "tableFrom": "approval_rule_changes",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rule_changes_created_by_command_id_commands_id_fk": {
           "name": "approval_rule_changes_created_by_command_id_commands_id_fk",
           "tableFrom": "approval_rule_changes",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1236,41 +1236,41 @@
         "approval_rules_workspace_id_workspaces_id_fk": {
           "name": "approval_rules_workspace_id_workspaces_id_fk",
           "tableFrom": "approval_rules",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rules_branch_id_branches_id_fk": {
           "name": "approval_rules_branch_id_branches_id_fk",
           "tableFrom": "approval_rules",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "approval_rules_created_by_command_id_commands_id_fk": {
           "name": "approval_rules_created_by_command_id_commands_id_fk",
           "tableFrom": "approval_rules",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1358,9 +1358,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "asset_availability_intervals_open_per_asset_uq": {
           "name": "asset_availability_intervals_open_per_asset_uq",
@@ -1379,77 +1379,77 @@
             }
           ],
           "isUnique": true,
-          "where": "\"asset_availability_intervals\".\"closed_at\" IS NULL",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"asset_availability_intervals\".\"closed_at\" IS NULL",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "asset_availability_intervals_workspace_id_workspaces_id_fk": {
           "name": "asset_availability_intervals_workspace_id_workspaces_id_fk",
           "tableFrom": "asset_availability_intervals",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "asset_availability_intervals_asset_id_assets_id_fk": {
           "name": "asset_availability_intervals_asset_id_assets_id_fk",
           "tableFrom": "asset_availability_intervals",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "asset_availability_intervals_opened_by_issue_id_operational_issues_id_fk": {
           "name": "asset_availability_intervals_opened_by_issue_id_operational_issues_id_fk",
           "tableFrom": "asset_availability_intervals",
-          "tableTo": "operational_issues",
           "columnsFrom": [
             "opened_by_issue_id"
           ],
+          "tableTo": "operational_issues",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "asset_availability_intervals_closed_by_command_id_commands_id_fk": {
           "name": "asset_availability_intervals_closed_by_command_id_commands_id_fk",
           "tableFrom": "asset_availability_intervals",
-          "tableTo": "commands",
           "columnsFrom": [
             "closed_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "asset_availability_intervals_created_by_command_id_commands_id_fk": {
           "name": "asset_availability_intervals_created_by_command_id_commands_id_fk",
           "tableFrom": "asset_availability_intervals",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1599,6 +1599,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tank_litres": {
+          "name": "tank_litres",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fuel_type_code": {
+          "name": "fuel_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1619,63 +1631,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "assets_workspace_id_workspaces_id_fk": {
           "name": "assets_workspace_id_workspaces_id_fk",
           "tableFrom": "assets",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "assets_branch_id_branches_id_fk": {
           "name": "assets_branch_id_branches_id_fk",
           "tableFrom": "assets",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "assets_custodian_membership_id_memberships_id_fk": {
           "name": "assets_custodian_membership_id_memberships_id_fk",
           "tableFrom": "assets",
-          "tableTo": "memberships",
           "columnsFrom": [
             "custodian_membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "assets_created_by_command_id_commands_id_fk": {
           "name": "assets_created_by_command_id_commands_id_fk",
           "tableFrom": "assets",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1732,8 +1744,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "case when scope = 'PLATFORM' then null else actor_principal_id end",
-            "type": "stored"
+            "type": "stored",
+            "as": "case when scope = 'PLATFORM' then null else actor_principal_id end"
           }
         },
         "entity_type": {
@@ -1810,9 +1822,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "audit_events_ws_command_idx": {
           "name": "audit_events_ws_command_idx",
@@ -1831,284 +1843,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "audit_events_workspace_id_workspaces_id_fk": {
           "name": "audit_events_workspace_id_workspaces_id_fk",
           "tableFrom": "audit_events",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "audit_events_command_id_commands_id_fk": {
           "name": "audit_events_command_id_commands_id_fk",
           "tableFrom": "audit_events",
-          "tableTo": "commands",
           "columnsFrom": [
             "command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "audit_events_actor_principal_id_principals_id_fk": {
           "name": "audit_events_actor_principal_id_principals_id_fk",
           "tableFrom": "audit_events",
-          "tableTo": "principals",
           "columnsFrom": [
             "actor_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.background_jobs": {
-      "name": "background_jobs",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_id": {
-          "name": "subject_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "once_key": {
-          "name": "once_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "exclusive_key": {
-          "name": "exclusive_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "run_after": {
-          "name": "run_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "lease_token": {
-          "name": "lease_token",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lease_until": {
-          "name": "lease_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error_code": {
-          "name": "last_error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "failed_at": {
-          "name": "failed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_command_id": {
-          "name": "created_by_command_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "row_version": {
-          "name": "row_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {
-        "background_jobs_ws_id_uq": {
-          "name": "background_jobs_ws_id_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "background_jobs_once_uq": {
-          "name": "background_jobs_once_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "once_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "background_jobs_exclusive_uq": {
-          "name": "background_jobs_exclusive_uq",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "exclusive_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "finished_at is null and failed_at is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "background_jobs_due_idx": {
-          "name": "background_jobs_due_idx",
-          "columns": [
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "run_after",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "finished_at is null and failed_at is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "background_jobs_workspace_id_workspaces_id_fk": {
-          "name": "background_jobs_workspace_id_workspaces_id_fk",
-          "tableFrom": "background_jobs",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "background_jobs_created_by_command_id_commands_id_fk": {
-          "name": "background_jobs_created_by_command_id_commands_id_fk",
-          "tableFrom": "background_jobs",
-          "tableTo": "commands",
-          "columnsFrom": [
-            "created_by_command_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2192,9 +1970,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "branches_ws_name_uq": {
           "name": "branches_ws_name_uq",
@@ -2213,37 +1991,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "branches_workspace_id_workspaces_id_fk": {
           "name": "branches_workspace_id_workspaces_id_fk",
           "tableFrom": "branches",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "branches_created_by_command_id_commands_id_fk": {
           "name": "branches_created_by_command_id_commands_id_fk",
           "tableFrom": "branches",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2365,37 +2143,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "categories_workspace_id_workspaces_id_fk": {
           "name": "categories_workspace_id_workspaces_id_fk",
           "tableFrom": "categories",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "categories_created_by_command_id_commands_id_fk": {
           "name": "categories_created_by_command_id_commands_id_fk",
           "tableFrom": "categories",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2452,50 +2230,50 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "command_source_artifacts_workspace_id_workspaces_id_fk": {
           "name": "command_source_artifacts_workspace_id_workspaces_id_fk",
           "tableFrom": "command_source_artifacts",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "command_source_artifacts_command_id_commands_id_fk": {
           "name": "command_source_artifacts_command_id_commands_id_fk",
           "tableFrom": "command_source_artifacts",
-          "tableTo": "commands",
           "columnsFrom": [
             "command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "command_source_artifacts_artifact_id_source_artifacts_id_fk": {
           "name": "command_source_artifacts_artifact_id_source_artifacts_id_fk",
           "tableFrom": "command_source_artifacts",
-          "tableTo": "source_artifacts",
           "columnsFrom": [
             "artifact_id"
           ],
+          "tableTo": "source_artifacts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2570,8 +2348,8 @@
           "primaryKey": false,
           "notNull": false,
           "generated": {
-            "as": "case when scope = 'PLATFORM' then null else initiated_by_principal_id end",
-            "type": "stored"
+            "type": "stored",
+            "as": "case when scope = 'PLATFORM' then null else initiated_by_principal_id end"
           }
         },
         "idempotency_key": {
@@ -2654,10 +2432,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"commands\".\"status\" = 'EXECUTED'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"commands\".\"status\" = 'EXECUTED'",
+          "concurrently": false
         },
         "commands_platform_idem_uq": {
           "name": "commands_platform_idem_uq",
@@ -2676,38 +2454,38 @@
             }
           ],
           "isUnique": true,
-          "where": "\"commands\".\"status\" = 'EXECUTED' and \"commands\".\"scope\" = 'PLATFORM'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"commands\".\"status\" = 'EXECUTED' and \"commands\".\"scope\" = 'PLATFORM'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "commands_workspace_id_workspaces_id_fk": {
           "name": "commands_workspace_id_workspaces_id_fk",
           "tableFrom": "commands",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "commands_initiated_by_principal_id_principals_id_fk": {
           "name": "commands_initiated_by_principal_id_principals_id_fk",
           "tableFrom": "commands",
-          "tableTo": "principals",
           "columnsFrom": [
             "initiated_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2765,41 +2543,41 @@
         "company_settings_workspace_id_workspaces_id_fk": {
           "name": "company_settings_workspace_id_workspaces_id_fk",
           "tableFrom": "company_settings",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "company_settings_created_by_command_id_commands_id_fk": {
           "name": "company_settings_created_by_command_id_commands_id_fk",
           "tableFrom": "company_settings",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "company_settings_updated_by_command_id_commands_id_fk": {
           "name": "company_settings_updated_by_command_id_commands_id_fk",
           "tableFrom": "company_settings",
-          "tableTo": "commands",
           "columnsFrom": [
             "updated_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2895,37 +2673,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "credentials_workspace_id_workspaces_id_fk": {
           "name": "credentials_workspace_id_workspaces_id_fk",
           "tableFrom": "credentials",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "credentials_principal_id_principals_id_fk": {
           "name": "credentials_principal_id_principals_id_fk",
           "tableFrom": "credentials",
-          "tableTo": "principals",
           "columnsFrom": [
             "principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3026,9 +2804,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "dashboards_ws_owner_idx": {
           "name": "dashboards_ws_owner_idx",
@@ -3053,63 +2831,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "dashboards_workspace_id_workspaces_id_fk": {
           "name": "dashboards_workspace_id_workspaces_id_fk",
           "tableFrom": "dashboards",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "dashboards_owner_principal_id_principals_id_fk": {
           "name": "dashboards_owner_principal_id_principals_id_fk",
           "tableFrom": "dashboards",
-          "tableTo": "principals",
           "columnsFrom": [
             "owner_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "dashboards_created_by_command_id_commands_id_fk": {
           "name": "dashboards_created_by_command_id_commands_id_fk",
           "tableFrom": "dashboards",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "dashboards_updated_by_command_id_commands_id_fk": {
           "name": "dashboards_updated_by_command_id_commands_id_fk",
           "tableFrom": "dashboards",
-          "tableTo": "commands",
           "columnsFrom": [
             "updated_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3208,9 +2986,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "documents_ws_asset_idx": {
           "name": "documents_ws_asset_idx",
@@ -3229,50 +3007,50 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "documents_workspace_id_workspaces_id_fk": {
           "name": "documents_workspace_id_workspaces_id_fk",
           "tableFrom": "documents",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "documents_asset_id_assets_id_fk": {
           "name": "documents_asset_id_assets_id_fk",
           "tableFrom": "documents",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "documents_created_by_command_id_commands_id_fk": {
           "name": "documents_created_by_command_id_commands_id_fk",
           "tableFrom": "documents",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3458,6 +3236,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "litres": {
+          "name": "litres",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3478,9 +3262,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_entries_reverses_uq": {
           "name": "financial_entries_reverses_uq",
@@ -3499,9 +3283,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_entries_ws_period_idx": {
           "name": "financial_entries_ws_period_idx",
@@ -3520,102 +3304,102 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "financial_entries_workspace_id_workspaces_id_fk": {
           "name": "financial_entries_workspace_id_workspaces_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_category_id_categories_id_fk": {
           "name": "financial_entries_category_id_categories_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "categories",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_posting_period_id_posting_periods_id_fk": {
           "name": "financial_entries_posting_period_id_posting_periods_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "posting_periods",
           "columnsFrom": [
             "posting_period_id"
           ],
+          "tableTo": "posting_periods",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_branch_id_branches_id_fk": {
           "name": "financial_entries_branch_id_branches_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_party_id_parties_id_fk": {
           "name": "financial_entries_party_id_parties_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "parties",
           "columnsFrom": [
             "party_id"
           ],
+          "tableTo": "parties",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_reverses_entry_id_financial_entries_id_fk": {
           "name": "financial_entries_reverses_entry_id_financial_entries_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "reverses_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_entries_created_by_command_id_commands_id_fk": {
           "name": "financial_entries_created_by_command_id_commands_id_fk",
           "tableFrom": "financial_entries",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3759,9 +3543,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_postings_ws_asset_date_idx": {
           "name": "financial_postings_ws_asset_date_idx",
@@ -3786,9 +3570,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_postings_ws_period_idx": {
           "name": "financial_postings_ws_period_idx",
@@ -3807,9 +3591,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_postings_ws_activity_idx": {
           "name": "financial_postings_ws_activity_idx",
@@ -3828,9 +3612,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_postings_ws_work_order_idx": {
           "name": "financial_postings_ws_work_order_idx",
@@ -3849,9 +3633,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "financial_postings_ws_person_idx": {
           "name": "financial_postings_ws_person_idx",
@@ -3870,141 +3654,141 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "financial_postings_workspace_id_workspaces_id_fk": {
           "name": "financial_postings_workspace_id_workspaces_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_financial_entry_id_financial_entries_id_fk": {
           "name": "financial_postings_financial_entry_id_financial_entries_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "financial_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_posting_period_id_posting_periods_id_fk": {
           "name": "financial_postings_posting_period_id_posting_periods_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "posting_periods",
           "columnsFrom": [
             "posting_period_id"
           ],
+          "tableTo": "posting_periods",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_category_id_categories_id_fk": {
           "name": "financial_postings_category_id_categories_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "categories",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_branch_id_branches_id_fk": {
           "name": "financial_postings_branch_id_branches_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_asset_id_assets_id_fk": {
           "name": "financial_postings_asset_id_assets_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_activity_id_activities_id_fk": {
           "name": "financial_postings_activity_id_activities_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "activities",
           "columnsFrom": [
             "activity_id"
           ],
+          "tableTo": "activities",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_work_order_id_work_orders_id_fk": {
           "name": "financial_postings_work_order_id_work_orders_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "work_orders",
           "columnsFrom": [
             "work_order_id"
           ],
+          "tableTo": "work_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_person_id_persons_id_fk": {
           "name": "financial_postings_person_id_persons_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "persons",
           "columnsFrom": [
             "person_id"
           ],
+          "tableTo": "persons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "financial_postings_created_by_command_id_commands_id_fk": {
           "name": "financial_postings_created_by_command_id_commands_id_fk",
           "tableFrom": "financial_postings",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4105,9 +3889,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "inventory_items_ws_name_key_uq": {
           "name": "inventory_items_ws_name_key_uq",
@@ -4126,50 +3910,50 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "inventory_items_workspace_id_workspaces_id_fk": {
           "name": "inventory_items_workspace_id_workspaces_id_fk",
           "tableFrom": "inventory_items",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "inventory_items_category_id_categories_id_fk": {
           "name": "inventory_items_category_id_categories_id_fk",
           "tableFrom": "inventory_items",
-          "tableTo": "categories",
           "columnsFrom": [
             "category_id"
           ],
+          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "inventory_items_created_by_command_id_commands_id_fk": {
           "name": "inventory_items_created_by_command_id_commands_id_fk",
           "tableFrom": "inventory_items",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4260,37 +4044,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "memberships_workspace_id_workspaces_id_fk": {
           "name": "memberships_workspace_id_workspaces_id_fk",
           "tableFrom": "memberships",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "memberships_principal_id_principals_id_fk": {
           "name": "memberships_principal_id_principals_id_fk",
           "tableFrom": "memberships",
-          "tableTo": "principals",
           "columnsFrom": [
             "principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4401,9 +4185,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "meter_readings_superseded_uq": {
           "name": "meter_readings_superseded_uq",
@@ -4416,76 +4200,76 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "meter_readings_workspace_id_workspaces_id_fk": {
           "name": "meter_readings_workspace_id_workspaces_id_fk",
           "tableFrom": "meter_readings",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "meter_readings_asset_id_assets_id_fk": {
           "name": "meter_readings_asset_id_assets_id_fk",
           "tableFrom": "meter_readings",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "meter_readings_activity_id_activities_id_fk": {
           "name": "meter_readings_activity_id_activities_id_fk",
           "tableFrom": "meter_readings",
-          "tableTo": "activities",
           "columnsFrom": [
             "activity_id"
           ],
+          "tableTo": "activities",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "meter_readings_superseded_by_id_meter_readings_id_fk": {
           "name": "meter_readings_superseded_by_id_meter_readings_id_fk",
           "tableFrom": "meter_readings",
-          "tableTo": "meter_readings",
           "columnsFrom": [
             "superseded_by_id"
           ],
+          "tableTo": "meter_readings",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "meter_readings_created_by_command_id_commands_id_fk": {
           "name": "meter_readings_created_by_command_id_commands_id_fk",
           "tableFrom": "meter_readings",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4621,9 +4405,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "movement_legs_ws_activity_idx": {
           "name": "movement_legs_ws_activity_idx",
@@ -4642,89 +4426,89 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "movement_legs_workspace_id_workspaces_id_fk": {
           "name": "movement_legs_workspace_id_workspaces_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "movement_legs_activity_id_activities_id_fk": {
           "name": "movement_legs_activity_id_activities_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "activities",
           "columnsFrom": [
             "activity_id"
           ],
+          "tableTo": "activities",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "movement_legs_segment_id_activity_asset_segments_id_fk": {
           "name": "movement_legs_segment_id_activity_asset_segments_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "activity_asset_segments",
           "columnsFrom": [
             "segment_id"
           ],
+          "tableTo": "activity_asset_segments",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "movement_legs_origin_place_id_places_id_fk": {
           "name": "movement_legs_origin_place_id_places_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "places",
           "columnsFrom": [
             "origin_place_id"
           ],
+          "tableTo": "places",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "movement_legs_destination_place_id_places_id_fk": {
           "name": "movement_legs_destination_place_id_places_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "places",
           "columnsFrom": [
             "destination_place_id"
           ],
+          "tableTo": "places",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "movement_legs_created_by_command_id_commands_id_fk": {
           "name": "movement_legs_created_by_command_id_commands_id_fk",
           "tableFrom": "movement_legs",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4794,63 +4578,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "note_acknowledgements_workspace_id_workspaces_id_fk": {
           "name": "note_acknowledgements_workspace_id_workspaces_id_fk",
           "tableFrom": "note_acknowledgements",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "note_acknowledgements_note_id_notes_id_fk": {
           "name": "note_acknowledgements_note_id_notes_id_fk",
           "tableFrom": "note_acknowledgements",
-          "tableTo": "notes",
           "columnsFrom": [
             "note_id"
           ],
+          "tableTo": "notes",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "note_acknowledgements_membership_id_memberships_id_fk": {
           "name": "note_acknowledgements_membership_id_memberships_id_fk",
           "tableFrom": "note_acknowledgements",
-          "tableTo": "memberships",
           "columnsFrom": [
             "membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "note_acknowledgements_created_by_command_id_commands_id_fk": {
           "name": "note_acknowledgements_created_by_command_id_commands_id_fk",
           "tableFrom": "note_acknowledgements",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4955,9 +4739,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "notes_ws_id_uq": {
           "name": "notes_ws_id_uq",
@@ -4976,63 +4760,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "notes_workspace_id_workspaces_id_fk": {
           "name": "notes_workspace_id_workspaces_id_fk",
           "tableFrom": "notes",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "notes_asset_id_assets_id_fk": {
           "name": "notes_asset_id_assets_id_fk",
           "tableFrom": "notes",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "notes_author_membership_id_memberships_id_fk": {
           "name": "notes_author_membership_id_memberships_id_fk",
           "tableFrom": "notes",
-          "tableTo": "memberships",
           "columnsFrom": [
             "author_membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "notes_created_by_command_id_commands_id_fk": {
           "name": "notes_created_by_command_id_commands_id_fk",
           "tableFrom": "notes",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5070,15 +4854,15 @@
         "number_counters_workspace_id_workspaces_id_fk": {
           "name": "number_counters_workspace_id_workspaces_id_fk",
           "tableFrom": "number_counters",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5210,9 +4994,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "operational_issues_ws_number_uq": {
           "name": "operational_issues_ws_number_uq",
@@ -5231,50 +5015,50 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "operational_issues_workspace_id_workspaces_id_fk": {
           "name": "operational_issues_workspace_id_workspaces_id_fk",
           "tableFrom": "operational_issues",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "operational_issues_asset_id_assets_id_fk": {
           "name": "operational_issues_asset_id_assets_id_fk",
           "tableFrom": "operational_issues",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "operational_issues_created_by_command_id_commands_id_fk": {
           "name": "operational_issues_created_by_command_id_commands_id_fk",
           "tableFrom": "operational_issues",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5376,9 +5160,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "parties_ws_active_name_uq": {
           "name": "parties_ws_active_name_uq",
@@ -5397,38 +5181,38 @@
             }
           ],
           "isUnique": true,
-          "where": "\"parties\".\"active\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"parties\".\"active\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "parties_workspace_id_workspaces_id_fk": {
           "name": "parties_workspace_id_workspaces_id_fk",
           "tableFrom": "parties",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "parties_created_by_command_id_commands_id_fk": {
           "name": "parties_created_by_command_id_commands_id_fk",
           "tableFrom": "parties",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5510,10 +5294,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"person_logins\".\"ended_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"person_logins\".\"ended_at\" is null",
+          "concurrently": false
         },
         "person_logins_open_membership_uq": {
           "name": "person_logins_open_membership_uq",
@@ -5532,77 +5316,77 @@
             }
           ],
           "isUnique": true,
-          "where": "\"person_logins\".\"ended_at\" is null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"person_logins\".\"ended_at\" is null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "person_logins_workspace_id_workspaces_id_fk": {
           "name": "person_logins_workspace_id_workspaces_id_fk",
           "tableFrom": "person_logins",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "person_logins_person_id_persons_id_fk": {
           "name": "person_logins_person_id_persons_id_fk",
           "tableFrom": "person_logins",
-          "tableTo": "persons",
           "columnsFrom": [
             "person_id"
           ],
+          "tableTo": "persons",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "person_logins_membership_id_memberships_id_fk": {
           "name": "person_logins_membership_id_memberships_id_fk",
           "tableFrom": "person_logins",
-          "tableTo": "memberships",
           "columnsFrom": [
             "membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "person_logins_created_by_command_id_commands_id_fk": {
           "name": "person_logins_created_by_command_id_commands_id_fk",
           "tableFrom": "person_logins",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "person_logins_ended_by_command_id_commands_id_fk": {
           "name": "person_logins_ended_by_command_id_commands_id_fk",
           "tableFrom": "person_logins",
-          "tableTo": "commands",
           "columnsFrom": [
             "ended_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5709,9 +5493,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "persons_ws_branch_idx": {
           "name": "persons_ws_branch_idx",
@@ -5730,9 +5514,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "persons_ws_membership_uq": {
           "name": "persons_ws_membership_uq",
@@ -5751,64 +5535,64 @@
             }
           ],
           "isUnique": true,
-          "where": "\"persons\".\"membership_id\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"persons\".\"membership_id\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "persons_workspace_id_workspaces_id_fk": {
           "name": "persons_workspace_id_workspaces_id_fk",
           "tableFrom": "persons",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "persons_branch_id_branches_id_fk": {
           "name": "persons_branch_id_branches_id_fk",
           "tableFrom": "persons",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "persons_membership_id_memberships_id_fk": {
           "name": "persons_membership_id_memberships_id_fk",
           "tableFrom": "persons",
-          "tableTo": "memberships",
           "columnsFrom": [
             "membership_id"
           ],
+          "tableTo": "memberships",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "persons_created_by_command_id_commands_id_fk": {
           "name": "persons_created_by_command_id_commands_id_fk",
           "tableFrom": "persons",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5897,37 +5681,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "places_workspace_id_workspaces_id_fk": {
           "name": "places_workspace_id_workspaces_id_fk",
           "tableFrom": "places",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "places_created_by_command_id_commands_id_fk": {
           "name": "places_created_by_command_id_commands_id_fk",
           "tableFrom": "places",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6017,50 +5801,50 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "posting_periods_workspace_id_workspaces_id_fk": {
           "name": "posting_periods_workspace_id_workspaces_id_fk",
           "tableFrom": "posting_periods",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "posting_periods_locked_by_command_id_commands_id_fk": {
           "name": "posting_periods_locked_by_command_id_commands_id_fk",
           "tableFrom": "posting_periods",
-          "tableTo": "commands",
           "columnsFrom": [
             "locked_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "posting_periods_created_by_command_id_commands_id_fk": {
           "name": "posting_periods_created_by_command_id_commands_id_fk",
           "tableFrom": "posting_periods",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6191,9 +5975,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_order_lines_revision_key_uq": {
           "name": "purchase_order_lines_revision_key_uq",
@@ -6218,9 +6002,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_order_lines_ws_item_idx": {
           "name": "purchase_order_lines_ws_item_idx",
@@ -6239,63 +6023,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_order_lines_workspace_id_workspaces_id_fk": {
           "name": "purchase_order_lines_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_order_lines",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_lines_revision_id_purchase_order_revisions_id_fk": {
           "name": "purchase_order_lines_revision_id_purchase_order_revisions_id_fk",
           "tableFrom": "purchase_order_lines",
-          "tableTo": "purchase_order_revisions",
           "columnsFrom": [
             "revision_id"
           ],
+          "tableTo": "purchase_order_revisions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_lines_item_id_inventory_items_id_fk": {
           "name": "purchase_order_lines_item_id_inventory_items_id_fk",
           "tableFrom": "purchase_order_lines",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_lines_created_by_command_id_commands_id_fk": {
           "name": "purchase_order_lines_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_order_lines",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6431,9 +6215,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_order_revisions_order_no_uq": {
           "name": "purchase_order_revisions_order_no_uq",
@@ -6458,9 +6242,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_order_revisions_waiting_uq": {
           "name": "purchase_order_revisions_waiting_uq",
@@ -6479,90 +6263,90 @@
             }
           ],
           "isUnique": true,
-          "where": "state = 'SUBMITTED'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "state = 'SUBMITTED'",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_order_revisions_workspace_id_workspaces_id_fk": {
           "name": "purchase_order_revisions_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_revisions_order_id_purchase_orders_id_fk": {
           "name": "purchase_order_revisions_order_id_purchase_orders_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "purchase_orders",
           "columnsFrom": [
             "order_id"
           ],
+          "tableTo": "purchase_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_revisions_party_id_parties_id_fk": {
           "name": "purchase_order_revisions_party_id_parties_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "parties",
           "columnsFrom": [
             "party_id"
           ],
+          "tableTo": "parties",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_revisions_submitted_by_principal_id_principals_id_fk": {
           "name": "purchase_order_revisions_submitted_by_principal_id_principals_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "principals",
           "columnsFrom": [
             "submitted_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_revisions_decided_by_principal_id_principals_id_fk": {
           "name": "purchase_order_revisions_decided_by_principal_id_principals_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "principals",
           "columnsFrom": [
             "decided_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_order_revisions_created_by_command_id_commands_id_fk": {
           "name": "purchase_order_revisions_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_order_revisions",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6668,9 +6452,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_orders_ws_number_uq": {
           "name": "purchase_orders_ws_number_uq",
@@ -6689,9 +6473,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_orders_ws_created_idx": {
           "name": "purchase_orders_ws_created_idx",
@@ -6716,9 +6500,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_orders_ws_branch_idx": {
           "name": "purchase_orders_ws_branch_idx",
@@ -6737,89 +6521,89 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_orders_workspace_id_workspaces_id_fk": {
           "name": "purchase_orders_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_orders_requester_principal_id_principals_id_fk": {
           "name": "purchase_orders_requester_principal_id_principals_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "requester_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_orders_branch_id_branches_id_fk": {
           "name": "purchase_orders_branch_id_branches_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_orders_store_id_stock_locations_id_fk": {
           "name": "purchase_orders_store_id_stock_locations_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_orders_cancelled_by_principal_id_principals_id_fk": {
           "name": "purchase_orders_cancelled_by_principal_id_principals_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "cancelled_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_orders_created_by_command_id_commands_id_fk": {
           "name": "purchase_orders_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_orders",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6888,9 +6672,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_receipt_lines_receipt_key_uq": {
           "name": "purchase_receipt_lines_receipt_key_uq",
@@ -6915,50 +6699,50 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_receipt_lines_workspace_id_workspaces_id_fk": {
           "name": "purchase_receipt_lines_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_receipt_lines",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipt_lines_receipt_id_purchase_receipts_id_fk": {
           "name": "purchase_receipt_lines_receipt_id_purchase_receipts_id_fk",
           "tableFrom": "purchase_receipt_lines",
-          "tableTo": "purchase_receipts",
           "columnsFrom": [
             "receipt_id"
           ],
+          "tableTo": "purchase_receipts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipt_lines_created_by_command_id_commands_id_fk": {
           "name": "purchase_receipt_lines_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_receipt_lines",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7045,9 +6829,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_receipt_refusals_receipt_line_uq": {
           "name": "purchase_receipt_refusals_receipt_line_uq",
@@ -7072,63 +6856,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_receipt_refusals_workspace_id_workspaces_id_fk": {
           "name": "purchase_receipt_refusals_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_receipt_refusals",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipt_refusals_receipt_id_purchase_receipts_id_fk": {
           "name": "purchase_receipt_refusals_receipt_id_purchase_receipts_id_fk",
           "tableFrom": "purchase_receipt_refusals",
-          "tableTo": "purchase_receipts",
           "columnsFrom": [
             "receipt_id"
           ],
+          "tableTo": "purchase_receipts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipt_refusals_item_id_inventory_items_id_fk": {
           "name": "purchase_receipt_refusals_item_id_inventory_items_id_fk",
           "tableFrom": "purchase_receipt_refusals",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipt_refusals_created_by_command_id_commands_id_fk": {
           "name": "purchase_receipt_refusals_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_receipt_refusals",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7227,9 +7011,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "purchase_receipts_ws_order_idx": {
           "name": "purchase_receipts_ws_order_idx",
@@ -7254,102 +7038,102 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "purchase_receipts_workspace_id_workspaces_id_fk": {
           "name": "purchase_receipts_workspace_id_workspaces_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_order_id_purchase_orders_id_fk": {
           "name": "purchase_receipts_order_id_purchase_orders_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "purchase_orders",
           "columnsFrom": [
             "order_id"
           ],
+          "tableTo": "purchase_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_revision_id_purchase_order_revisions_id_fk": {
           "name": "purchase_receipts_revision_id_purchase_order_revisions_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "purchase_order_revisions",
           "columnsFrom": [
             "revision_id"
           ],
+          "tableTo": "purchase_order_revisions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_store_id_stock_locations_id_fk": {
           "name": "purchase_receipts_store_id_stock_locations_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "store_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_received_by_principal_id_principals_id_fk": {
           "name": "purchase_receipts_received_by_principal_id_principals_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "principals",
           "columnsFrom": [
             "received_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_allocation_entry_id_financial_entries_id_fk": {
           "name": "purchase_receipts_allocation_entry_id_financial_entries_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "allocation_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "purchase_receipts_created_by_command_id_commands_id_fk": {
           "name": "purchase_receipts_created_by_command_id_commands_id_fk",
           "tableFrom": "purchase_receipts",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7406,38 +7190,38 @@
         "sessions_principal_id_principals_id_fk": {
           "name": "sessions_principal_id_principals_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "principals",
           "columnsFrom": [
             "principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "sessions_workspace_id_workspaces_id_fk": {
           "name": "sessions_workspace_id_workspaces_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "sessions_token_hash_unique": {
           "name": "sessions_token_hash_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "token_hash"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -7509,38 +7293,38 @@
         "source_artifacts_workspace_id_workspaces_id_fk": {
           "name": "source_artifacts_workspace_id_workspaces_id_fk",
           "tableFrom": "source_artifacts",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "source_artifacts_uploaded_by_principal_id_principals_id_fk": {
           "name": "source_artifacts_uploaded_by_principal_id_principals_id_fk",
           "tableFrom": "source_artifacts",
-          "tableTo": "principals",
           "columnsFrom": [
             "uploaded_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "source_artifacts_storage_key_unique": {
           "name": "source_artifacts_storage_key_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "storage_key"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -7623,54 +7407,54 @@
         "stock_buckets_workspace_id_workspaces_id_fk": {
           "name": "stock_buckets_workspace_id_workspaces_id_fk",
           "tableFrom": "stock_buckets",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_buckets_item_id_inventory_items_id_fk": {
           "name": "stock_buckets_item_id_inventory_items_id_fk",
           "tableFrom": "stock_buckets",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_buckets_location_id_stock_locations_id_fk": {
           "name": "stock_buckets_location_id_stock_locations_id_fk",
           "tableFrom": "stock_buckets",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "location_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_buckets_created_by_command_id_commands_id_fk": {
           "name": "stock_buckets_created_by_command_id_commands_id_fk",
           "tableFrom": "stock_buckets",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7833,9 +7617,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_counts_ws_status_created_idx": {
           "name": "stock_counts_ws_status_created_idx",
@@ -7860,9 +7644,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_counts_ws_item_idx": {
           "name": "stock_counts_ws_item_idx",
@@ -7881,9 +7665,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_counts_ws_adjustment_uq": {
           "name": "stock_counts_ws_adjustment_uq",
@@ -7902,102 +7686,102 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "stock_counts_workspace_id_workspaces_id_fk": {
           "name": "stock_counts_workspace_id_workspaces_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_item_id_inventory_items_id_fk": {
           "name": "stock_counts_item_id_inventory_items_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_location_id_stock_locations_id_fk": {
           "name": "stock_counts_location_id_stock_locations_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "location_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_counted_by_principal_id_principals_id_fk": {
           "name": "stock_counts_counted_by_principal_id_principals_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "principals",
           "columnsFrom": [
             "counted_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_decided_by_principal_id_principals_id_fk": {
           "name": "stock_counts_decided_by_principal_id_principals_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "principals",
           "columnsFrom": [
             "decided_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_adjustment_movement_id_stock_movements_id_fk": {
           "name": "stock_counts_adjustment_movement_id_stock_movements_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "stock_movements",
           "columnsFrom": [
             "adjustment_movement_id"
           ],
+          "tableTo": "stock_movements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_counts_created_by_command_id_commands_id_fk": {
           "name": "stock_counts_created_by_command_id_commands_id_fk",
           "tableFrom": "stock_counts",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8088,9 +7872,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_locations_ws_branch_default_uq": {
           "name": "stock_locations_ws_branch_default_uq",
@@ -8109,51 +7893,51 @@
             }
           ],
           "isUnique": true,
-          "where": "\"stock_locations\".\"is_default\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"stock_locations\".\"is_default\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "stock_locations_workspace_id_workspaces_id_fk": {
           "name": "stock_locations_workspace_id_workspaces_id_fk",
           "tableFrom": "stock_locations",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_locations_branch_id_branches_id_fk": {
           "name": "stock_locations_branch_id_branches_id_fk",
           "tableFrom": "stock_locations",
-          "tableTo": "branches",
           "columnsFrom": [
             "branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_locations_created_by_command_id_commands_id_fk": {
           "name": "stock_locations_created_by_command_id_commands_id_fk",
           "tableFrom": "stock_locations",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8344,9 +8128,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_ws_number_uq": {
           "name": "stock_movements_ws_number_uq",
@@ -8365,9 +8149,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_reverses_uq": {
           "name": "stock_movements_reverses_uq",
@@ -8386,10 +8170,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"stock_movements\".\"kind\" = 'RECEIPT_REVERSAL'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"stock_movements\".\"kind\" = 'RECEIPT_REVERSAL'",
+          "concurrently": false
         },
         "stock_movements_purchase_receipt_line_uq": {
           "name": "stock_movements_purchase_receipt_line_uq",
@@ -8408,9 +8192,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_transfer_out_uq": {
           "name": "stock_movements_transfer_out_uq",
@@ -8429,10 +8213,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"stock_movements\".\"kind\" = 'TRANSFER_OUT'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"stock_movements\".\"kind\" = 'TRANSFER_OUT'",
+          "concurrently": false
         },
         "stock_movements_ws_transfer_line_idx": {
           "name": "stock_movements_ws_transfer_line_idx",
@@ -8451,9 +8235,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_ws_reverses_idx": {
           "name": "stock_movements_ws_reverses_idx",
@@ -8472,9 +8256,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_ws_item_date_idx": {
           "name": "stock_movements_ws_item_date_idx",
@@ -8499,9 +8283,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stock_movements_ws_work_order_idx": {
           "name": "stock_movements_ws_work_order_idx",
@@ -8520,154 +8304,154 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "stock_movements_workspace_id_workspaces_id_fk": {
           "name": "stock_movements_workspace_id_workspaces_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_item_id_inventory_items_id_fk": {
           "name": "stock_movements_item_id_inventory_items_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_location_id_stock_locations_id_fk": {
           "name": "stock_movements_location_id_stock_locations_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "location_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_reverses_movement_id_stock_movements_id_fk": {
           "name": "stock_movements_reverses_movement_id_stock_movements_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "stock_movements",
           "columnsFrom": [
             "reverses_movement_id"
           ],
+          "tableTo": "stock_movements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_financial_entry_id_financial_entries_id_fk": {
           "name": "stock_movements_financial_entry_id_financial_entries_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "financial_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_asset_id_assets_id_fk": {
           "name": "stock_movements_asset_id_assets_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_work_order_id_work_orders_id_fk": {
           "name": "stock_movements_work_order_id_work_orders_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "work_orders",
           "columnsFrom": [
             "work_order_id"
           ],
+          "tableTo": "work_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_party_id_parties_id_fk": {
           "name": "stock_movements_party_id_parties_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "parties",
           "columnsFrom": [
             "party_id"
           ],
+          "tableTo": "parties",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_purchase_receipt_line_id_purchase_receipt_lines_id_fk": {
           "name": "stock_movements_purchase_receipt_line_id_purchase_receipt_lines_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "purchase_receipt_lines",
           "columnsFrom": [
             "purchase_receipt_line_id"
           ],
+          "tableTo": "purchase_receipt_lines",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_transfer_order_line_id_transfer_order_lines_id_fk": {
           "name": "stock_movements_transfer_order_line_id_transfer_order_lines_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "transfer_order_lines",
           "columnsFrom": [
             "transfer_order_line_id"
           ],
+          "tableTo": "transfer_order_lines",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "stock_movements_created_by_command_id_commands_id_fk": {
           "name": "stock_movements_created_by_command_id_commands_id_fk",
           "tableFrom": "stock_movements",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8803,9 +8587,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "telemetry_events_kind_name_idx": {
           "name": "telemetry_events_kind_name_idx",
@@ -8830,24 +8614,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "events_workspace_id_workspaces_id_fk": {
           "name": "events_workspace_id_workspaces_id_fk",
           "tableFrom": "events",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -8922,9 +8706,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_confirmation_lines_line_uq": {
           "name": "transfer_confirmation_lines_line_uq",
@@ -8949,9 +8733,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_confirmation_lines_movement_uq": {
           "name": "transfer_confirmation_lines_movement_uq",
@@ -8970,76 +8754,76 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_confirmation_lines_workspace_id_workspaces_id_fk": {
           "name": "transfer_confirmation_lines_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_confirmation_lines",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmation_lines_confirmation_id_transfer_confirmations_id_fk": {
           "name": "transfer_confirmation_lines_confirmation_id_transfer_confirmations_id_fk",
           "tableFrom": "transfer_confirmation_lines",
-          "tableTo": "transfer_confirmations",
           "columnsFrom": [
             "confirmation_id"
           ],
+          "tableTo": "transfer_confirmations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmation_lines_transfer_line_id_transfer_order_lines_id_fk": {
           "name": "transfer_confirmation_lines_transfer_line_id_transfer_order_lines_id_fk",
           "tableFrom": "transfer_confirmation_lines",
-          "tableTo": "transfer_order_lines",
           "columnsFrom": [
             "transfer_line_id"
           ],
+          "tableTo": "transfer_order_lines",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmation_lines_movement_id_stock_movements_id_fk": {
           "name": "transfer_confirmation_lines_movement_id_stock_movements_id_fk",
           "tableFrom": "transfer_confirmation_lines",
-          "tableTo": "stock_movements",
           "columnsFrom": [
             "movement_id"
           ],
+          "tableTo": "stock_movements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmation_lines_created_by_command_id_commands_id_fk": {
           "name": "transfer_confirmation_lines_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_confirmation_lines",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9126,9 +8910,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_confirmations_ws_transfer_idx": {
           "name": "transfer_confirmations_ws_transfer_idx",
@@ -9153,89 +8937,89 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_confirmations_workspace_id_workspaces_id_fk": {
           "name": "transfer_confirmations_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmations_transfer_id_transfer_orders_id_fk": {
           "name": "transfer_confirmations_transfer_id_transfer_orders_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "transfer_orders",
           "columnsFrom": [
             "transfer_id"
           ],
+          "tableTo": "transfer_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmations_confirmed_by_principal_id_principals_id_fk": {
           "name": "transfer_confirmations_confirmed_by_principal_id_principals_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "principals",
           "columnsFrom": [
             "confirmed_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmations_source_entry_id_financial_entries_id_fk": {
           "name": "transfer_confirmations_source_entry_id_financial_entries_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "source_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmations_destination_entry_id_financial_entries_id_fk": {
           "name": "transfer_confirmations_destination_entry_id_financial_entries_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "destination_entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_confirmations_created_by_command_id_commands_id_fk": {
           "name": "transfer_confirmations_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_confirmations",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9304,9 +9088,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_dispatch_lines_line_uq": {
           "name": "transfer_dispatch_lines_line_uq",
@@ -9325,9 +9109,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_dispatch_lines_movement_uq": {
           "name": "transfer_dispatch_lines_movement_uq",
@@ -9346,63 +9130,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_dispatch_lines_workspace_id_workspaces_id_fk": {
           "name": "transfer_dispatch_lines_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_dispatch_lines",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk": {
           "name": "transfer_dispatch_lines_transfer_line_id_transfer_order_lines_id_fk",
           "tableFrom": "transfer_dispatch_lines",
-          "tableTo": "transfer_order_lines",
           "columnsFrom": [
             "transfer_line_id"
           ],
+          "tableTo": "transfer_order_lines",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_dispatch_lines_movement_id_stock_movements_id_fk": {
           "name": "transfer_dispatch_lines_movement_id_stock_movements_id_fk",
           "tableFrom": "transfer_dispatch_lines",
-          "tableTo": "stock_movements",
           "columnsFrom": [
             "movement_id"
           ],
+          "tableTo": "stock_movements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_dispatch_lines_created_by_command_id_commands_id_fk": {
           "name": "transfer_dispatch_lines_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_dispatch_lines",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9483,9 +9267,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_order_lines_transfer_key_uq": {
           "name": "transfer_order_lines_transfer_key_uq",
@@ -9510,9 +9294,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_order_lines_ws_item_idx": {
           "name": "transfer_order_lines_ws_item_idx",
@@ -9531,63 +9315,63 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_order_lines_workspace_id_workspaces_id_fk": {
           "name": "transfer_order_lines_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_order_lines",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_order_lines_transfer_id_transfer_orders_id_fk": {
           "name": "transfer_order_lines_transfer_id_transfer_orders_id_fk",
           "tableFrom": "transfer_order_lines",
-          "tableTo": "transfer_orders",
           "columnsFrom": [
             "transfer_id"
           ],
+          "tableTo": "transfer_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_order_lines_item_id_inventory_items_id_fk": {
           "name": "transfer_order_lines_item_id_inventory_items_id_fk",
           "tableFrom": "transfer_order_lines",
-          "tableTo": "inventory_items",
           "columnsFrom": [
             "item_id"
           ],
+          "tableTo": "inventory_items",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_order_lines_created_by_command_id_commands_id_fk": {
           "name": "transfer_order_lines_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_order_lines",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9747,9 +9531,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_orders_ws_number_uq": {
           "name": "transfer_orders_ws_number_uq",
@@ -9768,9 +9552,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_orders_ws_created_idx": {
           "name": "transfer_orders_ws_created_idx",
@@ -9795,9 +9579,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_orders_ws_source_idx": {
           "name": "transfer_orders_ws_source_idx",
@@ -9816,9 +9600,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_orders_ws_destination_idx": {
           "name": "transfer_orders_ws_destination_idx",
@@ -9837,141 +9621,141 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_orders_workspace_id_workspaces_id_fk": {
           "name": "transfer_orders_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_requester_principal_id_principals_id_fk": {
           "name": "transfer_orders_requester_principal_id_principals_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "requester_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_source_branch_id_branches_id_fk": {
           "name": "transfer_orders_source_branch_id_branches_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "branches",
           "columnsFrom": [
             "source_branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_source_store_id_stock_locations_id_fk": {
           "name": "transfer_orders_source_store_id_stock_locations_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "source_store_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_destination_branch_id_branches_id_fk": {
           "name": "transfer_orders_destination_branch_id_branches_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "branches",
           "columnsFrom": [
             "destination_branch_id"
           ],
+          "tableTo": "branches",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_destination_store_id_stock_locations_id_fk": {
           "name": "transfer_orders_destination_store_id_stock_locations_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "stock_locations",
           "columnsFrom": [
             "destination_store_id"
           ],
+          "tableTo": "stock_locations",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_decided_by_principal_id_principals_id_fk": {
           "name": "transfer_orders_decided_by_principal_id_principals_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "decided_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_cancelled_by_principal_id_principals_id_fk": {
           "name": "transfer_orders_cancelled_by_principal_id_principals_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "cancelled_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_dispatched_by_principal_id_principals_id_fk": {
           "name": "transfer_orders_dispatched_by_principal_id_principals_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "principals",
           "columnsFrom": [
             "dispatched_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_orders_created_by_command_id_commands_id_fk": {
           "name": "transfer_orders_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_orders",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10088,9 +9872,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "transfer_settlements_ws_transfer_idx": {
           "name": "transfer_settlements_ws_transfer_idx",
@@ -10115,102 +9899,102 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "transfer_settlements_workspace_id_workspaces_id_fk": {
           "name": "transfer_settlements_workspace_id_workspaces_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_transfer_id_transfer_orders_id_fk": {
           "name": "transfer_settlements_transfer_id_transfer_orders_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "transfer_orders",
           "columnsFrom": [
             "transfer_id"
           ],
+          "tableTo": "transfer_orders",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_transfer_line_id_transfer_order_lines_id_fk": {
           "name": "transfer_settlements_transfer_line_id_transfer_order_lines_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "transfer_order_lines",
           "columnsFrom": [
             "transfer_line_id"
           ],
+          "tableTo": "transfer_order_lines",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_settled_by_principal_id_principals_id_fk": {
           "name": "transfer_settlements_settled_by_principal_id_principals_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "principals",
           "columnsFrom": [
             "settled_by_principal_id"
           ],
+          "tableTo": "principals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_movement_id_stock_movements_id_fk": {
           "name": "transfer_settlements_movement_id_stock_movements_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "stock_movements",
           "columnsFrom": [
             "movement_id"
           ],
+          "tableTo": "stock_movements",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_entry_id_financial_entries_id_fk": {
           "name": "transfer_settlements_entry_id_financial_entries_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "financial_entries",
           "columnsFrom": [
             "entry_id"
           ],
+          "tableTo": "financial_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "transfer_settlements_created_by_command_id_commands_id_fk": {
           "name": "transfer_settlements_created_by_command_id_commands_id_fk",
           "tableFrom": "transfer_settlements",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10372,9 +10156,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "work_orders_ws_status_idx": {
           "name": "work_orders_ws_status_idx",
@@ -10393,9 +10177,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "work_orders_ws_number_uq": {
           "name": "work_orders_ws_number_uq",
@@ -10414,63 +10198,63 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "work_orders_workspace_id_workspaces_id_fk": {
           "name": "work_orders_workspace_id_workspaces_id_fk",
           "tableFrom": "work_orders",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "work_orders_asset_id_assets_id_fk": {
           "name": "work_orders_asset_id_assets_id_fk",
           "tableFrom": "work_orders",
-          "tableTo": "assets",
           "columnsFrom": [
             "asset_id"
           ],
+          "tableTo": "assets",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "work_orders_issue_id_operational_issues_id_fk": {
           "name": "work_orders_issue_id_operational_issues_id_fk",
           "tableFrom": "work_orders",
-          "tableTo": "operational_issues",
           "columnsFrom": [
             "issue_id"
           ],
+          "tableTo": "operational_issues",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "work_orders_created_by_command_id_commands_id_fk": {
           "name": "work_orders_created_by_command_id_commands_id_fk",
           "tableFrom": "work_orders",
-          "tableTo": "commands",
           "columnsFrom": [
             "created_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10547,37 +10331,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "workspace_modules_workspace_id_workspaces_id_fk": {
           "name": "workspace_modules_workspace_id_workspaces_id_fk",
           "tableFrom": "workspace_modules",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "workspace_modules_updated_by_command_id_commands_id_fk": {
           "name": "workspace_modules_updated_by_command_id_commands_id_fk",
           "tableFrom": "workspace_modules",
-          "tableTo": "commands",
           "columnsFrom": [
             "updated_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10647,37 +10431,37 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "workspace_templates_workspace_id_workspaces_id_fk": {
           "name": "workspace_templates_workspace_id_workspaces_id_fk",
           "tableFrom": "workspace_templates",
-          "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
           ],
+          "tableTo": "workspaces",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "workspace_templates_updated_by_command_id_commands_id_fk": {
           "name": "workspace_templates_updated_by_command_id_commands_id_fk",
           "tableFrom": "workspace_templates",
-          "tableTo": "commands",
           "columnsFrom": [
             "updated_by_command_id"
           ],
+          "tableTo": "commands",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10751,10 +10535,10 @@
       "uniqueConstraints": {
         "workspaces_slug_unique": {
           "name": "workspaces_slug_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderCompose, renderViteConfig, storageImageFrom } from "./render.js";
+import { renderCompose, renderConsoleViteConfig, renderViteConfig, storageImageFrom } from "./render.js";
 import { PROTECTED_VOLUME, REPO_ROOT, slotPorts } from "./slot.js";
 
 const appliance = readFileSync(path.join(REPO_ROOT, "docker-compose.yml"), "utf8");
@@ -47,5 +47,15 @@ describe("renderViteConfig", () => {
     expect(config.match(/"\/v1": "http:\/\/127\.0\.0\.1:24032"/g)).toHaveLength(2);
     expect(config).toContain("strictPort: true");
     expect(config).not.toContain("3001");
+  });
+});
+
+describe("renderConsoleViteConfig", () => {
+  it("keeps the Console's own proxy, and its caches and build in the slot", () => {
+    const config = renderConsoleViteConfig("/repo/apps/console/vite.config.ts", "/repo/apps/console", "/repo/.verify/slots/3/console-cache", "/repo/.verify/slots/3/console-dist");
+    expect(config).toContain('from "/repo/apps/console/vite.config.ts"');
+    expect(config).toContain('cacheDir: "/repo/.verify/slots/3/console-cache"');
+    expect(config).toContain('outDir: "/repo/.verify/slots/3/console-dist"');
+    expect(config).not.toContain("proxy");
   });
 });

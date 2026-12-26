@@ -1,22 +1,23 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeftRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { type TransferOrderListItem, type TransferOrderStatus } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
-import { DataTable, type DataTableColumn } from "@/components/data-table";
-import { FilterChips } from "@/components/filter-chips";
+import { DataTable, type DataTableColumn, type DataTableFilter } from "@/components/data-table";
 import { ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
+import { everyPage, exportDay } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScope } from "@/shell/branch-scope.js";
 import { canAskTransfer, canReadTransfers } from "./permissions.js";
 import { TransferOrderForm } from "./TransferOrderForm.js";
-import { TransferStatusBadge } from "./TransferStatusBadge.js";
+import { TransferStatusBadge, transferStatusText } from "./TransferStatusBadge.js";
 import { PageStart } from "./page-start.js";
 import { useTransferOrders } from "./useTransferOrders.js";
 
@@ -31,31 +32,53 @@ function useTransferColumns(): DataTableColumn<TransferOrderListItem>[] {
     const route = (order: TransferOrderListItem) =>
       t("stock.transfers.route", { from: order.source.branch.name, to: order.destination.branch.name });
     const items = (order: TransferOrderListItem) =>
-      t("stock.transfers.itemsLine", { count: order.lineCount, units: order.requestedUnits });
+      t("stock.transfers.itemsLine", { count: order.lineCount });
     const requested = (order: TransferOrderListItem) =>
       t("stock.transfers.requestedLine", {
         name: order.requester.displayName ?? t("history.actor.unknown"),
-        date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),
+        date: formatDate(order.createdAt, undefined, "short"),
       });
     return [
       {
-        ...column("number", { phone: "meta", phoneOrder: 1 }),
+        ...column("number", {
+          phone: "meta",
+          phoneOrder: 1,
+          exportValue: (order) => recordNumber("transfer_order", order.transferNumber),
+        }),
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">{recordNumber("transfer_order", row.original.transferNumber)}</span>
         ),
       },
-      { ...column("route", { phone: "title", phoneText: route }), cell: ({ row }) => route(row.original) },
-      { ...column("items", { phone: "meta", phoneText: items }), cell: ({ row }) => items(row.original) },
-      { ...column("requester", { phone: "hidden" }), cell: ({ row }) => requested(row.original) },
+      { ...column("route", {
+          phone: "title",
+          phoneText: route,
+          exportValue: [
+            { label: t("stock.transfers.columns.from"), value: (order) => order.source.branch.name },
+            { label: t("stock.transfers.columns.to"), value: (order) => order.destination.branch.name },
+          ],
+        }), cell: ({ row }) => route(row.original) },
+      { ...column("items", {
+          phone: "meta",
+          phoneText: items,
+          exportValue: [
+            { label: t("stock.transfers.columns.items"), value: (order) => order.lineCount },
+            { label: t("stock.transfers.columns.units"), value: (order) => order.requestedUnits },
+          ],
+        }), cell: ({ row }) => items(row.original) },
+      { ...column("requester", {
+          phone: "hidden",
+          exportValue: [
+            { label: t("stock.transfers.columns.requester"), value: (order) => order.requester.displayName },
+            { label: t("stock.transfers.columns.requestedAt"), value: (order) => exportDay(order.createdAt) },
+          ],
+        }), cell: ({ row }) => requested(row.original) },
       {
-        ...column("status", { phone: "status" }),
+        ...column("status", { phone: "status", exportValue: (order) => transferStatusText(order, t) }),
         cell: ({ row }) => <TransferStatusBadge transfer={row.original} />,
       },
     ];
   }, [t, recordNumber]);
 }
-
-type TransfersShown = TransferOrderStatus | "ALL";
 
 /** Stock › Transfer orders: every transfer that leaves or reaches the viewer's branches. */
 export function TransfersTab() {
@@ -73,16 +96,16 @@ export function TransfersTab() {
   return <TransfersList />;
 }
 
-/** The steps of a transfer that still wait for someone; the finished ones are under All. */
-const IN_VIEW: readonly TransferOrderStatus[] = ["WAITING_APPROVAL", "APPROVED", "IN_TRANSIT"];
+const FILTER_KEYS = ["status"] as const;
+const STATUSES = ["WAITING_APPROVAL", "APPROVED", "IN_TRANSIT", "COMPLETE", "REJECTED", "CANCELLED"] as const satisfies readonly TransferOrderStatus[];
 
 function TransfersList() {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
-  const status = useSearch({ from: "/app/stock/transfers", select: (search) => search.status });
-  const shown: TransfersShown = status ?? "ALL";
+  const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
+  const status = filterValues.status as TransferOrderStatus | undefined;
   const [asking, setAsking] = useState(false);
   const transfers = useTransferOrders({ status });
   const branches = transfers.data?.pages[0]?.companyBranches ?? [];
@@ -94,8 +117,14 @@ function TransfersList() {
   const { scoped } = useBranchScope();
   const nothingYet = transfers.isSuccess && rows.length === 0 && status === undefined;
   const startsBelow = nothingYet && !scoped;
-  // Another status, from a link, keeps its own chip.
-  const filters = shown === "ALL" || IN_VIEW.includes(shown) ? (["ALL", ...IN_VIEW] as const) : (["ALL", ...IN_VIEW, shown] as const);
+  const filters: DataTableFilter[] = [
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("stock.transfers.columns.status"),
+      options: STATUSES.map((value) => ({ value, label: t(`stock.transfers.filters.${value}`) })),
+    },
+  ];
   const open = (transferId: string) =>
     void navigate({ to: "/stock/transfers/$transferId", params: { transferId } });
 
@@ -109,24 +138,11 @@ function TransfersList() {
           </Button>
         </PageStart>
       )}
-      {!nothingYet && (
-        <FilterChips
-          label={t("stock.transfers.filters.show")}
-          value={shown}
-          onChange={(next: TransfersShown) =>
-            void navigate({ to: "/stock/transfers", replace: true, search: next === "ALL" ? {} : { status: next } })
-          }
-          options={filters.map((key) => ({
-            key,
-            label: t(`stock.transfers.filters.${key}`),
-          }))}
-        />
-      )}
       {canAskTransfer(me?.role) && branches.length === 1 && (
-        <p className="mt-2 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
+        <p className="mb-4 text-sm text-muted-foreground">{t("stock.transfers.oneBranch")}</p>
       )}
-      <BranchScopeLine className="mt-4" count={transfers.isPending ? undefined : rows.length} hasMore={transfers.hasNextPage} />
-      <div className="mt-4">
+      <BranchScopeLine className="mb-4" count={transfers.isPending ? undefined : rows.length} hasMore={transfers.hasNextPage} />
+      <div>
         {transfers.isError ? (
           <ErrorState
             message={t("stock.transfers.loadFailed")}
@@ -140,6 +156,8 @@ function TransfersList() {
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "number" }}
             onRowClick={(row) => open(row.id)}
+            {...(!nothingYet && { filters, filterValues, onFilterChange: setFilterValues })}
+            exportAs={{ fileName: t("dataTable.fileNames.transfers"), loadAll: () => everyPage(transfers) }}
             loadMore={{
               hasNextPage: transfers.hasNextPage,
               isFetching: transfers.isFetchingNextPage,

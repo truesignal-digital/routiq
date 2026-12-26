@@ -8,11 +8,13 @@ Run ROUTIQ on an isolated slot (own compose project, volumes and ports), drive i
 with a headless browser, and keep the evidence under .verify/.
 
 Commands
-  up [--slot N] [--reseed] [--built]
+  up [--slot N] [--reseed] [--built] [--console]
                                start postgres + storage (compose project routiq-verify-N),
                                the API (migrates at boot), the demo seed, and the web app;
                                --built builds it and serves the build (vite preview), so
-                               load times match a deployed app instead of the dev server
+                               load times match a deployed app instead of the dev server;
+                               --console also starts our own Console and its server, on
+                               http://localhost (its cookie needs that name)
   doctor [--slot N]            PASS/FAIL health checks; exits 1 on any failure
   status                       list slots that are up in this checkout
   login [--role R] [--lang en] log in through the UI and screenshot the landing page
@@ -29,14 +31,15 @@ Commands
                                reel-sheet.png; with --before, both runs play side by side,
                                synced at each shot, and the end card compares their counts.
                                Without run-dir: the newest drive run.
-  logs [api|web|seed|all]      tail the slot's process logs
+  logs [api|web|seed|consoleApi|console|all]
+                               tail the slot's process logs
   down [--slot N]              stop this slot's processes; remove only routiq-verify-N
                                containers and volumes. Evidence stays.
 
 Every command except status takes --slot N; without it the command uses slot 1
 (or ROUTIQ_VERIFY_SLOT), so pass --slot whenever you brought up another slot.
 Slots: N is 0-99. Slot N uses ports 24000+10N:
-postgres +0, storage +1, api +2, web +3.
+postgres +0, storage +1, api +2, web +3, Console server +4, Console +5.
 Roles: director (emilienne, the default), admin (boris), admin-yde (amadou), finance (nadege),
 cashier (clarisse), technician (herve), driver (sali), driver-yde (patrice); role codes and
 usernames work too.`;
@@ -50,7 +53,7 @@ async function main(command: Command): Promise<boolean> {
       status();
       return true;
     case "up":
-      await up(command.slot, command.reseed, command.built);
+      await up(command.slot, { reseed: command.reseed, built: command.built, console: command.console });
       return true;
     case "down":
       await down(command.slot);

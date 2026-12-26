@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Ban, FileWarning, Hourglass, RotateCw, Undo2 } from "lucide-react";
+import { Ban, Banknote, FileWarning, Hourglass, RotateCw, Undo2 } from "lucide-react";
 import type { FinancialEntryDetail } from "@routiq/contracts";
 import { RecordText } from "@/components/record-number";
 import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-page.js";
@@ -11,10 +11,20 @@ import { useCommandLabel } from "@/commands/labels.js";
 import { entryName } from "@/finance/entry-name.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
+import { owedSentence } from "@/finance/payments/words.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
-import { amountKind, cancellationReasonWords, entryAssets, rejectedBy } from "@/finance/model.js";
+import { amountKind, cancellationReasonWords, entryAssets, isFuelEntry, rejectedBy } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
-import { formatDate, formatMoney, formatMonth, formatPaymentMethod, localizedLabel, startOfSentence } from "@/lib/format.js";
+import {
+  formatDate,
+  formatLitres,
+  formatMoney,
+  formatMonth,
+  formatPaymentMethod,
+  localizedLabel,
+  startOfSentence,
+} from "@/lib/format.js";
 
 export const ENTRY_TABS = ["overview", "receipt", "history"] as const;
 export type EntryTab = (typeof ENTRY_TABS)[number];
@@ -35,6 +45,13 @@ export interface EntryAbilities {
   addReceipt: boolean;
 }
 
+/** What this viewer may pay or take back on the entry: the page's main action when there is some. */
+export function payableSettlement(entry: FinancialEntryDetail) {
+  const { settlement } = entry;
+  if (settlement == null || settlement.owed === null || !settlement.canPay || entry.status === "SUBMITTED") return undefined;
+  return { ...settlement, owed: settlement.owed };
+}
+
 /**
  * The status block's sentence for an entry, when something waits or blocks:
  * waiting for approval, rejected, cancelled, a cancellation, a missing
@@ -43,19 +60,31 @@ export interface EntryAbilities {
 export function useEntryStatus(
   entry: FinancialEntryDetail,
   can: EntryAbilities,
-  actions: { decision: ReactNode; attach: ReactNode; recordAgain: ReactNode },
+  actions: { decision: ReactNode; attach: ReactNode; recordAgain: ReactNode; pay: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const recorder = entry.recordedBy.displayName ?? t("history.actor.unknown");
+  const payable = payableSettlement(entry);
+  const pay = payable === undefined ? undefined : actions.pay;
 
   if (entry.status === "SUBMITTED") {
     return {
       tone: "waiting",
       icon: Hourglass,
       lead: t(can.decide ? "finance.entries.detail.statusBlock.waitingYou" : "finance.entries.detail.statusBlock.waiting"),
-      follow: can.aboveBand
-        ? t("finance.entries.detail.directionDecides")
-        : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      follow: [
+        ...(entry.litresAboveTank == null
+          ? []
+          : [
+              t("finance.entries.detail.statusBlock.aboveTank", {
+                litres: formatLitres(entry.litres ?? 0, i18n.language),
+                tank: formatLitres(entry.litresAboveTank, i18n.language),
+              }),
+            ]),
+        can.aboveBand
+          ? t("finance.entries.detail.directionDecides")
+          : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      ].join(" "),
       action: can.decide ? actions.decision : undefined,
     };
   }
@@ -96,7 +125,7 @@ export function useEntryStatus(
               },
             ],
           }),
-      action: can.recordAgain ? actions.recordAgain : undefined,
+      action: can.recordAgain ? actions.recordAgain : pay,
     };
   }
 
@@ -120,6 +149,7 @@ export function useEntryStatus(
           body: <ReversalLink entryId={entry.reversesEntryId} type="reverses" />,
         },
       ],
+      action: pay,
     };
   }
 
@@ -140,6 +170,23 @@ export function useEntryStatus(
               },
             ],
           }),
+      action: pay,
+    };
+  }
+
+  if (payable !== undefined) {
+    return {
+      tone: "waiting",
+      icon: Banknote,
+      lead: owedSentence(
+        t,
+        payable.owed.kind,
+        payable.party,
+        formatMoney(payable.owed.amountMinor, { currency: payable.currency, locale: i18n.language }),
+      ),
+      follow:
+        entry.evidence.state === "NOT_SUPPLIED" ? t("finance.entries.detail.statusBlock.noReceipt") : null,
+      action: pay,
     };
   }
 
@@ -225,7 +272,16 @@ export function EntryOverview({
             </span>
           }
         />
-        <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        {isFuelEntry(entry) && (
+          <Fact
+            label={t("finance.record.litresLabel")}
+            value={formatLitres(entry.litres, locale)}
+            onAdd={addable}
+          />
+        )}
+        {!entry.settlement && (
+          <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        )}
         <Fact label={t("finance.entries.detail.counterparty")} value={entry.counterpartyName} onAdd={addable} />
         <Fact
           label={t("finance.entries.detail.recordedByLabel")}
@@ -241,6 +297,15 @@ export function EntryOverview({
             label={t("finance.entries.detail.sourceReference")}
             value={<span className="tabular-nums">{entry.sourceReference}</span>}
           />
+        )}
+        {entry.settlement && (
+          <div className="sm:col-span-2">
+            <SettlementBlock
+              settlement={entry.settlement}
+              expense={{ number: entry.entryNumber, name: entryName(entry, locale) }}
+              payElsewhere={!can.recordAgain && payableSettlement(entry) !== undefined}
+            />
+          </div>
         )}
       </FactsSection>
 

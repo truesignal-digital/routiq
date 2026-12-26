@@ -1,4 +1,5 @@
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * Direction's notes in the vehicle To-do (#98), on VH001 (Douala).
@@ -23,7 +24,7 @@ async function openVehicle(ctx: DriveContext): Promise<string> {
   const { page, t, quiet } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH001/ }).first().click();
+  await openListRow(page, "VH001");
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
@@ -125,26 +126,20 @@ async function asTeam(ctx: DriveContext): Promise<void> {
   });
 
   await page
-    .getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") })
+    .getByRole("navigation", { name: t("Sections du camion", "Truck sections") })
     .getByRole("tab", { name: new RegExp(`^${t("Historique", "History")}`) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith("/history"));
   await quiet();
-  const seenEvent = page.locator("li:not(:has(li))").filter({ hasText: t("Note marquée comme vue", "Note marked as seen") }).first();
-  await seenEvent.waitFor();
-  await settle(ctx);
-  await shot("history", {
-    caption: "History records who marked it as seen",
-    highlight: seenEvent,
-  });
-  await seenEvent.getByRole("button", { name: t("Ouvrir", "Open"), exact: true }).click();
-  const panel = page.getByRole("dialog").first();
-  const seen = panel.getByText(new RegExp(`^${t("Vu par", "Seen by")} `));
+  const story = page.getByTestId("history-story").filter({ hasText: t("a vu la note", "saw the note") }).first();
+  await story.waitFor();
+  await story.getByRole("button").first().click();
+  const seen = story.getByTestId("history-line").filter({ hasText: t("a vu la note", "saw the note") });
   await seen.waitFor();
   await settle(ctx);
-  await shot("seen-by", {
-    caption: "The note stays on the record and says who saw it, and when",
-    highlight: seen,
+  await shot("history", {
+    caption: "The note's block in History says who wrote it and who saw it, and when",
+    highlight: story,
   });
 
   const after = await directionNotes(ctx, assetId);

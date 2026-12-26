@@ -13,8 +13,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("../finance/WaitingApprovals.js", () => ({
-  WaitingApprovals: ({ arrivingWidened }: { arrivingWidened?: boolean }) => (
-    <div data-testid="queue" data-widened={String(arrivingWidened)} />
+  WaitingApprovals: ({ branch, onBranchChange }: { branch?: string; onBranchChange: (branch: string) => void }) => (
+    <button data-testid="queue" data-branch={branch} onClick={() => onBranchChange("all")} />
   ),
 }));
 
@@ -51,14 +51,22 @@ afterEach(cleanup);
 describe("Money › To approve (#664)", () => {
   it("is the approver's queue, preset to the shell's branch", () => {
     renderAs("FINANCE");
-    expect(screen.getByTestId("queue").dataset["widened"]).toBe("false");
+    expect(screen.getByTestId("queue").dataset["branch"]).toBeUndefined();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("writes the chosen branch in the address, so a reload or a sent link keeps it", () => {
+    renderAs("FINANCE");
+    screen.getByTestId("queue").click();
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ to: ".", replace: true, search: { branch: "all" } }),
+    );
   });
 
   it("opens widened when a link already named the other branches", () => {
     routeSearch.current = { branch: "all" };
     renderAs("DIRECTOR");
-    expect(screen.getByTestId("queue").dataset["widened"]).toBe("true");
+    expect(screen.getByTestId("queue").dataset["branch"]).toBe("all");
   });
 
   it("sends anyone who decides nothing to Entries", () => {

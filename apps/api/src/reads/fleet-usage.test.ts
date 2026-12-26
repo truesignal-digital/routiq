@@ -200,6 +200,8 @@ describe("GET /v1/assets/usage", () => {
       costPerKmMinor: 150,
       fuelPerKmMinor: 150,
       fuelAboveMedianPercent: null,
+      // The fuel was recorded without its litres.
+      litresPer100Km: null,
     });
     expect(vehicle(body, "VH002").money?.fuelPerKmMinor).toBe(120);
     expect(vehicle(body, "VH003").money).toMatchObject({ fuelPerKmMinor: 300, fuelAboveMedianPercent: 100 });
@@ -229,8 +231,13 @@ describe("GET /v1/assets/usage", () => {
     expect(body.onTheRoad.last).toEqual({ tripDays: 4, recordedDays: 6, notRecordedDays: 7 * 30 - 6 });
     expect(body.onTheRoad.previous).toEqual({ tripDays: 0, recordedDays: 0, notRecordedDays: 7 * 30 });
     expect(body.offRoadByMonth).toHaveLength(12);
-    expect(body.offRoadByMonth?.at(-1)).toEqual({ periodCode: today.slice(0, 7), days: 1, partial: true });
-    expect(body.offRoadByMonth?.slice(0, -1).every((month) => month.days === 0 && !month.partial)).toBe(true);
+    expect(body.offRoadByMonth?.at(-1)).toEqual({
+      periodCode: today.slice(0, 7),
+      days: 1,
+      vehicles: [{ assetId: vehicle(body, "VH005").assetId, days: 1 }],
+      partial: true,
+    });
+    expect(body.offRoadByMonth?.slice(0, -1).every((month) => month.days === 0 && month.vehicles.length === 0 && !month.partial)).toBe(true);
   });
 
   it("gives km driven empty and revenue per km by route over the closed trips", async () => {

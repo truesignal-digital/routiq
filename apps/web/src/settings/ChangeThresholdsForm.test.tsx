@@ -20,7 +20,7 @@ const current: ApprovalThresholdsResponse = {
 
 const recording = () => screen.getByLabelText<HTMLInputElement>("Counts at once up to");
 const ceiling = () => screen.getByLabelText<HTMLInputElement>("Finance approves up to");
-const workOrder = () => screen.getByLabelText<HTMLInputElement>("Work orders need nobody up to");
+const workOrder = () => screen.getByLabelText<HTMLInputElement>("Repairs need nobody up to");
 
 async function retype(user: UserEvent, field: HTMLInputElement, value: string) {
   await user.clear(field);

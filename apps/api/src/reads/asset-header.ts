@@ -7,6 +7,7 @@ import type {
 import { and, desc, eq, isNull, max, sql, type SQL } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import {
+  completionStands,
   ISSUE_CLOSURE_EVENTS,
   otherOpenSafetyIssues,
   WORK_ORDER_COMPLETION_EVENTS,
@@ -131,8 +132,13 @@ export async function loadAvailability(
       rowVersion: operationalIssues.rowVersion,
       reportedAt: operationalIssues.reportedAt,
       createdByCommandId: operationalIssues.createdByCommandId,
+      takenAt: operationalIssues.takenAt,
+      sentBackAt: operationalIssues.sentBackAt,
+      takenByPrincipalId: operationalIssues.takenByPrincipalId,
+      takenByName: principals.displayName,
     })
     .from(operationalIssues)
+    .leftJoin(principals, eq(principals.id, operationalIssues.takenByPrincipalId))
     .where(
       and(
         eq(operationalIssues.workspaceId, workspaceId),
@@ -149,6 +155,7 @@ export async function loadAvailability(
       number: workOrders.number,
       status: workOrders.status,
       rowVersion: workOrders.rowVersion,
+      completedAt: workOrders.completedAt,
       createdAt: commands.executedAt,
       createdByCommandId: workOrders.createdByCommandId,
     })
@@ -189,6 +196,11 @@ export async function loadAvailability(
       rowVersion: issue.rowVersion,
       reportedAt: issue.reportedAt.toISOString(),
       reportedBy: creators.get(issue.createdByCommandId) ?? UNKNOWN_ACTOR,
+      takenBy:
+        issue.takenByPrincipalId === null
+          ? null
+          : { principalId: issue.takenByPrincipalId, displayName: issue.takenByName, scope: "WORKSPACE" },
+      takenAt: issue.takenAt?.toISOString() ?? null,
       closedBy: issue.status === "OPEN" ? null : (closers.get(issue.id) ?? null),
     },
     workOrders: orders.map((order) => ({
@@ -203,6 +215,7 @@ export async function loadAvailability(
       completedBy: COMPLETION_DECLARED.has(order.status)
         ? (completers.get(order.id) ?? null)
         : null,
+      sentBack: order.status === "COMPLETED" && !completionStands(order, issue),
     })),
     otherOpenSafetyIssues: otherOpen,
   };

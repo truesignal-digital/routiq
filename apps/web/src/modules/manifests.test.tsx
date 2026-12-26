@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { MODULE_MANIFESTS, ROLES, type ModuleCode, type Role, type ToggleableModuleCode } from "@routiq/contracts";
 import { actionChoices, isActionGroup } from "../action/choices.js";
 import { showsDashboardOverview, showsFleetCard } from "../dashboard/cards.js";
+import { offeredForms } from "../forms/forms.js";
 import { visibleEntryLinks } from "../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../shell/bottom-bar.js";
 import { visibleSections } from "../shell/sections.js";
@@ -73,7 +74,7 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
       `choice ${choice.key}`,
       own(contributionOwner("actions", choice.key)),
     ]),
-    ...historyKinds(OPEN_GATES, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
+    ...historyKinds(OPEN_GATES, role, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
     ...[...PANEL_RECORD_KINDS, "readings"]
       .filter((kind) => contributes("recordPanels", kind, modules))
       .map((kind): [string, Owner] => [`panel ${kind}`, own(contributionOwner("recordPanels", kind))]),
@@ -84,6 +85,10 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
     ...PAGE_TAB_KEYS.filter((key) => contributes("pageTabs", key, modules)).map((key): [string, Owner] => [
       `page tab ${key}`,
       own(contributionOwner("pageTabs", key)),
+    ]),
+    ...offeredForms(role, modules).map((form): [string, Owner] => [
+      `form ${form.key}`,
+      own(contributionOwner("printForms", form.key)),
     ]),
     ...(links.workOrder ? [["link workOrder", "MAINTENANCE"] as [string, Owner]] : []),
     ...(links.trip ? [["link trip", "ACTIVITIES"] as [string, Owner]] : []),
@@ -117,8 +122,8 @@ describe("the contribution matrix", () => {
     expect(shown("DIRECTOR", ["CORE"])).toEqual([
       ["sidebar home", "core"],
       ["sidebar suppliers", "core"],
-      ["sidebar users", "core"],
-      ["sidebar branches", "core"],
+      ["sidebar people", "core"],
+      ["sidebar companySettings", "core"],
       ["bar home", "core"],
       ["tab now", "core"],
       ["tab details", "core"],

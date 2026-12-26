@@ -16,6 +16,7 @@ import {
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({
+  initReactI18next: { type: "3rdParty", init: () => undefined },
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) => {
       const translations: Record<string, string> = {
@@ -29,7 +30,10 @@ vi.mock("react-i18next", () => ({
         "dataTable.clearFilters": "Clear filters",
         "dataTable.clearFilter": "Clear filter: {name}",
         "dataTable.listActions": "More options",
+        "dataTable.export": "Export to Excel",
+        "vehicle.panel.moreActions": "More actions",
         "dataTable.filterAll": "All",
+        "dataTable.filterIs": "{name}: {value}",
         "dataTable.rowsPerPage": "Rows per page",
         "dataTable.pageOf": "Page {page} of {pages}",
         "dataTable.firstPage": "Go to first page",
@@ -274,6 +278,25 @@ describe("DataTable", () => {
       const { container } = render(<DataTable columns={reordered} data={[entries[0]!]} />);
 
       expect(slotText(container, "meta")).toEqual(["3 Oct · VH003"]);
+    });
+
+    it("cuts the meta line to one, unless a column asks for all of its words", () => {
+      mockDesktop(false);
+      const line = (columns: DataTableColumn<Entry>[]) => {
+        const { container } = render(<DataTable columns={columns} data={[entries[0]!]} />);
+        const { className } = container.querySelector('[data-slot="data-table-row-meta"]')!;
+        cleanup();
+        return className;
+      };
+
+      expect(line(entryColumns)).toContain("truncate");
+      const wrapping = line(
+        entryColumns.map((column) =>
+          column.header === "Date" ? { ...column, meta: { ...column.meta, phoneWrap: true } } : column,
+        ),
+      );
+      expect(wrapping).not.toContain("truncate");
+      expect(wrapping).not.toContain("nowrap");
     });
 
     it("divides rows with a line instead of boxing them as cards", () => {
@@ -1055,7 +1078,7 @@ describe("DataTable", () => {
       expect(within(drawer).getByText("Internal ID person-1")).toBeTruthy();
     });
 
-    it("leaves the rest of the row inert", async () => {
+    it("opens from any plain part of the row", async () => {
       render(
         <DataTable
           columns={columns}
@@ -1065,13 +1088,8 @@ describe("DataTable", () => {
         />,
       );
 
-      // A non-primary cell — the row body no longer opens anything, which is
-      // what frees it to carry action controls.
       await userEvent.click(screen.getByText("ada@example.com"));
-      expect(screen.queryByRole("dialog")).toBeNull();
-
-      await userEvent.click(screen.getAllByRole("row")[1]!);
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(within(await screen.findByRole("dialog")).getByText("Internal ID person-1")).toBeTruthy();
     });
 
     it("announces the primary cell as opening a dialog", () => {
@@ -1213,6 +1231,24 @@ describe("DataTable", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
+    it("keeps the steps nobody should take by accident behind the footer's menu", async () => {
+      const cancel = vi.fn();
+      render(
+        <DataTable
+          columns={columns}
+          data={data}
+          primaryColumn={primary}
+          rowViewer={{ ...viewer, menu: (person) => [{ key: "cancel", label: `Cancel ${person.name}`, destructive: true, onSelect: cancel }] }}
+        />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Ada Lovelace" }));
+      const drawer = await screen.findByRole("dialog");
+      expect(within(drawer).queryByText("Cancel Ada Lovelace")).toBeNull();
+      await userEvent.click(within(drawer).getByRole("button", { name: "More actions" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel Ada Lovelace" }));
+      expect(cancel).toHaveBeenCalledOnce();
+    });
+
     it("navigates instead of opening when the screen chose onRowClick", async () => {
       const onRowClick = vi.fn();
       render(
@@ -1228,6 +1264,107 @@ describe("DataTable", () => {
 
       expect(onRowClick).toHaveBeenCalledExactlyOnceWith(data[0]);
       expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  describe("a click anywhere in the row", () => {
+    const withControl: DataTableColumn<Person>[] = [
+      columns[0]!,
+      columns[1]!,
+      {
+        id: "call",
+        header: "Call",
+        cell: ({ row }) => (
+          <span>
+            <a href="#call">Call {row.original.name}</a>
+            <button type="button">Write to {row.original.name}</button>
+          </span>
+        ),
+        meta: { phone: "hidden" },
+      },
+    ];
+    const open = (over: Partial<Parameters<typeof DataTable<Person>>[0]> = {}, opens = true) => {
+      const onRowClick = vi.fn();
+      render(
+        <DataTable
+          columns={withControl}
+          data={data}
+          primaryColumn={{ columnId: "name" }}
+          {...(opens && { onRowClick })}
+          {...(over as object)}
+        />,
+      );
+      return onRowClick;
+    };
+    const rowOf = (name: string) => screen.getByText(name).closest("tr")!;
+
+    it("opens the row, once, from a plain cell or from its name", async () => {
+      const onRowClick = open();
+      expect(rowOf("Ada Lovelace").className).toContain("cursor-pointer");
+      await userEvent.click(screen.getByText("ada@example.com"));
+      expect(onRowClick).toHaveBeenCalledExactlyOnceWith(data[0]);
+      await userEvent.click(screen.getByRole("button", { name: "Grace Hopper" }));
+      expect(onRowClick).toHaveBeenCalledTimes(2);
+      expect(onRowClick).toHaveBeenLastCalledWith(data[1]);
+    });
+
+    it("leaves the controls in the row to themselves", async () => {
+      const onSelect = vi.fn();
+      const onRowClick = open({
+        enableRowSelection: true,
+        rowActions: () => [{ key: "retire", label: "Retire", onSelect }],
+      });
+      await userEvent.click(screen.getByRole("link", { name: "Call Ada Lovelace" }));
+      await userEvent.click(screen.getByRole("button", { name: "Write to Ada Lovelace" }));
+      const row = rowOf("Ada Lovelace");
+      const tick = within(row).getByRole("checkbox");
+      await userEvent.click(tick);
+      // Just beside the tick box is a missed tick, not a wish to leave the list.
+      await userEvent.click(tick.closest("td")!);
+      await userEvent.click(within(row).getByRole("button", { name: "Actions" }));
+      // The menu is drawn at the end of the page, yet React sends its clicks through the row.
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Retire" }));
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it("does not open while text is being selected to copy", async () => {
+      const onRowClick = open();
+      const cell = screen.getByText("ada@example.com");
+      await userEvent.pointer([
+        { keys: "[MouseLeft>]", target: cell, offset: 0 },
+        { target: cell, offset: 5 },
+        { keys: "[/MouseLeft]", target: cell, offset: 5 },
+      ]);
+      expect(window.getSelection()?.toString()).toBe("ada@e");
+      expect(onRowClick).not.toHaveBeenCalled();
+      window.getSelection()?.removeAllRanges();
+    });
+
+    it("keeps one tab stop per row and the row's own role", () => {
+      open({ columns });
+      const row = rowOf("Ada Lovelace");
+      expect(row.getAttribute("role")).toBeNull();
+      expect(row.hasAttribute("tabindex")).toBe(false);
+      expect(within(row).getAllByRole("button")).toHaveLength(1);
+    });
+
+    it("shows no pointer and no hover tone where nothing opens", () => {
+      open({}, false);
+      expect(rowOf("Ada Lovelace").className).not.toContain("cursor-pointer");
+      expect(rowOf("Ada Lovelace").className).toContain("hover:bg-transparent");
+    });
+
+    it("leaves a row with no record behind it as plain text", async () => {
+      const onRowClick = open({
+        primaryColumn: { columnId: "name", opens: (person) => person.internalId !== "person-2" },
+      });
+      expect(screen.queryByRole("button", { name: "Grace Hopper" })).toBeNull();
+      expect(rowOf("Grace Hopper").className).not.toContain("cursor-pointer");
+      await userEvent.click(screen.getByText("grace@example.com"));
+      expect(onRowClick).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByText("ada@example.com"));
+      expect(onRowClick).toHaveBeenCalledExactlyOnceWith(data[0]);
     });
   });
 
@@ -1478,6 +1615,105 @@ describe("DataTable", () => {
       expect(screen.getByText("No people found.")).toBeTruthy();
     });
 
+    it("keeps the export menu in place beside the filters while the rows load, with nothing to export yet", async () => {
+      const list = (rows: typeof data) => (
+        <DataTable columns={columns} data={rows} filters={filters} onFilterChange={vi.fn()} exportAs={{ fileName: "people" }} />
+      );
+      const { rerender } = render(list([]));
+      await userEvent.click(screen.getByRole("button", { name: "More options" }));
+      expect((await screen.findByRole("menuitem", { name: "Export to Excel" })).getAttribute("aria-disabled")).toBe("true");
+
+      rerender(list(data));
+      expect(screen.getByRole("menuitem", { name: "Export to Excel" }).getAttribute("aria-disabled")).not.toBe("true");
+    });
+
+    it("keeps search first and puts what comes after two daily filters behind the button", () => {
+      render(
+        <DataTable
+          columns={columns}
+          data={data}
+          filters={[
+            ...["Status", "Team", "Site"].map((name) => ({
+              columnId: name,
+              type: "select" as const,
+              placeholder: name,
+              options: [{ value: "A", label: "Alpha" }],
+            })),
+            filters[0]!,
+          ]}
+          filterValues={{ Status: "A" }}
+          onFilterChange={vi.fn()}
+        />,
+      );
+
+      const search = screen.getByLabelText("Search people");
+      const boxes = screen.getAllByRole("combobox");
+      expect(boxes.map((box) => box.textContent)).toEqual([expect.stringContaining("Status: Alpha"), expect.stringContaining("Team")]);
+      expect(search.compareDocumentPosition(boxes[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.getByRole("button", { name: "Filters (0)" })).toBeTruthy();
+    });
+
+    it("names the choice in force on a list that opens on a part of itself", async () => {
+      const onFilterChange = vi.fn();
+      const open: DataTableFilter = {
+        columnId: "status",
+        type: "select",
+        placeholder: "Status",
+        defaultValue: "OPEN",
+        options: [
+          { value: "OPEN", label: "Open" },
+          { value: "ALL", label: "Every one" },
+        ],
+      };
+      const { rerender } = render(
+        <DataTable columns={columns} data={data} filters={[open]} filterValues={{}} onFilterChange={onFilterChange} />,
+      );
+      expect(screen.getByRole("combobox").textContent).toContain("Status: Open");
+      expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+      await userEvent.click(screen.getByRole("combobox"));
+      expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Open", "Every one"]);
+      await userEvent.click(screen.getByRole("option", { name: "Every one" }));
+      expect(onFilterChange).toHaveBeenLastCalledWith({ status: "ALL" });
+
+      rerender(
+        <DataTable columns={columns} data={data} filters={[open]} filterValues={{ status: "ALL" }} onFilterChange={onFilterChange} />,
+      );
+      await userEvent.click(screen.getByRole("combobox"));
+      await userEvent.click(await screen.findByRole("option", { name: "Open" }));
+      expect(onFilterChange).toHaveBeenLastCalledWith({});
+    });
+
+    it("says that starting choice on a phone too, with nothing to take off", () => {
+      mockDesktop(false);
+      render(
+        <DataTable
+          columns={columns}
+          data={data}
+          filters={[{ columnId: "status", type: "select", placeholder: "Status", defaultValue: "OPEN", options: [{ value: "OPEN", label: "Open" }] }]}
+          filterValues={{}}
+          onFilterChange={vi.fn()}
+        />,
+      );
+      expect(screen.getByText("Status: Open")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Status: Open/ })).toBeNull();
+    });
+
+    it("shows what a link narrowed the list to, with the way out", async () => {
+      const onFilterChange = vi.fn();
+      render(
+        <DataTable
+          columns={columns}
+          data={data}
+          filters={[{ columnId: "supplier", type: "link", chosen: "Akwa Truck Parts" }]}
+          filterValues={{ supplier: "x" }}
+          onFilterChange={onFilterChange}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "Filters (0)" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Clear filter: Akwa Truck Parts" }));
+      expect(onFilterChange).toHaveBeenCalledExactlyOnceWith({});
+    });
+
     describe("with filters few people use", () => {
       const withMore: DataTableFilter[] = [
         { columnId: "q", type: "search", placeholder: "Search people" },
@@ -1515,7 +1751,7 @@ describe("DataTable", () => {
 
         expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "Clear filter: Left the company" })).toBeTruthy();
-        await userEvent.click(screen.getByRole("button", { name: "Clear filter: Counted" }));
+        await userEvent.click(screen.getByRole("button", { name: "Clear filter: Status: Counted" }));
         expect(onFilterChange).toHaveBeenCalledExactlyOnceWith({ q: "ada", left: "YES" });
       });
     });
@@ -1587,7 +1823,8 @@ describe("DataTable", () => {
         },
       ];
 
-      it("collapses the filters into one button that counts the active ones", () => {
+      it("keeps the search in view, and the rest behind one button that counts them", async () => {
+        const onFilterChange = vi.fn();
         mockDesktop(false);
         render(
           <DataTable
@@ -1595,14 +1832,16 @@ describe("DataTable", () => {
             data={data}
             filters={threeFilters}
             filterValues={{ q: "ada", status: "DRAFT" }}
-            onFilterChange={vi.fn()}
+            onFilterChange={onFilterChange}
           />,
         );
 
-        expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
-        // No control stacks above the first row.
-        expect(screen.queryByLabelText("Search people")).toBeNull();
+        expect(screen.getByLabelText("Search people")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Filters (1)" })).toBeTruthy();
+        // No other control stacks above the first row: what is on reads as words.
         expect(screen.queryByRole("combobox")).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Clear filter: Status: Draft" }));
+        expect(onFilterChange).toHaveBeenCalledExactlyOnceWith({ q: "ada" });
       });
 
       it("opens a bottom sheet with the same controls and a clear action", async () => {
@@ -1621,7 +1860,6 @@ describe("DataTable", () => {
         await userEvent.click(screen.getByRole("button", { name: "Filters (1)" }));
         const sheet = await screen.findByRole("dialog");
 
-        expect(within(sheet).getByLabelText("Search people")).toBeTruthy();
         expect(within(sheet).getByRole("combobox", { name: "Status" })).toBeTruthy();
         expect(within(sheet).getByRole("combobox", { name: "Team" })).toBeTruthy();
         // Clear before the action that closes the sheet: submit goes last.
@@ -1642,7 +1880,7 @@ describe("DataTable", () => {
             columns={columns}
             data={[]}
             filters={filters}
-            filterValues={{ q: "nobody" }}
+            filterValues={{ q: "nobody", status: "DRAFT" }}
             onFilterChange={vi.fn()}
             emptyState={<p>No people found.</p>}
           />,

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, ShieldAlert, TriangleAlert, Wrench } from "lucide-react";
 import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { ErrorState, LoadingState } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDate, formatMoney, formatRelativeTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
@@ -10,12 +11,14 @@ import { useIssues, useWorkOrders } from "@/maintenance/useMaintenance.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { ALL_BRANCHES } from "@/shell/branch-context.js";
 import { useVehicle } from "../context.js";
+import { STEP_ICONS, oneTapAction } from "../steps.js";
 import { groundingFacts, isActiveWorkOrder, issueSteps, workOrderSteps } from "../flow.js";
 import { RecordNumber, RecordText } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
-import { RecordRow, RowIcon, RowMenu, SafetyMark, Sep, SubHead, TabAction, TabEmpty, TabHeader } from "../parts.js";
-import { IssueStatusBadge } from "@/maintenance/IssueStatusBadge.js";
-import { WorkOrderStatusBadge } from "@/maintenance/WorkOrderStatusBadge.js";
+import { RecordRow, RowIcon, RowMenu, SafetyMark, Sep, SubHead, TabAction, TabEmpty, TabHeader, useStepLabel } from "../parts.js";
+import { personOnRepair, problemFacts, workOrderFacts } from "@/maintenance/repair-progress.js";
+import { RepairStepBadge } from "@/maintenance/RepairStatusBadge.js";
+import { useTakeIssue } from "../useTakeIssue.js";
 import { RefusalReasonLine } from "@/maintenance/WorkOrderRefusal.js";
 import { useIssueCategoryLabel } from "@/maintenance/issue-category.js";
 
@@ -25,7 +28,9 @@ import { useIssueCategoryLabel } from "@/maintenance/issue-category.js";
  */
 export function MaintenanceTab() {
   const { t } = useTranslation();
-  const { asset } = useVehicle();
+  const { asset, viewer, panel } = useVehicle();
+  const stepLabel = useStepLabel();
+  const NotRepairedIcon = STEP_ICONS["report-not-repaired"];
   const [showDone, setShowDone] = useState(false);
   // The vehicle's page never narrows to the shell's agency.
   const workOrdersQuery = useWorkOrders({ assetId: asset.id, branchId: ALL_BRANCHES });
@@ -50,25 +55,53 @@ export function MaintenanceTab() {
   const workOrders = workOrdersQuery.data.pages.flatMap((page) => page.items);
   const issues = issuesQuery.data.pages.flatMap((page) => page.items);
   const planned = (issue: IssueListItem) => issue.workOrders.some((wo) => isActiveWorkOrder(wo.status));
-  const active = workOrders.filter((wo) => isActiveWorkOrder(wo.status));
+  // The driver's one word on a repair (#764), beside the repair it is about.
+  const finished =
+    viewer.role === "DRIVER"
+      ? workOrders.find((wo) =>
+          workOrderSteps(wo, viewer).offered.some(({ step }) => step.key === "report-not-repaired"),
+        )
+      : undefined;
+  const active = workOrders.filter((wo) => isActiveWorkOrder(wo.status) && wo !== finished);
   const unplanned = issues.filter((issue) => issue.status === "OPEN" && !planned(issue));
-  const doneOrders = workOrders.filter((wo) => !isActiveWorkOrder(wo.status));
+  const doneOrders = workOrders.filter((wo) => !isActiveWorkOrder(wo.status) && wo !== finished);
   const doneIssues = issues.filter((issue) => issue.status !== "OPEN");
-  const nothingOpen = active.length === 0 && unplanned.length === 0;
+  const nothingToShow = active.length === 0 && unplanned.length === 0 && finished === undefined;
 
   return (
     <div className="space-y-7">
       <TabHeader
         title={t("vehicle.maintenance.title")}
-        action={nothingOpen ? undefined : <TabAction actionKey="report-issue" />}
+        action={nothingToShow ? undefined : <TabAction actionKey="report-issue" />}
       />
 
-      {nothingOpen && (
+      {nothingToShow && (
         <TabEmpty
           icon={<Wrench className="size-6" aria-hidden />}
           message={t("vehicle.maintenance.empty")}
           actionKey="report-issue"
         />
+      )}
+
+      {finished !== undefined && (
+        <section>
+          <SubHead title={t("vehicle.maintenance.lastRepair")} />
+          <Card className="gap-0 py-0">
+            <ul>
+              <WorkOrderRow wo={finished} />
+            </ul>
+          </Card>
+          <Button
+            variant="outline"
+            className="mt-3"
+            onClick={() =>
+              panel.openStep({ key: "report-not-repaired", record: { kind: "work_order", id: finished.id } })
+            }
+          >
+            <NotRepairedIcon aria-hidden />
+            {stepLabel({ key: "report-not-repaired" })}
+          </Button>
+        </section>
       )}
 
       {active.length > 0 && (
@@ -140,7 +173,10 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
   const steps = workOrderSteps(wo, viewer, groundingFacts(asset));
   const go = steps.primary.kind === "go";
   // A manager may finish a repair the workshop is doing: the row names the workshop, as the vehicle's status does.
-  const whoRepairs = useRepairStepText(go && wo.status === "APPROVED" ? "completion" : null, { assetId: asset.id });
+  const whoRepairs = useRepairStepText(go && wo.status === "APPROVED" ? "completion" : null, {
+    assetId: asset.id,
+    takenBy: personOnRepair(wo),
+  });
   const safety = wo.issue?.safetyCritical === true;
   const issueRef = wo.issue === null ? "" : recordNumberText(t, "issue", wo.issue.number);
   const money = (minor: number) => formatMoney(minor, { currency: wo.currency, locale });
@@ -190,7 +226,7 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
       }
       status={
         <span className="flex flex-col items-start gap-1">
-          <WorkOrderStatusBadge status={wo.status} />
+          <RepairStepBadge facts={workOrderFacts(wo)} />
           <RefusalReasonLine workOrder={wo} />
           {go && (
             <span className="text-xs font-medium text-foreground">{whoRepairs ?? t("vehicle.maintenance.nextStepYours")}</span>
@@ -258,12 +294,13 @@ function WorkOrderRow({ wo }: { wo: WorkOrderListItem }) {
 function IssueRow({ issue }: { issue: IssueListItem }) {
   const { t, i18n } = useTranslation();
   const { asset, viewer, panel } = useVehicle();
+  const { take } = useTakeIssue();
   const categoryLabel = useIssueCategoryLabel();
   const locale = i18n.language;
   const open = issue.status === "OPEN";
   const planned = issue.workOrders.some((wo) => isActiveWorkOrder(wo.status));
   const steps = issueSteps(
-    { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned },
+    { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned, takenBy: issue.takenBy },
     viewer,
     groundingFacts(asset),
   );
@@ -296,7 +333,7 @@ function IssueRow({ issue }: { issue: IssueListItem }) {
           )}
         </span>
       }
-      status={<IssueStatusBadge issue={issue} />}
+      status={<RepairStepBadge facts={problemFacts(issue)} />}
       aside={
         <>
           <div className={cn(!open && "text-muted-foreground")}>{formatDate(issue.reportedAt, locale)}</div>
@@ -309,7 +346,11 @@ function IssueRow({ issue }: { issue: IssueListItem }) {
         <RowMenu
           label={t("vehicle.panel.issueTitle", { ref: recordNumberText(t, "issue", issue.number) })}
           steps={steps.offered}
-          onStep={panel.openStep}
+          onStep={(step) => {
+            const tap = oneTapAction(step.key);
+            if (tap === undefined) panel.openStep(step);
+            else void take({ id: issue.id, rowVersion: issue.rowVersion, assetId: asset.id }, tap);
+          }}
         />
       }
       onOpen={() => panel.openRecord({ kind: "issue", id: issue.id })}

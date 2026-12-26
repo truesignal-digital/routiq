@@ -32,6 +32,7 @@ function vehicle(
       costPerKmMinor: fuelPerKmMinor === null ? null : fuelPerKmMinor * 2,
       fuelPerKmMinor,
       fuelAboveMedianPercent,
+      litresPer100Km: null,
     },
   };
 }
@@ -68,7 +69,9 @@ export function testUsage(): FleetUsageResponse {
     offRoadByMonth: Array.from({ length: 12 }, (_unused, index) => {
       const month = index + 11;
       const periodCode = month > 12 ? `2026-${String(month - 12).padStart(2, "0")}` : `2025-${String(month).padStart(2, "0")}`;
-      return { periodCode, days: index === 11 ? 12 : 8 + index, partial: index === 11 };
+      const days = index === 11 ? 12 : 8 + index;
+      const vehicles = [{ assetId: "a3", days: days - 2 }, { assetId: "a12", days: 2 }];
+      return { periodCode, days, vehicles, partial: index === 11 };
     }),
     money: {
       currency: "XAF",

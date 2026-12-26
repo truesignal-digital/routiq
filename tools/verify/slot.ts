@@ -18,6 +18,8 @@ export interface SlotPorts {
   storage: number;
   api: number;
   web: number;
+  consoleApi: number;
+  console: number;
 }
 
 export function assertSlot(slot: number): void {
@@ -26,11 +28,11 @@ export function assertSlot(slot: number): void {
   }
 }
 
-/** Slot N owns ports 24000+10N .. 24000+10N+3, so two slots never share a port. */
+/** Slot N owns ports 24000+10N .. 24000+10N+5, so two slots never share a port. */
 export function slotPorts(slot: number): SlotPorts {
   assertSlot(slot);
   const base = PORT_BASE + slot * PORTS_PER_SLOT;
-  const ports = { postgres: base, storage: base + 1, api: base + 2, web: base + 3 };
+  const ports = { postgres: base, storage: base + 1, api: base + 2, web: base + 3, consoleApi: base + 4, console: base + 5 };
   for (const port of Object.values(ports)) {
     if (RESERVED_PORTS.has(port)) throw new Error(`slot ${slot} would use reserved port ${port}`);
   }

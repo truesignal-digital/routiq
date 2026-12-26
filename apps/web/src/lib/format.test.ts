@@ -13,13 +13,17 @@ import {
   formatDateTime,
   formatDayLong,
   formatDayMonth,
+  formatLitres,
   formatMonth,
+  formatTenths,
   formatTime,
   formatWeekday,
   localDayKey,
   localizedLabel,
   notRecorded,
+  parseTenths,
   profitOrLoss,
+  tenthsText,
 } from "./format.js";
 import { i18n } from "../i18n/index.js";
 
@@ -228,7 +232,7 @@ describe("format", () => {
         expect(formatWeekday(new Date(2026, 6, 29), "en", "narrow")).toBe("W");
         expect(formatMoney(450_000, { locale: "fr-CM" })).toBe("450\u00a0000\u00a0FCFA");
         expect(formatPercent(11, "fr-CM")).toBe("11 %");
-        expect(formatCount(4_800, "en")).toBe("4,800");
+        expect(formatCount(4_800, "en")).toBe("4\u00a0800");
         expect(formatCompact(450_000, "en")).toBe("450K");
       } finally {
         dateFormat.mockRestore();
@@ -390,16 +394,62 @@ describe("formatPercent", () => {
     expect(formatPercent(11, "fr-CM")).toBe("11 %");
     expect(formatPercent(7.4, "en")).toBe("7%");
     expect(formatPercent(-12.5, "en")).toBe("-13%");
-    expect(formatPercent(1_250, "fr-CM")).toBe("1 250 %");
+    expect(formatPercent(1_250, "fr-CM")).toBe("1\u00a0250 %");
+  });
+});
+
+describe("a number with one decimal", () => {
+  it.each([
+    ["350", 350],
+    // Either decimal sign, in either language: keyboards differ.
+    ["45.5", 45.5],
+    ["45,5", 45.5],
+    ["45.50", 45.5],
+    ["1 250", 1250],
+    ["1\u202f250,5", 1250.5],
+    ["", undefined],
+    ["  ", undefined],
+    ["45.53", NaN],
+    ["45,53", NaN],
+    // 45.5 on a receipt with three decimals, 45 500 to a reader of amounts.
+    ["45.500", NaN],
+    ["45,500", NaN],
+    ["1,250.5", NaN],
+    [".5", NaN],
+    ["-5", NaN],
+    ["full", NaN],
+  ])("reads %j as %j, in both languages", (typed, value) => {
+    expect(parseTenths(typed)).toBe(value);
+  });
+
+  it.each(["en", "fr-CM"])("reads back what a field shows, in %s", (locale) => {
+    for (const value of [0.5, 45.5, 350, 1250.5, 99_999.9]) expect(parseTenths(tenthsText(value, locale))).toBe(value);
+  });
+
+  it("writes the decimal only when there is one, in the reader's language", () => {
+    expect(formatTenths(350, "en")).toBe("350");
+    expect(formatTenths(1250.5, "en")).toBe("1\u00a0250.5");
+    expect(formatTenths(1250.5, "fr-CM")).toMatch(/^1\s250,5$/);
+    expect(formatTenths(0.5, "en")).toBe("0.5");
+    expect(formatTenths(0.1 + 0.2, "en")).toBe("0.3");
+  });
+
+  it("keeps the litres and their unit on one line", () => {
+    expect(formatLitres(45.5, "en")).toBe("45.5\u00a0L");
+    expect(formatLitres(45.5, "fr-CM")).toBe("45,5\u00a0L");
+    expect(formatLitres(null, "en")).toBeNull();
+    expect(formatLitres(undefined, "en")).toBeNull();
   });
 });
 
 describe("formatCount", () => {
-  it("groups a whole count the reader's way, with plain spaces", () => {
-    expect(formatCount(4_800, "en")).toBe("4,800");
-    expect(formatCount(4_800, "fr-CM")).toBe("4 800");
-    expect(formatCount(1_234_567.6, "en")).toBe("1,234,568");
-    expect(formatCount(-4_800, "fr-CM")).toBe("-4 800");
+  it.each(["en", "fr-CM"])("groups a count with the spaces money has, in %s", (locale) => {
+    expect(formatCount(4_800, locale)).toBe("4\u00a0800");
+    expect(formatCount(1_234_567.6, locale)).toBe("1\u00a0234\u00a0568");
+    expect(formatCount(-4_800, locale)).toBe("-4\u00a0800");
+  });
+
+  it("leaves a small count as it is", () => {
     expect(formatCount(950, "fr-CM")).toBe("950");
   });
 });

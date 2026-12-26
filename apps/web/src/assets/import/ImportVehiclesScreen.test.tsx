@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createElement, type ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeCtx, type MeContext } from "@/auth/me.js";
+import * as presetOverlay from "@/i18n/preset-overlay.js";
 import { i18n } from "@/i18n/index.js";
 import { ImportVehiclesScreen } from "./ImportVehiclesScreen.js";
 import { headerLabels } from "./labels.js";
@@ -158,6 +159,20 @@ describe("ImportVehiclesScreen", () => {
 
     expect(await screen.findByText('Unknown column: "Colour". Use the template\'s headers.')).toBeTruthy();
     expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("asks to try again when the other language's labels cannot be downloaded, and reads the file the next time", async () => {
+    const user = userEvent.setup();
+    const file = () => csv("Asset code,Asset class,Branch,Colour\nVH1,TRUCK,DLA,red\n");
+    const load = vi.spyOn(presetOverlay, "addLanguage").mockRejectedValue(new Error("offline"));
+    renderAs(admin);
+
+    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    expect(await screen.findByText(i18n.t("errors.READ_FAILED"))).toBeTruthy();
+
+    load.mockRestore();
+    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    expect(await screen.findByText(/^Unknown column: "Colour"/)).toBeTruthy();
   });
 
   it("is closed to roles that may not register a vehicle", () => {

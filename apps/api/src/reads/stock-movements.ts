@@ -11,7 +11,7 @@ import {
   stockMovementListResponse,
   type ListSort,
 } from "@routiq/contracts";
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -25,6 +25,7 @@ import {
   purchaseOrders,
   purchaseReceiptLines,
   purchaseReceipts,
+  stockCounts,
   stockLocations,
   stockMovements,
   transferOrderLines,
@@ -32,9 +33,11 @@ import {
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { commandActors } from "./actors.js";
 import { decodeKeysetCursor, encodeKeysetCursor } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
+import { likePattern } from "./like-pattern.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { countsOfMovements } from "./stock-counts.js";
@@ -156,6 +159,13 @@ function selectMovements(tx: TenantTx) {
     );
 }
 
+/** "42" and "#42" name a movement; anything else is a part's name. */
+function matches(search: string): SQL {
+  const number = /^#?0*(\d{1,9})$/.exec(search)?.[1];
+  const byName = ilike(inventoryItems.name, likePattern(search));
+  return number === undefined ? byName : or(eq(stockMovements.movementNumber, Number(number)), byName)!;
+}
+
 type MovementRow = Awaited<ReturnType<ReturnType<typeof selectMovements>["where"]>>[number];
 
 /**
@@ -211,6 +221,9 @@ function countsOfAdjustments(tx: TenantTx, auth: AuthContext, rows: readonly Mov
     rows.filter((row) => row.kind === "ADJUSTMENT").map((row) => row.id),
   );
 }
+
+const recorders = (tx: TenantTx, auth: AuthContext, rows: readonly Pick<MovementRow, "createdByCommandId">[]) =>
+  commandActors(tx, auth.workspaceId, rows.map((row) => row.createdByCommandId));
 
 /** Newest first: by date, then by number within a day (the later recorded first). */
 const NEWEST_FIRST: ListSort<"date"> = { field: "date", direction: "desc" };
@@ -271,6 +284,19 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           storeInScope(auth),
         ];
         if (group !== undefined) conditions.push(inArray(stockMovements.kind, [...STOCK_MOVEMENT_GROUP_KINDS[group]]));
+        // A value correction can come from a receipt or a take-out: nobody counted then.
+        if (group === "COUNTS") {
+          conditions.push(
+            exists(
+              tx
+                .select({ id: stockCounts.id })
+                .from(stockCounts)
+                .where(
+                  and(eq(stockCounts.workspaceId, stockMovements.workspaceId), eq(stockCounts.adjustmentMovementId, stockMovements.id)),
+                ),
+            ),
+          );
+        }
         if (decoded !== undefined) {
           const [date, number] = String(decoded.value).split("#");
           conditions.push(
@@ -289,9 +315,10 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
         const counts = await countsOfAdjustments(tx, auth, page);
+        const people = await recorders(tx, auth, page);
         const showValue = seesStockValue(auth.role);
         return stockMovementListResponse.parse({
-          items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null })),
+          items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null, recordedBy: people.get(row.createdByCommandId) })),
           nextCursor,
         });
       });
@@ -310,7 +337,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = stockLedgerQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, kind, itemId, branchId } = parsed.data;
+      const { cursor, limit, kind, itemId, search, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && !cursorValue.safeParse(decoded?.value).success) throw invalidRequest();
       // Proposed 2: the Technicien reads quantities, not what they are worth.
@@ -320,6 +347,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         const conditions: SQL[] = [eq(stockMovements.workspaceId, auth.workspaceId), storeInScope(auth, branchId)];
         if (kind !== undefined) conditions.push(eq(stockMovements.kind, kind));
         if (itemId !== undefined) conditions.push(eq(stockMovements.itemId, itemId));
+        if (search !== undefined && search !== "") conditions.push(matches(search));
         if (decoded !== undefined) {
           const [date, number] = String(decoded.value).split("#");
           conditions.push(
@@ -338,12 +366,14 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
         const counts = await countsOfAdjustments(tx, auth, page);
+        const people = await recorders(tx, auth, page);
         return stockLedgerResponse.parse({
           valueShown,
           nextCursor,
           items: page.map((row) => ({
             ...toListItem(row, valueShown),
             count: counts.get(row.id) ?? null,
+            recordedBy: people.get(row.createdByCommandId),
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });
@@ -411,9 +441,11 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         }
 
         const files = await commandArtifacts(tx, auth.workspaceId, [row.createdByCommandId]);
+        const people = await recorders(tx, auth, [row]);
         return stockMovementDetail.parse({
           ...toListItem(row, seesStockValue(auth.role)),
           item,
+          recordedBy: people.get(row.createdByCommandId),
           warrantyStartDate: row.warrantyStartDate,
           warrantyKmLimit: row.warrantyKmLimit,
           reasonCode: row.reasonCode,
@@ -476,10 +508,12 @@ export function registerStockIssueReadRoutes(app: FastifyInstance, db: Db, requi
           )
           .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
           .limit(200);
+        const people = await recorders(tx, auth, rows);
         const showValue = seesStockValue(auth.role);
         return stockIssueListResponse.parse({
           items: rows.map((row) => ({
             ...toListItem(row, showValue),
+            recordedBy: people.get(row.createdByCommandId),
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });

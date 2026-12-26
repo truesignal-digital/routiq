@@ -63,6 +63,8 @@ export const TODO_WORK_CODES = [
   "TRANSFERS_TO_SEND",
   /** Transfers that arrived with something missing. */
   "TRANSFERS_TO_SETTLE",
+  /** Store counts the stock moved past: approving is refused, so they are rejected and made again. */
+  "COUNTS_TO_REDO",
   /** Refused purchase orders, to correct or cancel. */
   "ORDERS_TO_CORRECT",
   /** The caller's own repair costs refused lately and not recorded again: one row per work order. */
@@ -81,7 +83,26 @@ export const TODO_REPAIR_CODES = [
   "COSTS_REFUSED",
 ] as const;
 
+/** Of those, the ones the Maintenance inbox shows itself (#885). */
+export const TODO_INBOX_CODES = [
+  "VEHICLE_GROUNDED",
+  "ISSUE_UNPLANNED",
+  "WORK_ORDERS_TO_APPROVE",
+  "REPAIRS_TO_APPROVE",
+  "REPAIRS_TO_FINISH",
+] as const;
+
+export const TODO_PAYMENT_CODES = [
+  /** Money to hand to one of the company's people: what they paid themselves, or the cash that fell short (ADR-0019). */
+  "MONEY_TO_GIVE",
+  /** Cash one of them was given and did not spend. */
+  "MONEY_TO_TAKE_BACK",
+  /** A repair no one has paid the garage or the shop for. */
+  "MONEY_TO_PAY",
+] as const;
+
 export const TODO_MONEY_CODES = [
+  ...TODO_PAYMENT_CODES,
   /** Entries the caller may decide, revenue and expenses apart, per currency: count, amount, oldest. */
   "ENTRIES_AWAITING_APPROVAL",
   /** Entries waiting for somebody else's yes, summed the same way; `waitsFor` names who. */
@@ -128,10 +149,15 @@ export const TODO_ROLES = {
   TRANSFERS_TO_RECEIVE: ["ADMIN", "TECHNICIAN"],
   TRANSFERS_TO_SEND: ["ADMIN", "TECHNICIAN"],
   TRANSFERS_TO_SETTLE: ["DIRECTOR", "ADMIN"],
+  COUNTS_TO_REDO: ["DIRECTOR", "ADMIN"],
   ORDERS_TO_CORRECT: ["ADMIN", "TECHNICIAN"],
   /** A technician reads no entry (ENTRY_READER_ROLES), so the work order says why. The counter and the driver have theirs on their own first page. */
   COSTS_REFUSED: ["TECHNICIAN"],
   ENTRIES_REFUSED: ["ADMIN", "FINANCE"],
+  /** The people who pay (record-payment), never the person concerned. The cash desk holds no bank account, so a garage is Finance's. */
+  MONEY_TO_GIVE: ["FINANCE", "CASHIER"],
+  MONEY_TO_TAKE_BACK: ["FINANCE", "CASHIER"],
+  MONEY_TO_PAY: ["FINANCE"],
   ENTRIES_AWAITING_APPROVAL: ["DIRECTOR", "FINANCE"],
   ENTRIES_WITH_OTHERS: ["DIRECTOR", "ADMIN", "FINANCE"],
   ENTRIES_EVIDENCE_MISSING: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER"],
@@ -197,6 +223,7 @@ export const FLEET_ATTENTION_RECORD_KINDS = [
   "purchase_order",
   "transfer_order",
   "financial_entry",
+  "expense_settlement",
 ] as const;
 export const FLEET_ATTENTION_LIST_KINDS = [
   "approvals",
@@ -207,6 +234,7 @@ export const FLEET_ATTENTION_LIST_KINDS = [
   "purchase_orders",
   "transfer_orders",
   "stock_counts",
+  "owed",
 ] as const;
 
 export const fleetAttentionLink = /* @__PURE__ */ (() => {
@@ -243,7 +271,9 @@ export const fleetAttentionScope = /* @__PURE__ */ (() =>
  * problem nobody planned. Without it, every record has its own row: how the
  * fleet's document list reads them.
  * `about=repairs` leaves the other rows out before a vehicle's rows are folded,
- * so an expired document never hides its problem.
+ * so an expired document never hides its problem. `about=besides-inbox` is the
+ * reverse, for whoever reads the repairs in the Maintenance inbox: what the
+ * inbox does not hold.
  */
 export const todoQuery = /* @__PURE__ */ (() =>
   z.object({
@@ -251,7 +281,7 @@ export const todoQuery = /* @__PURE__ */ (() =>
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .default(false),
-    about: z.enum(["repairs"]).optional(),
+    about: z.enum(["repairs", "besides-inbox"]).optional(),
   }))();
 export type TodoQuery = z.output<typeof todoQuery>;
 
@@ -283,6 +313,8 @@ export const todoRow = /* @__PURE__ */ (() =>
         direction: z.enum(["REVENUE", "EXPENSE"]),
         /** Waiting entries: who the oldest one was paid to or came from; `description` and the category say what for. */
         paidTo: z.string(),
+        /** Waiting entries: the day the oldest one is dated; `since` is the day it was recorded. */
+        economicDate: z.iso.date(),
         amountMinor: moneyMinor,
         currency: z.string().length(3),
         /** Whole business days since `since`. */

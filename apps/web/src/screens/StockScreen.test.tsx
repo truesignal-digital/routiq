@@ -56,6 +56,13 @@ describe("Stock's order tabs", () => {
     expect(screen.getByRole("link", { name: "Transfer orders" })).toBeTruthy();
   });
 
+  it.each(["CASHIER", "DRIVER"] as const)("tells a %s who typed the address that the role does not allow it, and asks the server nothing", (role) => {
+    const fetched = show(<StockScreen />, { ...stock, role });
+    expect(screen.getByText("Your role does not allow this action.")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
   it("asks the server for no order while Purchasing is off", () => {
     const fetched = show(<PurchaseOrderDetailScreen />, { ...stock, enabledModules: ["CORE", "FINANCE", "INVENTORY"] });
     expect(fetched).not.toHaveBeenCalled();
