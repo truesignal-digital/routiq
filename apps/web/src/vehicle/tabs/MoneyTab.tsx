@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, CircleDollarSign, Receipt } from "lucide-react";
-import type { AssetFinanceResponse, FinancialEntryListItem } from "@routiq/contracts";
+import { FUEL_CATEGORY_CODE, type AssetFinanceResponse, type FinancialEntryListItem } from "@routiq/contracts";
 import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { InfoButton } from "@/components/info-button.js";
 import { MetricStrip, moneyMetric, type MetricTile, type MetricTiles } from "@/components/metric-strip.js";
@@ -12,9 +12,18 @@ import { RecordText } from "@/components/record-number";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCategories } from "@/categories/useCategories.js";
-import { formatDate, formatMoney, formatMonth, localizedLabel, profitOrLoss, type MoneySign } from "@/lib/format.js";
+import {
+  formatDate,
+  formatLitres,
+  formatMoney,
+  formatMonth,
+  localizedLabel,
+  profitOrLoss,
+  type MoneySign,
+} from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { contributes } from "@/modules/manifest.js";
+import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { useVehicle } from "../context.js";
 import { entrySteps } from "../flow.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -199,7 +208,11 @@ function MoneySection() {
             {finance.byCategory.length > 0 && (
               <Card className="gap-0 py-0">
                 <CardHead title={t("vehicle.money.byCategory")} />
-                <CategoryBars finance={finance} money={money} />
+                <CategoryBars
+                  finance={finance}
+                  money={money}
+                  fuelUse={period === thisMonth ? <FuelUse assetId={asset.id} /> : undefined}
+                />
               </Card>
             )}
             <Card className="gap-0 py-0">
@@ -346,12 +359,30 @@ function PeriodTiles({
   );
 }
 
+/** Litres per 100 km this month: known once every fill-up is approved with its litres, and the vehicle has its km. */
+function FuelUse({ assetId }: { assetId: string }) {
+  const { t, i18n } = useTranslation();
+  const usage = useFleetUsage(PAGE_USAGE_RANGE).data;
+  const money = usage?.vehicles.find((vehicle) => vehicle.assetId === assetId)?.money;
+  if (money == null) return null;
+  return (
+    <p data-slot="fuel-use" className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+      {money.litresPer100Km == null
+        ? t("vehicle.money.fuelUseUnknown")
+        : t("vehicle.money.fuelUse", { litres: formatLitres(money.litresPer100Km, i18n.language) })}
+    </p>
+  );
+}
+
 function CategoryBars({
   finance,
   money,
+  fuelUse,
 }: {
   finance: AssetFinanceResponse;
   money: (minor: number) => string;
+  /** Shown under the fuel line. */
+  fuelUse?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const categories = finance.byCategory;
@@ -383,6 +414,7 @@ function CategoryBars({
                 style={{ width: `${Math.max(0, (category.expenseMinor / max) * 100)}%` }}
               />
             </div>
+            {category.code === FUEL_CATEGORY_CODE && fuelUse}
           </li>
         ))}
       </ul>

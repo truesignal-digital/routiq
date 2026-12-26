@@ -11,6 +11,7 @@ import type {
   AssetFinanceResponse,
   FinancialEntryDetail,
   FinancialEntryListItem,
+  FleetUsageResponse,
   IssueDetail,
   IssueListItem,
   ModuleCode,
@@ -68,6 +69,8 @@ export interface VehicleScenario {
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
+  /** The fleet's month; unanswered, the page leaves out what it would say. */
+  usage?: FleetUsageResponse;
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
   workOrders?: WorkOrderListItem[];
@@ -196,6 +199,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const period = url.searchParams.get("periodCode");
       return json((scenario.finance ?? ((code) => financeFixture(code ?? "2026-09")))(period));
     }
+    if (p === "/v1/assets/usage" && scenario.usage !== undefined) return json(scenario.usage);
     if (p === `/v1/assets/${ASSET_ID}/history`) {
       const items = scenario.history ?? [];
       return json({
@@ -252,7 +256,13 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
               ]
             : kind === "REVENUE_CATEGORY"
               ? [{ code: "FREIGHT", labelFr: "Fret", labelEn: "Freight", defaultSafetyCritical: false }]
-              : [];
+              : kind === "FUEL_TYPE"
+                ? [
+                    { code: "DIESEL", labelFr: "Gasoil", labelEn: "Diesel", defaultSafetyCritical: false },
+                    { code: "PETROL", labelFr: "Essence", labelEn: "Petrol", defaultSafetyCritical: false },
+                    { code: "OTHER", labelFr: "Autre", labelEn: "Other", defaultSafetyCritical: false },
+                  ]
+                : [];
       return json({ kind, categories });
     }
     if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });

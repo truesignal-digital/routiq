@@ -178,6 +178,24 @@ export function parseWholeAmount(text: string, locale?: string): WholeAmount {
 }
 
 /**
+ * A typed measure in tenths, such as litres: "45.5" and "45,5" are the same in
+ * both languages, since a pump prints either. Only a space groups thousands:
+ * "45.500" is 45.5 on a receipt and 45 500 to a reader of amounts, so it is
+ * refused, and so is a second decimal, never rounded away. Undefined when
+ * empty, NaN when it is not such a number, which the contract refuses.
+ */
+export function parseTenths(text: string): number | undefined {
+  const typed = text.replace(/\s/g, "");
+  if (typed === "") return undefined;
+  return /^\d+([.,]\d0?)?$/.test(typed) ? Number(typed.replace(",", ".")) : Number.NaN;
+}
+
+/** A measure in tenths as `parseTenths` reads it back: the reader's decimal sign, nothing between thousands. */
+export function tenthsText(value: number, locale?: string): string {
+  return appLanguage(locale) === "en" ? String(value) : String(value).replace(".", ",");
+}
+
+/**
  * A typed XAF amount in minor units (exponent 0), read with the grouping of
  * the language the money input formatted it in. Null when empty or invalid.
  */
@@ -394,6 +412,20 @@ export function formatPercent(percent: number, locale?: string): string {
 export function formatCount(value: number, locale?: string): string {
   const whole = roundWhole(value);
   return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), appLanguage(locale))}`;
+}
+
+/** A measure in tenths, never negative, in the reader's language: "45.5" in English, "45,5" in French, "1 200" when whole. */
+export function formatTenths(value: number, locale?: string): string {
+  const language = appLanguage(locale);
+  const [whole, tenth] = value.toFixed(1).split(".");
+  return groupWhole(Number(whole), language) + (tenth === "0" ? "" : `${language === "en" ? "." : ","}${tenth}`);
+}
+
+/** "45.5 L", kept on one line. Null when nobody recorded the litres, also when an older server leaves them out. */
+export function formatLitres(value: number, locale?: string): string;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null {
+  return value == null ? null : `${formatTenths(value, locale)}\u00A0L`;
 }
 
 const COMPACT_UNITS: Record<AppLanguage, ReadonlyArray<readonly [number, string]>> = {

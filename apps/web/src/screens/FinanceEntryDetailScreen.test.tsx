@@ -80,6 +80,8 @@ function entry(overrides: Partial<FinancialEntryDetail> = {}): FinancialEntryDet
     reversesEntryId: null,
     recordedBy: { principalId: AUTHOR_ID, displayName: "Amina", scope: "WORKSPACE" },
     evidence: { state: "NOT_SUPPLIED", artifactCount: 0 },
+    litres: null,
+    litresAboveTank: null,
     assetShareMinor: null,
     assetLinks: null,
     description: null,
@@ -154,6 +156,32 @@ describe("an entry above the viewer's approval band", () => {
     showing(entry({ directionDecides: false, approver: "FINANCE_APPROVES" }));
     expect(screen.getByRole("button", { name: /^Approve/ })).toBeTruthy();
     expect(screen.queryByText("This is above the amount you can approve: the Director decides.")).toBeNull();
+  });
+});
+
+describe("the litres of a fuel expense (#766)", () => {
+  const fuel = { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", layer: "DIRECT" as const };
+  const facts = () => document.body.textContent;
+
+  it("shows the litres recorded", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, litres: 350 }));
+    expect(facts()).toMatch(/Litres\s*350\sL/);
+  });
+
+  it("says an old fuel entry has none recorded, and never mentions litres on another cost", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, status: "POSTED" }));
+    expect(facts()).toContain("LitresNot recorded");
+    cleanup();
+    showing(entry({ category: { ...fuel, code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs" } }));
+    expect(facts()).not.toMatch(/Litres/i);
+  });
+
+  it("tells whoever decides that the litres are more than the tank holds", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, litres: 450, litresAboveTank: 400, approver: "FINANCE_APPROVES" }));
+    expect(statusBlock()!.textContent).toMatch(/450\sL is more than the tank holds \(400\sL\)\./);
   });
 });
 

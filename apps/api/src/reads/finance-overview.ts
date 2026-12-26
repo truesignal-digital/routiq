@@ -142,6 +142,12 @@ export function postedLineConditions(
 export interface VehicleExpense {
   expense: bigint;
   fuel: bigint;
+  /**
+   * Litres the fuel expenses bought (#766). Null when there are none, when one
+   * of them has no litres, or when one is shared with another vehicle: a sum
+   * of some of the fills would read as a vehicle that burns less.
+   */
+  litres: number | null;
 }
 
 /**
@@ -158,11 +164,25 @@ export async function vehicleExpenses(
 ): Promise<Map<string, VehicleExpense>> {
   const { posted } = postedLineConditions(auth, branchId, currency);
   const isFuel = sql<boolean>`${categories.code} = 'FUEL'`;
+  // A cancelled entry and its cancellation net to nothing in the money, so
+  // neither counts here.
+  const standing = sql`${financialEntries.status} = 'POSTED' and ${financialEntries.reversesEntryId} is null`;
   const rows = await tx
     .select({
       assetId: financialPostings.assetId,
       fuel: isFuel,
       amountMinor: sql<string>`sum(${financialPostings.amountMinor})::text`,
+      // Once per entry, whatever its number of lines.
+      litres: sql<number | null>`(sum(${financialEntries.litres}) filter (where ${standing} and ${financialPostings.lineNo} = 1))::float8`,
+      litresKnown: sql<boolean | null>`bool_and(
+        ${financialEntries.litres} is not null
+        and not exists (
+          select 1 from ${financialPostings} other
+          where other.workspace_id = ${financialEntries.workspaceId}
+            and other.financial_entry_id = ${financialEntries.id}
+            and other.asset_id is distinct from ${financialPostings.assetId}
+        )
+      ) filter (where ${standing})`,
     })
     .from(financialPostings)
     .innerJoin(financialEntries, entryJoin)
@@ -177,13 +197,49 @@ export async function vehicleExpenses(
   const byVehicle = new Map<string, VehicleExpense>();
   for (const row of rows) {
     if (row.assetId === null) continue;
-    const sums = byVehicle.get(row.assetId) ?? { expense: 0n, fuel: 0n };
+    const sums = byVehicle.get(row.assetId) ?? { expense: 0n, fuel: 0n, litres: null };
     const amount = BigInt(row.amountMinor);
     sums.expense += amount;
-    if (row.fuel) sums.fuel += amount;
+    if (row.fuel) {
+      sums.fuel += amount;
+      sums.litres = row.litresKnown === true ? row.litres : null;
+    }
     byVehicle.set(row.assetId, sums);
   }
   return byVehicle;
+}
+
+/**
+ * Vehicles with a fuel expense of the window still waiting for approval. Their
+ * km already count, so the litres of the approved fills alone would read as a
+ * vehicle that burns less (#766).
+ */
+export async function vehiclesWithFuelWaiting(
+  tx: TenantTx,
+  auth: AuthContext,
+  branchId: string | undefined,
+  currency: string,
+  window: DateWindow,
+): Promise<Set<string | null>> {
+  const { readable } = postedLineConditions(auth, branchId, currency);
+  const rows = await tx
+    .selectDistinct({ assetId: financialPostings.assetId })
+    .from(financialPostings)
+    .innerJoin(financialEntries, entryJoin)
+    .innerJoin(
+      categories,
+      and(eq(categories.workspaceId, financialPostings.workspaceId), eq(categories.id, financialPostings.categoryId)),
+    )
+    .where(
+      and(
+        ...readable,
+        eq(financialEntries.status, "SUBMITTED"),
+        eq(financialEntries.direction, "EXPENSE"),
+        within(window),
+        eq(categories.code, "FUEL"),
+      ),
+    );
+  return new Set(rows.map((row) => row.assetId));
 }
 
 /** Lifecycle states after which a vehicle takes no new records (§4.1); listed only if it has money. */
