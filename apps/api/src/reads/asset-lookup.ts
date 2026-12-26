@@ -1,4 +1,4 @@
-import { assetLookupQuery, type AssetLookup } from "@routiq/contracts";
+import { assetLookupQuery, plateKey, type AssetLookup } from "@routiq/contracts";
 import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -23,6 +23,8 @@ export function registerAssetLookupReadRoutes(app: FastifyInstance, db: Db, requ
       const query = assetLookupQuery.safeParse(req.query);
       if (!query.success) throw invalidRequest();
       const typed = query.data.number;
+      // Only spaces and dashes: an empty key would match every plate noted as "-".
+      if (plateKey(typed) === "") return { vehicles: [] };
 
       const conditions: (SQL | undefined)[] = [
         eq(assets.workspaceId, auth.workspaceId),

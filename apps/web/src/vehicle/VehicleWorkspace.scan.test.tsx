@@ -95,6 +95,13 @@ describe("a scanned vehicle opens after sign-in (#768)", () => {
     expect(router.state.location.search).toEqual({ redirect: SCANNED });
   });
 
+  // The router reads an all-digit value as a number, which is no page.
+  it("and a damaged link still opens sign-in", async () => {
+    remembered(undefined);
+    await openVehicle("/login?redirect=2024", { role: "ADMIN", signedOut: true });
+    expect(await screen.findByLabelText("Company code")).toBeTruthy();
+  });
+
   it("but never the page the last person left, for someone else", async () => {
     remembered({ username: "herve", workspaceSlug: COMPANY });
     const { router } = await openVehicle(`/assets/${ASSET_ID}/money?company=${COMPANY}`, {

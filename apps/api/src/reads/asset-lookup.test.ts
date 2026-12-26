@@ -27,6 +27,7 @@ describe("GET /v1/assets/lookup", () => {
       ["VH20", "CE 100 ZZ", "YDE"],
       ["VH30", "OLD 1"],
       ["100%", null],
+      ["VH40", "-"],
     ];
     for (const [assetCode, plate, branchCode] of fleet) {
       const id = await seedAsset(ctx.app, admin.token, { assetCode, ...(branchCode === undefined ? {} : { branchCode }) });
