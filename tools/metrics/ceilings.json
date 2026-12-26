@@ -430,9 +430,21 @@
       },
       {
         "date": "2026-12-25",
+        "from": 864273,
+        "to": 874500,
+        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
+      },
+      {
+        "date": "2026-12-25",
         "from": 874500,
         "to": 875816,
         "reason": "Open a vehicle by typing its code or plate (#768): the texts and the field above the Trucks page, about 0.3 kB gzip on the first load and 1.3 kB in all, under 2 ms on a pilot phone at about 5 ms per kB"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 864273,
+        "to": 875816,
+        "reason": "Opening a scanned vehicle (#927), printing the QR codes (#931) and opening a vehicle by its number (#935) together, as develop will see them until the first two merge; each part's own reason stands in its own record"
       }
     ]
   },
@@ -938,9 +950,21 @@
       },
       {
         "date": "2026-12-25",
+        "from": 316267,
+        "to": 317572,
+        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
+      },
+      {
+        "date": "2026-12-25",
         "from": 317572,
         "to": 317918,
         "reason": "Open a vehicle by typing its code or plate (#768): the texts and the field above the Trucks page, about 0.3 kB gzip on the first load and 1.3 kB in all, under 2 ms on a pilot phone at about 5 ms per kB"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 316267,
+        "to": 317918,
+        "reason": "Opening a scanned vehicle (#927), printing the QR codes (#931) and opening a vehicle by its number (#935) together, as develop will see them until the first two merge; each part's own reason stands in its own record"
       }
     ]
   }
