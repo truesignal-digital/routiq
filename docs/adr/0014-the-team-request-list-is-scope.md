@@ -32,6 +32,10 @@ Task duration stays Later. So did purchase orders, until
 [ADR-0017](0017-orders-wait-for-a-second-person.md) put them ahead of this list
 on 2026-12-22.
 
+**Added 2026-12-25:** the import of a company's existing records, for every kind of
+record, is scope and is built now, ahead of the rest of this list
+([ADR-0021](0021-a-company-brings-its-own-files.md)). Its fuel slice follows item 6.
+
 None of this is built on `develop` at the time of writing. Each item is
 described as planned until its PR merges.
 
