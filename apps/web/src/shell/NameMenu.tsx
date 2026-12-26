@@ -16,7 +16,7 @@ import { useWho, type Who } from "./who.js";
 
 const ITEM = "min-h-11 gap-2 px-2";
 
-export function MemberBadge({ who, className = "size-8" }: { who: Who; className?: string }) {
+export function MemberBadge({ who, className = "size-8" }: { who: Pick<Who, "initial">; className?: string }) {
   return (
     <span
       aria-hidden

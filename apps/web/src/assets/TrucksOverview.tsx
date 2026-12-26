@@ -509,7 +509,9 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
                     detail:
                       vehicle.distanceKm === null
                         ? t("assets.overview.profit.trips", { count: vehicle.tripsClosed })
-                        : t("assets.overview.profit.tripsKm", { count: vehicle.tripsClosed, km: vehicle.distanceKm }),
+                        : vehicle.tripsClosed === 0
+                          ? t("assets.overview.profit.kmFromReadings", { km: vehicle.distanceKm })
+                          : t("assets.overview.profit.tripsKm", { count: vehicle.tripsClosed, km: vehicle.distanceKm }),
                   }),
             }))}
             format={(value) => profitOrLoss(value, { currency }).text}

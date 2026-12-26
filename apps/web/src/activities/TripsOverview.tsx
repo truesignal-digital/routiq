@@ -57,7 +57,7 @@ export function TripsOverview() {
           <CardHeader>
             <CardTitle>{t("activities.overview.weeks.title")}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="flex flex-1 flex-col justify-between gap-3">
             {summary === undefined ? (
               <Skeleton className="h-40 w-full" />
             ) : quiet ? (

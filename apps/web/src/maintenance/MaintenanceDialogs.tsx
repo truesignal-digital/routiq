@@ -51,6 +51,12 @@ import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
 import { manualCategories } from "../categories/manual.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
+import { aboutText } from "../finance/payments/PaymentForm.js";
+import { leftWithYou, toSettlement, type WhoPaidDraft } from "../finance/payments/who-paid.js";
+import { WhoPaidQuestion } from "../finance/payments/WhoPaidQuestion.js";
+import { contributes } from "../modules/manifest.js";
+import { IssuePartsForm } from "../stock/IssuePartsForm.js";
+import { canIssueStock } from "../stock/permissions.js";
 import { formatDate, formatMoney, localizedLabel } from "../lib/format.js";
 import { cn } from "../lib/utils.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
@@ -65,6 +71,7 @@ import type { NextStepAsk } from "../next-step/useNextStep.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   defaultCostChoice,
+  lineAmount,
   newCostLine,
   recordedCost,
   REPAIR_CATEGORY_CODE,
@@ -73,6 +80,7 @@ import {
   type CostLineDraft,
 } from "./close-cost.js";
 import { CreateWorkOrderForm } from "./CreateWorkOrderForm.js";
+import { NotRepairedForm } from "./NotRepairedForm.js";
 import { OpenOrdersNote } from "./OpenOrdersNote.js";
 import { ReportIssueForm } from "./ReportProblemForm.js";
 import { maintenanceQueryKey, useWorkOrder } from "./useMaintenance.js";
@@ -105,11 +113,10 @@ export interface WorkOrderRef {
 /** What a decision on a signalement needs: the row, its version, what it says. */
 export type IssueRef = Pick<IssueListItem, "id" | "rowVersion" | "description">;
 
-export type WorkOrderDecision =
-  | "approve"
-  | "reject"
-  | "approve-completion"
-  | "reject-completion";
+export type WorkOrderDecision = "approve" | "reject" | "approve-completion" | "reject-completion";
+
+/** Refusing a finished repair asks for more than a sentence: `NotRepairedForm`. */
+type PlainWorkOrderDecision = Exclude<WorkOrderDecision, "reject-completion">;
 
 export type IssueDecision = "resolve" | "dismiss";
 
@@ -120,8 +127,9 @@ export type MaintenanceDialog =
   | { kind: "create-work-order"; issue?: IssueListItem }
   | { kind: "decide-work-order"; decision: WorkOrderDecision; workOrder: WorkOrderRef }
   | { kind: "complete"; workOrder: WorkOrderRef }
+  | { kind: "not-repaired"; workOrder: WorkOrderRef }
   | { kind: "cancel"; workOrder: WorkOrderRef }
-  | { kind: "release"; workOrder: WorkOrderRef }
+  | { kind: "release"; subject: ReleaseSubject }
   | { kind: "decide-issue"; decision: IssueDecision; issue: IssueListItem }
   | { kind: "issue-severity"; raise: boolean; issue: IssueListItem };
 
@@ -232,6 +240,10 @@ export function CompleteWorkOrderForm({
   const recorded = detail === undefined ? { totalMinor: 0, count: 0 } : recordedCost(detail);
   const hasRecorded = recorded.totalMinor !== 0;
   const [choice, setChoice] = useState<CostChoice | null | undefined>(undefined);
+  const [whoPaid, setWhoPaid] = useState<WhoPaidDraft>({});
+  const [takingParts, setTakingParts] = useState(false);
+  // role-config: the store's own way to take parts, for those who may use it.
+  const mayTakeParts = contributes("fields", "workOrder.stockParts", me?.enabledModules) && canIssueStock(me?.role);
   const effectiveChoice =
     choice === undefined ? defaultCostChoice(recorded, canRecordCost) : choice;
 
@@ -276,8 +288,28 @@ export function CompleteWorkOrderForm({
   const values = form.watch();
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
-  const ready = detail !== undefined && cost !== null && !anyUploading;
+  const costMinor = values.lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0);
+  const settlement = toSettlement(whoPaid);
+  const ready =
+    detail !== undefined && cost !== null && !anyUploading && (cost.costLines.length === 0 || settlement !== null);
   const costLines = cost?.costLines ?? [];
+  // The first thing that keeps the button off, in words.
+  const missing =
+    detail === undefined
+      ? undefined
+      : anyUploading
+        ? "upload"
+        : effectiveChoice === null
+          ? "answer"
+          : values.lines.some((line) => effectiveChoice === "AMOUNT" && lineAmount(line) === null)
+            ? "amount"
+            : cost === null
+              ? "category"
+              : costLines.length === 0 || settlement !== null
+                ? undefined
+                : whoPaid.answer === undefined
+                  ? "whoPaid"
+                  : "cashGiven";
   // A stopped vehicle whose problem remains is not ready to go back.
   const goesBack = vehicle.offRoad && (!hasIssue || values.problemFixed === "YES");
   const next: NextStepAsk | undefined =
@@ -305,7 +337,7 @@ export function CompleteWorkOrderForm({
       intent.current ??= createCommandIntent<CompleteWorkOrderInput>(
         client,
         "complete-work-order",
-        2,
+        4,
       );
       return intent.current.submit(
         {
@@ -313,6 +345,11 @@ export function CompleteWorkOrderForm({
           currency: "XAF",
           costOutcome: completion.costOutcome,
           costLines: completion.costLines,
+          ...(completion.costLines.length === 0 || settlement === null ? {} : { settlement }),
+          // A garage still owed is named in the settlement itself.
+          ...(completion.costLines.length === 0 || settlement?.paidBy === "NOT_PAID" || whoPaid.supplier === undefined
+            ? {}
+            : { supplierId: whoPaid.supplier.id }),
           ...(summary === "" ? {} : { summary }),
           ...(hasIssue ? { resolveLinkedIssue: formValues.problemFixed === "YES" } : {}),
         },
@@ -327,6 +364,9 @@ export function CompleteWorkOrderForm({
     if (!result.ok) return;
     const reading = await vehicle.sendReading(workOrder.assetId, formValues.odometer);
     const costWaits = (result.outcome.children ?? []).some((child) => child.status === "SUBMITTED");
+    const waits = costWaits || result.outcome.recordStatus === "COMPLETION_SUBMITTED";
+    // Nothing is owed until the cost is accepted, and the message already says it waits.
+    const left = waits || completion.costLines.length === 0 ? null : leftWithYou(whoPaid, costMinor);
     const stays = await announce({
       namespace: "maintenance",
       message:
@@ -336,7 +376,10 @@ export function CompleteWorkOrderForm({
             ? "workOrderClosedCostToApprove"
             : "workOrderClosed",
       outcome: { ...result.outcome, warnings: [...result.outcome.warnings, ...reading.warnings] },
-      extraLines: reading.extraLines,
+      extraLines: [
+        ...(left === null ? [] : [t(`finance.owed.toYou.${left.kind}`, { amount: money(left.amountMinor) })]),
+        ...reading.extraLines,
+      ],
       next,
     });
     await invalidate();
@@ -464,6 +507,7 @@ export function CompleteWorkOrderForm({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t("maintenance.close.receipt")}</span>
               <FileUpload
+                camera
                 accept="image/*"
                 onChange={(ids) =>
                   form.setValue(`lines.${index}.artifactIds`, ids, { shouldDirty: true })
@@ -498,6 +542,14 @@ export function CompleteWorkOrderForm({
         <Plus aria-hidden />
         {t("maintenance.close.addLine")}
       </Button>
+      <WhoPaidQuestion
+        value={whoPaid}
+        onChange={setWhoPaid}
+        costMinor={costMinor}
+        asksPaidGarage
+        onStore={mayTakeParts && detail !== undefined ? () => setTakingParts(true) : undefined}
+        client={client}
+      />
     </div>
   );
 
@@ -506,30 +558,25 @@ export function CompleteWorkOrderForm({
       <CommandForm
         {...chrome}
         title={label("complete-work-order")}
+        description={detail === undefined ? undefined : aboutText({ asset: detail.asset, workOrder: detail })}
         width="line-items"
-        next={<NextStepLine ask={next} />}
+        next={
+          missing === undefined ? (
+            <NextStepLine ask={next} />
+          ) : (
+            <p role="status" className="shrink-0 border-t bg-muted/50 px-4 py-2.5 text-[13px]">
+              {t(`maintenance.close.missing.${missing}`)}
+            </p>
+          )
+        }
         done={done}
         error={submission.error}
         command="complete-work-order"
-        changed={choice !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
+        changed={choice !== undefined || whoPaid.answer !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
         ready={ready}
         submitting={submission.submitting}
         onSubmit={() => void form.handleSubmit(onValid)()}
       >
-        <FormField
-          control={form.control}
-          name="summary"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
-              <FormControl>
-                <Textarea maxLength={500} {...field} />
-              </FormControl>
-              {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
-            </FormItem>
-          )}
-        />
-
         {hasIssue && (
           <ChoiceField
             name="problemFixed"
@@ -602,7 +649,24 @@ export function CompleteWorkOrderForm({
           </section>
         )}
 
-        {vehicle.withReading && (
+        {/* A dialog puts the cursor in its first field: not in an optional one while the cost still loads. */}
+        {detail !== undefined && (
+          <FormField
+            control={form.control}
+            name="summary"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
+                <FormControl>
+                  <Textarea maxLength={500} {...field} />
+                </FormControl>
+                {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
+              </FormItem>
+            )}
+          />
+        )}
+
+        {detail !== undefined && vehicle.withReading && (
           <FormOptional>
             <ReadingField
               name="odometer"
@@ -613,6 +677,26 @@ export function CompleteWorkOrderForm({
           </FormOptional>
         )}
       </CommandForm>
+      {takingParts && detail !== undefined && (
+        <IssuePartsForm
+          surface="dialog"
+          target={{
+            kind: "work-order",
+            workOrderId: workOrder.id,
+            label: t("stock.issue.workOrderTarget", {
+              number: recordNumberText(t, "work_order", workOrder.number),
+              vehicle: detail.asset.assetCode,
+            }),
+            branchCode: detail.branch.code,
+          }}
+          client={host.client}
+          onDone={() => {
+            setChoice(undefined);
+            void invalidate();
+          }}
+          onDismiss={() => setTakingParts(false)}
+        />
+      )}
     </Form>
   );
 }
@@ -781,7 +865,7 @@ function DecisionForm({
  * audit trail keeps authorizing the spend apart from accepting what it cost,
  * and each refusal apart from its approval.
  */
-const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
+const WORK_ORDER_DECISIONS: Record<PlainWorkOrderDecision, DecisionSpec> = {
   approve: {
     command: "approve-work-order",
     text: "note",
@@ -799,12 +883,6 @@ const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
     text: "note",
     successKey: "completionApproved",
     hint: "maintenance.actions.approveCompletionHint",
-  },
-  "reject-completion": {
-    command: "reject-work-order-completion",
-    text: "reason",
-    successKey: "completionRejected",
-    hint: "maintenance.actions.rejectCompletionHint",
   },
 };
 
@@ -824,10 +902,21 @@ const ISSUE_DECISIONS: Record<IssueDecision, DecisionSpec> = {
 };
 
 export function WorkOrderDecisionForm({
+  decision,
+  ...props
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+  return decision === "reject-completion" ? (
+    <NotRepairedForm refusal {...props} />
+  ) : (
+    <PlainWorkOrderDecisionForm decision={decision} {...props} />
+  );
+}
+
+function PlainWorkOrderDecisionForm({
   workOrder,
   decision,
   ...host
-}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: PlainWorkOrderDecision }) {
   const { t, i18n } = useTranslation();
   const vehicle = useWorkshopVehicle(workOrder.assetId, host.client ?? commandClient);
   const order = useWorkOrder(workOrder.id).data;
@@ -842,7 +931,7 @@ export function WorkOrderDecisionForm({
           repair: order.description,
           cost: formatMoney(cost, { currency: order.currency, locale: i18n.language }),
         });
-  const next: Record<WorkOrderDecision, NextStepAsk | undefined> = {
+  const next: Record<PlainWorkOrderDecision, NextStepAsk | undefined> = {
     approve: { after: "approve-work-order", assetId: workOrder.assetId },
     reject: undefined,
     "approve-completion": {
@@ -851,8 +940,6 @@ export function WorkOrderDecisionForm({
       vehicleStops: vehicle.offRoad,
       makerId: repairedBy,
     },
-    // Sent back: it is repaired again, as after an approval.
-    "reject-completion": { after: "approve-work-order", assetId: workOrder.assetId },
   };
   return (
     <DecisionForm
@@ -1100,6 +1187,10 @@ export function WorkOrderDecisionDialog(
   return <WorkOrderDecisionForm surface="dialog" {...props} />;
 }
 
+export function NotRepairedDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
+  return <NotRepairedForm surface="dialog" refusal={false} {...props} />;
+}
+
 export function IssueDecisionDialog(
   props: DialogHost & { issue: IssueListItem; decision: IssueDecision },
 ) {
@@ -1112,11 +1203,6 @@ export function IssueSeverityDialog(
   return <IssueSeverityForm surface="dialog" {...props} />;
 }
 
-export function ReleaseAssetDialog({
-  workOrder,
-  ...props
-}: DialogHost & { workOrder: WorkOrderRef }) {
-  return (
-    <ReleaseForm surface="dialog" subject={{ kind: "work-order", workOrder }} {...props} />
-  );
+export function ReleaseAssetDialog(props: DialogHost & { subject: ReleaseSubject }) {
+  return <ReleaseForm surface="dialog" {...props} />;
 }

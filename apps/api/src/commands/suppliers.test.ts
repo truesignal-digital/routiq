@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditEvents, financialEntries, parties } from "../db/schema.js";
+import { auditEvents, categories, financialEntries, parties } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
 import { createTestApp } from "../test/fixture.js";
 import { seedWorkspace } from "../test/seed.js";
@@ -175,6 +175,151 @@ describe("suppliers", () => {
       const reply = await api.send(director.token, "update-supplier", { supplierId, kind: "OTHER" }, { expectedVersion: 1 });
       expect(reply.status).toBe(422);
       expect(reply.body.error).toMatchObject({ code: "REFERENCE_NOT_FOUND", metadata: { referenceType: "supplier" } });
+    });
+  });
+
+  /** Version 2 (#888): the company's own types, and how to reach a supplier. */
+  describe("supplier types and contact details", () => {
+    async function registerV2(actor: Actor, displayName: string, rest: Record<string, unknown>) {
+      const supplierId = randomUUID();
+      const reply = await api.send(actor.token, "register-supplier", { supplierId, displayName, ...rest }, {}, 2);
+      return { supplierId, reply };
+    }
+
+    const types = (inWorkspace: string) =>
+      ctx.db
+        .select()
+        .from(categories)
+        .where(and(eq(categories.workspaceId, inWorkspace), eq(categories.kind, "SUPPLIER_TYPE")));
+
+    async function kindOf(supplierId: string) {
+      const [row] = await ctx.db.select().from(parties).where(eq(parties.id, supplierId));
+      return row?.supplierKind;
+    }
+
+    it("adds a new type while adding the supplier, for any role that may add one, and audits both", async () => {
+      const { supplierId, reply } = await registerV2(driver, "Pneus Akwa", { type: { label: " Vendeur de  pneus" } });
+      expect(reply.status).toBe(200);
+      expect(await kindOf(supplierId)).toBe("VENDEUR_DE_PNEUS");
+
+      const added = (await types(workspaceId)).find((type) => type.code === "VENDEUR_DE_PNEUS");
+      expect(added).toMatchObject({ labelFr: "Vendeur de  pneus", labelEn: "Vendeur de  pneus", active: true });
+      const events = await ctx.db
+        .select({ eventType: auditEvents.eventType, principal: auditEvents.actorPrincipalId })
+        .from(auditEvents)
+        .where(eq(auditEvents.entityId, added!.id));
+      expect(events).toEqual([{ eventType: "category.created", principal: driver.principalId }]);
+
+      const offered = (await api.get(cashier.token, "/v1/categories?kind=SUPPLIER_TYPE")).body as {
+        categories: Array<{ code: string }>;
+      };
+      expect(offered.categories.map((type) => type.code)).toContain("VENDEUR_DE_PNEUS");
+    });
+
+    it("reuses a type of the same name, whatever its case, accents or language", async () => {
+      const before = (await types(workspaceId)).length;
+      const french = await registerV2(cashier, "Pièces Mboppi", { type: { label: "vendeur de pieces" } });
+      const english = await registerV2(cashier, "Pièces Ndokoti", { type: { label: "PARTS  seller" } });
+      expect(await kindOf(french.supplierId)).toBe("PARTS_SELLER");
+      expect(await kindOf(english.supplierId)).toBe("PARTS_SELLER");
+      expect((await types(workspaceId)).length).toBe(before);
+    });
+
+    it("offers a retired type again when someone names it", async () => {
+      await registerV2(director, "Lavage Bali", { type: { label: "Lavage" } });
+      const retired = (await types(workspaceId)).find((type) => type.code === "LAVAGE")!;
+      await api.ok(director.token, "deactivate-category", { categoryId: retired.id });
+
+      const byCode = await registerV2(cashier, "Lavage Bonapriso", { type: { code: "LAVAGE" } });
+      expect(byCode.reply.body.error).toMatchObject({ code: "REFERENCE_NOT_FOUND" });
+      const byName = await registerV2(cashier, "Lavage Bonapriso", { type: { label: "lavage" } });
+      expect(byName.reply.status).toBe(200);
+      expect((await types(workspaceId)).find((type) => type.id === retired.id)).toMatchObject({ active: true, rowVersion: 3 });
+    });
+
+    it("gives two names that make the same code two types", async () => {
+      const first = await registerV2(director, "Assureur A", { type: { label: "Assurance/auto" } });
+      const second = await registerV2(director, "Assureur B", { type: { label: "Assurance (auto)" } });
+      expect(await kindOf(first.supplierId)).toBe("ASSURANCE_AUTO");
+      expect(await kindOf(second.supplierId)).toBe("ASSURANCE_AUTO_2");
+    });
+
+    it("gives two people adding the same new type at once one type", async () => {
+      const replies = await Promise.all(
+        ["Remorquage A", "Remorquage B", "Remorquage C"].map((name) =>
+          registerV2(driver, name, { type: { label: "Remorquage" } }),
+        ),
+      );
+      expect(replies.map(({ reply }) => reply.status)).toEqual([200, 200, 200]);
+      expect((await types(workspaceId)).filter((type) => type.labelFr === "Remorquage")).toHaveLength(1);
+    });
+
+    it("keeps one company's types out of another's", async () => {
+      await registerV2(director, "Peinture Bassa", { type: { label: "Peinture" } });
+      const reply = await registerV2(otherDirector, "Peinture Mvan", { type: { code: "PEINTURE" } });
+      expect(reply.reply.status).toBe(422);
+      const offered = (await api.get(otherDirector.token, "/v1/categories?kind=SUPPLIER_TYPE")).body as {
+        categories: Array<{ code: string }>;
+      };
+      expect(offered.categories.map((type) => type.code)).toEqual(["FUEL_STATION", "GARAGE", "OTHER", "PARTS_SELLER"]);
+    });
+
+    it("leaves no type behind when the supplier is refused", async () => {
+      await registerV2(director, "Garage Unique", { type: { code: "GARAGE" } });
+      const refused = await registerV2(director, "garage unique", { type: { label: "Type orphelin" } });
+      expect(refused.reply.body.error?.code).toBe("PARTY_NAME_TAKEN");
+      expect((await types(workspaceId)).some((type) => type.labelFr === "Type orphelin")).toBe(false);
+    });
+
+    it("records how to reach the supplier, changes one detail and clears another", async () => {
+      const contact = {
+        contactName: "Mama Ngono",
+        phone: "699 11 22 33",
+        email: "pneus@example.cm",
+        address: "Rue Joss",
+        town: "Douala",
+        locationNote: "derrière la station Total",
+      };
+      const { supplierId } = await registerV2(director, "Pneus Joss", { type: { code: "OTHER" }, ...contact });
+      const [created] = await ctx.db.select().from(parties).where(eq(parties.id, supplierId));
+      expect(created).toMatchObject(contact);
+
+      await api.ok(finance.token, "update-supplier", { supplierId, town: "Limbé", email: null }, { expectedVersion: 1 }, 2);
+      const [changed] = await ctx.db.select().from(parties).where(eq(parties.id, supplierId));
+      expect(changed).toMatchObject({ ...contact, town: "Limbé", email: null, supplierKind: "OTHER", rowVersion: 2 });
+      const [event] = await ctx.db
+        .select({ changedFields: auditEvents.changedFields })
+        .from(auditEvents)
+        .where(and(eq(auditEvents.entityId, supplierId), eq(auditEvents.eventType, "supplier.updated")));
+      expect(event?.changedFields).toEqual(["email", "town", "rowVersion"]);
+    });
+
+    it("refuses an edit that changes nothing, and lets a supplier keep a retired type", async () => {
+      const { supplierId } = await registerV2(director, "Vidange Deïdo", { type: { label: "Vidange" } });
+      const same = await api.send(
+        director.token,
+        "update-supplier",
+        { supplierId, displayName: "Vidange Deïdo", type: { code: "VIDANGE" } },
+        { expectedVersion: 1 },
+        2,
+      );
+      expect(same.body.error).toMatchObject({ code: "INVALID_STATE_TRANSITION", metadata: { reason: "no_change" } });
+
+      const type = (await types(workspaceId)).find((candidate) => candidate.code === "VIDANGE")!;
+      await api.ok(director.token, "deactivate-category", { categoryId: type.id });
+      await api.ok(
+        director.token,
+        "update-supplier",
+        { supplierId, type: { code: "VIDANGE" }, town: "Douala" },
+        { expectedVersion: 1 },
+        2,
+      );
+    });
+
+    it("keeps update-supplier v2 from the field roles", async () => {
+      const { supplierId } = await registerV2(director, "Garage Makepe", { type: { code: "GARAGE" } });
+      const reply = await api.send(cashier.token, "update-supplier", { supplierId, town: "Douala" }, { expectedVersion: 1 }, 2);
+      expect(reply.body.error?.code).toBe("ROLE_FORBIDDEN");
     });
   });
 

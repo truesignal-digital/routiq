@@ -614,7 +614,7 @@ describe("ReadingField", () => {
       children: <ReadingField name="v" label="Reading" readingType="ODOMETER" last={231_940} />,
     });
     expect(screen.getByText("km")).toBeTruthy();
-    expect(screen.getByText("Last reading: 231,940 km")).toBeTruthy();
+    expect(screen.getByText("Last reading: 231 940 km")).toBeTruthy();
   });
 });
 

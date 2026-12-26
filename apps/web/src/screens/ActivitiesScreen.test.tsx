@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -148,6 +149,12 @@ vi.mock("../auth/me.js", async () => {
 let meValue: unknown = me;
 
 const { ActivitiesScreen } = await import("./ActivitiesScreen.js");
+const show = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ActivitiesScreen />
+    </QueryClientProvider>,
+  );
 
 describe("ActivitiesScreen", () => {
   beforeEach(() => {
@@ -160,21 +167,21 @@ describe("ActivitiesScreen", () => {
   afterEach(cleanup);
 
   it("lists jobs with their number and carrier", async () => {
-    render(<ActivitiesScreen />);
+    show();
     expect(await screen.findByText("DLA-2026-00042")).toBeTruthy();
     expect(screen.getByText("CMR-TR-014")).toBeTruthy();
     expect(screen.getByText("DLA-2026-00043")).toBeTruthy();
   });
 
   it("surfaces the exception count rather than hiding it behind the row", async () => {
-    render(<ActivitiesScreen />);
+    show();
     // §3.4 inv. 6 lets a job close with gaps; the list has to say so, or the
     // reader takes an incomplete record for a complete one.
     expect(await screen.findByText("Closed, 1 gaps")).toBeTruthy();
   });
 
   it("asks the server to filter rather than narrowing the loaded page", async () => {
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
 
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
@@ -189,7 +196,7 @@ describe("ActivitiesScreen", () => {
   });
 
   it("asks for a named missing fact or for anything missing through one filter", async () => {
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("combobox", { name: "activities.filters.gaps" });
@@ -209,40 +216,61 @@ describe("ActivitiesScreen", () => {
 
   it("keeps an Overview link's filter: the closed trips with no km", async () => {
     resetSearch({ missing: "km" });
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
     expect(issuedQueries.at(-1)?.missing).toBe("km");
     expect(document.querySelector("[data-slot='filter-chip']")!.textContent).toBe(
-      "activities.filters.gapOptions.km",
+      "dataTable.filterIs",
     );
   });
 
-  it("shows the dates, and keeps the other filters behind one button", async () => {
-    render(<ActivitiesScreen />);
+  it("shows the dates and the status, and keeps the other filters behind one button", async () => {
+    show();
     await screen.findByText("DLA-2026-00042");
-    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label"))).toEqual(["activities.filters.status"]);
     expect(screen.getByRole("button", { name: "activities.filters.from – activities.filters.to" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
     await screen.findByRole("combobox", { name: "activities.filters.gaps" });
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
+  it("says nothing matches, not that there is no trip, when a filter empties the list", async () => {
+    shownRows = [];
+    resetSearch({ status: "CLOSED" });
+    show();
+    expect(await screen.findByText("dataTable.noMatch")).toBeTruthy();
+    expect(screen.queryByText("activities.emptyHint")).toBeNull();
+  });
+
   it("offers the first sheet from an empty list, only to those who may record one", async () => {
     shownRows = [];
-    const { unmount } = render(<ActivitiesScreen />);
+    const { unmount } = show();
     expect(await screen.findByText("activities.emptyHint")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "commands.record-journey-sheet.label" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/activities/record" });
     unmount();
 
     meValue = { ...me, role: "TECHNICIAN" };
-    render(<ActivitiesScreen />);
+    show();
     expect(await screen.findByText("activities.emptyHint")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "commands.record-journey-sheet.label" })).toBeNull();
   });
 
+  it("offers a blank sheet to print only to those who may record one", async () => {
+    const { unmount } = show();
+    await userEvent.click(await screen.findByRole("button", { name: "dataTable.listActions" }));
+    expect(await screen.findByRole("menuitem", { name: "common.printBlank" })).toBeTruthy();
+    unmount();
+
+    meValue = { ...me, role: "TECHNICIAN" };
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "dataTable.listActions" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "activities.columns.endedAt" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "common.printBlank" })).toBeNull();
+  });
+
   it("owns no branch filter: the shell's switcher is the only branch state", async () => {
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
 
     // `useActivities` is a branch-scoped read, so the ambient agency reaches it
@@ -254,7 +282,7 @@ describe("ActivitiesScreen", () => {
   });
 
   it("sends asset filter to the server query", async () => {
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
 
     await userEvent.click(screen.getByRole("button", { name: "dataTable.filters" }));
@@ -273,7 +301,7 @@ describe("ActivitiesScreen", () => {
   });
 
   it("sends date range filters to the server query", async () => {
-    render(<ActivitiesScreen />);
+    show();
     await screen.findByText("DLA-2026-00042");
 
     await userEvent.click(
@@ -310,7 +338,7 @@ describe("ActivitiesScreen", () => {
   });
 
   it("hides the crew count at first, and toggles it and the end date from the columns menu", async () => {
-    render(<ActivitiesScreen />);
+    show();
     expect(
       await screen.findByRole("columnheader", { name: "activities.columns.endedAt" }),
     ).toBeTruthy();
@@ -319,7 +347,7 @@ describe("ActivitiesScreen", () => {
     ).toBeNull();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "dataTable.view" }),
+      screen.getByRole("button", { name: "dataTable.listActions" }),
     );
     await userEvent.click(
       await screen.findByRole("menuitemcheckbox", {
@@ -341,7 +369,7 @@ describe("ActivitiesScreen", () => {
   });
 
   it("sorts on the read's default order", () => {
-    render(<ActivitiesScreen />);
+    show();
     expect(issuedQueries[0]?.sort).toBe("startedAt:desc");
   });
 

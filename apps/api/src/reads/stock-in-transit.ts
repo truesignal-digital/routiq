@@ -25,7 +25,8 @@ function stillCarried(movement: SQL, settled: SQL): SQL {
   )`;
 }
 
-const units = stillCarried(sql`m.quantity`, sql`s.quantity`);
+/** The units of one dispatched line still between the stores. */
+export const lineInTransitSql = stillCarried(sql`m.quantity`, sql`s.quantity`);
 const value = stillCarried(sql`m.value_minor`, sql`s.value_minor`);
 
 /**
@@ -40,8 +41,8 @@ export function inTransitPerItem(tx: TenantTx, auth: AuthContext, branchId?: str
   return tx
     .select({
       itemId: transferOrderLines.itemId,
-      outgoing: sql<string>`coalesce(sum(${units}) filter (where ${fromHere}), 0)`.as("outgoing"),
-      incoming: sql<string>`coalesce(sum(${units}) filter (where ${toHere}), 0)`.as("incoming"),
+      outgoing: sql<string>`coalesce(sum(${lineInTransitSql}) filter (where ${fromHere}), 0)`.as("outgoing"),
+      incoming: sql<string>`coalesce(sum(${lineInTransitSql}) filter (where ${toHere}), 0)`.as("incoming"),
       carriedValue: sql<string>`coalesce(sum(${value}) filter (where ${fromHere}), 0)`.as("carried_value"),
     })
     .from(transferOrderLines)

@@ -20,6 +20,9 @@ export default async function globalSetup(project: TestProject) {
     await migrate(drizzle(pool), {
       migrationsFolder: fileURLToPath(new URL("../../drizzle", import.meta.url)),
     });
+    // The migration leaves this role without one and a deploy sets it. Set once
+    // here because roles belong to the whole container, not to a test's database.
+    await pool.query("ALTER ROLE routiq_console PASSWORD 'routiq_console'");
   } finally {
     await pool.end();
   }

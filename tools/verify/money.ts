@@ -14,15 +14,15 @@ export type MoneyRange = "month" | "last-month" | "12-months";
 const RANGE_WORDS: Record<MoneyRange, readonly [string, string]> = {
   month: ["Ce mois", "This month"],
   "last-month": ["Le mois dernier", "Last month"],
-  "12-months": ["12 derniers mois complets", "Last 12 full months"],
+  "12-months": ["12 mois", "12 months"],
 };
 
 export async function chooseRange(page: Page, t: T, range: MoneyRange): Promise<void> {
-  const chip = page.getByRole("radio", { name: t(...RANGE_WORDS[range]), exact: true });
+  const chip = page.getByRole("tab", { name: t(...RANGE_WORDS[range]), exact: true });
   await chip.click();
   await page.waitForURL((url) => url.searchParams.get("range") === (range === "month" ? null : range));
   // The address changes before the page does: the figures are still the old period's until the choice shows.
-  await chip.and(page.locator("[aria-checked='true']")).waitFor();
+  await chip.and(page.locator("[aria-selected='true']")).waitFor();
 }
 
 /** Below zero for the word loss: a loss is never written with a minus sign. */
@@ -37,14 +37,27 @@ export interface ResultFigures {
   expenseMinor: number;
 }
 
-/** What the Result card of a company with revenue says; zeros while the period has nothing counted. */
+/**
+ * What the Result card says; zeros while the period has nothing counted. Where
+ * the reader sees costs only, the figure is the expenses, and revenue is read
+ * when the card names it.
+ */
 export async function readResult(page: Page, t: T): Promise<ResultFigures> {
   const card = page.locator("[data-slot='money-result']");
   const amount = card.locator("[data-slot='money-result-amount']");
   const nothing = card.getByText(t("Rien de compté sur cette période.", "Nothing counted in this period."), { exact: true });
   await amount.or(nothing).first().waitFor();
   if ((await amount.count()) === 0) return { resultMinor: 0, revenueMinor: 0, expenseMinor: 0 };
-  const parts = (await card.getByText(new RegExp(`^${t("Recettes", "Revenue")} .+ − `)).innerText()).split(" − ");
+  const both = card.getByText(new RegExp(`^${t("Recettes", "Revenue")} .+ − `));
+  if ((await both.count()) === 0) {
+    const revenue = card.getByText(new RegExp(`^${t("Recettes", "Revenue")} `));
+    return {
+      resultMinor: 0,
+      revenueMinor: (await revenue.count()) === 0 ? 0 : francs(await revenue.first().innerText()),
+      expenseMinor: francs(await amount.innerText()),
+    };
+  }
+  const parts = (await both.innerText()).split(" − ");
   if (parts.length !== 2) throw new Error(`the Result card reads "${parts.join(" − ")}"`);
   return {
     resultMinor: signedFrancs((await amount.locator("xpath=..").innerText()).replace(/\s+/g, " ")),

@@ -1,25 +1,30 @@
 import type { ComponentType } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { QueryClient } from "@tanstack/react-query";
+import { UserRound, type LucideIcon } from "lucide-react";
 import type {
   ImportKindCode,
   ModuleCode,
   NavCountKey,
+  Role,
   ToggleableModuleCode,
   VehicleHistoryKind,
 } from "@routiq/contracts";
 import type { ActionChoiceKey } from "../action/keys.js";
 import type { FormDialogWidth } from "../components/command-form.js";
 import type { HomeCardKey } from "../dashboard/cards.js";
+import type { PrintFormKey } from "../forms/keys.js";
 import { isRouteActive } from "../lib/route-match.js";
+import type { Paper, PaperContext, PaperSource } from "../print/paper.js";
 import type { LazyScreen } from "../shell/lazy-screen.js";
 import type { ShellSection } from "../shell/sections.js";
 import type { VehicleTab } from "../vehicle/VehicleTabsNav.js";
+import type { PanelForm } from "../vehicle/context.js";
 import type { PanelRef, VehicleActionKey } from "../vehicle/model.js";
 
 /**
  * The module contract on the web side (AGENTS.md, "Core vs modules"). Core
  * owns the slots: the sidebar, the phone bar, Home, the Action list, the
- * vehicle's tabs, actions, record panel and timeline, and the fields listed
+ * Forms page, the vehicle's tabs, actions, record panel and timeline, and the fields listed
  * in FIELD_SLOTS.
  * A module fills them through its manifest under `src/modules/<module>/`;
  * the composition entry (`src/modules/index.ts`) installs the manifests, and
@@ -51,17 +56,19 @@ export const FIELD_SLOTS = [
 export type FieldSlot = (typeof FIELD_SLOTS)[number];
 
 /**
- * Tabs a module adds to another module's page (dashboards.html#rule): the
+ * Tabs a module adds to another module's page, or to one of core's (dashboards.html#rule): the
  * Trucks page's Documents tab is the Documents module's, the Trips page's
  * Planning tab the Scheduling module's, the Stock page's Purchase orders tab
- * the Purchasing module's. Core names each tab's address and words; the host page shows it only while its owner is on, and the shell's
- * gate answers a direct link to it while the owner is off.
+ * the Purchasing module's, the People page's Staff tab the Trips module's. Core names each tab's address and words; the host page shows it only while its owner is on, and the shell's
+ * gate answers a direct link to it while the owner is off. A tab on a core page has
+ * no module's row to take its icon from, so it names one.
  */
 export const PAGE_TABS = {
   "assets.documents": { to: "/assets/documents", labelKey: "assets.page.tabs.documents" },
   "activities.planning": { to: "/activities/planning", labelKey: "activities.page.tabs.planning" },
   "stock.orders": { to: "/stock/orders", labelKey: "stock.page.tabs.orders" },
-} as const satisfies Record<string, { to: string; labelKey: string }>;
+  "people.staff": { to: "/more/people/staff", labelKey: "persons.tabs.staff", icon: UserRound },
+} as const satisfies Record<string, { to: string; labelKey: string; icon?: LucideIcon }>;
 export type PageTabKey = keyof typeof PAGE_TABS;
 export const PAGE_TAB_KEYS = Object.keys(PAGE_TABS) as readonly PageTabKey[];
 
@@ -82,6 +89,12 @@ export interface ModuleNavCount {
 }
 
 export type PanelKind = PanelRef["kind"];
+
+/** What the vehicle's panel gives a record a module draws; `form` is the step open on it. */
+export interface RecordViewProps {
+  id: string;
+  form: PanelForm | undefined;
+}
 
 /** What Action gives the form it opens. A form that needs no more than this can be a choice as it is. */
 export interface ActionFormProps {
@@ -107,6 +120,30 @@ export type ActionOpens = (
   needs?: readonly ToggleableModuleCode[] | undefined;
 };
 
+/** What the Forms page hands the list of one form's records. */
+export interface PrintListProps {
+  /** What was typed in the list's search box. */
+  search: string | undefined;
+}
+
+type OfferedTo = (role: Role, enabledModules: readonly ModuleCode[]) => boolean;
+
+/**
+ * A paper on the Forms page (#942): printed empty to fill in by hand, from one
+ * of its records, or on a page of its own. `offered` is the module's own role
+ * check for it; the server still decides what each one reads.
+ */
+export interface PrintForm {
+  blank?:
+    | {
+        offered: OfferedTo;
+        build: (context: PaperContext, source: PaperSource) => Promise<Paper>;
+      }
+    | undefined;
+  records?: { offered: OfferedTo; list: LazyScreen<PrintListProps> } | undefined;
+  page?: { offered: OfferedTo; to: string } | undefined;
+}
+
 export interface WebModuleManifest {
   code: ToggleableModuleCode;
   /**
@@ -127,11 +164,15 @@ export interface WebModuleManifest {
   recordPanels: readonly PanelKind[];
   /** The vehicle timeline's filters. */
   historyKinds: readonly VehicleHistoryKind[];
+  /** Who may read those kinds, when not everyone; the server decides, this only hides the choice. */
+  historyReaders?: readonly Role[] | undefined;
   fields: readonly FieldSlot[];
   /** Tabs it adds to another module's page (PAGE_TABS). */
   pageTabs: readonly PageTabKey[];
   /** The Action choices it answers (`action/keys.ts`), and what each opens. */
   actions: Partial<Record<ActionChoiceKey, ActionOpens>>;
+  /** The papers it adds to the Forms page (`forms/keys.ts`). */
+  printForms?: Partial<Record<PrintFormKey, PrintForm>> | undefined;
   /**
    * The vehicle panel's form for an action this module adds, when no core
    * file draws it: the panel renders it in place, and the form reads the
@@ -145,6 +186,13 @@ export interface WebModuleManifest {
    * kind only by its code.
    */
   importKinds?: Partial<Record<ImportKindCode, ImportKindPages>> | undefined;
+  /**
+   * What the module draws under the vehicle's status sentence; it reads the
+   * vehicle from the vehicle context. Lazy, like the forms.
+   */
+  vehicleStatus?: ComponentType | undefined;
+  /** The record in the vehicle's panel for a kind in `recordPanels`, when no core file draws it. */
+  recordViews?: Partial<Record<PanelKind, LazyScreen<RecordViewProps>>> | undefined;
   /** A card at the end of the vehicle's Details tab. It reads the vehicle from the vehicle context. */
   vehicleCard?: LazyScreen | undefined;
 }
@@ -165,7 +213,8 @@ export type KeyedSlot =
   | "historyKinds"
   | "fields"
   | "pageTabs"
-  | "actions";
+  | "actions"
+  | "printForms";
 
 const KEYED_SLOTS: readonly KeyedSlot[] = [
   "navCounts",
@@ -177,11 +226,13 @@ const KEYED_SLOTS: readonly KeyedSlot[] = [
   "fields",
   "pageTabs",
   "actions",
+  "printForms",
 ];
 
 function keysOf(manifest: WebModuleManifest, slot: KeyedSlot): readonly string[] {
   if (slot === "navCounts") return manifest.navCounts.map((count) => count.key);
   if (slot === "actions") return Object.keys(manifest.actions);
+  if (slot === "printForms") return Object.keys(manifest.printForms ?? {});
   return manifest[slot];
 }
 
@@ -215,6 +266,17 @@ export function contributes(
   return owner === undefined || (enabledModules?.includes(owner) ?? false);
 }
 
+/** Whether a kind of history may be offered to this role: its module is on and names no narrower readers. */
+export function offersHistoryKind(
+  kind: VehicleHistoryKind,
+  role: Role,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  if (!contributes("historyKinds", kind, enabledModules)) return false;
+  const readers = installed.find((manifest) => manifest.historyKinds.includes(kind))?.historyReaders;
+  return readers === undefined || readers.includes(role);
+}
+
 /** The form a module draws for one of its vehicle actions; undefined when core draws it. */
 export function moduleVehicleForm(key: string): ComponentType | undefined {
   for (const manifest of installed) {
@@ -229,6 +291,22 @@ export function importKindPages(kind: ImportKindCode): ImportKindPages | undefin
   for (const manifest of installed) {
     const pages = manifest.importKinds?.[kind];
     if (pages !== undefined) return pages;
+  }
+  return undefined;
+}
+
+/** What the modules that are on draw under the vehicle's status sentence. */
+export function moduleVehicleStatus(enabledModules: readonly ModuleCode[]): readonly ComponentType[] {
+  return installed.flatMap(({ code, vehicleStatus }) =>
+    vehicleStatus !== undefined && enabledModules.includes(code) ? [vehicleStatus] : [],
+  );
+}
+
+/** The record a module draws in the vehicle's panel; undefined when core draws it. */
+export function moduleRecordView(kind: PanelKind): LazyScreen<RecordViewProps> | undefined {
+  for (const manifest of installed) {
+    const view = manifest.recordViews?.[kind];
+    if (view !== undefined) return view;
   }
   return undefined;
 }
@@ -249,10 +327,20 @@ export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
   return undefined;
 }
 
-/** Every form the Action list opens and every vehicle card, for the background fetch of their code. */
+/** How a paper of the Forms page is printed; undefined when no installed module prints it. */
+export function modulePrintForm(key: PrintFormKey): PrintForm | undefined {
+  for (const manifest of installed) {
+    const form = manifest.printForms?.[key];
+    if (form !== undefined) return form;
+  }
+  return undefined;
+}
+
+/** Every form the Action list opens, every record a module draws and every vehicle card, for the background fetch of their code. */
 export function moduleParts(): Pick<LazyScreen, "preload">[] {
-  return installed.flatMap(({ actions, vehicleCard }) => [
+  return installed.flatMap(({ actions, recordViews, vehicleCard }) => [
     ...Object.values(actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
+    ...Object.values(recordViews ?? {}),
     ...(vehicleCard === undefined ? [] : [vehicleCard]),
   ]);
 }
@@ -267,9 +355,11 @@ export function moduleNavRows(): Array<ShellSection & { place: NavRowPlace }> {
 /**
  * The module owning a page, by the subtree of one of its sidebar rows. A tab
  * another module adds (PAGE_TABS) belongs to that module, named by the tab's
- * own words under the host page's row.
+ * own words under the host page's row, or by the tab alone on a core page.
  */
-export function pageOwner(pathname: string): { code: ToggleableModuleCode; row: ModuleNavRow } | undefined {
+export function pageOwner(
+  pathname: string,
+): { code: ToggleableModuleCode; row: Pick<ModuleNavRow, "labelKey" | "icon"> } | undefined {
   const tab = PAGE_TAB_KEYS.find((key) => isRouteActive(PAGE_TABS[key].to, pathname));
   const tabOwner = tab === undefined ? undefined : contributionOwner("pageTabs", tab);
   for (const manifest of installed) {
@@ -278,6 +368,10 @@ export function pageOwner(pathname: string): { code: ToggleableModuleCode; row: 
         return { code: tabOwner, row: { ...row, labelKey: PAGE_TABS[tab].labelKey } };
       }
     }
+  }
+  if (tab !== undefined && tabOwner !== undefined) {
+    const place: { labelKey: string; icon?: LucideIcon } = PAGE_TABS[tab];
+    if (place.icon !== undefined) return { code: tabOwner, row: { labelKey: place.labelKey, icon: place.icon } };
   }
   for (const manifest of installed) {
     for (const row of manifest.navRows) {

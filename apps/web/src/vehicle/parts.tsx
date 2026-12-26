@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ChevronDown,
   ChevronRight,
   Ellipsis,
   Hourglass,
@@ -13,7 +12,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AttentionSeverity } from "@routiq/contracts";
-import { FilterChips, type ChipOption } from "@/components/filter-chips";
 import { InfoButton } from "@/components/info-button.js";
 import { EmptyState } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -28,57 +26,13 @@ import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useCommandLabel } from "../commands/labels.js";
 import { recordNumberText } from "../lib/record-number.js";
+export { withNodes } from "../lib/with-nodes.js";
 import { DESTRUCTIVE_STEPS, STEP_COMMANDS, STEP_ICONS } from "./steps.js";
 import { actionDef, headerActions } from "./actions.js";
 import { useVehicle } from "./context.js";
 import type { Lock as LockReason, OfferedStep, Step, VehicleActionKey } from "./model.js";
 
 export type Tone = "neutral" | "success" | "warning" | "info" | "danger";
-
-/**
- * Some messages carry a record that should be a link inside the sentence. The
- * translator places `{name}` where it goes; the sentence is rendered with a
- * sentinel in that slot and split around it, so the wording stays one message
- * in every language (no concatenated fragments).
- */
-export function withNodes(
-  render: (slots: Record<string, string>) => string,
-  nodes: Record<string, ReactNode>,
-): ReactNode {
-  const slots = Object.fromEntries(Object.keys(nodes).map((name) => [name, `⁣${name}⁣`]));
-  const text = render(slots);
-  const parts = text.split(/⁣([a-zA-Z]+)⁣/);
-  // A browser may break between plain text and an inline button, so "(" could
-  // end one line and the link start the next (#435). Punctuation touching a
-  // node joins it in one run that never breaks; the sentence stays as written.
-  const out: ReactNode[] = [];
-  for (let index = 0; index < parts.length; index += 1) {
-    const part = parts[index] ?? "";
-    if (index % 2 === 0) {
-      out.push(part);
-      continue;
-    }
-    const before = String(out.pop() ?? "");
-    const after = parts[index + 1] ?? "";
-    const lead = /\S*$/.exec(before)?.[0] ?? "";
-    const trail = /^\S*/.exec(after)?.[0] ?? "";
-    const node = nodes[part] ?? part;
-    out.push(before.slice(0, before.length - lead.length));
-    out.push(
-      lead === "" && trail === "" ? (
-        <Fragment key={index}>{node}</Fragment>
-      ) : (
-        <span key={index} className="whitespace-nowrap">
-          {lead}
-          {node}
-          {trail}
-        </span>
-      ),
-    );
-    parts[index + 1] = after.slice(trail.length);
-  }
-  return out;
-}
 
 export function Sep() {
   return (
@@ -326,52 +280,6 @@ export function useStepLabel() {
     }
     return label(STEP_COMMANDS[step.key]);
   };
-}
-
-const CHIPS_IN_VIEW = 4;
-
-/**
- * At most four filters in view, the others behind "More". A filter with
- * nothing behind it is left out, and the chosen one is always in view.
- */
-export function TabFilters<K extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly ChipOption<K>[];
-  value: K;
-  onChange: (key: K) => void;
-}) {
-  const { t } = useTranslation();
-  const useful = options.filter((option) => option.count !== 0 || option.key === value);
-  const first = useful.slice(0, CHIPS_IN_VIEW);
-  const chosen = useful.find((option) => option.key === value);
-  const shown =
-    chosen === undefined || first.includes(chosen) ? first : [...first.slice(0, CHIPS_IN_VIEW - 1), chosen];
-  const rest = useful.filter((option) => !shown.includes(option));
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <FilterChips label={label} options={shown} value={value} onChange={onChange} layout="wrap" />
-      {rest.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
-            {t("vehicle.moreFilters")}
-            <ChevronDown aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {rest.map((option) => (
-              <DropdownMenuItem key={option.key} onClick={() => onChange(option.key)}>
-                {option.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </div>
-  );
 }
 
 /** An empty tab: what will be here, and the one way to start. */

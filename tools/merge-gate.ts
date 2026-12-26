@@ -41,6 +41,7 @@ export const OWNER_PATHS: readonly { pattern: RegExp; why: string }[] = [
   { pattern: /^apps\/api\/drizzle\//, why: "database migration" },
   { pattern: /^apps\/api\/src\/db\//, why: "database schema, tenancy and grants" },
   { pattern: /^apps\/api\/src\/auth\//, why: "authentication" },
+  { pattern: /^apps\/api\/src\/console\//, why: "what our own staff may reach" },
   { pattern: /^apps\/api\/src\/commands\/(dispatcher\.ts$|contract-snapshots\/)/, why: "the command pipeline and its contracts" },
   { pattern: /^packages\/contracts\/src\/(envelope|client-scope|errors)\.ts$/, why: "the command envelope" },
   { pattern: /^tools\/guards\//, why: "guard machinery" },

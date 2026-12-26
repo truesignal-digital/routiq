@@ -704,13 +704,19 @@ async function loadUsage(
     forgottenTrips: await forgottenTrips(tx, auth, forgotten, vehicles),
     offRoadByMonth: maintenanceOn
       ? months.map((periodCode) => {
-          let days = 0;
-          for (const byDay of statuses.values()) {
-            for (const [day, status] of byDay) {
-              if (day.startsWith(periodCode) && status === "GROUNDED") days += 1;
-            }
-          }
-          return { periodCode, days, partial: periodCode === today.slice(0, 7) };
+          const stopped = [...statuses]
+            .map(([assetId, byDay]) => ({
+              assetId,
+              days: [...byDay].filter(([day, status]) => day.startsWith(periodCode) && status === "GROUNDED").length,
+            }))
+            .filter(({ days }) => days > 0)
+            .sort((a, b) => b.days - a.days);
+          return {
+            periodCode,
+            days: stopped.reduce((sum, { days }) => sum + days, 0),
+            vehicles: stopped,
+            partial: periodCode === today.slice(0, 7),
+          };
         })
       : null,
     money:

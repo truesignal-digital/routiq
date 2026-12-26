@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -14,7 +14,7 @@ import {
 import { StatusBlock as RecordStatusBlock, type StatusNote, type StatusTone } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js";
-import { contributes } from "@/modules/manifest.js";
+import { contributes, moduleVehicleStatus } from "@/modules/manifest.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useRepairWho, type RepairStage } from "@/next-step/useRepairStep.js";
 import { useVehicle } from "../context.js";
@@ -58,7 +58,7 @@ function truncate(text: string): string {
  */
 export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const { t, i18n } = useTranslation();
-  const { asset, attention, viewer, panel, can, runAction } = useVehicle();
+  const { asset, me, attention, viewer, panel, can, runAction } = useVehicle();
   const stepLabel = useStepLabel();
   const locale = i18n.language;
   // Only the work order's timeline says whether its completion was signed off.
@@ -69,6 +69,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const stage = situation.kind === "grounded" ? (PHASE_STAGE[situation.phase] ?? null) : null;
   const who = useRepairWho(stage, {
     assetId: asset.id,
+    takenBy: grounding?.grounded.issue.takenBy,
     makerId:
       stage === "authorization"
         ? completed?.createdBy.principalId
@@ -186,7 +187,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const { step, record } = groundingStep(asset, viewer);
   const CommissionIcon = STEP_ICONS.commission;
 
-  return (
+  const block = (
     <RecordStatusBlock
       tone={tone}
       icon={Icon}
@@ -206,6 +207,19 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       // A phone has one fixed bar, the app's own: the decision stays under its sentence.
       phoneAction="inline"
     />
+  );
+  const added = moduleVehicleStatus(me.enabledModules);
+  if (situation.kind !== "grounded" || added.length === 0) return block;
+  return (
+    <div className="space-y-3">
+      {block}
+      {/* Holds the height of a row of steps, so the tabs do not jump when it arrives. */}
+      <Suspense fallback={<div className="h-15" aria-hidden />}>
+        {added.map((Added, index) => (
+          <Added key={index} />
+        ))}
+      </Suspense>
+    </div>
   );
 }
 

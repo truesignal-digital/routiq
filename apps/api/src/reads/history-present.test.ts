@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TenantTx } from "../db/tenant.js";
 import { presentChanges } from "./history-present.js";
-import { diffStates } from "./history.js";
+import { diffStates } from "./history-state.js";
 
 /** No change below names a record, so nothing may reach the database. */
 const noDatabase = new Proxy({}, {

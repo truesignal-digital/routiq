@@ -74,7 +74,7 @@ describe("Trips › Overview (#665)", () => {
     expect(screen.queryByRole("link", { name: "This week" })).toBeNull();
     expect(linkOf("In progress")).toBe("/activities/list?status=OPEN");
     expect(linkOf("Closed with missing data")).toBe("/activities/list?completeness=COMPLETE_WITH_EXCEPTIONS");
-    expect(screen.getByText("1,840 km")).toBeTruthy();
+    expect(screen.getByText("1 840 km")).toBeTruthy();
   });
 
   it("draws twelve weeks, each column a link to its week", async () => {

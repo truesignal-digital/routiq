@@ -3,12 +3,13 @@ import { authed, listQueryOptions } from "../lib/list-query.js";
 import type {
   IssueListResponse,
   IssueStatus,
+  MaintenanceInbox,
   MaintenanceSummary,
   WorkOrderDetail,
   WorkOrderListResponse,
   WorkOrderStatus,
 } from "@routiq/contracts";
-import { sessionStore, useActiveSession } from "../auth/store.js";
+import { useActiveSession } from "../auth/store.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 import { maintenanceQueryKey } from "./query-key.js";
 
@@ -31,6 +32,7 @@ export interface UseWorkOrdersParams {
   toApprove?: boolean;
   branchId?: string;
   assetId?: string;
+  search?: string;
 }
 
 export async function fetchWorkOrders(
@@ -73,29 +75,21 @@ export async function fetchWorkOrder(
   return (await response.json()) as WorkOrderDetail;
 }
 
+export function workOrderQueryOptions(workspaceSlug: string | undefined, workOrderId: string | undefined) {
+  return queryOptions<WorkOrderDetail>({
+    queryKey: [...maintenanceQueryKey(workspaceSlug), "work-orders", "detail", workOrderId],
+    enabled: workspaceSlug !== undefined && workOrderId !== undefined,
+    queryFn: authed((token, signal) => fetchWorkOrder(token, workOrderId!, signal)),
+  });
+}
+
 /**
  * The chronologie and cost lines behind one row. Fetched when the sheet opens
  * rather than with the list: a queue of fifty work orders would otherwise carry
  * fifty timelines nobody asked for.
  */
 export function useWorkOrder(workOrderId: string | undefined) {
-  const session = useActiveSession();
-
-  return useQuery<WorkOrderDetail>({
-    queryKey: [
-      ...maintenanceQueryKey(session?.workspaceSlug),
-      "work-orders",
-      "detail",
-      workOrderId,
-    ],
-    enabled: session !== undefined && workOrderId !== undefined,
-    queryFn: ({ signal }) => {
-      const token = sessionStore.getToken();
-      if (token === undefined) throw new Error("AUTH_REQUIRED");
-      if (workOrderId === undefined) throw new Error("REFERENCE_NOT_FOUND");
-      return fetchWorkOrder(token, workOrderId, signal);
-    },
-  });
+  return useQuery(workOrderQueryOptions(useActiveSession()?.workspaceSlug, workOrderId));
 }
 
 export interface UseIssuesParams {
@@ -104,6 +98,11 @@ export interface UseIssuesParams {
   safetyCritical?: boolean;
   status?: IssueStatus;
   unplanned?: boolean;
+  /** Who is on it: the reader, or nobody. */
+  taker?: "ME" | "NOBODY";
+  /** Only what the reader reported. */
+  reportedBy?: "ME";
+  search?: string;
 }
 
 export async function fetchIssues(
@@ -114,6 +113,9 @@ export async function fetchIssues(
     safetyCritical?: string;
     status?: IssueStatus;
     unplanned?: boolean;
+    taker?: "ME" | "NOBODY";
+    reportedBy?: "ME";
+    search?: string;
     cursor?: string;
   } = {},
   signal?: AbortSignal,
@@ -202,4 +204,53 @@ export function maintenanceSummaryQueryOptions(workspaceSlug: string | undefined
     enabled: workspaceSlug !== undefined,
     queryFn: authed((token, signal) => fetchMaintenanceSummary(token, params, signal)),
   });
+}
+
+function isMaintenanceInbox(value: unknown): value is MaintenanceInbox {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record["doneWindowDays"] === "number" &&
+    Array.isArray(record["sections"]) &&
+    record["sections"].every((section: unknown) => {
+      if (typeof section !== "object" || section === null) return false;
+      const { code, total, items } = section as Record<string, unknown>;
+      return typeof code === "string" && typeof total === "number" && Array.isArray(items);
+    })
+  );
+}
+
+export async function fetchMaintenanceInbox(
+  token: string,
+  params: { branchId?: string } = {},
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<MaintenanceInbox> {
+  const response = await fetchImpl(buildUrl("/v1/maintenance/inbox", params), {
+    headers: { authorization: `Bearer ${token}` },
+    ...(signal === undefined ? {} : { signal }),
+  });
+  if (!response.ok) throw new Error(`MAINTENANCE_INBOX_${response.status}`);
+  const body: unknown = await response.json();
+  if (!isMaintenanceInbox(body)) throw new Error("MAINTENANCE_INBOX_INVALID_RESPONSE");
+  return body;
+}
+
+const INBOX_REFRESH_MS = 60_000;
+
+/** `params` already carries the branch: `useBranchScopedParams` in a hook, `scopedParams` in a loader. */
+export function maintenanceInboxQueryOptions(workspaceSlug: string | undefined, params: { branchId?: string }) {
+  return queryOptions<MaintenanceInbox>({
+    queryKey: [...maintenanceQueryKey(workspaceSlug), "inbox", params],
+    enabled: workspaceSlug !== undefined,
+    queryFn: authed((token, signal) => fetchMaintenanceInbox(token, params, signal)),
+    refetchInterval: INBOX_REFRESH_MS,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Every problem and repair in the workshop, by the step it is at. Asks again each minute: new ones arrive while it is open. */
+export function useMaintenanceInbox() {
+  const session = useActiveSession();
+  return useQuery(maintenanceInboxQueryOptions(session?.workspaceSlug, useBranchScopedParams({})));
 }

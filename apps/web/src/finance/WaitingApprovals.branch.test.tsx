@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
@@ -9,7 +10,7 @@ import { i18n } from "../i18n/index.js";
 import { BranchProvider, branchStorageKey } from "../shell/branch-context.js";
 import { WaitingApprovals } from "./WaitingApprovals.js";
 
-/** The queue's own search params; `?branch=all` arrives widened. */
+/** The address the queue opens on, and then the one it writes. */
 const search: { current: { branch?: string } } = { current: {} };
 
 vi.mock("@tanstack/react-router", () => ({
@@ -99,6 +100,20 @@ const approver: MeContext = {
   timezone: "Africa/Douala",
 };
 
+/** As its screen holds it: the filter lives in the address. */
+function Queue() {
+  const [branch, setBranch] = useState(search.current.branch);
+  return (
+    <WaitingApprovals
+      branch={branch}
+      onBranchChange={(next) => {
+        search.current = { branch: next };
+        setBranch(next);
+      }}
+    />
+  );
+}
+
 function renderScreen() {
   return render(
     <QueryClientProvider
@@ -106,7 +121,7 @@ function renderScreen() {
     >
       <MeCtx.Provider value={approver}>
         <BranchProvider>
-          <WaitingApprovals arrivingWidened={search.current.branch === "all"} />
+          <Queue />
         </BranchProvider>
       </MeCtx.Provider>
     </QueryClientProvider>,
@@ -210,6 +225,32 @@ describe("approvals queue under the shell's current branch", () => {
 
     await waitFor(() => expect(lastQuery(requested).get("branchId")).toBeNull());
     expect(await screen.findByRole("button", decides("FIN-002"))).toBeTruthy();
+    expect(search.current).toEqual({ branch: "all" });
+  });
+
+  it("opens on the branch the address names, and writes the one chosen there", async () => {
+    localStorage.setItem(branchStorageKey("ws-1"), DLA.id);
+    search.current = { branch: YDE.id };
+    const requested = stubFetch();
+
+    renderScreen();
+    await screen.findByRole("button", decides("FIN-002"));
+    expect(lastQuery(requested).get("branchId")).toBe(YDE.id);
+    expect(screen.queryByRole("button", decides("FIN-001"))).toBeNull();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Agence" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Douala" }));
+    await screen.findByRole("button", decides("FIN-001"));
+    expect(search.current).toEqual({ branch: DLA.id });
+  });
+
+  it("shows the reader's own queue when the address names a branch they do not have", async () => {
+    search.current = { branch: "00000000-0000-4000-8000-000000000099" };
+    const requested = stubFetch();
+
+    renderScreen();
+    await screen.findByRole("button", decides("FIN-001"));
+    expect(lastQuery(requested).get("branchId")).toBeNull();
   });
 
   it("says nothing about other branches when the queue already spans them", async () => {

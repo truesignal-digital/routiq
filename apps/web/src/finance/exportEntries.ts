@@ -10,9 +10,12 @@ export interface EntriesExportParams {
   economicTo?: string | undefined;
   evidence?: string | undefined;
   assetId?: string | undefined;
+  vehicle?: string | undefined;
+  search?: string | undefined;
   branchId?: string | undefined;
   supplier?: string | undefined;
   category?: string | undefined;
+  recordedBy?: string | undefined;
 }
 
 export type EntriesExportResult = { ok: true; fileName: string } | { ok: false; code: string };

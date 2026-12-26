@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { PageContainer } from "@/components/page-container";
-import { PoweredByRoutiq, RoutiqLogo, useCompanyLogo } from "@/components/brand/routiq-logo";
+import { RoutiqLogo } from "@/components/brand/routiq-logo";
 import { appPage } from "../auth/after-sign-in.js";
 import { useSignOut } from "../auth/sign-out.js";
 import { sessionStore } from "../auth/store.js";
@@ -21,7 +21,6 @@ export function ChoosePinScreen() {
   const page = appPage(useRouter(), useSearch({ from: "/choose-pin" }).redirect) ?? "/";
   const queryClient = useQueryClient();
   const signOut = useSignOut();
-  const companyLogo = useCompanyLogo();
   // The form dismisses itself after it commits too; only a dismissal before that is leaving.
   const changed = useRef(false);
 
@@ -49,9 +48,6 @@ export function ChoosePinScreen() {
           if (!changed.current) signOut();
         }}
       />
-      <footer className="mt-10 flex justify-center empty:hidden">
-        <PoweredByRoutiq companyLogo={companyLogo} />
-      </footer>
     </PageContainer>
   );
 }

@@ -161,6 +161,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={PRIMARY_COLUMN}
+          exportAs="not-a-list"
           onRowClick={(row) => {
             write.clearError();
             if (!running && row.state !== "SAVED") setOpened(row);

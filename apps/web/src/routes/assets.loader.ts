@@ -10,22 +10,33 @@ import { scopedParams } from "../shell/branch-scope.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
 /**
- * The list as AssetsStub first asks for it: the Overview tile's status or
- * availability from the URL, code order (#302, #665).
+ * The list as AssetsStub first asks for it: its filters from the URL, code
+ * order (#302, #665).
  */
 export async function assets(
   args: LoaderArgs & {
-    deps: { status?: "IN_SERVICE" | "ATTENTION" | undefined; availability?: AssetAvailabilityFilter | undefined };
+    deps: {
+      status?: "IN_SERVICE" | "ATTENTION" | undefined;
+      availability?: AssetAvailabilityFilter | undefined;
+      category?: string | undefined;
+      search?: string | undefined;
+    };
   },
 ): Promise<void> {
   const { client, slug, branch } = await scope(args);
-  const { status, availability } = args.deps;
+  const { status, availability, category, search } = args.deps;
   await ensureList(
     client,
     assetsQueryOptions(
       slug,
       scopedParams<UseAssetsParams>(
-        { ...assetFilterQuery(status ?? "ALL"), ...(availability === undefined ? {} : { availability }), sort: "assetCode:asc" },
+        {
+          ...(search ? { search } : {}),
+          ...(category ? { category } : {}),
+          ...assetFilterQuery(status ?? "ALL"),
+          ...(availability === undefined ? {} : { availability }),
+          sort: "assetCode:asc",
+        },
         branch,
       ),
     ),

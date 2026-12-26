@@ -43,11 +43,10 @@ const app = buildServer({
   ...(s3Config ? { storage: createS3Storage(s3Config) } : {}),
 });
 
+startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
 if (publicUrl && origin === undefined) {
   app.log.error({ event: "public_url.invalid" }, "PUBLIC_URL is not a web address; vehicle codes cannot be printed");
 }
-
-startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
 
 if (s3Config) {
   // Storage trouble must not keep the rest of the API down: log it and serve;

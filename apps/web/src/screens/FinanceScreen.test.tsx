@@ -92,7 +92,9 @@ describe("Money page (#664)", () => {
       "finance.page.tabs.overview",
       "finance.page.tabs.entries",
       "finance.page.tabs.approve6 finance.page.tabs.waitingCount:6",
+      "finance.page.tabs.owed",
       "finance.page.tabs.suppliers",
+      "finance.page.tabs.months",
     ]);
     expect(screen.getByTestId("tab-content")).toBeTruthy();
   });
@@ -102,7 +104,7 @@ describe("Money page (#664)", () => {
     const links = within(screen.getByRole("navigation", { name: "finance.page.tabs.label" }))
       .getAllByRole("tab")
       .map((tab) => tab.getAttribute("href"));
-    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve", "/finance/suppliers"]);
+    expect(links).toEqual(["/finance", "/finance/entries", "/finance/approve", "/finance/owed", "/finance/suppliers", "/finance/periods"]);
   });
 
   it.each([
@@ -110,12 +112,20 @@ describe("Money page (#664)", () => {
     ["/finance/entries", "finance.page.tabs.entries"],
     ["/finance/record", "finance.page.tabs.entries"],
     ["/finance/approve", "finance.page.tabs.approve"],
+    ["/finance/owed", "finance.page.tabs.owed"],
     ["/finance/suppliers", "finance.page.tabs.suppliers"],
+    ["/finance/periods", "finance.page.tabs.months"],
+    ["/finance/periods/2026-09", "finance.page.tabs.months"],
   ])("marks the tab the address is on (%s), and keeps the same header", (pathname, active) => {
     renderAs("FINANCE", pathname);
     const selected = screen.getAllByRole("tab").find((tab) => tab.getAttribute("aria-selected") === "true");
     expect(selected?.textContent).toContain(active);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("finance.entries.title");
+  });
+
+  it("leaves the main button to the month on Accounting months (#895)", () => {
+    renderAs("FINANCE", "/finance/periods/2026-09");
+    expect(screen.queryByRole("link", { name: /commands\.record-expense\.label/ })).toBeNull();
   });
 
   it("holds the count's place with the sidebar's while its own is on the way", () => {
@@ -135,6 +145,7 @@ describe("Money page (#664)", () => {
     expect(tabNames()).toEqual([
       "finance.page.tabs.overview",
       "finance.page.tabs.entries",
+      "finance.page.tabs.owed",
       "finance.page.tabs.suppliers",
     ]);
   });
