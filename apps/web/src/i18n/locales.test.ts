@@ -4,14 +4,12 @@ import { COMMAND_QUEUEABILITY } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
 import { commandLabelKeys, COMMAND_INTENTS, type CommandLabelRef } from "../commands/labels.js";
 import { NOTIFY_KINDS } from "../lib/notify.js";
-import en from "./locales/en.json";
-import fr from "./locales/fr.json";
+import { allEn as en, allFr as fr, allTruckingEn as truckingEn, allTruckingFr as truckingFr } from "../test/words.js";
 import printEn from "./locales/print.en.json";
 import printFr from "./locales/print.fr.json";
 import passengerEn from "./presets/passenger-transport.en.json";
 import passengerFr from "./presets/passenger-transport.fr.json";
-import truckingEn from "./presets/trucking.en.json";
-import truckingFr from "./presets/trucking.fr.json";
+import baseFr from "./locales/fr.json";
 
 function flattenEntries(obj: Record<string, unknown>, prefix = ""): [string, string][] {
   return Object.entries(obj).flatMap(([key, value]): [string, string][] => {
@@ -269,7 +267,9 @@ describe("catalog keys the code asks for", () => {
       const content = readFileSync(file, "utf8");
       for (const match of content.matchAll(/\bt\(\s*"([a-zA-Z][\w-]*(?:\.[\w-]+)+)"/g)) {
         const key = match[1] ?? "";
-        const known = lookup(fr, key) ?? (PRINTED.test(file) ? lookup(printFr, key) : undefined);
+        // The words that load with the import pages or with a paper are there for those alone.
+        const catalog = file.startsWith(join(SRC, "imports")) ? fr : baseFr;
+        const known = lookup(catalog, key) ?? (PRINTED.test(file) ? lookup(printFr, key) : undefined);
         if (known === undefined) missing.push(`${file.slice(SRC.length + 1)}: ${key}`);
       }
     }

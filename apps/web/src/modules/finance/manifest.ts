@@ -1,4 +1,4 @@
-import { Banknote } from "lucide-react";
+import { Banknote, Fuel } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
 import { canReadFinanceEntries } from "../../finance/permissions.js";
 import { canReadOwedList } from "../../finance/payments/permissions.js";
@@ -44,6 +44,10 @@ export const financeManifest: WebModuleManifest = {
   historyKinds: ["MONEY"],
   fields: ["trip.money"],
   pageTabs: [],
+  importKinds: {
+    EXPENSES: { icon: Banknote, listPath: "/finance/entries" },
+    FUEL: { icon: Fuel, listPath: "/finance/entries" },
+  },
   actions: {
     fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
     expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },

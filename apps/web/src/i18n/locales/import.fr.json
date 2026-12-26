@@ -1,0 +1,764 @@
+{
+  "imports": {
+    "loading": "Chargement des importations…",
+    "openFailed": "Cette importation n'a pas pu être chargée.",
+    "more": "Autres actions",
+    "loadFailed": "Les importations n'ont pas pu être chargées.",
+    "gone": "Cette importation n'existe pas, ou elle a été abandonnée.",
+    "retry": "Réessayer",
+    "back": "Voir les importations",
+    "file": {
+      "kind": "Que contient votre fichier ?",
+      "drop": "Choisissez votre fichier, ou déposez-le ici",
+      "formats": "Excel (.xlsx) ou CSV, 10 Mo au plus. Gardez vos propres noms de colonnes.",
+      "nothingSaved": "Rien n'est enregistré avant votre confirmation.",
+      "reading": "Lecture du fichier…",
+      "openExisting": "Ouvrir cette importation",
+      "moduleOff": "{kind} : ce module n'est pas activé pour votre entreprise. Demandez-le à ROUTIQ."
+    },
+    "list": {
+      "title": "Importations précédentes",
+      "empty": "Aucune importation pour l'instant.",
+      "file": "Fichier",
+      "kind": "Contenu",
+      "by": "Préparée par",
+      "on": "Date",
+      "status": "État"
+    },
+    "status": {
+      "DRAFT": "Brouillon",
+      "RUNNING": "En cours",
+      "FINISHED": "Terminée",
+      "REFUSED": "{count, plural, one {# ligne refusée} other {# lignes refusées}}",
+      "STOPPED": "Arrêtée",
+      "LEFT": "{count, plural, one {# ligne à reprendre} other {# lignes à reprendre}}"
+    },
+    "steps": {
+      "label": "Étapes de l'importation",
+      "columns": "Colonnes",
+      "questions": "Questions",
+      "rows": "Lignes",
+      "check": "Vérification",
+      "result": "Résultat"
+    },
+    "continue": "Continuer",
+    "discardConfirm": "Le fichier lu et vos corrections seront perdus. Aucune donnée de ROUTIQ ne change.",
+    "columns": {
+      "heading": "Colonne de votre fichier",
+      "examples": "Ce qu'elle contient",
+      "goesTo": "Correspond à",
+      "skip": "Ne pas importer",
+      "headingsOn": "Les noms des colonnes sont à la ligne {line} de «  {sheet}  ».",
+      "noHeadings": "Les noms des colonnes n'ont pas été trouvés dans «  {sheet}  ».",
+      "changeLine": "Changer de ligne",
+      "chooseLine": "Ligne qui porte les noms des colonnes",
+      "line": "Ligne {line} : {cells}",
+      "sheet": "{sheet} ({rows, plural, =0 {aucune ligne} one {# ligne} other {# lignes}})",
+      "sheets": "Feuilles à importer",
+      "hiddenSheet": "masquée dans Excel",
+      "unnamed": "Colonne {number}, sans nom",
+      "empty": "Vide",
+      "check": "ROUTIQ propose ce choix. Est-ce juste ?",
+      "agree": "{sheets, plural, one {C'est juste} other {C'est juste, pour les # feuilles}}",
+      "agreeTo": "{sheets, plural, one {C'est juste} other {C'est juste, pour les # feuilles}} : {heading} correspond à {field}",
+      "withheld": "Salaire ou code secret : cette colonne n'a pas été lue.",
+      "twice": "Une autre colonne va déjà ici.",
+      "unknown": "ROUTIQ n'a pas reconnu cette colonne. Elle n'est importée que si vous choisissez à quoi elle correspond.",
+      "todo": "{count, plural, one {# colonne à vérifier} other {# colonnes à vérifier}}",
+      "done": "{count, plural, =0 {Aucune colonne ne sera importée} one {# colonne sera importée} other {# colonnes seront importées}}",
+      "noSheet": "Choisissez au moins une feuille."
+    },
+    "questions": {
+      "none": "Votre fichier ne laisse aucune question ouverte.",
+      "todo": "{count, plural, =0 {Toutes les réponses sont données} one {# question sans réponse} other {# questions sans réponse}}",
+      "rows": "Concerne {rows, plural, one {# ligne} other {# lignes}}.",
+      "changed": "Depuis votre réponse, {count, plural, one {# ligne est à revoir} other {# lignes sont à revoir}}. Répondez à nouveau.",
+      "others": "{count, plural, one {et # autre ligne} other {et # autres lignes}}",
+      "suggestion": "Le fichier indique le {date}. Utiliser cette date",
+      "hidden-rows": {
+        "title": "{rows, plural, one {# ligne est masquée} other {# lignes sont masquées}} dans votre fichier Excel. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+        "options": {
+          "INCLUDE": "Oui, importer",
+          "LEAVE_OUT": "Non, laisser de côté"
+        }
+      },
+      "date-order": {
+        "title": "Dans la colonne «  {heading}  », que veut dire 03/04/2024 ?",
+        "help": "Votre fichier peut se lire des deux façons.",
+        "options": {
+          "DMY": "3 avril 2024 (le jour d'abord)",
+          "MDY": "4 mars 2024 (le mois d'abord)"
+        }
+      },
+      "fill-down": {
+        "title": "Dans la colonne « {heading} », {rows, plural, one {# cellule est vide} other {# cellules sont vides}} sous une valeur. Faut-il y mettre la valeur du dessus ?",
+        "options": {
+          "COPY": "Oui, reprendre la valeur du dessus",
+          "LEAVE_EMPTY": "Non, laisser vide"
+        },
+        "chosen": {
+          "COPY": "Dans la colonne « {heading} », {rows, plural, one {# cellule vide prend} other {# cellules vides prennent}} la valeur du dessus."
+        }
+      },
+      "fill-down-date": {
+        "title": "Dans la colonne « {heading} », {rows, plural, one {# ligne n'a pas} other {# lignes n'ont pas}} de date. Est-ce la date de la ligne au-dessus ?",
+        "options": {
+          "COPY": "Oui, la même date",
+          "LEAVE_EMPTY": "Non, je mettrai les dates dans Lignes"
+        }
+      }
+    },
+    "rows": {
+      "sameFix": "À corriger une seule fois",
+      "words": "{field} : «  {words}  »",
+      "emptyWords": "{field} : vide",
+      "lines": "{rows, plural, one {Ligne {lines}} other {# lignes : {lines}}}",
+      "more": "{lines}…",
+      "replaceWith": "Remplacer par",
+      "fill": "Compléter avec",
+      "apply": "{rows, plural, one {Corriger la ligne} other {Corriger les # lignes}}",
+      "leaveEmpty": "Laisser vide",
+      "staysEmpty": "Restera vide dans ROUTIQ",
+      "line": "Ligne",
+      "note": "Remarque",
+      "notARecord": "Pas une donnée",
+      "state": "État",
+      "search": "Toutes les lignes",
+      "none": "Aucune ligne dans cette liste.",
+      "loading": "Chargement des lignes…",
+      "states": {
+        "READY": "Prête",
+        "TO_FIX": "À corriger",
+        "EXISTING": "Déjà dans ROUTIQ",
+        "LEFT_OUT": "Laissée de côté",
+        "SAVED": "Enregistrée"
+      },
+      "filters": {
+        "READY": "Prêtes ({count})",
+        "TO_FIX": "À corriger ({count})",
+        "EXISTING": "Déjà dans ROUTIQ ({count})",
+        "LEFT_OUT": "Laissées de côté ({count})",
+        "SAVED": "Enregistrées ({count})"
+      },
+      "reasons": {
+        "TOTAL": "Ligne de total",
+        "NOTE": "Note, pas une donnée",
+        "HEADER_AGAIN": "Noms des colonnes répétés",
+        "EMPTY": "Vide",
+        "REPEAT": "Identique à la ligne {line}",
+        "HIDDEN": "Masquée dans Excel",
+        "BY_CHOICE": "Vous l'avez laissée de côté"
+      },
+      "waits": "Attendra une approbation",
+      "suggest": "Utiliser {value}",
+      "choose": "Choisir",
+      "correct": "Corriger",
+      "skip": "Laisser de côté",
+      "take": "Importer quand même",
+      "open": "Ouvrir la fiche",
+      "dialogTitle": "Ligne {line}",
+      "inFile": "Dans votre fichier : {text}",
+      "inFileEmpty": "Vide dans votre fichier",
+      "done": "{count, plural, =0 {Aucune ligne à corriger} one {# ligne à corriger} other {# lignes à corriger}}",
+      "stays": "Les lignes non corrigées ne sont pas importées. Vous pourrez les reprendre plus tard."
+    },
+    "check": {
+      "groups": "Répartition",
+      "leftBehind": "Lignes non importées",
+      "toFix": "{count} à corriger",
+      "existing": "{count} déjà dans ROUTIQ",
+      "leftOut": "{count, plural, one {# laissée} other {# laissées}} de côté",
+      "nothingLeft": "Toutes les lignes seront importées",
+      "same": "{field} : le total est le même que dans votre fichier",
+      "different": "{field} : de votre total au nôtre",
+      "comes": "{field} : d'où vient le total",
+      "printed": "Total écrit dans votre fichier",
+      "sum": "Somme de toutes les lignes lues",
+      "total": "Total que ROUTIQ va enregistrer",
+      "unknown": "{count, plural, one {# ligne sans chiffre lisible n'est} other {# lignes sans chiffre lisible ne sont}} pas dans ce total. ROUTIQ n'en invente pas.",
+      "before": "Avant d'importer",
+      "noUndo": "Vous ne pourrez pas annuler l'importation. Ensuite, vous corrigerez les fiches une par une.",
+      "carriesOn": "Vous pouvez fermer la page : l'importation continue.",
+      "waiting": "{count, plural, one {# ligne attendra} other {# lignes attendront}} une approbation avant de compter. {count, plural, one {Elle est marquée} other {Elles sont marquées}} dans Lignes.",
+      "compare": "Comparez quelques lignes avec votre fichier",
+      "inFile": "Dans votre fichier",
+      "inRoutiq": "Dans ROUTIQ",
+      "otherLines": "{count, plural, one {# ligne de total ou de note n'est pas une donnée : elle n'est pas importée} other {# lignes de total ou de note ne sont pas des données : elles ne sont pas importées}}.",
+      "nothingReady": "Aucune ligne n'est prête à importer.",
+      "blocked": "Terminez d'abord les colonnes et les questions, avec leur bouton Continuer.",
+      "agree": "J'ai comparé avec mon fichier. Je sais que l'importation ne s'annule pas.",
+      "sheetsLeft": "{count, plural, one {# feuille de votre fichier n'est pas importée} other {# feuilles de votre fichier ne sont pas importées}} : {list}.",
+      "columnsLeft": "{count, plural, one {# colonne de votre fichier n'est pas importée} other {# colonnes de votre fichier ne sont pas importées}} : {list}.",
+      "sheetTotal": "Total de cette feuille",
+      "agreeFirst": "Comparez, puis cochez la case en bas de la page.",
+      "steps": {
+        "AS_TEXT": "{count, plural, one {# chiffre écrit en texte, qu'Excel n'a pas additionné} other {# chiffres écrits en texte, qu'Excel n'a pas additionnés}}",
+        "NOT_COUNTED": "{count, plural, one {# chiffre absent de votre fichier, trouvé par ROUTIQ} other {# chiffres absents de votre fichier, trouvés par ROUTIQ}}",
+        "CHANGED": "{count, plural, one {# chiffre corrigé ou recalculé} other {# chiffres corrigés ou recalculés}}",
+        "TO_FIX": "Lignes à corriger",
+        "EXISTING": "Lignes déjà dans ROUTIQ",
+        "LEFT_OUT": "Lignes laissées de côté",
+        "SAVED": "Déjà enregistré par cette importation",
+        "FILE_GAP_OVER": "Votre total dépasse vos lignes. ROUTIQ enregistre les lignes.",
+        "FILE_GAP_UNDER": "Vos lignes dépassent votre total. ROUTIQ enregistre les lignes."
+      },
+      "from": {
+        "correction": "Votre correction",
+        "calculation": "Calculé",
+        "answer": "Votre réponse",
+        "file": "Déduit du fichier",
+        "above": "Repris de la ligne au-dessus"
+      },
+      "notSaid": "Non précisé",
+      "differing": "{count, plural, one {# ligne ne dit pas la même chose que ROUTIQ} other {# lignes ne disent pas la même chose que ROUTIQ}} : la remarque est dans Lignes.",
+      "directionConfirms": "Seule la Direction peut enregistrer des dépenses passées. Votre travail est gardé : la Direction trouvera cette importation dans la liste.",
+      "printedAll": "Total de vos feuilles",
+      "bySheet": "Voir le calcul de chaque feuille"
+    },
+    "result": {
+      "running": "Importation en cours",
+      "progress": "{done} sur {total} lignes traitées",
+      "carriesOn": "Vous pouvez fermer cette page. L'importation continue.",
+      "finished": "Importation terminée",
+      "stopped": "L'importation s'est arrêtée",
+      "stoppedBody": "{done} lignes sur {total} sont traitées. Rien n'est perdu.",
+      "soFar": "Enregistré jusqu'ici",
+      "compared": "Résultat",
+      "agreed": "Vous avez confirmé",
+      "saved": "Enregistré dans ROUTIQ",
+      "match": "Ce que ROUTIQ a enregistré correspond à ce que vous avez confirmé.",
+      "differ": "ROUTIQ a enregistré moins que ce que vous avez confirmé. Les lignes refusées sont dans l'onglet Lignes.",
+      "refused": "{count, plural, one {# ligne a été refusée} other {# lignes ont été refusées}}. Corrigez puis importez de nouveau : rien n'est enregistré deux fois.",
+      "remaining": "{count, plural, one {# ligne reste à importer} other {# lignes restent à importer}}.",
+      "resume": "Reprendre l'importation",
+      "again": "Importer un autre fichier",
+      "finishedWithRest": "Importation faite, {count, plural, one {# ligne reste à reprendre} other {# lignes restent à reprendre}}",
+      "waiting": "{count, plural, one {Dont # qui attend une approbation dans Argent et ne compte pas encore.} other {Dont # qui attendent une approbation dans Argent et ne comptent pas encore.}}"
+    },
+    "originalFile": "Télécharger le fichier d'origine",
+    "notify": {
+      "success": {
+        "rowCorrected": "Ligne {line} corrigée"
+      }
+    },
+    "problems": {
+      "UNKNOWN_CHOICE": "n'existe pas dans ROUTIQ",
+      "REQUIRED": "obligatoire, mais vide",
+      "TAKEN": "déjà utilisé par une autre fiche",
+      "REPEAT_DIFFERS": "Même fiche que la ligne {line}, avec des valeurs différentes",
+      "NOT_FOR_THIS_KIND": "ne s'applique pas au modèle d'exploitation choisi",
+      "TOO_LONG": "trop long",
+      "SPREADSHEET_ERROR": "erreur de calcul dans Excel",
+      "NOT_CALCULATED": "formule sans résultat : ouvrez le fichier dans Excel et enregistrez-le",
+      "IN_THE_FUTURE": "cette date est dans le futur",
+      "OUT_OF_RANGE": "valeur impossible",
+      "APPROVAL_RULE": "Une règle d'approbation de votre entreprise empêche d'importer cette fiche",
+      "NOT_ACCEPTED": "ROUTIQ ne peut pas accepter cette ligne telle quelle",
+      "UNREADABLE": "n'est pas un nombre",
+      "UNREADABLE_DATE": "n'est pas une date valide",
+      "AMBIGUOUS": "peut se lire de deux façons",
+      "FRACTION": "le franc CFA n'a pas de centimes",
+      "NEGATIVE": "ne peut pas être négatif",
+      "NOT_WHOLE": "doit être un nombre entier",
+      "DIFFERS_FROM_LINE": "la ligne {line} dit autre chose pour le même article",
+      "DIFFERS_FROM_RECORD": "ROUTIQ a déjà autre chose pour cet article",
+      "DIFFERS_FROM_QUANTITY": "une autre unité est écrite après la quantité",
+      "other": "à vérifier ({code})"
+    },
+    "kinds": {
+      "VEHICLES": {
+        "title": "Véhicules",
+        "heading": "Importer des véhicules",
+        "confirm": "Importer {count, plural, one {# véhicule} other {# véhicules}}",
+        "toCreate": "Véhicules à créer",
+        "saved": "{count, plural, one {# véhicule enregistré} other {# véhicules enregistrés}}",
+        "openList": "Voir les véhicules",
+        "fields": {
+          "registrationNumber": "Immatriculation",
+          "assetCode": "Code du véhicule",
+          "assetClass": "Type",
+          "branch": "Agence",
+          "template": "Modèle d'exploitation",
+          "manufacturer": "Marque",
+          "model": "Modèle",
+          "modelYear": "Année",
+          "chassisNumber": "Numéro de châssis",
+          "acquisitionDate": "Date d'achat",
+          "acquisitionAmount": "Prix d'achat",
+          "commissionedOn": "En service depuis",
+          "odometer": "Kilométrage",
+          "readingDate": "Date du relevé",
+          "capacityValue": "Capacité",
+          "capacityUnit": "Unité de capacité",
+          "custom": {
+            "axleCount": "Nombre d'essieux",
+            "bodyType": "Type de carrosserie",
+            "tonnageCapacity": "Tonnage (t)",
+            "seatCount": "Nombre de places",
+            "lineType": "Type de ligne"
+          },
+          "fuelTypeCode": "Type de carburant",
+          "tankLitres": "Réservoir (litres)"
+        },
+        "questions": {
+          "gone-rows": {
+            "title": "{rows, plural, one {# ligne parle} other {# lignes parlent}} d'un véhicule vendu ou sorti du parc. Faut-il importer {rows, plural, one {ce véhicule} other {ces véhicules}} ?",
+            "help": "ROUTIQ ne sait pas encore enregistrer une vente. Un véhicule importé apparaîtra comme faisant partie du parc.",
+            "options": {
+              "INCLUDE": "Oui, importer comme les autres",
+              "LEAVE_OUT": "Non, laisser de côté"
+            }
+          },
+          "asset-code": {
+            "title": "Votre fichier n'a pas de code de véhicule. L'immatriculation sera le code.",
+            "help": "Le code est définitif : il ne change plus, même si l'immatriculation change. Pour d'autres codes, ajoutez une colonne à votre fichier et choisissez-le à nouveau.",
+            "options": {
+              "PLATE": "D'accord"
+            }
+          },
+          "branch": {
+            "title": "À quelle agence appartiennent ces véhicules ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          },
+          "assetClass": {
+            "title": "De quel type sont ces véhicules ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          },
+          "template": {
+            "title": "Quel est le modèle d'exploitation de ces véhicules ?",
+            "help": "La réponse vaut pour toutes les lignes."
+          },
+          "in-service": {
+            "title": "Depuis quand ces véhicules sont-ils en service ?",
+            "help": "ROUTIQ montre cette date sur la fiche de chaque véhicule.",
+            "options": {
+              "COLUMN": "Depuis la date de mise en service écrite dans le fichier",
+              "SINCE_PURCHASE": "Depuis la date d'achat de chaque véhicule",
+              "SINCE_DATE": "Depuis une même date pour tous",
+              "NOT_YET": "Ils ne sont pas encore en service"
+            }
+          },
+          "in-service-date": {
+            "title": "Depuis quelle date tous ces véhicules sont-ils en service ?"
+          },
+          "reading-date": {
+            "title": "Quel jour ces kilométrages ont-ils été relevés ?",
+            "help": "Sans date, un kilométrage ne peut pas être comparé au suivant."
+          }
+        },
+        "notes": {
+          "asset-code": "L'immatriculation devient le code du véhicule. Un code est définitif.",
+          "in-service": {
+            "COLUMN": "Chaque véhicule sera en service depuis la date écrite dans votre fichier.",
+            "SINCE_PURCHASE": "Chaque véhicule sera en service depuis sa date d'achat.",
+            "SINCE_DATE": "Tous les véhicules seront en service depuis le {date}.",
+            "NOT_YET": "Les véhicules ne seront pas encore en service."
+          }
+        },
+        "records": "Véhicules",
+        "problemsOf": {
+          "tankLitres": {
+            "UNREADABLE": "écrivez le total en litres. Pour deux réservoirs de 300 L, écrivez 600"
+          }
+        }
+      },
+      "READINGS": {
+        "title": "Relevés du compteur",
+        "heading": "Importer des relevés du compteur",
+        "confirm": "Importer {count, plural, one {# relevé} other {# relevés}}",
+        "toCreate": "Relevés à créer",
+        "saved": "{count, plural, one {# relevé enregistré} other {# relevés enregistrés}}",
+        "openList": "Voir les véhicules",
+        "fields": {
+          "vehicle": "Véhicule",
+          "readingDate": "Date du relevé",
+          "value": "Kilométrage"
+        },
+        "questions": {
+          "readingDate": {
+            "title": "Quel jour ces compteurs ont-ils été relevés ?",
+            "help": "Sans date, un relevé ne peut pas être comparé au suivant. La réponse vaut pour toutes les lignes."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "REPEAT_DIFFERS": "Même véhicule et même jour que la ligne {line}, avec un autre kilométrage"
+        },
+        "says": "ROUTIQ a déjà un relevé de {value} le {day}, qui ne va pas avec celui-ci. Vérifiez lequel est juste",
+        "records": "Relevés",
+        "differing": "{count, plural, one {# relevé contredit un relevé déjà dans ROUTIQ.} other {# relevés contredisent un relevé déjà dans ROUTIQ.}}{count, plural, one { Si vous importez sans corriger, les litres aux 100 km et le coût au km de ce véhicule peuvent rester non connus} other { Si vous importez sans corriger, les litres aux 100 km et le coût au km de ces véhicules peuvent rester non connus}}. Les remarques sont dans Lignes."
+      },
+      "DOCUMENTS": {
+        "title": "Documents des véhicules",
+        "heading": "Importer les documents des véhicules",
+        "confirm": "Importer {count, plural, one {# ligne de documents} other {# lignes de documents}}",
+        "toCreate": "Lignes à importer",
+        "saved": "{count, plural, one {# ligne de documents enregistrée} other {# lignes de documents enregistrées}}",
+        "openList": "Voir les documents à renouveler",
+        "fields": {
+          "vehicle": "Véhicule",
+          "documentType": "Type de document",
+          "documentNumber": "Numéro",
+          "issuedAt": "Délivré le",
+          "expiresAt": "Expire le"
+        },
+        "questions": {
+          "documentType": {
+            "title": "Quel document contient « {heading} » ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes de cette feuille."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "NO_PAPER": "Aucun document sur cette ligne",
+          "BEFORE_ISSUE": "avant la date de délivrance",
+          "OLDER_THAN_RECORD": "ROUTIQ a déjà un document plus récent",
+          "REPEAT_DIFFERS": "Même véhicule et même document que la ligne {line}. Gardez le plus récent",
+          "DIFFERS_FROM_RECORD": "ROUTIQ a déjà ce document avec un autre numéro. Ajoutez la date d'expiration du nouveau",
+          "NAMED_TWICE": "une autre colonne de cette ligne dit autre chose pour le même document"
+        },
+        "says": "{field} : remplace le document de ROUTIQ, qui expire le {value}",
+        "saysEmpty": "{field} : remplace le document de ROUTIQ, qui n'a pas de date d'expiration",
+        "records": "Lignes",
+        "differing": "{count, plural, one {# ligne remplace un document déjà dans ROUTIQ. L'ancien reste dans l'historique} other {# lignes remplacent un document déjà dans ROUTIQ. Les anciens restent dans l'historique}}."
+      },
+      "PEOPLE": {
+        "title": "Personnel",
+        "heading": "Importer le personnel",
+        "confirm": "Importer {count, plural, one {# personne} other {# personnes}}",
+        "toCreate": "Personnes à créer",
+        "saved": "{count, plural, one {# personne enregistrée} other {# personnes enregistrées}}",
+        "openList": "Voir le personnel",
+        "fields": {
+          "displayName": "Nom",
+          "firstName": "Prénom",
+          "branch": "Agence",
+          "defaultRole": "Fonction",
+          "phone": "Téléphone",
+          "personCode": "Matricule"
+        },
+        "questions": {
+          "branch": {
+            "title": "À quelle agence appartiennent les personnes de « {heading} » ?",
+            "help": "La réponse vaut pour cette partie du fichier."
+          },
+          "defaultRole": {
+            "title": "Quelle est la fonction des personnes de « {heading} » ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes de cette feuille.",
+            "options": {
+              "NOT_SAID": "Ne pas préciser"
+            }
+          },
+          "gone-rows": {
+            "title": "{rows, plural, one {# ligne parle d'une personne qui a} other {# lignes parlent de personnes qui ont}} quitté l'entreprise. Faut-il {rows, plural, one {l'importer} other {les importer}} ?",
+            "help": "ROUTIQ n'enregistre pas les départs. Une personne importée apparaîtra comme faisant partie du personnel.",
+            "options": {
+              "INCLUDE": "Oui, importer comme les autres",
+              "LEAVE_OUT": "Non, laisser de côté"
+            }
+          }
+        },
+        "problems": {
+          "SAME_NAME": "une personne de cette agence porte déjà ce nom. Ajoutez un matricule, ou laissez la ligne de côté si c'est la même",
+          "TAKEN": "une autre personne a déjà ce matricule"
+        },
+        "saysOf": {
+          "displayName": "ROUTIQ a déjà une personne nommée {value} dans cette agence, sans matricule et avec un autre téléphone. Vérifiez que ce n'est pas la même"
+        },
+        "records": "Personnes",
+        "differing": "{count, plural, one {# personne porte le nom d'une personne déjà dans ROUTIQ. Elle sera créée à part} other {# personnes portent le nom d'une personne déjà dans ROUTIQ. Elles seront créées à part}} : la remarque est dans Lignes."
+      },
+      "SUPPLIERS": {
+        "title": "Fournisseurs",
+        "heading": "Importer des fournisseurs",
+        "confirm": "Importer {count, plural, one {# fournisseur} other {# fournisseurs}}",
+        "toCreate": "Fournisseurs à créer",
+        "saved": "{count, plural, one {# fournisseur enregistré} other {# fournisseurs enregistrés}}",
+        "openList": "Voir les fournisseurs",
+        "fields": {
+          "displayName": "Nom",
+          "supplierKind": "Type",
+          "phone": "Téléphone"
+        },
+        "questions": {
+          "phone-in-name": {
+            "title": "{rows, plural, one {# nom contient} other {# noms contiennent}} un numéro de téléphone. Faut-il le ranger à part ?",
+            "options": {
+              "SPLIT": "Oui, mettre le numéro dans Téléphone",
+              "KEEP": "Non, garder le nom tel quel"
+            }
+          },
+          "supplierKind": {
+            "title": "De quel type sont ces fournisseurs ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          }
+        },
+        "notes": {
+          "phone-in-name": {
+            "SPLIT": "Les numéros écrits dans les noms iront dans Téléphone."
+          }
+        },
+        "records": "Fournisseurs"
+      },
+      "STOCK": {
+        "title": "Articles et stock d'ouverture",
+        "heading": "Importer le stock",
+        "confirm": "Importer {count, plural, one {# ligne de stock} other {# lignes de stock}}",
+        "toCreate": "Lignes de stock à enregistrer",
+        "saved": "{count, plural, one {# ligne de stock enregistrée} other {# lignes de stock enregistrées}}",
+        "openList": "Voir les articles",
+        "fields": {
+          "name": "Article",
+          "branch": "Agence",
+          "quantity": "Quantité",
+          "unit": "Unité",
+          "unitPrice": "Prix unitaire",
+          "value": "Valeur",
+          "category": "Catégorie",
+          "minimumQuantity": "Stock minimum"
+        },
+        "questions": {
+          "branch": {
+            "title": "À quelle agence appartient le stock de « {heading} » ?",
+            "help": "Chaque agence a son propre magasin."
+          },
+          "unit": {
+            "title": "Dans quelle unité ces articles sont-ils comptés ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          },
+          "stock-date": {
+            "title": "Quel jour ce stock a-t-il été compté ?",
+            "help": "Les quantités entrent en stock à cette date."
+          }
+        },
+        "notes": {
+          "stock-date": "Le stock entre au {date}. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ. ROUTIQ ne déduit pas les pièces utilisées depuis cette date : enregistrez-les ensuite."
+        },
+        "records": "Lignes de stock",
+        "problems": {
+          "NOT_WHOLE": "ROUTIQ compte le stock en unités entières. Saisissez un nombre entier, ou laissez la ligne de côté"
+        }
+      },
+      "EXPENSES": {
+        "title": "Dépenses passées",
+        "heading": "Importer des dépenses",
+        "confirm": "Importer {count, plural, one {# ligne de dépense} other {# lignes de dépense}}",
+        "toCreate": "Lignes à enregistrer dans Argent",
+        "saved": "{count, plural, one {# ligne enregistrée} other {# lignes enregistrées}} dans Argent",
+        "openList": "Voir les écritures",
+        "fields": {
+          "economicDate": "Date",
+          "amountMinor": "Montant",
+          "refund": "Remboursement reçu",
+          "vehicle": "Véhicule",
+          "categoryCode": "Catégorie",
+          "supplier": "Payé à",
+          "paymentMethod": "Moyen de paiement",
+          "sourceReference": "Numéro de pièce",
+          "description": "Description",
+          "branchCode": "Agence"
+        },
+        "questions": {
+          "branchCode": {
+            "title": "À quelle agence appartiennent ces dépenses ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans agence."
+          },
+          "categoryCode": {
+            "title": "Dans quelle catégorie ranger les dépenses qui n'en ont pas ?",
+            "help": "La réponse vaut pour toutes les lignes sans catégorie."
+          },
+          "paymentMethod": {
+            "title": "Comment ces dépenses ont-elles été payées ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans moyen de paiement."
+          },
+          "fuel-twice": {
+            "title": "{rows, plural, one {# ligne semble répéter} other {# lignes semblent répéter}} du carburant déjà compté plein par plein. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+            "help": "Gardez soit les pleins, soit le total du mois : avec les deux, le carburant compte double. Laissez ces lignes de côté seulement si les pleins sont dans cette importation ou déjà dans ROUTIQ.",
+            "options": {
+              "INCLUDE": "Oui, importer aussi",
+              "LEAVE_OUT": "Non, garder seulement les pleins"
+            }
+          },
+          "fuel-by-month": {
+            "title": "{rows, plural, one {# plein est} other {# pleins sont}} d'un mois dont ROUTIQ a déjà le carburant en un seul montant. Faut-il {rows, plural, one {l'importer} other {les importer}} ?",
+            "help": "Avec les deux, le carburant compte double. Pour garder les pleins et leurs litres, annulez d'abord l'écriture du mois dans Argent, puis revenez ici.",
+            "options": {
+              "INCLUDE": "Oui, en plus de ce montant",
+              "LEAVE_OUT": "Non, garder le montant déjà dans ROUTIQ"
+            }
+          },
+          "already-recorded": {
+            "title": "{rows, plural, one {# ligne a} other {# lignes ont}} la même date et le même montant qu'une écriture déjà dans ROUTIQ. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+            "help": "Si c'est la même dépense, elle compterait deux fois.",
+            "options": {
+              "INCLUDE": "Oui, {rows, plural, one {c'est une autre dépense} other {ce sont d'autres dépenses}}",
+              "LEAVE_OUT": "Non, déjà dans ROUTIQ"
+            }
+          },
+          "repeats": {
+            "title": "{rows, plural, one {# ligne répète} other {# lignes répètent}} exactement une autre ligne de votre fichier. Faut-il {rows, plural, one {l'importer} other {les importer}} aussi ?",
+            "help": "Deux péages le même jour sont deux vraies dépenses. Une ligne copiée deux fois n'en est qu'une.",
+            "options": {
+              "INCLUDE": "Oui, {rows, plural, one {c'est une vraie dépense} other {ce sont de vraies dépenses}}",
+              "LEAVE_OUT": "Non, garder une seule ligne de chaque"
+            }
+          },
+          "refunds": {
+            "title": "{rows, plural, one {# ligne est un remboursement} other {# lignes sont des remboursements}}. Dans quelle catégorie de recette {rows, plural, one {le} other {les}} ranger ?",
+            "help": "ROUTIQ enregistre un remboursement comme une recette, jamais comme une dépense négative. S'il manque une catégorie, ajoutez-la dans Paramètres, puis revenez ici.",
+            "options": {
+              "LEAVE_OUT": "{rows, plural, one {Laisser de côté : ROUTIQ ne comptera pas ce remboursement} other {Laisser de côté : ROUTIQ ne comptera pas ces remboursements}}"
+            }
+          },
+          "unknown-vehicles": {
+            "title": "{rows, plural, one {# ligne nomme} other {# lignes nomment}} un véhicule qui n'est pas dans le parc. Que faut-il en faire ?",
+            "help": "Sans véhicule, ces dépenses comptent pour l'agence et n'apparaissent dans le coût d'aucun véhicule. Si ces véhicules sont à vous, importez-les d'abord (Importation, Véhicules), puis revenez ici. Le nom écrit dans votre fichier reste dans la description.",
+            "options": {
+              "FIX": "Corriger le véhicule ligne par ligne",
+              "WITHOUT_VEHICLE": "Enregistrer sans véhicule",
+              "LEAVE_OUT": "Laisser de côté"
+            }
+          }
+        },
+        "notes": {
+          "unknown-vehicles": {
+            "WITHOUT_VEHICLE": "{rows, plural, one {# dépense sera enregistrée} other {# dépenses seront enregistrées}} sans véhicule. Le nom écrit dans votre fichier reste dans la description."
+          }
+        },
+        "records": "Lignes",
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "MONTH_CLOSED": "Ce mois est clôturé. La Direction peut le rouvrir dans « Mois comptables », ou laissez la ligne de côté",
+          "TWO_AMOUNTS": "la ligne a aussi une dépense. Gardez un seul des deux montants",
+          "NO_INCOME_CATEGORY": "Il manque une catégorie de recette. Choisissez-la dans la question sur les remboursements, ou laissez cette ligne de côté"
+        }
+      },
+      "FUEL": {
+        "title": "Pleins de carburant",
+        "heading": "Importer des pleins de carburant",
+        "confirm": "Importer {count, plural, one {# plein} other {# pleins}}",
+        "toCreate": "Pleins à enregistrer dans Argent",
+        "saved": "{count, plural, one {# plein enregistré} other {# pleins enregistrés}} dans Argent",
+        "openList": "Voir les écritures",
+        "fields": {
+          "economicDate": "Date",
+          "vehicle": "Véhicule",
+          "litres": "Litres",
+          "amountMinor": "Montant",
+          "odometer": "Kilométrage",
+          "supplier": "Station",
+          "paymentMethod": "Moyen de paiement",
+          "sourceReference": "Numéro de pièce",
+          "description": "Description",
+          "branchCode": "Agence"
+        },
+        "questions": {
+          "branchCode": {
+            "title": "À quelle agence appartiennent ces pleins ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans agence."
+          },
+          "paymentMethod": {
+            "title": "Comment ces pleins ont-ils été payés ?",
+            "help": "Votre fichier ne le dit pas partout. La réponse vaut pour toutes les lignes sans moyen de paiement."
+          },
+          "no-litres": {
+            "title": "{rows, plural, one {# ligne n'a} other {# lignes n'ont}} pas de litres. Est-ce bien du carburant ?",
+            "help": "Une liste de dépenses contient aussi des réparations ou des péages. Ici, chaque ligne importée est enregistrée comme du carburant.",
+            "options": {
+              "INCLUDE": "Oui, importer sans les litres",
+              "LEAVE_OUT": "Non, laisser de côté"
+            }
+          },
+          "fuel-twice": {
+            "title": "{rows, plural, one {# ligne semble répéter} other {# lignes semblent répéter}} du carburant déjà compté plein par plein. Faut-il importer {rows, plural, one {cette ligne} other {ces lignes}} ?",
+            "help": "Gardez soit les pleins, soit le total du mois : avec les deux, le carburant compte double. Laissez ces lignes de côté seulement si les pleins sont dans cette importation ou déjà dans ROUTIQ.",
+            "options": {
+              "INCLUDE": "Oui, importer aussi",
+              "LEAVE_OUT": "Non, garder seulement les pleins"
+            }
+          },
+          "fuel-by-month": {
+            "title": "{rows, plural, one {# plein est} other {# pleins sont}} d'un mois dont ROUTIQ a déjà le carburant en un seul montant. Faut-il {rows, plural, one {l'importer} other {les importer}} ?",
+            "help": "Avec les deux, le carburant compte double. Pour garder les pleins et leurs litres, annulez d'abord l'écriture du mois dans Argent, puis revenez ici.",
+            "options": {
+              "INCLUDE": "Oui, en plus de ce montant",
+              "LEAVE_OUT": "Non, garder le montant déjà dans ROUTIQ"
+            }
+          },
+          "already-recorded": {
+            "title": "{rows, plural, one {# plein a} other {# pleins ont}} la même date et le même montant qu'une écriture déjà dans ROUTIQ. Faut-il {rows, plural, one {l'importer} other {les importer}} ?",
+            "help": "Si c'est le même plein, il compterait deux fois.",
+            "options": {
+              "INCLUDE": "Oui, {rows, plural, one {c'est un autre plein} other {ce sont d'autres pleins}}",
+              "LEAVE_OUT": "Non, déjà dans ROUTIQ"
+            }
+          },
+          "repeats": {
+            "title": "{rows, plural, one {# ligne répète} other {# lignes répètent}} exactement une autre ligne de votre fichier. Faut-il {rows, plural, one {l'importer} other {les importer}} aussi ?",
+            "help": "Une ligne copiée deux fois n'est qu'un seul plein.",
+            "options": {
+              "INCLUDE": "Oui, {rows, plural, one {c'est un vrai plein} other {ce sont de vrais pleins}}",
+              "LEAVE_OUT": "Non, garder une seule ligne de chaque"
+            }
+          },
+          "litres-decimals": {
+            "title": "{rows, plural, one {# plein a} other {# pleins ont}} plus d'un chiffre après la virgule dans les litres. Que faut-il en faire ?",
+            "help": "ROUTIQ garde les litres au dixième, par exemple 45,5 L. Le montant ne change pas.",
+            "options": {
+              "ROUND": "Arrondir au dixième de litre",
+              "FIX": "Corriger les litres ligne par ligne",
+              "LEAVE_OUT": "Laisser de côté"
+            }
+          },
+          "unknown-vehicles": {
+            "title": "{rows, plural, one {# ligne nomme} other {# lignes nomment}} un véhicule qui n'est pas dans le parc. Que faut-il en faire ?",
+            "help": "Sans véhicule, ces pleins comptent pour l'agence, n'apparaissent dans le coût d'aucun véhicule, et leur kilométrage n'est pas enregistré. Si ces véhicules sont à vous, importez-les d'abord (Importation, Véhicules), puis revenez ici. Le nom écrit dans votre fichier reste dans la description.",
+            "options": {
+              "FIX": "Corriger le véhicule ligne par ligne",
+              "WITHOUT_VEHICLE": "Enregistrer sans véhicule",
+              "LEAVE_OUT": "Laisser de côté"
+            }
+          }
+        },
+        "notes": {
+          "unknown-vehicles": {
+            "WITHOUT_VEHICLE": "{rows, plural, one {# plein sera enregistré} other {# pleins seront enregistrés}} sans véhicule. Le nom écrit dans votre fichier reste dans la description."
+          }
+        },
+        "records": "Pleins",
+        "saysOf": {
+          "odometer": "Kilométrage : {own} ici, mais ROUTIQ a déjà {value} le {day}. Vérifiez lequel est juste"
+        },
+        "differing": "{count, plural, one {# plein a un kilométrage qui contredit un relevé déjà dans ROUTIQ.} other {# pleins ont un kilométrage qui contredit un relevé déjà dans ROUTIQ.}}{count, plural, one { Si vous importez sans corriger, les litres aux 100 km et le coût au km de ce véhicule peuvent rester non connus} other { Si vous importez sans corriger, les litres aux 100 km et le coût au km de ces véhicules peuvent rester non connus}}. Les remarques sont dans Lignes.",
+        "problems": {
+          "TOO_PRECISE": "un seul chiffre après la virgule",
+          "NO_FUEL_CATEGORY": "La catégorie Carburant manque dans votre entreprise. Ajoutez-la dans Paramètres, puis revenez ici",
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "MONTH_CLOSED": "Ce mois est clôturé. La Direction peut le rouvrir dans « Mois comptables », ou laissez la ligne de côté"
+        }
+      }
+    },
+    "behind": {
+      "title": "Pourquoi des lignes ne sont pas importées",
+      "TO_FIX": "À corriger",
+      "EXISTING": "Déjà dans ROUTIQ",
+      "EXISTING_OTHER": "Déjà dans ROUTIQ, avec d'autres informations. ROUTIQ garde les siennes.",
+      "REPEAT": "Répètent une autre ligne",
+      "REPEAT_OTHER": "Même nom et mêmes informations qu'une autre ligne, mais différentes dans une colonne non importée. Vérifiez que c'est bien la même fiche.",
+      "HIDDEN": "Masquées dans Excel",
+      "BY_CHOICE": "Laissées de côté par vous"
+    },
+    "notes": {
+      "FILE_SAYS": "{field} : votre fichier dit {value}",
+      "RECORD_SAYS": "{field} : ROUTIQ garde {value}",
+      "RECORD_EMPTY": "{field} : reste vide dans ROUTIQ",
+      "COLUMN_DIFFERS": "Mais la colonne {heading}, non importée, dit « {value} »",
+      "WITHOUT_VEHICLE": "Sera enregistrée sans véhicule",
+      "ABOVE_TANK": "{own}, mais le réservoir de ce véhicule contient {value}. Vérifiez les litres"
+    }
+  }
+}

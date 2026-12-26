@@ -166,6 +166,7 @@ export function asset(overrides: Partial<AssetDetail> = {}): AssetDetail {
       readingType: "ODOMETER",
       value: 186_112,
       observedAt: "2026-09-23T09:10:00.000Z",
+      observedOn: null,
       source: "WORK_ORDER",
       activityId: null,
       recordedBy: actor(OTHER_ID, "Hervé"),

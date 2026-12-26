@@ -1,0 +1,198 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a fleet list kept by hand > asks what the file does not say instead of deciding it 1`] = `
+[
+  {
+    "about": [
+      {
+        "cells": [
+          {
+            "field": "registrationNumber",
+            "text": "CE 458 AC",
+          },
+          {
+            "field": "assetClass",
+            "text": "Camion",
+          },
+          {
+            "field": "branch",
+            "text": "Yaoundé",
+          },
+        ],
+        "line": 19,
+        "sheet": 0,
+      },
+    ],
+    "code": "hidden-rows",
+    "options": [
+      {
+        "code": "INCLUDE",
+      },
+      {
+        "code": "LEAVE_OUT",
+      },
+    ],
+    "rows": 1,
+    "type": "choice",
+  },
+  {
+    "code": "asset-code",
+    "options": [
+      {
+        "code": "PLATE",
+      },
+    ],
+    "rows": 23,
+    "type": "choice",
+  },
+  {
+    "code": "in-service",
+    "options": [
+      {
+        "code": "SINCE_PURCHASE",
+      },
+      {
+        "code": "SINCE_DATE",
+      },
+      {
+        "code": "NOT_YET",
+      },
+    ],
+    "rows": 23,
+    "type": "choice",
+  },
+  {
+    "code": "reading-date",
+    "rows": 23,
+    "suggestion": "2026-11-30",
+    "type": "date",
+  },
+]
+`;
+
+exports[`a fleet list kept by hand > finds the header under the title and matches the company's own headings 1`] = `
+[
+  [
+    "Flotte",
+    true,
+    5,
+  ],
+  [
+    "Légende",
+    false,
+    null,
+  ],
+]
+`;
+
+exports[`a fleet list kept by hand > finds the header under the title and matches the company's own headings 2`] = `
+[
+  [
+    "N°",
+    null,
+    false,
+  ],
+  [
+    "Immatriculation",
+    "registrationNumber",
+    true,
+  ],
+  [
+    "Marque et modèle",
+    "model",
+    false,
+  ],
+  [
+    "Type",
+    "assetClass",
+    true,
+  ],
+  [
+    "Année",
+    "modelYear",
+    true,
+  ],
+  [
+    "Réservoir (L)",
+    "tankLitres",
+    true,
+  ],
+  [
+    "Pneus",
+    null,
+    false,
+  ],
+  [
+    "Kilométrage",
+    "odometer",
+    true,
+  ],
+  [
+    "Date d'achat",
+    "acquisitionDate",
+    true,
+  ],
+  [
+    "Prix d'achat",
+    "acquisitionAmount",
+    true,
+  ],
+  [
+    "Agence",
+    "branch",
+    true,
+  ],
+]
+`;
+
+exports[`a fleet list kept by hand > plans the normal commands, with the reading on the day the title gives 1`] = `
+[
+  {
+    "name": "register-asset",
+    "payload": {
+      "acquisitionAmountMinor": 18500000,
+      "acquisitionDate": "2009-01-01",
+      "assetClassCode": "TRUCK",
+      "assetCode": "LT 123 AB",
+      "assetId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "branchCode": "DLA",
+      "customValues": {},
+      "model": "Mercedes-Benz Actros 2640",
+      "modelYear": 2008,
+      "registrationNumber": "LT 123 AB",
+      "templateCode": "TRUCKING",
+    },
+    "version": 2,
+  },
+  {
+    "after": "register-asset",
+    "name": "commission-asset",
+    "payload": {
+      "assetId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "commissionedAt": "2008-12-31T23:00:00.000Z",
+    },
+    "version": 1,
+  },
+  {
+    "name": "record-meter-reading",
+    "payload": {
+      "assetId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "observedAt": "2026-11-29T23:00:00.000Z",
+      "readingId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "readingType": "ODOMETER",
+      "source": "MANUAL",
+      "value": 98000,
+    },
+    "version": 1,
+  },
+  {
+    "after": "commission-asset",
+    "name": "update-asset-details",
+    "payload": {
+      "assetId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "tankLitres": 400,
+    },
+    "version": 2,
+  },
+]
+`;

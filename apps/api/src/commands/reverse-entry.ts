@@ -176,6 +176,7 @@ async function executeReversal(
     ctx,
     original.economicDate,
     envelope.commandId,
+    original.createdByCommandId,
   );
   const warnings = period.isLatePosting ? (["LATE_POSTING"] as const) : [];
   const entryNumber = await nextEntryNumber(

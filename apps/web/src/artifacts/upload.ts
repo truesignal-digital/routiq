@@ -18,8 +18,8 @@ export async function uploadArtifact(
   fileName: string | undefined,
   token: string,
   fetchImpl: typeof fetch = fetch,
-  /** What the file is for, when it is not evidence: a logo has its own checks and size. */
-  purpose?: typeof COMPANY_LOGO_PURPOSE,
+  /** What the file is for, when it is not evidence: an import and a logo each have their own checks. */
+  purpose?: "IMPORT" | typeof COMPANY_LOGO_PURPOSE,
 ): Promise<UploadOutcome> {
   const headers = {
     "content-type": "application/json",

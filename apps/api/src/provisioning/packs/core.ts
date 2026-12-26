@@ -91,6 +91,12 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
       [
         "update-approval-threshold",
         "set-summary-schedule",
+        "start-import",
+        "set-import-columns",
+        "answer-import-questions",
+        "correct-import-rows",
+        "confirm-import",
+        "discard-import",
         "update-company-details",
         "set-company-logo",
         "remove-company-logo",

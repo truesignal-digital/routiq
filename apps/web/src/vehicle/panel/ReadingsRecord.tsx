@@ -2,11 +2,11 @@ import { useTranslation } from "react-i18next";
 import type { AssetReadingItem } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import { ReadingForm } from "@/assets/ReadingForm.js";
-import { formatDateTime } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { useVehicle, type PanelForm } from "../context.js";
 import type { RecordSteps } from "../flow.js";
 import { DetailHeader } from "../parts.js";
+import { readingDate } from "../readingDate.js";
 import { useAssetReadings } from "../useVehicle.js";
 import { PanelFooter, PanelLoading, PanelMissing, useFormHost } from "./shared.js";
 
@@ -92,7 +92,7 @@ function ReadingsBody({ form }: { form: PanelForm | undefined }) {
                       {t("vehicle.readings.meta", {
                         source: t(`vehicle.readings.source.${reading.source}`),
                         name: reading.recordedBy.displayName ?? t("history.actor.unknown"),
-                        date: formatDateTime(reading.observedAt, locale),
+                        date: readingDate(reading, locale),
                       })}
                     </p>
                     {superseded && (
