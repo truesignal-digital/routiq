@@ -12,7 +12,7 @@
 # Artifact uploads need these keys in the env file; without S3_ENDPOINT the API
 # registers no upload routes and every receipt photo fails:
 #   S3_ENDPOINT=http://storage:9000
-#   S3_PUBLIC_ENDPOINT=<the public URL, e.g. https://demo.truesignaldigital.com>
+#   S3_PUBLIC_ENDPOINT=<the public URL, e.g. https://routiq.truesignaldigital.com>
 #   S3_BUCKET=artifacts         (must match the location in apps/web/nginx.conf)
 #   S3_ACCESS_KEY_ID=<openssl rand -hex 16>
 #   S3_SECRET_ACCESS_KEY=<openssl rand -hex 32>

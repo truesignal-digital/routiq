@@ -1,10 +1,12 @@
 # ROUTIQ team testing guide
 
-For the team testing the October 2026 release on the demo. Read **Start here**, skim the rules, then run the scenarios. About 15 minutes of reading.
+For the team testing ROUTIQ. Read **Start here**, skim the rules, then run the scenarios. About 15 minutes of reading.
+
+The example data, the rules, the scenarios and the known rough edges below were written for the October 2026 version. The amounts and the steps still help, but some buttons and pages have new names since: **What changed in this version** lists the ones you will meet most.
 
 ## Start here
 
-**Link:** https://demo.truesignaldigital.com
+**Link:** https://routiq.truesignaldigital.com. The old address sends you there.
 
 **Log in.** The login page has three fields:
 
@@ -100,17 +102,20 @@ What is on the demo now:
 | `herve` | `bertrand` |
 | `clarisse` | `grace` |
 
-## What changed in this release
+## What changed in this version
 
-- **One Money page** [Argent] for every expense and revenue, with tiles for the month, missing receipts and entries waiting for you.
-- **Side-panel forms.** Most forms open in a panel on the right, so the list stays visible.
-- **A sidebar shaped by your role.** You only see the pages where you have work. Counts show what waits for you. On a phone, a bottom bar replaces the sidebar.
-- **Approval chain by amount.** Small entries post directly. Mid-size ones wait for Finance. Large ones wait for Direction.
-- **Cancel entry** with a reason, and **Record again** when the details were wrong.
-- **Work orders with costs.** Costs are booked on the work order and go through the same approval chain. Closing a work order can record its cost in the same step.
-- **Vehicle workspace.** Each truck or vehicle page has tabs: **Overview**, **Maintenance**, **Money**, **Trips**, **Documents**, **History**, **Details**, plus **More actions** for everything you can do on it. Tabs follow your role: Driver, Technician and Cashier have no **Money** tab, and Cashier has no **Documents**.
-- **Record history in words.** History reads as sentences ("Registration added, Boris, 10/8/26"), not codes.
-- **A passenger company.** Littoral Voyages runs coaches and minibuses with its own words.
+The last line of **My settings** [Mes réglages] names the version you are using. Every version has a summary under [Releases](https://github.com/truesignal-digital/routiq/releases): read the newest one before you test.
+
+Names that changed since the October version:
+
+| Before | In v0.5.0 |
+|---|---|
+| Home | **Dashboard** [Tableau de bord] |
+| Forms open in a panel on the right | Forms open in the middle of the screen, or from the bottom on a phone |
+| **Release to service** | **Put back on the road** [Remettre en route] |
+| Accounting months in the sidebar | **Money** → **Accounting months** |
+| Users in the sidebar | **People** |
+| Branches and Categories in the sidebar | **Company settings** |
 
 ## How money moves
 
