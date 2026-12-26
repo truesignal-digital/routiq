@@ -113,8 +113,8 @@ const flow: DriveScript = async ({ page, shot, quiet, log }) => {
     if (!new URL(page.url()).pathname.startsWith("/login")) {
       await signOutThroughNameMenu(page);
     }
-    await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-    await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+    await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+    await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
     await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
     await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
@@ -123,8 +123,8 @@ const flow: DriveScript = async ({ page, shot, quiet, log }) => {
 
   const chooseLanguage = async (lang: "fr" | "en") => {
     await goTo("/my-settings");
-    await page.getByRole("button", { name: lang === "en" ? "English" : "Français", exact: true }).click();
-    await page.getByRole("heading", { name: lang === "en" ? "Language" : "Langue" }).waitFor({ timeout: 10_000 });
+    await page.getByText(lang === "en" ? "English" : "Français", { exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: lang === "en" ? "My settings" : "Mes réglages" }).waitFor({ timeout: 10_000 });
   };
 
   let measured = 0;

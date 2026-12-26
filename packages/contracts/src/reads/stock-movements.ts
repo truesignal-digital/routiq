@@ -79,6 +79,12 @@ export const stockMovementListItem = z.object({
   unitPriceMinor: z.number().int().nullable(),
   valueMinor: z.number().int().nullable(),
   currency: z.string(),
+  /**
+   * The supplier picked from the list (receive-stock v2, ADR-0016), and on the
+   * receipt's reversal. Null when the name was typed: it is never matched.
+   */
+  supplierId: z.uuid().nullable(),
+  /** The supplier's name as the receipt recorded it; a later rename leaves it alone. */
   supplierName: z.string().nullable(),
   warrantyEndDate: z.iso.date().nullable(),
   flags: z.array(z.enum(STOCK_MOVEMENT_FLAGS)),
@@ -96,10 +102,19 @@ export const stockMovementListItem = z.object({
    */
   returnedQuantity: z.number().int().nonnegative().nullable(),
   /**
+   * On a receipt that came with a delivery: its purchase order. The order
+   * counts those goods, so such a receipt is not reversed on its own.
+   */
+  purchaseOrder: z.object({ id: z.uuid(), orderNumber: z.number().int().positive() }).nullable(),
+  /** On stock that left or entered with a transfer: its transfer order. */
+  transferOrder: z.object({ id: z.uuid(), transferNumber: z.number().int().positive() }).nullable(),
+  /**
    * On an adjustment in a part's history: the count it came from (#759).
    * Absent where a list does not join counts.
    */
   count: stockMovementCount.nullable().optional(),
+  /** Who wrote the movement down, for the paper printed from it. Absent in an older answer. */
+  recordedBy: historyActor.optional(),
 });
 
 /**

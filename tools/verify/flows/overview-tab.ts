@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * VH003 opens on its Overview tab with To do first and open; collapsing it
@@ -8,14 +9,14 @@ import { openSidebar, type DriveScript } from "../browser.js";
  */
 const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   const assetId = /\/assets\/([0-9a-f-]{36})$/.exec(page.url())?.[1];
   if (assetId === undefined) throw new Error(`VH003 did not open on its default route: ${page.url()}`);
   await quiet();
 
-  const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+  const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
   const overview = sections.getByRole("tab", { name: new RegExp(`^${t("Vue d'ensemble", "Overview")}`) });
   await overview.waitFor({ timeout: 10_000 }).catch(() => {
     throw new Error(`the first tab is not called "${t("Vue d'ensemble", "Overview")}"`);

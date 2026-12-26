@@ -97,12 +97,15 @@ describe("stock overview reads", () => {
     const reply = await summary(director.token);
     expect(reply.status).toBe(200);
     expect(reply.body).toEqual({
+      asOf: expect.any(String),
       storeValueMinor: 50_000,
       currency: "XAF",
       partCount: 4,
       partsInStock: 1,
       negativeBalanceCount: 0,
       countsWaiting: 0,
+      inTransit: { outgoingUnits: 0, incomingUnits: 0, outgoingItems: 0, incomingItems: 0, valueMinor: 0 },
+      belowMinimum: { below: 0, withMinimum: 0, withoutMinimum: 4 },
     } satisfies StockSummary);
   });
 

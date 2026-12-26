@@ -17,12 +17,17 @@ export const HISTORY_ENTITY_TYPES = [
   "category",
   "document",
   "financial_entry",
+  "membership",
   "meter_reading",
   "movement_leg",
   "note",
   "operational_issue",
+  "payment",
   "person",
   "posting_period",
+  "stock_movement",
+  "supplier",
+  "vehicle_warranty",
   "work_order",
   "workspace",
   "workspace_module",
@@ -55,6 +60,7 @@ export const HISTORY_ENTITY_MODULE = {
   category: "CORE",
   document: "DOCUMENTS",
   financial_entry: "FINANCE",
+  membership: "CORE",
   /**
    * ASSETS: a reading is a fact about the vehicle, recorded from any form
    * that touches it (fuel, workshop, problem report), so it follows
@@ -65,19 +71,52 @@ export const HISTORY_ENTITY_MODULE = {
   /** `add-note` is a CORE command: every member may annotate what they can see. */
   note: "CORE",
   operational_issue: "MAINTENANCE",
+  payment: "FINANCE",
   person: "ACTIVITIES",
   posting_period: "FINANCE",
+  stock_movement: "INVENTORY",
+  supplier: "CORE",
+  vehicle_warranty: "ASSETS",
   work_order: "MAINTENANCE",
   workspace: "CORE",
   workspace_module: "CORE",
   workspace_template: "CORE",
 } as const satisfies Record<HistoryEntityType, ModuleCode>;
 
+/** What a line of a vehicle's history is about: the kinds the history filters by. */
+export const VEHICLE_HISTORY_KINDS = [
+  "MAINTENANCE",
+  "MONEY",
+  "STOCK",
+  "TRIPS",
+  "DOCUMENTS",
+  "READINGS",
+  "ASSIGNMENTS",
+  "LIFECYCLE",
+  "NOTES",
+] as const;
+export const vehicleHistoryKind = z.enum(VEHICLE_HISTORY_KINDS);
+export type VehicleHistoryKind = z.infer<typeof vehicleHistoryKind>;
+
+/** Who did it and which days: calendar days of the company, both included. */
+export const historyWhoAndWhen = {
+  person: z.uuid().optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+};
+
 /**
- * No filters and no `sort`: a timeline has one meaningful order, so newest-first
- * is fixed server-side and only the keyset controls travel.
+ * No `sort`: a timeline has one meaningful order, so newest-first is fixed
+ * server-side. `story=true` adds the records linked to this one: a repair with
+ * its problem, parts and cost, a trip with its legs and expenses.
  */
-export const historyListQuery = listQuery({});
+export const historyListQuery = listQuery({
+  ...historyWhoAndWhen,
+  story: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+});
 
 export const historyActorScopes = ["WORKSPACE", "PLATFORM"] as const;
 export const historyActorScope = z.enum(historyActorScopes);
@@ -101,37 +140,6 @@ export const historyCommandRef = z.object({
   origin: z.enum(COMMAND_ORIGINS),
   clientOccurredAt: z.iso.datetime().nullable(),
 });
-
-export const historyItem = z.object({
-  eventId: z.uuid(),
-  /** Open set — the read never enumerates event types; unknown codes render raw. */
-  eventType: z.string(),
-  occurredAt: z.iso.datetime(),
-  actor: historyActor,
-  command: historyCommandRef,
-  /** Every column the write touched, as the audit row recorded it. */
-  changedFields: z.array(z.string()),
-  /**
-   * The fields this event's change list shows, in its order: allowlisted,
-   * shown in the sheet, moved, and money only for a reader who may see it.
-   * The sheet's chips come from here, so they never name a field the list
-   * leaves out (#465).
-   */
-  shownFields: z.array(z.string()),
-  /**
-   * Reopen motifs and correction reasons, lifted server-side from an allowlist
-   * of state keys; null when the event carries none. `before_state` and
-   * `after_state` themselves stay out of the list — it has to stay light on 2G.
-   */
-  note: z.string().nullable(),
-  /**
-   * A reason picked from a list (`reasonCode`, #426), for the client to put in
-   * words; the free text, when there is any, stays in `note`.
-   */
-  noteCode: z.string().nullable(),
-});
-
-export const historyListResponse = listResponse(historyItem);
 
 /**
  * The state keys a single event may surface, per entity type — an allowlist, not
@@ -163,7 +171,12 @@ export const HISTORY_STATE_KEYS = {
     "branchId",
     "startedAt",
     "endedAt",
+    "plannedStartAt",
     "plannedEndAt",
+    "plannedAssetId",
+    "plannedDriverPersonId",
+    "plannedOriginText",
+    "plannedDestinationText",
     "customerName",
     "clientReference",
     "description",
@@ -196,6 +209,8 @@ export const HISTORY_STATE_KEYS = {
     "manufacturer",
     "model",
     "modelYear",
+    "fuelTypeCode",
+    "tankLitres",
     "branchId",
     "custodianMembershipId",
     "commissionedAt",
@@ -255,6 +270,7 @@ export const HISTORY_STATE_KEYS = {
     "paymentReference",
     "sourceReference",
     "estimateStatus",
+    "litres",
     "postingPeriodId",
     "isLatePosting",
     "postedAt",
@@ -269,6 +285,11 @@ export const HISTORY_STATE_KEYS = {
     /** `financial_entry.evidence_attached`: the files linked by that call. */
     "artifactIds",
   ],
+  /**
+   * What a person may do here. Never a credential: `member.pin-reset` changes
+   * `pinHash`, and only the fact that it was reset is told.
+   */
+  membership: ["displayName", "username", "role", "branchScope", "status"],
   meter_reading: [
     "readingType",
     "value",
@@ -309,7 +330,12 @@ export const HISTORY_STATE_KEYS = {
     "resolvedByWorkOrderId",
     "dismissedAt",
     "dismissReason",
+    "takenByPrincipalId",
+    "sentBackAt",
+    "sentBackReason",
+    "sentBackWorkOrderId",
   ],
+  payment: ["amountMinor", "method", "reference", "paidOn"],
   person: [
     "displayName",
     "personCode",
@@ -320,6 +346,18 @@ export const HISTORY_STATE_KEYS = {
     "active",
   ],
   posting_period: ["status", "lockedAt", "reason"],
+  stock_movement: ["quantity", "economicDate", "reasonText"],
+  supplier: [
+    "displayName",
+    "supplierKind",
+    "contactName",
+    "phone",
+    "email",
+    "town",
+    "address",
+    "locationNote",
+    "active",
+  ],
   /**
    * The work-order workflow, from creation through both approvals to
    * completion, rejection, cancellation or release. `approvalNote` is the
@@ -327,6 +365,15 @@ export const HISTORY_STATE_KEYS = {
    * refusal and abandonment motifs — all of them are why the decision was taken
    * and exist nowhere but the trail.
    */
+  vehicle_warranty: [
+    "startDate",
+    "endDate",
+    "kmLimit",
+    "supplierName",
+    "note",
+    "reason",
+    "assetId",
+  ],
   work_order: [
     "status",
     "description",
@@ -388,8 +435,7 @@ export const historyValueKind = z.enum(historyValueKinds);
 /**
  * One allowlisted key that moved, as recorded. Not for display as it stands:
  * the record history diff serves `historyDiffChange` (`history-fields.ts`);
- * this raw pair feeds readers that word the change themselves, such as the
- * vehicle History tab's details-edit lines.
+ * this raw pair is what that read starts from.
  */
 export const historyFieldChange = z.object({
   field: z.string(),
@@ -401,7 +447,5 @@ export const historyFieldChange = z.object({
 
 export type HistoryListQuery = z.infer<typeof historyListQuery>;
 export type HistoryActor = z.infer<typeof historyActor>;
-export type HistoryItem = z.infer<typeof historyItem>;
-export type HistoryListResponse = z.infer<typeof historyListResponse>;
 export type HistoryValueKind = z.infer<typeof historyValueKind>;
 export type HistoryFieldChange = z.infer<typeof historyFieldChange>;

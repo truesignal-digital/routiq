@@ -99,12 +99,11 @@ function messageDescribing(label: string): string {
 }
 
 describe("CreateBranchDialog", () => {
-  it("opens in the side panel over the branch list (#296)", () => {
+  it("opens in a dialog over the branch list", () => {
     renderDialog(fakeClient(committed));
 
     const panel = screen.getByRole("dialog");
-    expect(panel.getAttribute("data-slot")).toBe("sheet-content");
-    expect(panel.className).toContain("sm:max-w-[440px]");
+    expect(panel.dataset.side).toBe("center");
     // Submit is the last button in the footer.
     const footer = Array.from(panel.querySelectorAll("[data-slot=sheet-footer] button"));
     expect(footer.at(-1)?.textContent).toBe("Créer l'agence");
@@ -180,7 +179,7 @@ describe("CreateBranchDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Créer l'agence" }));
 
     expect(
-      await screen.findByText("Ce code d'agence existe déjà dans votre espace."),
+      await screen.findByText("Ce code d'agence existe déjà dans votre entreprise."),
     ).toBeTruthy();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
@@ -223,9 +222,9 @@ describe("CreateBranchDialog", () => {
     await fillForm("CTR", "Centre");
     await userEvent.click(screen.getByRole("button", { name: "Créer l'agence" }));
 
-    await screen.findByText("Ce nom d'agence existe déjà dans votre espace.");
+    await screen.findByText("Ce nom d'agence existe déjà dans votre entreprise.");
     expect(messageDescribing("Nom")).toContain(
-      "Ce nom d'agence existe déjà dans votre espace.",
+      "Ce nom d'agence existe déjà dans votre entreprise.",
     );
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

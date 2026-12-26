@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import type { CommandClient } from "../commands/instance.js";
-import { RegisterPersonDialog } from "./RegisterPersonDialog.js";
+import { RegisterPersonForm } from "../members/RegisterPersonForm.js";
 import { usePersons } from "./usePersons.js";
 
 export interface PersonPickerProps {
@@ -94,7 +94,7 @@ export function PersonPicker({
               variant="outline"
               disabled={disabled}
               className={cn(
-                "w-full justify-between font-normal",
+                "w-full justify-between border-input font-normal",
                 selected === undefined && "text-muted-foreground",
                 className,
               )}
@@ -165,13 +165,14 @@ export function PersonPicker({
         </PopoverContent>
       </Popover>
 
-      <RegisterPersonDialog
-        open={registering}
-        onOpenChange={setRegistering}
-        branchCode={branchCode}
-        onRegistered={(personId) => select(personId)}
-        {...(client === undefined ? {} : { client })}
-      />
+      {registering && (
+        <RegisterPersonForm
+          branchCode={branchCode}
+          onDone={select}
+          onDismiss={() => setRegistering(false)}
+          client={client}
+        />
+      )}
     </>
   );
 }

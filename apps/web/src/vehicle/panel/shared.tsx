@@ -4,12 +4,12 @@ import { Hourglass, Lock, Paperclip, TriangleAlert } from "lucide-react";
 import type { FinancialEntryListItem } from "@routiq/contracts";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { LoadingState } from "@/components/page";
+import { RecordPanelMenu, type RecordPanelMenuItem } from "@/components/record-panel-menu.js";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetFooter, SheetTitle } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 import { useVehicle } from "../context.js";
 import type { RecordSteps } from "../flow.js";
-import type { Step } from "../model.js";
+import type { Lock as LockReason, LockKey, Step, StepKey } from "../model.js";
 import { useLockText, useStepLabel } from "../parts.js";
 import { DESTRUCTIVE_STEPS, STEP_ICONS } from "../steps.js";
 
@@ -53,25 +53,57 @@ export function PanelMissing({ onRetry }: { onRetry?: (() => void) | undefined }
   );
 }
 
+/** Locks that only say an earlier step is not done yet: naming who takes it says more. */
+const EARLIER_STEP: ReadonlySet<LockKey> = new Set<LockKey>([
+  "needsAuthorization",
+  "needsCompletion",
+  "needsSignOff",
+  "needsAll",
+]);
+
+/** A decision has two answers, so its no stays beside its yes. */
+const OTHER_ANSWER: Partial<Record<StepKey, StepKey>> = {
+  "approve-work-order": "reject-work-order",
+  "approve-completion": "reject-completion",
+  "approve-entry": "reject-entry",
+};
+
+/** The two steps worth a button, and what waits behind "More actions": the destructive ones last. */
+function footerSteps(open: readonly Step[], nextKey: StepKey | null): { shown: Step[]; more: Step[] } {
+  const next = open.find((step) => step.key === nextKey);
+  const rest = open.filter((step) => step !== next);
+  const safe = rest.filter((step) => !DESTRUCTIVE_STEPS.has(step.key));
+  const answer = next && rest.find((step) => step.key === OTHER_ANSWER[next.key]);
+  const shown = next === undefined ? safe.slice(0, 2) : [next, ...(answer ? [answer] : safe.slice(0, 1))];
+  const more = [...safe, ...rest.filter((step) => DESTRUCTIVE_STEPS.has(step.key))].filter((step) => !shown.includes(step));
+  return { shown, more };
+}
+
 /**
- * The footer holds this record's steps for this role only. The role's own next
- * step is solid; a step it waits for is shown locked with the reason; with
+ * The footer holds this record's steps for this role only: the next step solid,
+ * one more beside it, the rest behind "More actions". A step it waits for is shown locked with the reason; with
  * nothing to do, a line says who the record is waiting on.
  */
 export function PanelFooter({
   steps,
   waiting,
+  who,
+  extra = [],
   onStep,
 }: {
   steps: RecordSteps;
   waiting?: string | null | undefined;
+  /** The sentence naming who the record waits for, when they are known. */
+  who?: string | undefined;
+  /** What the record offers beside its steps, such as Print. */
+  extra?: readonly RecordPanelMenuItem[];
   onStep: (step: Step) => void;
 }) {
   const stepLabel = useStepLabel();
   const lockText = useLockText();
   const open = steps.offered.filter((offered) => offered.lock === undefined).map((o) => o.step);
   const solidKey = steps.primary.kind === "go" ? steps.primary.step.key : null;
-  const ordered = [...open].sort((a, b) => Number(b.key === solidKey) - Number(a.key === solidKey));
+  const { shown, more } = footerSteps(open, solidKey);
   const lock =
     steps.primary.kind === "locked"
       ? { step: steps.primary.step, lock: steps.primary.lock }
@@ -79,8 +111,20 @@ export function PanelFooter({
           const first = steps.offered.find((offered) => offered.lock !== undefined);
           return first?.lock === undefined ? undefined : { step: first.step, lock: first.lock };
         })();
-  const note = lock === undefined && open.length === 0 && waiting ? waiting : null;
-  if (ordered.length === 0 && lock === undefined && note === null) return null;
+  const note = lock === undefined && open.length === 0 ? (who ?? waiting ?? null) : null;
+  const lockNote = (reason: LockReason) => {
+    if (who === undefined) return lockText(reason);
+    return EARLIER_STEP.has(reason.key) ? who : `${lockText(reason)} ${who}`;
+  };
+  if (open.length === 0 && lock === undefined && note === null && extra.length === 0) return null;
+
+  const menu: RecordPanelMenuItem[] = more.map((step) => ({
+    key: step.key,
+    label: stepLabel(step),
+    icon: STEP_ICONS[step.key],
+    destructive: DESTRUCTIVE_STEPS.has(step.key),
+    onSelect: () => onStep(step),
+  }));
 
   return (
     <SheetFooter className="sticky bottom-0 z-20 gap-3 border-t bg-popover">
@@ -96,12 +140,12 @@ export function PanelFooter({
             <Lock aria-hidden />
             {stepLabel(lock.step)}
           </Button>
-          <p className="text-xs leading-snug text-muted-foreground">{lockText(lock.lock)}</p>
+          <p className="text-xs leading-snug text-muted-foreground">{lockNote(lock.lock)}</p>
         </div>
       )}
-      {ordered.length > 0 && (
+      {open.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {ordered.map((step, index) => {
+          {shown.map((step) => {
             const Icon = STEP_ICONS[step.key];
             return (
               <Button
@@ -109,10 +153,7 @@ export function PanelFooter({
                 variant={
                   DESTRUCTIVE_STEPS.has(step.key) ? "destructive" : step.key === solidKey ? "default" : "outline"
                 }
-                className={cn(
-                  "desktop:h-9",
-                  index === 0 && ordered.length > 2 ? "basis-full sm:basis-auto" : "flex-1 sm:flex-none",
-                )}
+                className="flex-1 sm:flex-none desktop:h-9"
                 onClick={() => onStep(step)}
               >
                 <Icon aria-hidden />
@@ -120,6 +161,23 @@ export function PanelFooter({
               </Button>
             );
           })}
+          <RecordPanelMenu
+            items={[
+              ...menu.filter((item) => item.destructive !== true),
+              ...extra,
+              ...menu.filter((item) => item.destructive === true),
+            ]}
+          />
+        </div>
+      )}
+      {open.length === 0 && extra.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {extra.map(({ key, label, icon: Icon, onSelect }) => (
+            <Button key={key} variant="outline" className="desktop:h-9" onClick={onSelect}>
+              {Icon && <Icon aria-hidden />}
+              {label}
+            </Button>
+          ))}
         </div>
       )}
     </SheetFooter>

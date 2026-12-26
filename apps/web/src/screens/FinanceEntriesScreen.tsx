@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { financialEntryFilters, LIST_LIMIT_DEFAULT } from "@routiq/contracts";
 import type { FinancialEntryListItem } from "@routiq/contracts";
-import { FileText, Maximize2, ReceiptText, Undo2, X } from "lucide-react";
+import { FileText, Maximize2, Search, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
@@ -13,13 +13,13 @@ import {
   type DataTableFilterValues,
 } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useMeContext } from "@/auth/me.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
+import { useCategories } from "@/categories/useCategories.js";
+import { searchWindow } from "@/finance/entriesWindow.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
-import { ExportEntriesButton } from "@/finance/ExportEntriesButton.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
 import { RecordAgainSheet } from "@/finance/RecordAgainSheet.js";
 import {
@@ -28,15 +28,12 @@ import {
   entriesScope,
   recordAgainStep,
 } from "@/finance/permissions.js";
-import { useFinanceSummary } from "@/finance/useFinanceSummary.js";
 import { toSortParam } from "@/lib/sort-param.js";
-import {
-  useEntryListDefaultVisibility,
-  useFinanceEntryColumns,
-  type FinanceEntryColumnId,
-} from "@/finance/entryColumns.js";
+import { entryName } from "@/finance/entry-name.js";
+import { useFinanceEntryColumns, type FinanceEntryColumnId } from "@/finance/entryColumns.js";
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
-import { formatDate, formatMonth } from "@/lib/format.js";
+import { useExportEntries } from "@/finance/useExportEntries.js";
+import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
 import { useSuppliers } from "@/suppliers/useSuppliers.js";
@@ -44,20 +41,30 @@ import { useSuppliers } from "@/suppliers/useSuppliers.js";
 const STATUS_OPTIONS = financialEntryFilters.shape.status.unwrap().options;
 const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options;
 
+/** The filter that lists the books, a cancellation on its own line, instead of one line per event. */
+const BOOKS = "books";
+
+/** Beside the vehicles in their filter: the entries on none of them. */
+const NO_VEHICLE = "NONE";
+
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
-  "entryNumber",
+  "category",
+  "vehicle",
   "status",
   "economicDate",
-  "postedAt",
-  "category",
   "amount",
   "counterpartyName",
   "linkedTo",
+  "postedAt",
+  "entryNumber",
 ];
 
-/** Mirrors the read's own default so the header shows the order in force. */
-const DEFAULT_SORTING: SortingState = [{ id: "postedAt", desc: true }];
+/** One date and no links to start with: the record holds both, and the columns menu brings them back. */
+const DEFAULT_VISIBILITY: VisibilityState = { linkedTo: false, postedAt: false };
+
+/** By the day the money moved, the date the row shows. The route's preload asks for the same order. */
+const DEFAULT_SORTING: SortingState = [{ id: "economicDate", desc: true }];
 
 /**
  * Money › Entries (#664): every revenue and expense, starting with its search
@@ -73,7 +80,7 @@ export function FinanceEntriesScreen() {
 }
 
 function FinanceEntriesContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
@@ -99,18 +106,22 @@ function FinanceEntriesContent() {
     }),
     [routeSearch],
   );
-  // The one count the server keeps for a filter here: what `evidence=MISSING` returns.
-  const summary = useFinanceSummary().data;
   const books = canReadBooks && search.view === "books";
   const searchFilters = useMemo<DataTableFilterValues>(() => ({
+    economicFrom: "",
+    economicTo: "",
+    ...searchWindow(search),
     periodCode: search.periodCode ?? "",
     status: search.status ?? "",
     direction: search.direction ?? "",
-    assetId: search.assetId ?? "",
+    assetId: search.vehicle === "NONE" ? NO_VEHICLE : (search.assetId ?? ""),
+    search: search.search ?? "",
     evidence: search.evidence ?? "",
-    economicMonth: search.economicMonth ?? "",
     supplier: search.supplier ?? "",
-  }), [search]);
+    category: search.category ?? "",
+    recordedBy: search.recordedBy ?? "",
+    books: books ? BOOKS : "",
+  }), [search, books]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
   useEffect(() => setFilterValues(searchFilters), [searchFilters]);
@@ -120,43 +131,28 @@ function FinanceEntriesContent() {
       to: "/finance/entries",
       replace: true,
       search: {
-        // A tile's month the toolbar names as a chip; clearing every filter clears it too.
-        economicMonth: values["economicMonth"] || undefined,
+        economicFrom: values["economicFrom"] || undefined,
+        economicTo: values["economicTo"] || undefined,
+        search: values["search"] || undefined,
         evidence: values["evidence"] === "MISSING" ? ("MISSING" as const) : undefined,
         periodCode: values["periodCode"] || undefined,
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
         direction: DIRECTION_OPTIONS.find((direction) => direction === values["direction"]),
-        assetId: values["assetId"] || undefined,
+        assetId: values["assetId"] === NO_VEHICLE ? undefined : values["assetId"] || undefined,
+        vehicle: values["assetId"] === NO_VEHICLE ? ("NONE" as const) : undefined,
         // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
         supplier: supplierFilter(values["supplier"]),
-        view: search.view === "waiting" ? undefined : search.view,
+        category: values["category"] || undefined,
+        recordedBy: values["recordedBy"] === "ME" ? ("ME" as const) : undefined,
+        view: values["books"] === BOOKS ? BOOKS : undefined,
       },
     });
   };
-  const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
-  // Only shown where it is the rows the chip opens: the summary month, by economic date.
-  const chipMonth = filterValues["economicMonth"] ?? "";
-  const missingCount =
-    summary !== undefined && (chipMonth === summary.month || (chipMonth === "" && filterValues["evidence"] !== "MISSING"))
-      ? summary.missingReceipt.count
-      : undefined;
-  const changeBooks = (next: boolean) =>
-    void navigate({
-      to: "/finance/entries",
-      replace: true,
-      search: (previous: Record<string, unknown>) => ({
-        ...previous,
-        view: next ? ("books" as const) : undefined,
-      }),
-    });
-  // Owned here so the view menu can sit in the toolbar row beside the tabs.
-  const defaultVisibility = useEntryListDefaultVisibility();
-  const [chosenVisibility, setColumnVisibility] = useState<VisibilityState>();
-  const columnVisibility = chosenVisibility ?? defaultVisibility;
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   // Cancel entry from the record panel (#525): the panel closes and the dialog
   // takes over, as Reject does in the waiting view.
-  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "links">>();
+  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "economicDate" | "links">>();
   const [recordingAgainId, setRecordingAgainId] = useState<string>();
   const periodCode = filterValues["periodCode"]?.trim() ?? "";
   const sort = toSortParam(sorting);
@@ -167,10 +163,17 @@ function FinanceEntriesContent() {
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
     ...(filterValues["direction"] ? { direction: filterValues["direction"] } : {}),
     ...(periodCode ? { periodCode } : {}),
-    ...(filterValues["economicMonth"] ? { economicMonth: filterValues["economicMonth"] } : {}),
+    ...searchWindow(filterValues),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
-    ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
+    ...(filterValues["assetId"] === NO_VEHICLE
+      ? { vehicle: "NONE" as const }
+      : filterValues["assetId"]
+        ? { assetId: filterValues["assetId"] }
+        : {}),
+    ...(filterValues["search"] ? { search: filterValues["search"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
+    ...(filterValues["category"] ? { category: filterValues["category"] } : {}),
+    ...(filterValues["recordedBy"] === "ME" ? { recordedBy: "ME" as const } : {}),
   };
   const entriesQuery = useEntries({
     ...listFilters,
@@ -178,7 +181,7 @@ function FinanceEntriesContent() {
     ...(sort ? { sort } : {}),
   });
   // The file holds both views (Entries and Books sheets), so only the filters ride along.
-  const exportParams = useBranchScopedParams(listFilters);
+  const { exportEntries, preparing } = useExportEntries(useBranchScopedParams(listFilters));
 
   const assetsQuery = useAssets();
   const {
@@ -197,8 +200,9 @@ function FinanceEntriesContent() {
   }, [hasMoreAssets, isFetchingMoreAssets, fetchMoreAssets]);
 
   const assetOptions = useMemo<DataTableFilterOption[]>(
-    () =>
-      (assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
+    () => [
+      { value: NO_VEHICLE, label: t("finance.entries.filters.noVehicle") },
+      ...(assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
         const name = assetDisplayName(asset);
         return {
           value: asset.id,
@@ -211,107 +215,120 @@ function FinanceEntriesContent() {
                 }),
         };
       }),
+    ],
     [assetsQuery.data, t],
   );
 
+  const expenseCategories = useCategories("EXPENSE_CATEGORY").data;
+  const revenueCategories = useCategories("REVENUE_CATEGORY", !ownOnly).data;
+  const categoryOptions = useMemo<DataTableFilterOption[]>(() => {
+    const { direction, category: chosen } = filterValues;
+    const options = [
+      ...(expenseCategories ?? []).map((category) => ({ category, offered: direction !== "REVENUE" })),
+      ...(revenueCategories ?? []).map((category) => ({ category, offered: direction !== "EXPENSE" })),
+    ]
+      .filter(({ category, offered }) => offered || category.code === chosen)
+      .map(({ category }) => ({ value: category.code, label: localizedLabel(category, i18n.resolvedLanguage) }));
+    // A link may carry a category this list doesn't hold: it still says it is on.
+    return !chosen || options.some((option) => option.value === chosen)
+      ? options
+      : [{ value: chosen, label: t("finance.entries.filters.oneCategory") }, ...options];
+  }, [expenseCategories, revenueCategories, filterValues, t, i18n.resolvedLanguage]);
+
+  const supplierName = useSupplierFilterName(filterValues["supplier"]);
+
   const filters = useMemo<DataTableFilter[]>(
     () => [
+      { columnId: "search", type: "search", placeholder: t("finance.entries.filters.search") },
+      {
+        columnId: "economicFrom",
+        columnIds: ["economicFrom", "economicTo"],
+        type: "dates",
+        placeholder: t("finance.entries.filters.date"),
+      },
+      {
+        columnId: "assetId",
+        type: "select",
+        placeholder: t("finance.entries.detail.truck"),
+        options: assetOptions,
+      },
       {
         columnId: "status",
         type: "select",
+        more: true,
         placeholder: t("finance.entries.filters.status"),
         options: STATUS_OPTIONS.map((status) => ({
           value: status,
           label: status === "LEDGER" ? t("finance.entries.filters.ledger") : t(`finance.entries.status.${status}`),
         })),
       },
+      // A driver's own list is expenses only, so nothing there splits it.
+      ...(ownOnly
+        ? []
+        : [
+            {
+              columnId: "direction",
+              type: "select" as const,
+              more: true,
+              placeholder: t("finance.entries.detail.direction"),
+              options: [
+                { value: "EXPENSE", label: t("finance.record.expenseLabel") },
+                { value: "REVENUE", label: t("finance.record.revenueLabel") },
+              ],
+            },
+          ]),
       {
-        columnId: "direction",
+        columnId: "category",
         type: "select",
-        placeholder: t("finance.entries.detail.direction"),
-        options: DIRECTION_OPTIONS.map((direction) => ({
-          value: direction,
-          label: t(direction === "EXPENSE" ? "finance.record.expenseLabel" : "finance.record.revenueLabel"),
-        })),
-      },
-      {
-        columnId: "periodCode",
-        type: "search",
-        placeholder: t("finance.entries.filters.periodPlaceholder"),
-      },
-      {
-        columnId: "assetId",
-        type: "select",
-        placeholder: t("finance.entries.filters.asset"),
-        options: assetOptions,
+        more: true,
+        placeholder: t("finance.entries.detail.whatFor"),
+        options: categoryOptions,
       },
       {
         columnId: "evidence",
-        type: "custom",
-        render: (
-          <MissingReceiptToggle
-            pressed={filterValues["evidence"] === "MISSING"}
-            count={missingCount}
-            onToggle={(pressed) =>
-              changeFilters({
-                ...filterValues,
-                evidence: pressed ? "MISSING" : "",
-                // The count is the summary month's, so pressing opens that month.
-                economicMonth: pressed && !filterValues["economicMonth"] ? (summary?.month ?? "") : (filterValues["economicMonth"] ?? ""),
-              })
-            }
-          />
-        ),
+        type: "toggle",
+        more: true,
+        value: "MISSING",
+        label: t("finance.money.lens.missing"),
       },
-      ...(filterValues["economicMonth"]
+      ...(canReadBooks && !ownOnly
         ? [
             {
-              columnId: "economicMonth",
-              type: "custom" as const,
-              render: (
-                <MonthChip
-                  month={filterValues["economicMonth"]}
-                  onClear={() => setFilter("economicMonth", "")}
-                />
-              ),
+              columnId: "books",
+              type: "toggle" as const,
+              more: true,
+              value: BOOKS,
+              label: t("finance.entries.events.booksView"),
             },
           ]
         : []),
-      ...(filterValues["supplier"]
+      // What a link opened the list on; each is only ever cleared here.
+      ...(periodCode === ""
+        ? []
+        : [
+            {
+              columnId: "periodCode",
+              type: "link" as const,
+              "data-slot": "money-month-chip",
+              chosen: t("finance.entries.filters.accountingMonth", { month: formatMonth(periodCode, i18n.resolvedLanguage) }),
+            },
+          ]),
+      ...(supplierName === undefined
+        ? []
+        : [{ columnId: "supplier", type: "link" as const, "data-slot": "money-supplier-chip", chosen: supplierName }]),
+      // A driver's list holds nothing else, so the chip would say it twice.
+      ...(filterValues["recordedBy"] === "ME" && !ownOnly
         ? [
             {
-              columnId: "supplier",
-              type: "custom" as const,
-              render: (
-                <SupplierChip
-                  supplier={filterValues["supplier"]}
-                  onClear={() => setFilter("supplier", "")}
-                />
-              ),
+              columnId: "recordedBy",
+              type: "link" as const,
+              "data-slot": "money-mine-chip",
+              chosen: t("finance.entries.filters.mine"),
             },
           ]
         : []),
-      ...(canReadBooks
-        ? [
-            {
-              columnId: "view",
-              type: "custom" as const,
-              render: (
-                <label className="flex min-h-11 w-fit items-center gap-2 text-sm desktop:min-h-8">
-                  <Checkbox checked={books} onCheckedChange={(checked) => changeBooks(checked)} />
-                  {t("finance.entries.events.booksView")}
-                </label>
-              ),
-            },
-          ]
-        : []),
-      {
-        columnId: "export",
-        type: "custom" as const,
-        render: <ExportEntriesButton params={exportParams} />,
-      },
     ],
-    [assetOptions, t, filterValues, missingCount, summary?.month, canReadBooks, books, exportParams],
+    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, periodCode, supplierName, ownOnly, canReadBooks],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -345,13 +362,23 @@ function FinanceEntriesContent() {
             filters={filters}
             filterValues={filterValues}
             onFilterChange={changeFilters}
+            listActions={[
+              {
+                key: "export",
+                label: t("finance.export.button"),
+                icon: FileText,
+                onSelect: exportEntries,
+                busy: preparing ? t("finance.export.preparing") : undefined,
+              },
+            ]}
+            exportAs="own-file"
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             sorting={sorting}
             defaultSorting={DEFAULT_SORTING}
             onSortingChange={setSorting}
-            primaryColumn={{ columnId: "entryNumber" }}
+            primaryColumn={{ columnId: "category" }}
             rowActions={(entry) => [
               {
                 key: "fullScreen",
@@ -385,11 +412,8 @@ function FinanceEntriesContent() {
                 : []),
             ]}
             rowViewer={{
-              title: (entry) => entry.entryNumber,
-              description: (entry) =>
-                t("finance.entries.viewer.description", {
-                  date: formatDate(entry.economicDate),
-                }),
+              title: (entry) => entryName(entry, i18n.resolvedLanguage),
+              description: (entry) => entry.entryNumber,
               render: (entry) => <EntrySummary entryId={entry.id} />,
               fullScreen: {
                 label: t("finance.entries.viewer.fullScreen"),
@@ -408,7 +432,12 @@ function FinanceEntriesContent() {
                     className="min-h-11"
                     onClick={() => {
                       drawer.close();
-                      setCancelling({ id: entry.id, rowVersion: entry.rowVersion, links: entry.links });
+                      setCancelling({
+                        id: entry.id,
+                        rowVersion: entry.rowVersion,
+                        economicDate: entry.economicDate,
+                        links: entry.links,
+                      });
                     }}
                   >
                     {label("reverse-entry")}
@@ -424,6 +453,8 @@ function FinanceEntriesContent() {
             emptyState={
               entriesQuery.isPending ? (
                 <LoadingState label={t("finance.entries.loading")} />
+              ) : Object.keys(listFilters).length > 0 ? (
+                <EmptyState icon={<Search className="size-7" aria-hidden />} message={t("dataTable.noMatch")} />
               ) : ownOnly ? (
                 <EmptyState
                   icon={<FileText className="size-7" aria-hidden />}
@@ -444,7 +475,7 @@ function FinanceEntriesContent() {
       {cancelling !== undefined && (
         <ReverseEntryForm
           surface="dialog"
-          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion }}
+          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion, economicDate: cancelling.economicDate }}
           // role-config: a work-order cost is recorded again by the roles that book one (#559).
           {...recordAgainStep(me, cancelling, {
             recordAgain: () => {
@@ -477,84 +508,17 @@ function supplierFilter(value: string | undefined): string | undefined {
 }
 
 /**
- * The supplier a spend row opened the list on (#754), named and removable.
- * The name comes from the supplier list by id, never from the entries' text.
+ * The supplier a spend row opened the list on (#754), in words. The name
+ * comes from the supplier list by id, never from the entries' text.
  */
-function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => void }) {
+function useSupplierFilterName(supplier: string | undefined): string | undefined {
   const { t } = useTranslation();
-  const known = useSuppliers({ includeInactive: "true" }, supplier !== "NONE");
-  const displayName =
-    supplier === "NONE"
-      ? undefined
-      : known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
-  const name =
-    supplier === "NONE"
-      ? t("finance.suppliers.notLinked")
-      : displayName === undefined
-        ? t("finance.entries.filters.oneSupplier")
-        : t("finance.entries.filters.supplier", { name: displayName });
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-supplier-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-/** The month an Overview tile opened the list on, named and removable. */
-function MonthChip({ month, onClear }: { month: string; onClear: () => void }) {
-  const { t, i18n } = useTranslation();
-  const name = t("finance.entries.filters.economicMonth", {
-    month: formatMonth(month, i18n.resolvedLanguage),
-  });
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="desktop-sm"
-      data-slot="money-month-chip"
-      aria-label={t("finance.money.lens.clear", { name })}
-      onClick={onClear}
-    >
-      {name}
-      <X aria-hidden />
-    </Button>
-  );
-}
-
-/**
- * Missing receipt as a filter with its count, the number the Overview tile
- * used to repeat above the list (dashboards.html#money-entries).
- */
-function MissingReceiptToggle({
-  pressed,
-  count,
-  onToggle,
-}: {
-  pressed: boolean;
-  count: number | undefined;
-  onToggle: (pressed: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      type="button"
-      variant={pressed ? "secondary" : "outline"}
-      size="desktop-sm"
-      aria-pressed={pressed}
-      data-slot="money-missing-filter"
-      onClick={() => onToggle(!pressed)}
-    >
-      <ReceiptText aria-hidden />
-      {t("finance.money.lens.missing")}
-      {count !== undefined && <span className="text-muted-foreground tabular-nums">{count}</span>}
-    </Button>
-  );
+  const linked = supplier !== undefined && supplier !== "" && supplier !== "NONE";
+  const known = useSuppliers({ includeInactive: "true" }, linked);
+  if (supplier === "NONE") return t("finance.suppliers.notLinked");
+  if (!linked) return undefined;
+  const name = known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
+  return name === undefined
+    ? t("finance.entries.filters.oneSupplier")
+    : t("finance.entries.filters.supplier", { name });
 }

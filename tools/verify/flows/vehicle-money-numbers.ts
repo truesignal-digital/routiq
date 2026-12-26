@@ -1,4 +1,8 @@
-import { openSidebar, type DriveScript } from "../browser.js";
+import { closeMonth } from "../arrange.js";
+import { listRow } from "../list-row.js";
+import { monthInWords } from "../money.js";
+import { openAccountingMonths, type DriveScript } from "../browser.js";
+import { panelStep } from "../report-problem.js";
 
 /**
  * A truck's Money numbers after cancellations (#472, #473), on VH001 as Finance.
@@ -6,13 +10,11 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * it so the cancellation posts in the next month, whose Expenses by category
  * nets negative and shows no share (it read "-8500000%"). Then cancel July's fuel
  * entry that had no receipt: July's Missing receipts drops to 0 and the cancelled
- * row asks for nothing. The repair's month is locked through the command first
- * (the Accounting months button sends no version on develop today):
- *   pnpm verify api POST /v1/commands/lock-period --role finance --json '{"version":1,"envelope":{"commandId":"<uuid>","idempotencyKey":"<uuid>","origin":"HUMAN_UI","expectedVersion":1},"payload":{"periodCode":"<the repair's month>"}}'
+ * row asks for nothing. The repair's month is closed through the command first.
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:vehicle-money-numbers --role finance --lang en
  */
-const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet, state }) => {
   const assets = await apiGet("/v1/assets?limit=100");
   const truck = ((assets.body as { items?: Array<{ id: string; assetCode: string }> }).items ?? []).find(
     (asset) => asset.assetCode === "VH001",
@@ -28,22 +30,16 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const next = new Date(`${repairMonth}-01T00:00:00Z`);
   next.setUTCMonth(next.getUTCMonth() + 1);
   const nextMonth = next.toISOString().slice(0, 7);
-  const monthName = (month: string) =>
-    new Intl.DateTimeFormat(t("fr-FR", "en-GB"), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  const monthName = (month: string) => monthInWords(month, t("fr-FR", "en-GB"));
   log(`VH001: ${repairMonth} ${repair.entryNumber}, July ${fuel.entryNumber}`);
 
-  const periods = await apiGet("/v1/finance/periods");
-  const repairMonthStatus = ((periods.body as { periods?: Array<{ periodCode: string; status: string }> }).periods ?? []).find(
-    (period) => period.periodCode === repairMonth,
-  )?.status;
-  if (repairMonthStatus !== "LOCKED") throw new Error(`${repairMonth} is ${repairMonthStatus ?? "missing"}: lock it first (see the header)`);
+  await closeMonth(state, repairMonth);
 
-  await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months") }).click();
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await openAccountingMonths(page, t);
   await quiet();
   await shot("repair-month-locked", {
     caption: `${monthName(repairMonth)} is locked: cancelling an entry dated then posts in ${monthName(nextMonth)}`,
-    highlight: page.getByRole("row").filter({ hasText: repairMonth }),
+    highlight: page.getByRole("row").filter({ hasText: new RegExp(monthName(repairMonth), "i") }),
   });
 
   const cancelFromPanel = async (entryNumber: string, entryId: string, period: string) => {
@@ -52,7 +48,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     await panel.waitFor();
     await quiet();
     const cancel = t("Annuler l'écriture", "Cancel entry");
-    await panel.getByRole("button", { name: cancel, exact: true }).click();
+    await (await panelStep({ page, t }, panel, cancel)).click();
     // The form takes the panel's place: same dialog, now titled by the command.
     const form = page.getByRole("dialog").filter({ has: page.getByRole("radio") });
     await form.getByRole("radio", { name: t("Saisie en double", "Entered twice") }).click();
@@ -86,7 +82,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await nav(`/assets/${truck.id}/money?period=2026-07`);
   await page.getByRole("heading", { name: t("Argent · juillet 2026", "Money · July 2026") }).waitFor();
   await quiet();
-  const fuelRow = page.getByRole("listitem").filter({ hasText: fuel.entryNumber });
+  const fuelRow = listRow(page, fuel.entryNumber);
   const missingTile = page.locator('[data-slot="metric-tile"][data-metric="missing"]');
   await shot("july-before-cancel", {
     caption: `${fuel.entryNumber} has no receipt, so July asks for it`,

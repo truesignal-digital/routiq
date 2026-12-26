@@ -49,10 +49,16 @@ export const stockCountListItem = z.object({
 /**
  * `GET /v1/stock/counts?status=`: the counts of the stores in the caller's
  * branches, newest first, keyset paged. `status=SUBMITTED` is "Counts
- * waiting"; `itemId` narrows to one part.
+ * waiting"; `stale` parts those to approve (`false`) from those to count again
+ * (`true`); `itemId` narrows to one part, `branchId` to one branch's store.
  */
 export const stockCountListQuery = listQuery(
-  { status: z.enum(STOCK_COUNT_STATUSES).optional(), itemId: z.uuid().optional() },
+  {
+    status: z.enum(STOCK_COUNT_STATUSES).optional(),
+    stale: z.enum(["true", "false"]).optional(),
+    itemId: z.uuid().optional(),
+    branchId: z.uuid().optional(),
+  },
   { defaultLimit: 50 },
 );
 export const stockCountListResponse = listResponse(stockCountListItem);

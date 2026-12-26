@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -15,7 +16,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PoweredByRoutiq, RoutiqLogo, useCompanyLogo } from "@/components/brand/routiq-logo";
+import { RoutiqLogo } from "@/components/brand/routiq-logo";
+import { appPage, pageAfterSignIn, scannedVehicle } from "../auth/after-sign-in.js";
 import { login } from "../auth/api.js";
 import { clearSessionEndedNotice, sessionEndedNotice } from "../auth/sign-out.js";
 import { sessionStore } from "../auth/store.js";
@@ -32,11 +34,13 @@ export function LoginScreen() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { redirect: redirectTo } = useSearch({ from: "/login" });
+  const kept = appPage(useRouter(), redirectTo);
   const last = sessionStore.getLastIdentity();
+  const company = scannedVehicle(kept)?.company ?? last?.workspaceSlug ?? "";
 
   const [errorCode, setErrorCode] = useState<string>();
   const [lockedMinutes, setLockedMinutes] = useState<number>();
-  const companyLogo = useCompanyLogo();
+  const [pinShown, setPinShown] = useState(false);
 
   const formSchema = useMemo(
     () =>
@@ -51,8 +55,8 @@ export function LoginScreen() {
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      workspaceSlug: last?.workspaceSlug ?? "",
-      username: last?.username ?? "",
+      workspaceSlug: company,
+      username: last?.workspaceSlug === company ? last.username : "",
       pin: "",
     },
   });
@@ -73,14 +77,13 @@ export function LoginScreen() {
     queryClient.clear();
     clearSessionEndedNotice();
     sessionStore.save(result.session);
-    // The kept page was the last member's; anyone else starts on their own landing page.
+    const page = pageAfterSignIn(kept, last, values);
     // A PIN someone else set: choose one's own before anything else opens.
     if (result.session.pinChangeRequired) {
-      void navigate({ to: "/choose-pin" });
+      void navigate({ to: "/choose-pin", search: page === "/" ? {} : { redirect: page } });
       return;
     }
-    const sameMember = last?.workspaceSlug === values.workspaceSlug && last.username === values.username;
-    void navigate({ to: (sameMember ? safeInternalPath(redirectTo) : undefined) ?? "/" });
+    void navigate({ href: page });
   }
 
   return (
@@ -88,7 +91,6 @@ export function LoginScreen() {
       <h1>
         <RoutiqLogo markClassName="size-10" wordmarkClassName="text-2xl" />
       </h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("login.subtitle")}</p>
       {sessionEndedNotice() && (
         <p role="status" className="mt-6 rounded-lg bg-info/10 px-3 py-2 text-sm">
           {t("login.sessionEnded")}
@@ -143,14 +145,25 @@ export function LoginScreen() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t("login.pin")}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="current-password"
-                    {...field}
-                  />
-                </FormControl>
+                <div className="relative">
+                  <FormControl>
+                    <Input
+                      type={pinShown ? "text" : "password"}
+                      inputMode="numeric"
+                      autoComplete="current-password"
+                      className="pr-12"
+                      {...field}
+                    />
+                  </FormControl>
+                  <button
+                    type="button"
+                    aria-label={t(pinShown ? "login.hidePin" : "login.showPin")}
+                    onClick={() => setPinShown((shown) => !shown)}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {pinShown ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+                  </button>
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -172,16 +185,6 @@ export function LoginScreen() {
           </Button>
         </form>
       </Form>
-
-      <footer className="mt-10 flex justify-center empty:hidden">
-        <PoweredByRoutiq companyLogo={companyLogo} />
-      </footer>
     </main>
   );
-}
-
-/** Only app-internal paths may be used as post-login redirect targets. */
-function safeInternalPath(path: string | undefined): string | undefined {
-  if (path === undefined) return undefined;
-  return path.startsWith("/") && !path.startsWith("//") ? path : undefined;
 }

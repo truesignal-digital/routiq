@@ -25,14 +25,15 @@ import {
   principals,
   workspaces,
 } from "../../db/schema.js";
-import { currentBusinessDate } from "../business-date.js";
+import { enabledPresets } from "../../templates/registry.js";
+import { addDays, currentBusinessDate } from "../business-date.js";
 import { defineRead, ENTRIES_GATE, type ReadTx } from "../define-read.js";
 import { cancelledBySql, cancelsSql, type CancellationRow } from "../entry-cancellation.js";
-import { entryFilterConditions } from "../finance.js";
+import { entryFilterConditions, monthBounds } from "../finance.js";
 import { invalidRequest, ReadRefusal } from "../read-gate.js";
 import { workspaceTimezone } from "../workspace-day.js";
 import { buildWorkbook, type ExportEntry, type ExportHeader, type ExportTotals } from "./workbook.js";
-import { EXPORT_WORDS, monthName, type ExportWords } from "./words.js";
+import { dayName, exportWords, monthName, type ExportWords } from "./words.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -64,17 +65,20 @@ function amountSql(assetId: string | undefined): SQL<string> {
   )`;
 }
 
-/** The vehicles an entry's lines name, by code; one vehicle's code on its own list. */
-function vehicleSql(assetId: string | undefined): SQL<string | null> {
-  return sql<string | null>`(
-    select string_agg(distinct ${assets.assetCode}, ', ' order by ${assets.assetCode})
-    from ${financialPostings}
-    inner join ${assets}
-      on ${assets.workspaceId} = ${financialPostings.workspaceId}
-      and ${assets.id} = ${financialPostings.assetId}
-    where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
-      and ${financialPostings.financialEntryId} = ${financialEntries.id}
-      ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+/** The vehicles an entry's lines name, by code; only the one vehicle on its own list. */
+function vehiclesSql(assetId: string | undefined): SQL<ExportEntry["vehicles"]> {
+  return sql<ExportEntry["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets}
+        on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        ${assetId === undefined ? sql`` : sql`and ${financialPostings.assetId} = ${assetId}`}
+    ) v
   )`;
 }
 
@@ -130,20 +134,46 @@ function fileSlug(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function describeFilters(words: ExportWords, query: FinancialEntryExportQuery, ownEntries: boolean): string {
+function describeFilters(
+  words: ExportWords,
+  query: FinancialEntryExportQuery,
+  categoryLabel: string | null,
+  ownEntries: boolean,
+): string {
   const parts: string[] = [];
   if (query.status === "LEDGER") parts.push(words.check.statusFilter(words.ledgerStatus));
   else if (query.status) parts.push(words.check.statusFilter(words.status[query.status]));
   if (query.direction) parts.push(words.check.directionFilter(words.direction[query.direction]));
+  if (categoryLabel !== null) parts.push(words.check.categoryFilter(categoryLabel));
+  if (query.vehicle === "NONE") parts.push(words.noVehicle);
   if (query.evidence === "MISSING") parts.push(words.check.missingReceipt);
+  if (query.search) parts.push(words.check.searchFilter(query.search));
   if (ownEntries) parts.push(words.check.ownEntries);
   return parts.length === 0 ? words.check.noFilter : parts.join(" · ");
 }
 
+/** The month a window covers from its first day to its last: the screen sends a month as its two days. */
+function wholeMonth(query: FinancialEntryExportQuery): string | undefined {
+  const { economicFrom: from, economicTo: to } = query;
+  if (from === undefined || to === undefined) return undefined;
+  const month = from.slice(0, 7);
+  const { from: first, to: nextFirst } = monthBounds(month);
+  return from === first && to === addDays(nextFirst, -1) ? month : undefined;
+}
+
 function describePeriod(words: ExportWords, query: FinancialEntryExportQuery): string {
   const parts: string[] = [];
+  const month = query.economicMonth ?? wholeMonth(query);
   if (query.periodCode) parts.push(words.check.postingPeriod(monthName(words, query.periodCode)));
-  if (query.economicMonth) parts.push(words.check.economicMonth(monthName(words, query.economicMonth)));
+  if (month !== undefined) parts.push(words.check.economicMonth(monthName(words, month)));
+  if ((query.economicFrom || query.economicTo) && wholeMonth(query) === undefined) {
+    parts.push(
+      words.check.economicWindow(
+        query.economicFrom ? dayName(words, query.economicFrom) : null,
+        query.economicTo ? dayName(words, query.economicTo) : null,
+      ),
+    );
+  }
   return parts.length === 0 ? words.check.allTime : parts.join(" · ");
 }
 
@@ -162,7 +192,7 @@ async function loadExport(
   rowLimit: number,
 ): Promise<LoadedExport> {
   const { lang = "fr", ...filters } = query;
-  const words = EXPORT_WORDS[lang];
+  const words = exportWords(lang, await enabledPresets(tx, auth.workspaceId));
   const conditions = entryFilterConditions(auth, filters);
   const periodJoin = and(
     eq(postingPeriods.workspaceId, financialEntries.workspaceId),
@@ -214,7 +244,7 @@ async function loadExport(
       categoryLabelFr: categories.labelFr,
       categoryLabelEn: categories.labelEn,
       description: financialEntries.description,
-      vehicle: vehicleSql(query.assetId),
+      vehicles: vehiclesSql(query.assetId),
       trip: tripSql(query.assetId),
       reversesEntryId: financialEntries.reversesEntryId,
       reversalReasonCode: sql<string | null>`${commands.payload}->>'reasonCode'`,
@@ -250,7 +280,7 @@ async function loadExport(
     postingPeriodCode: row.postingPeriodCode,
     categoryLabel: lang === "en" ? row.categoryLabelEn : row.categoryLabelFr,
     description: row.description,
-    vehicle: row.vehicle,
+    vehicles: row.vehicles,
     trip: row.trip,
     reversesEntryId: row.reversesEntryId,
     reversalReasonCode: row.reversesEntryId === null ? null : row.reversalReasonCode,
@@ -277,11 +307,29 @@ async function loadExport(
       .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.id, query.branchId)));
     branchName = branch?.name ?? null;
   }
+  let categoryLabel: string | null = null;
+  if (query.category) {
+    // Revenue and expense categories may share a code; the direction tells them apart.
+    const kinds = { EXPENSE: ["EXPENSE_CATEGORY"], REVENUE: ["REVENUE_CATEGORY"] } as const;
+    const [category] = await tx
+      .select({ fr: categories.labelFr, en: categories.labelEn })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.workspaceId, auth.workspaceId),
+          eq(categories.code, query.category),
+          inArray(categories.kind, query.direction ? kinds[query.direction] : [...kinds.EXPENSE, ...kinds.REVENUE]),
+        ),
+      )
+      .limit(1);
+    categoryLabel = (lang === "en" ? category?.en : category?.fr) ?? query.category;
+  }
 
   const exportedOn = currentBusinessDate(new Date(), await workspaceTimezone(tx, auth.workspaceId));
   const company = workspace?.name ?? "";
   const listSlug = assetCode === null ? words.fileList : fileSlug(assetCode);
-  const periodSlug = query.periodCode ?? query.economicMonth ?? words.fileAllTime;
+  const windowSlug = [query.economicFrom, query.economicTo].filter((day) => day !== undefined).join("-");
+  const periodSlug = query.periodCode ?? query.economicMonth ?? wholeMonth(query) ?? (windowSlug || words.fileAllTime);
   const fileName = [fileSlug(workspace?.slug ?? company), listSlug, fileSlug(periodSlug)]
     .filter((part) => part !== "")
     .join("-");
@@ -294,7 +342,7 @@ async function loadExport(
       list: assetCode === null ? words.check.allEntries : words.check.vehicle(assetCode),
       period: describePeriod(words, query),
       branch: branchName ?? words.check.allBranches,
-      filters: describeFilters(words, query, moneyReadScope(auth.role) === "OWN_ENTRIES"),
+      filters: describeFilters(words, query, categoryLabel, moneyReadScope(auth.role) === "OWN_ENTRIES"),
       exportedOn,
       currency,
     },

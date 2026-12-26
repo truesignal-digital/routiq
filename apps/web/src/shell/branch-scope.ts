@@ -42,7 +42,7 @@ export function scopedParams<T extends BranchScopedParams>(params: T, currentBra
 }
 
 export interface BranchScopeState {
-  /** A single branch is in force, so collections show part of the workspace. */
+  /** One of several branches is chosen, so collections show part of what this member can see. */
   scoped: boolean;
   branch: BranchOption | undefined;
   /** What a scope line calls the current branch. */
@@ -52,9 +52,9 @@ export interface BranchScopeState {
 
 /** What a screen needs to say which branch its rows came from. */
 export function useBranchScope(): BranchScopeState {
-  const { currentBranch, setCurrentBranchId } = useCurrentBranch();
+  const { currentBranch, locked, setCurrentBranchId } = useCurrentBranch();
   return {
-    scoped: currentBranch !== undefined,
+    scoped: currentBranch !== undefined && !locked,
     branch: currentBranch,
     label: currentBranch?.name ?? "",
     showAllBranches: () => setCurrentBranchId(ALL_BRANCHES),

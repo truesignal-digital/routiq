@@ -93,7 +93,7 @@ export function RankedBars({
                 </div>
                 <div className="relative h-2.5" aria-hidden>
                   <div
-                    className={cn("absolute inset-y-0 left-0 rounded-[3px]", row.flagged ? "bg-destructive/70" : "bg-series-1")}
+                    className={cn("absolute inset-y-0 left-0 rounded-[3px]", row.flagged ? "bg-destructive/70" : "bg-bar")}
                     style={{ width: share(row.value) }}
                   />
                   {reference !== undefined && (
@@ -175,5 +175,5 @@ function RankedTable({
       ),
     },
   ];
-  return <DataTable columns={columns} data={[...rows]} getRowId={(row) => row.key} showRowCount={false} />;
+  return <DataTable columns={columns} data={[...rows]} getRowId={(row) => row.key} exportAs="not-a-list" />;
 }

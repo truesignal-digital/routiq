@@ -1,7 +1,15 @@
+import { canManageCompanySettings, type ModuleCode } from "@routiq/contracts";
+
 /**
  * Company settings are the Director's and the Administrators' (ADR-0013,
- * #711), the same list the server checks. The page holds the money chain and
- * the Dashboard summary schedule (#669); it still belongs to Finance's
- * manifest and goes with the module (§3.3a), which every preset turns on.
+ * #711), the same list the server checks. The page is core: it stays whatever
+ * the company's modules are (#708).
  */
-export { canManageCompanySettings } from "@routiq/contracts";
+export { canManageCompanySettings };
+
+const MODULES_WITH_APPROVALS: readonly ModuleCode[] = ["FINANCE", "MAINTENANCE", "PURCHASING"];
+
+/** Money entries, work orders and purchase orders are what an approval holds; with none on, there is nothing to set. */
+export function hasApprovals(enabledModules: readonly ModuleCode[]): boolean {
+  return MODULES_WITH_APPROVALS.some((code) => enabledModules.includes(code));
+}

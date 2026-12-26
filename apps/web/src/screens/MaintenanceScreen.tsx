@@ -1,24 +1,22 @@
 import { useState } from "react";
 import { useMatches, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  CircleCheck,
-  CircleSlash,
-  ClipboardList,
-  FileWarning,
-  ShieldAlert,
-  ShieldOff,
-} from "lucide-react";
+import type { VisibilityState } from "@tanstack/react-table";
+import { ClipboardList, FileWarning, Printer } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { IssueListItem, IssueStatus, WorkOrderListItem, WorkOrderStatus } from "@routiq/contracts";
+import type { IssueListItem, WorkOrderListItem } from "@routiq/contracts";
 import { issueStatuses, workOrderStatuses } from "@routiq/contracts";
-import { DataTable, type DataTableRowAction } from "@/components/data-table";
-import { FilterChips } from "@/components/filter-chips";
+import { DataTable, type DataTableFilter, type DataTableFilterValues } from "@/components/data-table";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { TabSkeleton } from "@/components/page-skeletons.js";
+import { everyPage } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
+import { useActiveSession } from "@/auth/store.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { useIssueColumns, useWorkOrderColumns } from "@/maintenance/columns.js";
+import { usePrint } from "@/print/usePrint.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   CancelWorkOrderDialog,
@@ -26,6 +24,7 @@ import {
   CreateWorkOrderDialog,
   IssueDecisionDialog,
   IssueSeverityDialog,
+  NotRepairedDialog,
   ReleaseAssetDialog,
   ReportIssueDialog,
   WorkOrderDecisionDialog,
@@ -33,13 +32,9 @@ import {
 } from "@/maintenance/MaintenanceDialogs.js";
 import {
   canApproveWorkOrders,
-  canDismissIssues,
-  canLowerIssueSeverity,
   canManageWorkOrders,
-  canRaiseIssueSeverity,
   canReleaseAssets,
   canReportIssues,
-  canResolveIssues,
   workOrderMoneyShown,
   type WorkOrderMoneyShown,
 } from "@/maintenance/permissions.js";
@@ -48,51 +43,35 @@ import {
   useMaintenanceSummary,
   useWorkOrders,
 } from "@/maintenance/useMaintenance.js";
+import {
+  issueView,
+  issueViewParams,
+  workOrderListParams,
+  workOrderView,
+  type IssueView,
+  type WorkOrderView,
+} from "@/maintenance/status.js";
 import { MaintenanceOverview } from "@/maintenance/MaintenanceOverview.js";
+import { MaintenanceRecordPanel } from "@/maintenance/MaintenanceRecordPanel.js";
+import { useRowSteps } from "@/maintenance/useRowSteps.js";
 import { WorkOrderSheet } from "@/maintenance/WorkOrderSheet.js";
-import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { panelParam } from "@/vehicle/model.js";
+import { BranchScopedEmptyState } from "@/shell/BranchScopeNotices.js";
+import { problemReportPapers } from "@/maintenance/papers.js";
 
-type WorkOrderFilter = WorkOrderStatus | "ALL";
-type IssueFilter = IssueStatus | "ALL";
+const WORK_ORDER_VIEWS: readonly WorkOrderView[] = [
+  "open",
+  "to-approve",
+  "APPROVED",
+  "COMPLETED",
+  "REJECTED",
+  "CANCELLED",
+];
+const ISSUE_VIEWS: readonly IssueView[] = ["to-plan", ...issueStatuses];
 
-const WORK_ORDER_FILTERS: readonly WorkOrderFilter[] = ["ALL", ...workOrderStatuses];
-const ISSUE_FILTERS: readonly IssueFilter[] = ["ALL", ...issueStatuses];
-
-/**
- * A list's own status filter, as chips rather than a select: a handful of
- * statuses that an operator switches between constantly, and the chip row says
- * which one is in force without being opened. No counts — a keyset read never
- * learns how many rows sit behind the cursor (ADR-0003), so a number here could
- * only be a count of the loaded page pretending to be a total.
- */
-function StatusChips<S extends string>({
-  filters,
-  value,
-  label,
-  labelFor,
-  onChange,
-}: {
-  filters: readonly (S | "ALL")[];
-  value: S | "ALL";
-  label: string;
-  labelFor: (status: S) => string;
-  onChange: (status: S | "ALL") => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <FilterChips
-      layout="wrap"
-      label={label}
-      value={value}
-      onChange={onChange}
-      options={filters.map((status) => ({
-        key: status,
-        label: status === "ALL" ? t("maintenance.filters.all") : labelFor(status),
-      }))}
-    />
-  );
-}
+/** On the file and in the columns menu, off the screen until asked for. */
+const ISSUE_COLUMNS_OFF = { category: false, workOrders: false, branch: false, reportedBy: false };
+const WORK_ORDER_COLUMNS_OFF = { completedAt: false };
 
 type MaintenanceTab = "overview" | "problems" | "work-orders";
 
@@ -116,8 +95,10 @@ export function maintenanceTabOf(routeId: string | undefined): MaintenanceTab {
 /**
  * The Maintenance page (#665, dashboards.html#maintenance): one header over
  * Overview, Problems and Work orders, each tab with its own address. The
- * header's buttons and the rows' actions open the same dialogs, so one screen
- * holds them and draws the tab the address names. The shell opens it only
+ * header's button and the rows' actions open the same dialogs, so one screen
+ * holds them and draws the tab the address names. The header starts what the
+ * tab lists: a problem on Problems, a work order elsewhere, or a problem for
+ * whoever cannot open one. The shell opens it only
  * while Maintenance is on (`ModulePageGate`).
  */
 export function MaintenanceScreen() {
@@ -125,6 +106,8 @@ export function MaintenanceScreen() {
   const label = useCommandLabel();
   const me = useMeContext();
   const tab = maintenanceTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
+  // The router draws this screen as soon as the page's own reads are in; the Overview's may still be on the way.
+  const tabPending = useMatches({ select: (matches) => matches.at(-1)?.status === "pending" });
 
   const permissions = {
     manage: canManageWorkOrders(me?.role, me?.enabledModules),
@@ -132,12 +115,8 @@ export function MaintenanceScreen() {
     release: canReleaseAssets(me?.role, me?.enabledModules),
   };
   const canReport = canReportIssues(me?.role, me?.enabledModules);
-  const canResolve = canResolveIssues(me?.role, me?.enabledModules);
-  const canDismiss = canDismissIssues(me?.role, me?.enabledModules);
-  const canRaise = canRaiseIssueSeverity(me?.role, me?.enabledModules);
-  const canLower = canLowerIssueSeverity(me?.role, me?.enabledModules);
 
-  // The Problems tab's count: the problems waiting for someone (dashboards.html#rule).
+  // The Problems tab's count: the problems whose repair nobody has planned, as in the menu.
   const summaryQuery = useMaintenanceSummary();
   const [dialog, setDialog] = useState<MaintenanceDialog>({ kind: "none" });
   // The sheet and the work-order form look signalements up whatever the tab's
@@ -145,7 +124,7 @@ export function MaintenanceScreen() {
   const allIssuesQuery = useIssues();
   const issues = allIssuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const money = workOrderMoneyShown(me?.role, me?.enabledModules);
-  const waiting = summaryQuery.data?.openIssues;
+  const waiting = summaryQuery.data?.unplannedIssues;
 
   const tabs: ModulePageTab<MaintenanceTab>[] = (["overview", "problems", "work-orders"] as const).map((key) => ({
     key,
@@ -157,97 +136,46 @@ export function MaintenanceScreen() {
   }));
 
   const dismiss = () => setDialog({ kind: "none" });
-
-  function issueActions(issue: IssueListItem): DataTableRowAction<IssueListItem>[] {
-    if (issue.status !== "OPEN") return [];
-    const actions: DataTableRowAction<IssueListItem>[] = [];
-    if (permissions.manage) {
-      actions.push({
-        key: "create-work-order",
-        label: label("create-work-order"),
-        icon: ClipboardList,
-        onSelect: () => setDialog({ kind: "create-work-order", issue }),
-      });
-    }
-    if (canResolve) {
-      actions.push({
-        key: "resolve",
-        label: label("resolve-issue"),
-        icon: CircleCheck,
-        onSelect: () => setDialog({ kind: "decide-issue", decision: "resolve", issue }),
-      });
-    }
-    if (canDismiss) {
-      actions.push({
-        key: "dismiss",
-        label: label("dismiss-issue"),
-        icon: CircleSlash,
-        destructive: true,
-        onSelect: () => setDialog({ kind: "decide-issue", decision: "dismiss", issue }),
-      });
-    }
-    if (!issue.safetyCritical && canRaise) {
-      actions.push({
-        key: "raise-severity",
-        label: label("change-issue-severity"),
-        icon: ShieldAlert,
-        onSelect: () => setDialog({ kind: "issue-severity", raise: true, issue }),
-      });
-    }
-    if (issue.safetyCritical && canLower) {
-      actions.push({
-        key: "lower-severity",
-        label: label({ command: "change-issue-severity", intent: "lower" }),
-        icon: ShieldOff,
-        destructive: true,
-        onSelect: () => setDialog({ kind: "issue-severity", raise: false, issue }),
-      });
-    }
-    return actions;
-  }
+  const startWorkOrder = permissions.manage ? () => setDialog({ kind: "create-work-order" }) : undefined;
+  const startReport = canReport ? () => setDialog({ kind: "report-issue" }) : undefined;
+  const startsWorkOrder = startWorkOrder !== undefined && tab !== "problems";
+  const start = startsWorkOrder ? startWorkOrder : startReport;
+  const StartIcon = startsWorkOrder ? ClipboardList : FileWarning;
 
   return (
     <ModulePage
       title={t("maintenance.title")}
-      description={t("maintenance.subtitle")}
       tabsLabel={t("maintenance.page.tabs.label")}
       tabs={tabs}
       active={tab}
       action={
-        <div className="flex flex-wrap gap-2">
-          {canReport && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDialog({ kind: "report-issue" })}
-            >
-              <FileWarning className="size-4" aria-hidden />
-              {label("report-issue")}
-            </Button>
-          )}
-          {permissions.manage && (
-            <Button
-              type="button"
-              onClick={() => setDialog({ kind: "create-work-order" })}
-            >
-              <ClipboardList className="size-4" aria-hidden />
-              {label("create-work-order")}
-            </Button>
-          )}
-        </div>
+        start && (
+          // The inbox's own next step is the filled button there.
+          <Button type="button" variant={tab === "overview" ? "outline" : "default"} onClick={start}>
+            <StartIcon className="size-4" aria-hidden />
+            {label(startsWorkOrder ? "create-work-order" : "report-issue")}
+          </Button>
+        )
       }
     >
-      {tab === "overview" && <MaintenanceOverview />}
-      {tab === "problems" && <ProblemsTab issueActions={issueActions} />}
+      {tab === "overview" && (tabPending ? <TabSkeleton /> : <MaintenanceOverview onAction={setDialog} />)}
+      {tab === "problems" && <ProblemsTab onAction={setDialog} onStart={startReport} />}
       {tab === "work-orders" && (
-        <WorkOrdersTab issues={issues} permissions={permissions} money={money} onAction={setDialog} />
+        <WorkOrdersTab
+          issues={issues}
+          permissions={permissions}
+          money={money}
+          onAction={setDialog}
+          onStart={startWorkOrder}
+        />
       )}
+
+      <MaintenanceRecordPanel />
 
       {dialog.kind === "report-issue" && <ReportIssueDialog onDismiss={dismiss} />}
       {dialog.kind === "create-work-order" && (
         <CreateWorkOrderDialog
           issue={dialog.issue}
-          issues={issues}
           onDismiss={dismiss}
         />
       )}
@@ -264,6 +192,9 @@ export function MaintenanceScreen() {
           onDismiss={dismiss}
         />
       )}
+      {dialog.kind === "not-repaired" && (
+        <NotRepairedDialog workOrder={dialog.workOrder} onDismiss={dismiss} />
+      )}
       {dialog.kind === "decide-issue" && (
         <IssueDecisionDialog
           issue={dialog.issue}
@@ -275,50 +206,92 @@ export function MaintenanceScreen() {
         <IssueSeverityDialog issue={dialog.issue} raise={dialog.raise} onDismiss={dismiss} />
       )}
       {dialog.kind === "release" && (
-        <ReleaseAssetDialog workOrder={dialog.workOrder} onDismiss={dismiss} />
+        <ReleaseAssetDialog subject={dialog.subject} onDismiss={dismiss} />
       )}
     </ModulePage>
   );
 }
 
+function oneOf<const T extends string>(known: readonly T[], value: string | undefined): T | undefined {
+  return known.find((option) => option === value);
+}
+
+/** Only the values that are set: an address and a filter bar both leave the others out. */
+function filled<T extends Record<string, string | undefined>>(values: T) {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value)) as {
+    [K in keyof T]?: NonNullable<T[K]>;
+  };
+}
+
 /**
- * Maintenance › Problems: the signalements, filtered by status through the
- * URL, where the Overview's tiles put the filter.
+ * Maintenance › Problems: the signalements, in the view the URL names, where
+ * the Overview's tile puts the ones to plan. A row opens the problem in the
+ * side panel over the list.
  */
-function ProblemsTab({ issueActions }: { issueActions: (issue: IssueListItem) => DataTableRowAction<IssueListItem>[] }) {
+function ProblemsTab({
+  onAction,
+  onStart,
+}: {
+  onAction: (dialog: MaintenanceDialog) => void;
+  onStart: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
+  const label = useCommandLabel();
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/maintenance/problems" });
-  const issueStatus: IssueFilter = search.status ?? "ALL";
-  const setIssueStatus = (next: IssueFilter) =>
+  const view = issueView(search);
+  const filterValues = filled({ status: view === "ALL" ? undefined : view, taker: search.taker, safety: search.safety, search: search.search });
+  const setFilters = ({ status, taker, safety, search: words }: DataTableFilterValues) =>
     void navigate({
       to: "/maintenance/problems",
       replace: true,
-      search: next === "ALL" ? {} : { status: next },
+      search: filled({
+        only: oneOf(["to-plan"], status),
+        status: oneOf(issueStatuses, status),
+        taker: oneOf(["me", "nobody"], taker),
+        safety: oneOf(["critical"], safety),
+        search: words,
+      }),
     });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(ISSUE_COLUMNS_OFF);
+  const rowSteps = useRowSteps(onAction);
+  const filters: DataTableFilter[] = [
+    { columnId: "search", type: "search", placeholder: t("maintenance.issues.filters.search") },
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("maintenance.issues.filters.status"),
+      options: ISSUE_VIEWS.map((value) => ({
+        value,
+        label: value === "to-plan" ? t("maintenance.issues.filters.toPlan") : t(`maintenance.issues.status.${value}`),
+      })),
+    },
+    {
+      columnId: "taker",
+      type: "select",
+      placeholder: t("maintenance.issues.filters.taker"),
+      options: [
+        { value: "me", label: t("maintenance.issues.filters.mine") },
+        { value: "nobody", label: t("maintenance.issues.filters.nobody") },
+      ],
+    },
+    { columnId: "safety", type: "toggle", more: true, label: t("maintenance.issues.filters.safety"), value: "critical" },
+  ];
   // `/v1/issues` does the filtering; narrowing the loaded page here would
   // describe the page instead of the workshop. Branch-scoped by the hook.
-  const issuesQuery = useIssues(issueStatus === "ALL" ? {} : { status: issueStatus });
+  const issuesQuery = useIssues(issueViewParams(search));
   const issueColumns = useIssueColumns();
+  const print = usePrint();
+  const queryClient = useQueryClient();
+  const workspaceSlug = useActiveSession()?.workspaceSlug;
+  const printBlank = () =>
+    print(async (context) =>
+      (await problemReportPapers()).blankProblemReport(context, { queryClient, workspaceSlug }),
+    );
   const issueRows = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusChips
-          filters={ISSUE_FILTERS}
-          value={issueStatus}
-          label={t("maintenance.issues.filters.status")}
-          labelFor={(filter) => t(`maintenance.issues.status.${filter}`)}
-          onChange={setIssueStatus}
-        />
-        <BranchScopeLine
-          className="ms-auto"
-          count={issuesQuery.isPending ? undefined : issueRows.length}
-          hasMore={issuesQuery.hasNextPage ?? false}
-        />
-      </div>
-
       {issuesQuery.isError ? (
         <ErrorState
           className="mt-6"
@@ -327,13 +300,32 @@ function ProblemsTab({ issueActions }: { issueActions: (issue: IssueListItem) =>
           onRetry={() => void issuesQuery.refetch()}
         />
       ) : (
-        <div className="mt-4">
+        <div>
           <DataTable
             columns={issueColumns}
             data={issueRows}
             getRowId={(row) => row.id}
-            primaryColumn={{ columnId: "asset" }}
-            rowActions={issueActions}
+            primaryColumn={{ columnId: "description" }}
+            onRowClick={(issue) =>
+              void navigate({
+                to: ".",
+                search: (previous: Record<string, unknown>) => ({ ...previous, panel: panelParam({ kind: "issue", id: issue.id }) }),
+                resetScroll: false,
+              })
+            }
+            rowActions={(issue) => rowSteps<IssueListItem>({ issue, workOrder: null })}
+            filters={filters}
+            filterValues={filterValues}
+            onFilterChange={setFilters}
+            listActions={
+              onStart === undefined
+                ? []
+                : [{ key: "printBlank", label: t("common.printBlank"), icon: Printer, onSelect: printBlank }]
+            }
+            enableColumnVisibility
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+            exportAs={{ fileName: t("maintenance.issues.exportFile"), loadAll: () => everyPage(issuesQuery) }}
             loadMore={{
               hasNextPage: issuesQuery.hasNextPage ?? false,
               isFetching: issuesQuery.isFetchingNextPage,
@@ -342,7 +334,7 @@ function ProblemsTab({ issueActions }: { issueActions: (issue: IssueListItem) =>
             emptyState={
               issuesQuery.isPending ? (
                 <LoadingState label={t("maintenance.issues.loading")} />
-              ) : issueStatus !== "ALL" ? (
+              ) : Object.keys(filterValues).length > 0 ? (
                 <EmptyState
                   icon={<FileWarning className="size-7" aria-hidden />}
                   message={t("maintenance.issues.filteredEmpty")}
@@ -351,7 +343,10 @@ function ProblemsTab({ issueActions }: { issueActions: (issue: IssueListItem) =>
                 <BranchScopedEmptyState
                   icon={<FileWarning className="size-7" aria-hidden />}
                   message={t("maintenance.issues.branchEmptyHint")}
-                  firstRun={{ message: t("maintenance.issues.emptyHint") }}
+                  firstRun={{
+                    message: t("maintenance.issues.emptyHint"),
+                    ...(onStart && { action: { label: label("report-issue"), onClick: onStart } }),
+                  }}
                 />
               )
             }
@@ -363,67 +358,63 @@ function ProblemsTab({ issueActions }: { issueActions: (issue: IssueListItem) =>
 }
 
 /**
- * Maintenance › Work orders: the queue, filtered by status, or to the orders
- * still open, through the URL.
+ * Maintenance › Work orders: the repairs, in the view the URL names. The
+ * filter in force always shows in the toolbar, whichever link set it (#732).
  */
 function WorkOrdersTab({
   issues,
   permissions,
   money,
   onAction,
+  onStart,
 }: {
   issues: readonly IssueListItem[];
   permissions: { manage: boolean; approve: boolean; release: boolean };
   money: WorkOrderMoneyShown;
   onAction: (dialog: MaintenanceDialog) => void;
+  onStart: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const label = useCommandLabel();
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/maintenance/work-orders" });
-  const status: WorkOrderFilter = search.status ?? "ALL";
-  const openOnly = search.only === "open";
-  const setStatus = (next: WorkOrderFilter) =>
+  const view = workOrderView(search);
+  const filterValues = filled({ status: view === "ALL" ? undefined : view, search: search.search });
+  const setFilters = ({ status, search: words }: DataTableFilterValues) =>
     void navigate({
       to: "/maintenance/work-orders",
       replace: true,
-      search: next === "ALL" ? {} : { status: next },
+      search: filled({
+        only: oneOf(["open", "to-approve"], status),
+        status: oneOf(workOrderStatuses, status),
+        search: words,
+      }),
     });
-  const workOrdersQuery = useWorkOrders({
-    ...(status === "ALL" ? {} : { status }),
-    ...(openOnly ? { open: true } : {}),
-  });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(WORK_ORDER_COLUMNS_OFF);
+  const rowSteps = useRowSteps(onAction);
+  const filters: DataTableFilter[] = [
+    { columnId: "search", type: "search", placeholder: t("maintenance.workOrders.filters.search") },
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("maintenance.workOrders.filters.status"),
+      options: WORK_ORDER_VIEWS.map((value) => ({
+        value,
+        label:
+          value === "open"
+            ? t("maintenance.workOrders.filters.open")
+            : value === "to-approve"
+              ? t("maintenance.workOrders.filters.toApprove")
+              : t(`maintenance.workOrders.status.${value}`),
+      })),
+    },
+  ];
+  const workOrdersQuery = useWorkOrders(workOrderListParams(search));
   const workOrderColumns = useWorkOrderColumns(money);
   const workOrders: WorkOrderListItem[] = workOrdersQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusChips
-          filters={WORK_ORDER_FILTERS}
-          value={status}
-          label={t("maintenance.workOrders.filters.status")}
-          labelFor={(filter) => t(`maintenance.workOrders.status.${filter}`)}
-          onChange={setStatus}
-        />
-        <BranchScopeLine
-          className="ms-auto"
-          count={workOrdersQuery.isPending ? undefined : workOrders.length}
-          hasMore={workOrdersQuery.hasNextPage ?? false}
-        />
-      </div>
-      {openOnly && (
-        <p data-slot="work-orders-open-only" className="mt-2 text-sm text-muted-foreground">
-          {t("maintenance.workOrders.openOnly")}{" "}
-          <button
-            type="button"
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-            onClick={() => setStatus(status)}
-          >
-            {t("maintenance.workOrders.showAll")}
-          </button>
-        </p>
-      )}
-
       {workOrdersQuery.isError ? (
         <ErrorState
           className="mt-6"
@@ -432,17 +423,26 @@ function WorkOrdersTab({
           onRetry={() => void workOrdersQuery.refetch()}
         />
       ) : (
-        <div className="mt-4">
+        <div>
           <DataTable
             columns={workOrderColumns}
             data={workOrders}
             getRowId={(row) => row.id}
-            primaryColumn={{ columnId: "reference" }}
+            primaryColumn={{ columnId: "description" }}
+            rowActions={(workOrder) => rowSteps<WorkOrderListItem>({ issue: null, workOrder })}
+            filters={filters}
+            filterValues={filterValues}
+            onFilterChange={setFilters}
+            enableColumnVisibility
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+            exportAs={{ fileName: t("maintenance.workOrders.exportFile"), loadAll: () => everyPage(workOrdersQuery) }}
             // The row viewer is where the queue and the story meet: the
             // table stays the scannable list, the sheet tells one row's life.
             rowViewer={{
-              title: (row) => recordNumberText(t, "work_order", row.number),
-              description: (row) => row.description,
+              title: (row) => row.description,
+              description: (row) =>
+                t("vehicle.panel.workOrderEyebrow", { ref: recordNumberText(t, "work_order", row.number) }),
               render: (row) => (
                 <WorkOrderSheet
                   row={row}
@@ -462,7 +462,7 @@ function WorkOrdersTab({
             emptyState={
               workOrdersQuery.isPending ? (
                 <LoadingState label={t("maintenance.workOrders.loading")} />
-              ) : status !== "ALL" || openOnly ? (
+              ) : Object.keys(filterValues).length > 0 ? (
                 <EmptyState
                   icon={<ClipboardList className="size-7" aria-hidden />}
                   message={t("maintenance.workOrders.filteredEmpty")}
@@ -471,7 +471,10 @@ function WorkOrdersTab({
                 <BranchScopedEmptyState
                   icon={<ClipboardList className="size-7" aria-hidden />}
                   message={t("maintenance.workOrders.branchEmptyHint")}
-                  firstRun={{ message: t("maintenance.workOrders.emptyHint") }}
+                  firstRun={{
+                    message: t("maintenance.workOrders.emptyHint"),
+                    ...(onStart && { action: { label: label("create-work-order"), onClick: onStart } }),
+                  }}
                 />
               )
             }

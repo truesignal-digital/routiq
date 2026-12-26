@@ -2,15 +2,17 @@
  * Vehicle CSV import (#749). As Direction or Admin: a file whose capacities are
  * grouped by thousands stops before sending; a valid file registers its rows
  * through register-asset with origin CSV_IMPORT; the same file again creates
- * nothing. As any other role: no Import button and a closed import page.
+ * nothing. As any other role: no Import in the list's menu and a closed import page.
  *
  * Needs VH101 and VH102 absent: on a slot that already ran it, `pnpm verify up --reseed` first.
- * Run: pnpm verify drive flow:vehicle-import --role admin --lang en
+ * Run: pnpm verify drive flow:vehicle-import --role admin --lang en (or --viewport 360x740)
  *      pnpm verify drive flow:vehicle-import --role cashier --lang en
  */
 import type { Page } from "playwright-core";
 import type { DriveContext, DriveScript } from "../browser.js";
+import { openListActions } from "../list-toolbar.js";
 
+// The headers of a template downloaded before "Asset class" became "Type": they must still import.
 // French headers, semicolons and a byte-order mark: the shape Excel saves in fr-CM.
 const AMBIGUOUS_CSV = "﻿Code de l'actif;Classe d'actif;Agence;Capacité\nVH201;TRUCK;DLA;30,000\nVH202;TRUCK;DLA;30.000\n";
 const VALID_CSV = [
@@ -27,7 +29,11 @@ async function chooseCsv(page: Page, name: string, text: string): Promise<void> 
 }
 
 function statusRows(page: Page, status: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: status, exact: true }) });
+  // A phone shows the same rows as a list, without cells.
+  return page
+    .locator("[data-slot='data-table-row']")
+    .or(page.getByRole("row"))
+    .filter({ has: page.getByText(status, { exact: true }) });
 }
 
 async function registeredCodes(apiGet: DriveContext["apiGet"], search: string): Promise<string[]> {
@@ -37,11 +43,10 @@ async function registeredCodes(apiGet: DriveContext["apiGet"], search: string): 
 
 async function closedForRole(ctx: DriveContext): Promise<void> {
   const { page, nav, quiet, shot, t, log } = ctx;
-  await nav("/assets");
+  await nav("/assets/list");
   await quiet();
-  const importLink = page.getByRole("link", { name: t("Importer", "Import"), exact: true });
-  if ((await importLink.count()) !== 0) throw new Error(`${ctx.account.role} sees an Import action on /assets`);
-  log(`${ctx.account.role}: no Import action on /assets`);
+  if ((await page.locator("[data-slot='list-actions']").count()) !== 0) throw new Error(`${ctx.account.role} has list actions on /assets/list`);
+  log(`${ctx.account.role}: no Import action on /assets/list`);
   await nav("/assets/import");
   await quiet();
   const closed = page.getByText(t("Votre rôle ne permet pas cette action.", "Your role does not allow this action."), { exact: true });
@@ -72,9 +77,9 @@ const script: DriveScript = async (ctx) => {
   // A function, so the count is read fresh after each step rather than narrowed by the previous check.
   const sent = () => registerOrigins.length;
 
-  await nav("/assets");
+  await nav("/assets/list");
   await quiet();
-  await page.getByRole("link", { name: t("Importer", "Import"), exact: true }).click();
+  await (await openListActions(page)).getByRole("menuitem", { name: t("Importer", "Import"), exact: true }).click();
   await page.waitForURL(/\/assets\/import$/, { timeout: 10_000 });
   await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
 
@@ -90,9 +95,11 @@ const script: DriveScript = async (ctx) => {
   if ((await fixRows.count()) !== 2) throw new Error(`ambiguous.csv: expected 2 rows "${toFix}", got ${await fixRows.count()}`);
   // The preview names rows by file line, not by asset code: VH201 is row 2, VH202 row 3.
   for (const line of ["2", "3"]) {
-    const row = fixRows.filter({ has: page.getByRole("cell", { name: line, exact: true }) });
+    const row = fixRows.filter({
+      has: page.getByText(line, { exact: true }).or(page.getByText(t(`Ligne ${line}`, `Row ${line}`), { exact: true })),
+    });
     if ((await row.count()) !== 1) throw new Error(`ambiguous.csv: row ${line} is not "${toFix}"`);
-    if ((await row.getByText(unclear, { exact: true }).count()) !== 1) throw new Error(`ambiguous.csv: row ${line} does not say "${unclear}"`);
+    if ((await row.getByText(unclear).count()) !== 1) throw new Error(`ambiguous.csv: row ${line} does not say "${unclear}"`);
   }
   const noRows = page.getByRole("button", { name: t("Aucune ligne à importer", "No rows to import"), exact: true });
   await noRows.waitFor({ state: "visible", timeout: 5_000 });
@@ -110,7 +117,7 @@ const script: DriveScript = async (ctx) => {
   const summary = page.getByText(t("2 lignes prêtes, 0 ligne à corriger", "2 rows ready, 0 rows to fix"), { exact: true });
   await summary.waitFor({ state: "visible", timeout: 10_000 });
   await shot("import-valid-preview", { caption: "The valid file previews as 2 rows ready, 0 rows to fix", highlight: summary });
-  await page.getByRole("button", { name: t("Importer 2 véhicules", "Import 2 vehicles"), exact: true }).click();
+  await page.getByRole("button", { name: t("Importer 2 camions", "Import 2 trucks"), exact: true }).click();
   const result = page.getByText(
     t("2 enregistrés, 0 en attente d'approbation, 0 en échec, 0 ligne non envoyée", "2 registered, 0 awaiting approval, 0 failed, 0 rows not sent"),
     { exact: true },

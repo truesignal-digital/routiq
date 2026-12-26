@@ -1,7 +1,10 @@
 import {
+  FUEL_CATEGORY_CODE,
   updatePendingEntryPayload,
+  updatePendingEntryV1Payload,
   type CommandWarningCode,
   type UpdatePendingEntryPayload,
+  type UpdatePendingEntryV1Payload,
 } from "@routiq/contracts";
 import { and, asc, eq } from "drizzle-orm";
 import { categories, commands, financialEntries, financialPostings } from "../db/schema.js";
@@ -24,6 +27,7 @@ import {
   type FinancialEntryFacts,
 } from "./financial-entry-writer.js";
 import { requireRecordRole, requireWorkOrderAttribution } from "./record-financial-entry.js";
+import { lockEntrySettlement, requireSettlement } from "./settlements.js";
 
 const COMMAND = "update-pending-entry";
 
@@ -95,7 +99,7 @@ function auditLines(rows: Array<PostingRow | PostingInsert>) {
  */
 export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = {
   name: COMMAND,
-  version: 1,
+  version: 2,
   module: "FINANCE",
   allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
   payloadSchema: updatePendingEntryPayload,
@@ -127,6 +131,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
   },
 
   async execute(tx, ctx, envelope, payload) {
+    await lockEntrySettlement(tx, ctx, payload.entryId);
     const [entry] = await tx
       .select()
       .from(financialEntries)
@@ -186,8 +191,13 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     // and a payee typed over the supplier's name would make the entry say two
     // things. The form sends the name back unchanged or leaves it out; a
     // different one is refused. A wrong supplier is cancelled and recorded again.
+    // The payee of a bill not paid yet comes from the answer to "who paid?" and
+    // is kept the same way (ADR-0019).
+    const settlement =
+      entry.settlementId === null ? undefined : await requireSettlement(tx, ctx, entry.settlementId);
+    const keepsPayee = entry.partyId !== null || settlement?.paidBy === "NOT_PAID";
     if (
-      entry.partyId !== null &&
+      keepsPayee &&
       payload.counterpartyName !== undefined &&
       payload.counterpartyName !== entry.counterpartyName
     ) {
@@ -196,7 +206,14 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       });
     }
     const counterpartyName =
-      entry.partyId !== null ? entry.counterpartyName : (payload.counterpartyName ?? null);
+      keepsPayee ? entry.counterpartyName : (payload.counterpartyName ?? null);
+    if (settlement !== undefined && payload.currency !== settlement.currency) {
+      throw new CommandError(422, "VALIDATION_FAILED", {
+        issues: [{ code: "custom", path: ["currency"] }],
+      });
+    }
+    // How it was paid follows from the same answer, not from this form.
+    const paymentMethod = settlement === undefined ? payload.paymentMethod : entry.paymentMethod;
 
     const direction = BY_DIRECTION[entry.direction];
     requireRecordRole(ctx.role, direction.recordCommand);
@@ -205,12 +222,13 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     const { entryId: _entryId, ...fields } = payload;
     const facts: FinancialEntryFacts = {
       ...fields,
+      paymentMethod,
       direction: entry.direction,
       categoryKind: direction.categoryKind,
       categoryRefType: direction.categoryRefType,
     };
     assertPostingsBalance(facts);
-    const { category, lateWorkOrderCost } = await resolveEntryReferences(
+    const { category, lateWorkOrderCost, litresAboveTank } = await resolveEntryReferences(
       tx,
       ctx,
       facts,
@@ -225,8 +243,9 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       branchId: entry.branchId,
       categoryCode: payload.categoryCode,
       amountMinor: payload.amountMinor,
-      // An edit cannot move a late repair invoice into the auto band (#82).
-      requiresReview: lateWorkOrderCost,
+      // An edit cannot move a late repair invoice (#82) or an impossible
+      // fill-up (#766) into the auto band.
+      requiresReview: lateWorkOrderCost || litresAboveTank,
     });
     const posting = await resolvePostingOrDefer(tx, ctx, envelope, payload.economicDate, approval);
     const postingPeriodId = posting.period?.periodId ?? null;
@@ -262,6 +281,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       paymentReference: entry.paymentReference,
       sourceReference: entry.sourceReference,
       estimateStatus: entry.estimateStatus,
+      litres: entry.litres,
     };
     const after: typeof before = {
       categoryId: category.id,
@@ -270,10 +290,11 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       description: payload.description ?? null,
       amountMinor: payload.amountMinor,
       currency: payload.currency,
-      paymentMethod: payload.paymentMethod,
+      paymentMethod,
       paymentReference: payload.paymentReference ?? null,
       sourceReference: payload.sourceReference ?? null,
       estimateStatus: payload.estimateStatus,
+      litres: payload.litres ?? null,
     };
     const changedFacts = (Object.keys(before) as Array<keyof typeof before>).filter(
       (field) => before[field] !== after[field],
@@ -374,7 +395,8 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
 
     const warnings: CommandWarningCode[] = [...posting.warnings];
     const files = await entryEvidenceFiles(tx, ctx.workspaceId, entry);
-    if (evidenceMissing(category, payload, files.length)) warnings.push("EVIDENCE_MISSING");
+    if (evidenceMissing(category, facts, files.length)) warnings.push("EVIDENCE_MISSING");
+    if (litresAboveTank) warnings.push("LITRES_ABOVE_TANK");
     if (posting.period?.isLatePosting === true) warnings.push("LATE_POSTING");
 
     return {
@@ -387,3 +409,32 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
 };
 
 registerCommand(updatePendingEntry);
+// v1, frozen: it has no litres field (#766), so its edit keeps the litres of an
+// entry that stays a fuel expense. Read before the row is locked: another edit
+// in between moves the version, which v2's check refuses.
+registerCommand<UpdatePendingEntryV1Payload>({
+  ...updatePendingEntry,
+  version: 1,
+  payloadSchema: updatePendingEntryV1Payload,
+  async execute(tx, ctx, envelope, payload, approval) {
+    const [stored] =
+      payload.categoryCode === FUEL_CATEGORY_CODE
+        ? await tx
+            .select({ litres: financialEntries.litres })
+            .from(financialEntries)
+            .where(
+              and(
+                eq(financialEntries.workspaceId, ctx.workspaceId),
+                eq(financialEntries.id, payload.entryId),
+              ),
+            )
+        : [];
+    return updatePendingEntry.execute(
+      tx,
+      ctx,
+      envelope,
+      stored?.litres == null ? payload : { ...payload, litres: stored.litres },
+      approval,
+    );
+  },
+});

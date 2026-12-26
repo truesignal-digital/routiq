@@ -9,12 +9,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useMeContext } from "../auth/me.js";
 import { ALL_BRANCHES, useCurrentBranch } from "./branch-context.js";
 
 /**
- * Which agency the shell is working in — always on screen, because it is the
- * one place that says why a collection holds the rows it holds (design point
- * 5). It renders as a pill in every state: a select when there is something to
+ * Which agency the shell is working in: the one place that says why a
+ * collection holds the rows it holds (design point 5). A driver sees only
+ * their own trips and entries, so there is nothing to choose: they see it only
+ * while a branch is in force. It renders as a pill in every state: a select when there is something to
  * choose, an inert label for a single-branch member, and a retry affordance
  * when the branch list failed, so a scope can never be in force with no visible
  * control to reset it.
@@ -23,12 +25,14 @@ export function BranchSwitcher({ className }: { className?: string }) {
   const { t } = useTranslation();
   const { currentBranchId, options, status, locked, setCurrentBranchId, retry } =
     useCurrentBranch();
+  // role-config: a driver's lists are their own records in every branch.
+  const ownRecordsOnly = useMeContext()?.role === "DRIVER";
 
   // 44px: the shell's touch-target standard, and this is a header control on a
-  // phone held one-handed. The phone header has room for 11rem; from md up the
-  // pill widens so « Toutes mes agences » fits whole (#137).
+  // phone held one-handed. Wide enough for « Toutes mes agences » whole (#137):
+  // the page name beside it gives way, since the title under it repeats it.
   const pill = cn(
-    "h-11 w-auto max-w-44 gap-2 rounded-full md:h-9 md:max-w-56",
+    "h-11 w-auto max-w-52 shrink-0 gap-2 rounded-full md:h-9 md:max-w-56",
     className,
   );
 
@@ -45,6 +49,8 @@ export function BranchSwitcher({ className }: { className?: string }) {
       </Button>
     );
   }
+
+  if (ownRecordsOnly && !locked && currentBranchId === ALL_BRANCHES) return null;
 
   if (status === "loading") {
     return (

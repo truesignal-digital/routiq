@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * The pilot's small UI fixes (#744), by the role signed in.
@@ -7,7 +8,7 @@ import { openSidebar, type DriveContext, type DriveScript } from "../browser.js"
  * (= `GET /v1/assets/usage`), with its own words when none is missing; the
  * documents tile equals the expired papers of `GET /v1/todo` plus the papers
  * due in `GET /v1/coming-up?days=30`, and the rows of the list under it; in French the
- * Dashboard's To do (See all) open-month row reads "Mois encore ouvert : novembre 2026".
+ * Dashboard's To do names the open month in lower case ("Mois à clôturer : novembre 2026").
  * Finance: VH001 → All actions → Log fuel offers no odometer and shows the
  * receipt photo without opening the optional details; saving it raises a
  * toast that sits at the top on a phone, clear of the bottom bar (checked only
@@ -39,8 +40,8 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
   if (withKm.length < usage.vehicles.length) {
     const known = new RegExp(t(`connus pour ${withKm.length} camions? sur ${usage.vehicles.length}`, `known for ${withKm.length} of ${usage.vehicles.length} trucks`));
     if (!known.test(sentence)) throw new Error(`the km sentence does not count ${withKm.length} of ${usage.vehicles.length}: "${sentence}"`);
-    if (missing === 0 && !sentence.includes(t("les autres n’ont aucun trajet terminé", "the others have no finished trip"))) {
-      throw new Error(`no trip lacks km, yet the sentence does not say the others have no finished trip: "${sentence}"`);
+    if (missing === 0 && !sentence.includes(t("les autres n’ont ni relevé de km ni trajet terminé", "the others have neither km readings nor a finished trip"))) {
+      throw new Error(`no trip lacks km, yet the sentence does not say what the others lack: "${sentence}"`);
     }
   }
 
@@ -52,8 +53,8 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
   const tile = page.locator("[data-slot='metric-tile'][data-metric='documents-due'] [data-slot='metric-value']");
   if ((await tile.count()) !== 1) throw new Error(`expected one documents-due tile on Trucks Overview, found ${await tile.count()}`);
   const tileValue = Number((await tile.innerText()).replace(/\D/g, ""));
-  const dueCard = page.locator("[data-slot='card']").filter({ has: page.getByText(t("Documents et entretiens à venir", "Documents and services due"), { exact: true }) });
-  if ((await dueCard.count()) !== 1) throw new Error(`expected one "Documents and services due" card under the tiles, found ${await dueCard.count()}`);
+  const dueCard = page.locator("[data-slot='card']").filter({ has: page.getByText(t("Papiers à renouveler", "Papers to renew"), { exact: true }) });
+  if ((await dueCard.count()) !== 1) throw new Error(`expected one "Papers to renew" card under the tiles, found ${await dueCard.count()}`);
   const rows = await dueCard.locator("[data-slot='to-do-row']").count();
   log(`documents tile ${tileValue}, rows in the list under it ${rows}, papers per the reads ${due} (${expired} expired in GET /v1/todo, ${due - expired} due in GET /v1/coming-up?days=30)`);
   if (tileValue !== due) throw new Error(`the documents tile says ${tileValue}, the reads give ${expired} expired + ${due - expired} due = ${due}`);
@@ -65,20 +66,16 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
 
   if (lang !== "fr") return;
   await nav("/");
-  await page.getByRole("link", { name: /^Tout voir/ }).or(page.getByRole("button", { name: /^Tout voir/ })).first().click();
-  const openMonth = page.getByText(/^Mois encore ouvert : /).first();
+  const openMonth = page.getByText(/^(Mois à clôturer :|Clôturer) \p{Ll}+ \d{4}$/u).first();
   await openMonth.waitFor();
-  const title = await openMonth.innerText();
-  log(`Dashboard open-month row: "${title}"`);
-  // French writes the month in lower case, as attention-words.test.tsx expects ("octobre 2026").
-  if (!/^Mois encore ouvert : \p{Ll}+ \d{4}$/u.test(title)) throw new Error(`the open-month row should read "Mois encore ouvert : novembre 2026": "${title}"`);
-  await shot("open-month", { caption: "To do in French: the open month reads Mois encore ouvert : novembre 2026", highlight: openMonth });
+  log(`Dashboard open-month row: "${await openMonth.innerText()}"`);
+  await shot("open-month", { caption: "To do in French names the month to close in lower case", highlight: openMonth });
 }
 
 async function openFuelForm(page: Page, t: DriveContext["t"]) {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
-  await page.getByRole("button", { name: /VH001/ }).first().click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
+  await openListRow(page, "VH001");
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   const more = page.getByRole("button", { name: t("Plus d'actions", "More actions"), exact: true });
   await ((await more.isVisible()) ? more : page.getByRole("button", { name: t("Plus", "More"), exact: true })).click();

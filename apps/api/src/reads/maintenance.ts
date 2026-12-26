@@ -5,6 +5,7 @@ import {
   maintenanceSummary,
   maintenanceSummaryQuery,
   OPEN_WORK_ORDER_STATUSES,
+  WORK_ORDER_TO_APPROVE_STATUSES,
   workOrderDetail,
   workOrderListQuery,
   workOrderListResponse,
@@ -12,7 +13,7 @@ import {
   type ListSort,
   type ModuleCode,
 } from "@routiq/contracts";
-import { and, asc, eq, inArray, isNull, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, not, notInArray, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -37,9 +38,19 @@ import {
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { lastEventActors, toActor } from "./actors.js";
-import { noteCodeSql, noteSql } from "./history.js";
+import { readableEntryFiles } from "./entry-evidence.js";
+import { noteCodeSql, noteSql } from "./history-state.js";
+import {
+  issueItems,
+  maintenanceSearchSql,
+  selectIssues,
+  selectWorkOrders,
+  vehicleScope,
+  workOrderItems,
+} from "./maintenance-rows.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { invalidRequest, notFound, sendReadFailure } from "./read-gate.js";
+import { refusalNotAnsweredSql } from "./refused-entry.js";
 import {
   afterKeyset,
   bindTimestampText,
@@ -50,6 +61,8 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { settlementStates } from "./settlements.js";
+import { issueUnplannedSql } from "./unplanned-issues.js";
 import {
   costToCome,
   parseActualCost,
@@ -96,71 +109,6 @@ const issueReportedAtColumn: KeysetColumn = {
   bind: bindTimestampText,
 };
 
-function serializeOptionalMinor(value: bigint | null): number | null {
-  return value === null ? null : serializeMinor(value);
-}
-
-/**
- * A work order's amounts and its cost still to come (#82), each null when the
- * caller may not read it. Null, never zero: a hidden figure must not read as a
- * free repair.
- */
-function workOrderAmounts(
-  visible: WorkOrderMoneyVisibility,
-  row: CostToComeFacts & {
-    expectedCostMinor: bigint | null;
-    actualCostMinor: string | null;
-  },
-) {
-  return {
-    expectedCostMinor: visible.estimate ? serializeOptionalMinor(row.expectedCostMinor) : null,
-    ...(visible.actual
-      ? {
-          actualCostMinor: serializeOptionalMinor(parseActualCost(row.actualCostMinor)),
-          declaredCostMinor: serializeOptionalMinor(row.declaredCostMinor),
-          costToCome: costToCome(row),
-        }
-      : { actualCostMinor: null, declaredCostMinor: null, costToCome: null }),
-  };
-}
-
-/** Who refused each REJECTED order's spend (#746). */
-async function refusersOf(
-  tx: TenantTx,
-  workspaceId: string,
-  orders: ReadonlyArray<{ id: string; status: string }>,
-): Promise<Map<string, HistoryActor>> {
-  return lastEventActors(
-    tx,
-    workspaceId,
-    "work_order",
-    orders.filter((order) => order.status === "REJECTED").map((order) => order.id),
-    ["work_order.rejected"],
-  );
-}
-
-/** Statuses in which a completion stands, so its declarer is a live maker. */
-const COMPLETION_DECLARED = new Set(["COMPLETION_SUBMITTED", "COMPLETED"]);
-
-/**
- * Who declared each order complete, for the orders whose completion stands. A
- * completion sent back returns the order to APPROVED, and its old declarer is
- * nobody's maker until the work is declared again.
- */
-async function completersOf(
-  tx: TenantTx,
-  workspaceId: string,
-  orders: ReadonlyArray<{ id: string; status: string }>,
-): Promise<Map<string, HistoryActor>> {
-  return lastEventActors(
-    tx,
-    workspaceId,
-    "work_order",
-    orders.filter((order) => COMPLETION_DECLARED.has(order.status)).map((order) => order.id),
-    WORK_ORDER_COMPLETION_EVENTS,
-  );
-}
-
 export function registerMaintenanceReadRoutes(
   app: FastifyInstance,
   db: Db,
@@ -202,7 +150,8 @@ export function registerMaintenanceReadRoutes(
           const [counts] = await tx
             .execute<{
               open_issues: number;
-              open_safety_critical: number;
+              unplanned_issues: number;
+              unplanned_safety_critical: number;
               grounded: number;
               approved_work_orders: number;
               open_work_orders: number;
@@ -218,9 +167,13 @@ export function registerMaintenanceReadRoutes(
                     and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_issues,
                 (select count(*)::int from ${operationalIssues}
                   where ${operationalIssues.workspaceId} = ${auth.workspaceId}
-                    and ${operationalIssues.status} = 'OPEN'
+                    and ${issueUnplannedSql}
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_issues,
+                (select count(*)::int from ${operationalIssues}
+                  where ${operationalIssues.workspaceId} = ${auth.workspaceId}
+                    and ${issueUnplannedSql}
                     and ${operationalIssues.safetyCritical}
-                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as open_safety_critical,
+                    and ${operationalIssues.assetId} in ${scopedAssetIds}) as unplanned_safety_critical,
                 (select count(distinct ${assetAvailabilityIntervals.assetId})::int
                   from ${assetAvailabilityIntervals}
                   where ${assetAvailabilityIntervals.workspaceId} = ${auth.workspaceId}
@@ -310,7 +263,8 @@ export function registerMaintenanceReadRoutes(
 
         return maintenanceSummary.parse({
           openIssues: counts?.open_issues ?? 0,
-          openSafetyCritical: counts?.open_safety_critical ?? 0,
+          unplannedIssues: counts?.unplanned_issues ?? 0,
+          unplannedSafetyCritical: counts?.unplanned_safety_critical ?? 0,
           grounded: counts?.grounded ?? 0,
           firstGrounded:
             firstGrounded === undefined
@@ -348,7 +302,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { status, open, branchId, assetId, cursor, limit } = parsedQuery.data;
+        const { status, open, toApprove, branchId, assetId, search, cursor, limit } = parsedQuery.data;
 
         const result = await read(async (tx) => {
           const decodedCursor = cursor
@@ -358,21 +312,25 @@ export function registerMaintenanceReadRoutes(
             return { error: "VALIDATION_FAILED" as const };
           }
 
-          const conditions: SQL[] = [
-            eq(workOrders.workspaceId, auth.workspaceId),
-          ];
           // Branch scope comes from the session, never the client; a branchId
           // filter narrows inside it and can never widen it.
-          if (auth.branchScope !== "ALL") {
-            conditions.push(inArray(assets.branchId, auth.branchScope));
-          }
-          if (branchId) conditions.push(eq(assets.branchId, branchId));
+          const conditions: Array<SQL | undefined> = [
+            eq(workOrders.workspaceId, auth.workspaceId),
+            ...vehicleScope(auth, branchId),
+          ];
+          if (search) conditions.push(maintenanceSearchSql(search, workOrders));
           if (status) conditions.push(eq(workOrders.status, status));
           // The summary's `openWorkOrders` counts the same set.
           if (open !== undefined) {
             const openStatuses = [...OPEN_WORK_ORDER_STATUSES];
             conditions.push(
               open ? inArray(workOrders.status, openStatuses) : notInArray(workOrders.status, openStatuses),
+            );
+          }
+          if (toApprove !== undefined) {
+            const waiting = [...WORK_ORDER_TO_APPROVE_STATUSES];
+            conditions.push(
+              toApprove ? inArray(workOrders.status, waiting) : notInArray(workOrders.status, waiting),
             );
           }
           if (assetId) conditions.push(eq(workOrders.assetId, assetId));
@@ -387,68 +345,7 @@ export function registerMaintenanceReadRoutes(
             );
           }
 
-          const rows = await tx
-            .select({
-              id: workOrders.id,
-              number: workOrders.number,
-              status: workOrders.status,
-              description: workOrders.description,
-              assetId: workOrders.assetId,
-              assetCode: assets.assetCode,
-              registrationNumber: assets.registrationNumber,
-              branchId: assets.branchId,
-              branchCode: branches.code,
-              branchName: branches.name,
-              expectedCostMinor: workOrders.expectedCostMinor,
-              actualCostMinor: workOrderActualCostSql(),
-              declaredCostMinor: workOrders.declaredCostMinor,
-              costOutcome: workOrders.costOutcome,
-              ...workOrderCostToComeColumns(),
-              currency: workOrders.currency,
-              issueId: workOrders.issueId,
-              issueNumber: operationalIssues.number,
-              safetyCritical: operationalIssues.safetyCritical,
-              createdAt: commands.executedAt,
-              createdAtKey: microsecondKey(commands.executedAt),
-              completedAt: workOrders.completedAt,
-              cancelledAt: workOrders.cancelledAt,
-              rejectedAt: workOrders.rejectedAt,
-              rejectReason: workOrders.rejectReason,
-              rowVersion: workOrders.rowVersion,
-              creatorPrincipalId: commands.tenantActorPrincipalId,
-              creatorDisplayName: principals.displayName,
-              creatorScope: commands.scope,
-            })
-            .from(workOrders)
-            .innerJoin(
-              assets,
-              and(
-                eq(assets.workspaceId, workOrders.workspaceId),
-                eq(assets.id, workOrders.assetId),
-              ),
-            )
-            .innerJoin(
-              branches,
-              and(
-                eq(branches.workspaceId, assets.workspaceId),
-                eq(branches.id, assets.branchId),
-              ),
-            )
-            .innerJoin(
-              commands,
-              and(
-                eq(commands.workspaceId, workOrders.workspaceId),
-                eq(commands.id, workOrders.createdByCommandId),
-              ),
-            )
-            .leftJoin(
-              operationalIssues,
-              and(
-                eq(operationalIssues.workspaceId, workOrders.workspaceId),
-                eq(operationalIssues.id, workOrders.issueId),
-              ),
-            )
-            .leftJoin(principals, eq(principals.id, commands.tenantActorPrincipalId))
+          const rows = await selectWorkOrders(tx)
             .where(and(...conditions))
             .orderBy(
               ...keysetOrderBy(
@@ -459,10 +356,7 @@ export function registerMaintenanceReadRoutes(
             )
             .limit(limit + 1);
 
-          const page = rows.slice(0, limit);
-          const completers = await completersOf(tx, auth.workspaceId, page);
-          const refusers = await refusersOf(tx, auth.workspaceId, page);
-          return { rows, completers, refusers };
+          return { rows, items: await workOrderItems(tx, auth, modules, rows.slice(0, limit)) };
         });
 
         if ("error" in result) {
@@ -471,42 +365,6 @@ export function registerMaintenanceReadRoutes(
 
         const hasNextPage = result.rows.length > limit;
         const pageRows = result.rows.slice(0, limit);
-        const items = pageRows.map((row) => ({
-          id: row.id,
-          number: row.number,
-          status: row.status,
-          description: row.description,
-          asset: {
-            id: row.assetId,
-            assetCode: row.assetCode,
-            registrationNumber: row.registrationNumber,
-          },
-          branch: {
-            id: row.branchId,
-            code: row.branchCode,
-            name: row.branchName,
-          },
-          ...workOrderAmounts(workOrderMoneyVisibility(auth, modules), row),
-          costOutcome: row.costOutcome,
-          currency: row.currency,
-          issue:
-            row.issueId === null
-              ? null
-              : { id: row.issueId, number: row.issueNumber, safetyCritical: row.safetyCritical ?? false },
-          createdAt: row.createdAt.toISOString(),
-          completedAt: row.completedAt?.toISOString() ?? null,
-          cancelledAt: row.cancelledAt?.toISOString() ?? null,
-          rejectedAt: row.rejectedAt?.toISOString() ?? null,
-          rejectReason: row.rejectReason,
-          rejectedBy: result.refusers.get(row.id) ?? null,
-          rowVersion: row.rowVersion,
-          createdBy: toActor({
-            principalId: row.creatorPrincipalId,
-            displayName: row.creatorDisplayName,
-            scope: row.creatorScope,
-          }),
-          completedBy: result.completers.get(row.id) ?? null,
-        }));
 
         let nextCursor: string | null = null;
         if (hasNextPage && pageRows.length > 0) {
@@ -514,7 +372,7 @@ export function registerMaintenanceReadRoutes(
           nextCursor = encodeKeysetCursor(workOrderSort, lastRow.createdAtKey, lastRow.id);
         }
 
-        return workOrderListResponse.parse({ items, nextCursor });
+        return workOrderListResponse.parse({ items: result.items, nextCursor });
       } catch (error) {
         req.log.error({ err: error }, "work orders list read failed");
         return reply.status(500).send({ error: { code: "READ_FAILED" } });
@@ -543,86 +401,18 @@ export function registerMaintenanceReadRoutes(
         const { workOrderId } = parsedParams.data;
 
         const result = await read(async (tx) => {
-          const conditions: SQL[] = [
-            eq(workOrders.workspaceId, auth.workspaceId),
-            eq(workOrders.id, workOrderId),
-          ];
-          if (auth.branchScope !== "ALL") {
-            conditions.push(inArray(assets.branchId, auth.branchScope));
-          }
-
-          const [header] = await tx
-            .select({
-              id: workOrders.id,
-              number: workOrders.number,
-              status: workOrders.status,
-              description: workOrders.description,
-              assetId: workOrders.assetId,
-              assetCode: assets.assetCode,
-              registrationNumber: assets.registrationNumber,
-              branchId: assets.branchId,
-              branchCode: branches.code,
-              branchName: branches.name,
-              expectedCostMinor: workOrders.expectedCostMinor,
-              actualCostMinor: workOrderActualCostSql(),
-              declaredCostMinor: workOrders.declaredCostMinor,
-              costOutcome: workOrders.costOutcome,
-              ...workOrderCostToComeColumns(),
-              currency: workOrders.currency,
-              issueId: workOrders.issueId,
-              issueNumber: operationalIssues.number,
-              safetyCritical: operationalIssues.safetyCritical,
-              summary: workOrders.summary,
-              cancelReason: workOrders.cancelReason,
-              rejectReason: workOrders.rejectReason,
-              completionRejectReason: workOrders.completionRejectReason,
-              resolveLinkedIssue: workOrders.resolveLinkedIssue,
-              createdAt: commands.executedAt,
-              createdByCommandId: workOrders.createdByCommandId,
-              completedAt: workOrders.completedAt,
-              cancelledAt: workOrders.cancelledAt,
-              rejectedAt: workOrders.rejectedAt,
-              rowVersion: workOrders.rowVersion,
-              creatorPrincipalId: commands.tenantActorPrincipalId,
-              creatorDisplayName: principals.displayName,
-              creatorScope: commands.scope,
-            })
-            .from(workOrders)
-            .innerJoin(
-              assets,
+          const [header] = await selectWorkOrders(tx)
+            .where(
               and(
-                eq(assets.workspaceId, workOrders.workspaceId),
-                eq(assets.id, workOrders.assetId),
+                eq(workOrders.workspaceId, auth.workspaceId),
+                eq(workOrders.id, workOrderId),
+                ...vehicleScope(auth),
               ),
             )
-            .innerJoin(
-              branches,
-              and(
-                eq(branches.workspaceId, assets.workspaceId),
-                eq(branches.id, assets.branchId),
-              ),
-            )
-            .innerJoin(
-              commands,
-              and(
-                eq(commands.workspaceId, workOrders.workspaceId),
-                eq(commands.id, workOrders.createdByCommandId),
-              ),
-            )
-            .leftJoin(
-              operationalIssues,
-              and(
-                eq(operationalIssues.workspaceId, workOrders.workspaceId),
-                eq(operationalIssues.id, workOrders.issueId),
-              ),
-            )
-            .leftJoin(principals, eq(principals.id, commands.tenantActorPrincipalId))
-            .where(and(...conditions))
             .limit(1);
 
           if (!header) return undefined;
-          const completers = await completersOf(tx, auth.workspaceId, [header]);
-          const refusers = await refusersOf(tx, auth.workspaceId, [header]);
+          const [item] = await workOrderItems(tx, auth, modules, [header]);
 
           // A transaction owns one pg connection; keep the child reads
           // sequential so the driver never receives overlapping queries.
@@ -657,11 +447,13 @@ export function registerMaintenanceReadRoutes(
           if (!workOrderMoneyVisibility(auth, modules).actual) {
             return {
               header,
+              item,
               eventRows,
               costRows: null,
+              refusedCostRows: null,
+              costFiles: null,
+              settlements: null,
               otherBranchesCostMinor: null,
-              completedBy: completers.get(header.id) ?? null,
-              rejectedBy: refusers.get(header.id) ?? null,
             };
           }
 
@@ -669,10 +461,13 @@ export function registerMaintenanceReadRoutes(
           // against the actor's scope, whatever branch the truck is in now.
           // REJECTED spend was refused and is not a cost of this repair, nor
           // is revenue that named the order before #432 refused it.
-          const costConditions: SQL[] = [
+          const onThisOrder: SQL[] = [
             eq(financialPostings.workspaceId, auth.workspaceId),
             eq(financialPostings.workOrderId, workOrderId),
             eq(financialPostings.direction, "EXPENSE"),
+          ];
+          const costConditions = [
+            ...onThisOrder,
             inArray(financialEntries.status, ["POSTED", "REVERSED", "SUBMITTED"]),
           ];
           // The lines outside the reader's branches still count in the actual
@@ -694,19 +489,23 @@ export function registerMaintenanceReadRoutes(
               )
               .where(and(...costConditions, notInArray(financialEntries.branchId, auth.branchScope)));
             otherBranchesCostMinor = BigInt(other?.sum ?? "0");
-            costConditions.push(inArray(financialEntries.branchId, auth.branchScope));
+            const inScope = inArray(financialEntries.branchId, auth.branchScope);
+            costConditions.push(inScope);
+            onThisOrder.push(inScope);
           }
+          const costLineColumns = {
+            postingId: financialPostings.id,
+            entryId: financialEntries.id,
+            entryNumber: financialEntries.entryNumber,
+            description: financialEntries.description,
+            amountMinor: financialPostings.amountMinor,
+            currency: financialEntries.currency,
+            economicDate: financialPostings.economicDate,
+            entryStatus: financialEntries.status,
+            settlementId: financialEntries.settlementId,
+          };
           const costRows = await tx
-            .select({
-              postingId: financialPostings.id,
-              entryId: financialEntries.id,
-              entryNumber: financialEntries.entryNumber,
-              description: financialEntries.description,
-              amountMinor: financialPostings.amountMinor,
-              currency: financialEntries.currency,
-              economicDate: financialPostings.economicDate,
-              entryStatus: financialEntries.status,
-            })
+            .select(costLineColumns)
             .from(financialPostings)
             .innerJoin(
               financialEntries,
@@ -721,14 +520,55 @@ export function registerMaintenanceReadRoutes(
               asc(financialEntries.entryNumber),
               asc(financialPostings.lineNo),
             );
+          const refusedCostRows = await tx
+            .select({
+              ...costLineColumns,
+              reason: noteSql(),
+              rejectedAt: auditEvents.occurredAt,
+              rejectedBy: {
+                principalId: auditEvents.tenantActorPrincipalId,
+                displayName: principals.displayName,
+                scope: auditEvents.scope,
+              },
+            })
+            .from(financialPostings)
+            .innerJoin(
+              financialEntries,
+              and(
+                eq(financialEntries.workspaceId, financialPostings.workspaceId),
+                eq(financialEntries.id, financialPostings.financialEntryId),
+              ),
+            )
+            .innerJoin(
+              auditEvents,
+              and(
+                eq(auditEvents.workspaceId, financialEntries.workspaceId),
+                eq(auditEvents.entityType, "financial_entry"),
+                eq(auditEvents.entityId, financialEntries.id),
+                eq(auditEvents.eventType, "financial_entry.rejected"),
+              ),
+            )
+            .leftJoin(principals, eq(principals.id, auditEvents.tenantActorPrincipalId))
+            .where(and(...onThisOrder, refusalNotAnsweredSql()))
+            .orderBy(asc(auditEvents.occurredAt), asc(financialPostings.lineNo));
+
+          const settlementIds = [
+            ...new Set(costRows.flatMap((line) => (line.settlementId === null ? [] : [line.settlementId]))),
+          ];
 
           return {
             header,
+            item,
             eventRows,
             costRows,
+            refusedCostRows,
+            costFiles: await readableEntryFiles(
+              tx,
+              auth,
+              [...costRows, ...refusedCostRows].map((line) => line.entryId),
+            ),
+            settlements: await settlementStates(tx, auth, settlementIds),
             otherBranchesCostMinor,
-            completedBy: completers.get(header.id) ?? null,
-            rejectedBy: refusers.get(header.id) ?? null,
           };
         });
 
@@ -738,55 +578,19 @@ export function registerMaintenanceReadRoutes(
             .send({ error: { code: "REFERENCE_NOT_FOUND" } });
         }
 
-        const { header, eventRows, costRows, otherBranchesCostMinor, completedBy, rejectedBy } = result;
-        const costLine = (line: NonNullable<typeof costRows>[number]) => ({
+        const { header, item, eventRows, costRows, refusedCostRows, costFiles, settlements, otherBranchesCostMinor } =
+          result;
+        const costLine = <Line extends NonNullable<typeof costRows>[number]>(line: Line) => ({
           ...line,
           amountMinor: serializeMinor(line.amountMinor),
+          files: costFiles?.get(line.entryId) ?? [],
         });
         return workOrderDetail.parse({
-          id: header.id,
-          number: header.number,
-          status: header.status,
-          description: header.description,
-          asset: {
-            id: header.assetId,
-            assetCode: header.assetCode,
-            registrationNumber: header.registrationNumber,
-          },
-          branch: {
-            id: header.branchId,
-            code: header.branchCode,
-            name: header.branchName,
-          },
-          ...workOrderAmounts(workOrderMoneyVisibility(auth, modules), header),
-          costOutcome: header.costOutcome,
-          currency: header.currency,
-          issue:
-            header.issueId === null
-              ? null
-              : {
-                  id: header.issueId,
-                  number: header.issueNumber,
-                  safetyCritical: header.safetyCritical ?? false,
-                },
+          ...item,
           summary: header.summary,
           cancelReason: header.cancelReason,
-          rejectReason: header.rejectReason,
-          completionRejectReason: header.completionRejectReason,
           resolveLinkedIssue: header.resolveLinkedIssue,
-          createdAt: header.createdAt.toISOString(),
           createdByCommandId: header.createdByCommandId,
-          completedAt: header.completedAt?.toISOString() ?? null,
-          cancelledAt: header.cancelledAt?.toISOString() ?? null,
-          rejectedAt: header.rejectedAt?.toISOString() ?? null,
-          rowVersion: header.rowVersion,
-          createdBy: toActor({
-            principalId: header.creatorPrincipalId,
-            displayName: header.creatorDisplayName,
-            scope: header.creatorScope,
-          }),
-          completedBy,
-          rejectedBy,
           chronologie: eventRows.map((event) => ({
             eventId: event.eventId,
             kind: event.kind,
@@ -801,9 +605,17 @@ export function registerMaintenanceReadRoutes(
           })),
           costLines:
             costRows?.filter((line) => line.entryStatus !== "SUBMITTED").map(costLine) ?? null,
+          settlements,
           pendingCostLines:
             costRows?.filter((line) => line.entryStatus === "SUBMITTED").map(costLine) ?? null,
-          otherBranchesCostMinor: serializeOptionalMinor(otherBranchesCostMinor),
+          refusedCostLines:
+            refusedCostRows?.map(({ reason, rejectedBy: refuser, rejectedAt, ...line }) => ({
+              ...costLine(line),
+              reason,
+              rejectedBy: toActor(refuser),
+              rejectedAt: rejectedAt.toISOString(),
+            })) ?? null,
+          otherBranchesCostMinor: otherBranchesCostMinor === null ? null : serializeMinor(otherBranchesCostMinor),
         });
       } catch (error) {
         req.log.error({ err: error }, "work order detail read failed");
@@ -828,7 +640,7 @@ export function registerMaintenanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, assetId, safetyCritical, status, cursor, limit } =
+        const { branchId, assetId, safetyCritical, status, unplanned, taker, reportedBy, search, cursor, limit } =
           parsedQuery.data;
 
         const result = await read(async (tx) => {
@@ -839,13 +651,20 @@ export function registerMaintenanceReadRoutes(
             return { error: "VALIDATION_FAILED" as const };
           }
 
-          const conditions: SQL[] = [
+          const conditions: Array<SQL | undefined> = [
             eq(operationalIssues.workspaceId, auth.workspaceId),
+            ...vehicleScope(auth, branchId),
           ];
-          if (auth.branchScope !== "ALL") {
-            conditions.push(inArray(assets.branchId, auth.branchScope));
+          if (search) conditions.push(maintenanceSearchSql(search, operationalIssues));
+          if (taker) {
+            conditions.push(
+              eq(operationalIssues.status, "OPEN"),
+              taker === "ME"
+                ? eq(operationalIssues.takenByPrincipalId, auth.principalId)
+                : isNull(operationalIssues.takenByPrincipalId),
+            );
           }
-          if (branchId) conditions.push(eq(assets.branchId, branchId));
+          if (reportedBy) conditions.push(eq(commands.tenantActorPrincipalId, auth.principalId));
           if (assetId) conditions.push(eq(operationalIssues.assetId, assetId));
           if (safetyCritical !== undefined) {
             conditions.push(
@@ -853,6 +672,9 @@ export function registerMaintenanceReadRoutes(
             );
           }
           if (status) conditions.push(eq(operationalIssues.status, status));
+          if (unplanned !== undefined) {
+            conditions.push(unplanned ? issueUnplannedSql : not(issueUnplannedSql));
+          }
           if (decodedCursor) {
             conditions.push(
               afterKeyset(
@@ -864,43 +686,7 @@ export function registerMaintenanceReadRoutes(
             );
           }
 
-          const rows = await tx
-            .select({
-              id: operationalIssues.id,
-              number: operationalIssues.number,
-              assetId: operationalIssues.assetId,
-              assetCode: assets.assetCode,
-              registrationNumber: assets.registrationNumber,
-              branchId: assets.branchId,
-              branchCode: branches.code,
-              branchName: branches.name,
-              description: operationalIssues.description,
-              safetyCritical: operationalIssues.safetyCritical,
-              category: operationalIssues.category,
-              reportedAt: operationalIssues.reportedAt,
-              reportedAtKey: microsecondKey(operationalIssues.reportedAt),
-              status: operationalIssues.status,
-              resolvedAt: operationalIssues.resolvedAt,
-              resolutionNote: operationalIssues.resolutionNote,
-              dismissedAt: operationalIssues.dismissedAt,
-              dismissReason: operationalIssues.dismissReason,
-              rowVersion: operationalIssues.rowVersion,
-            })
-            .from(operationalIssues)
-            .innerJoin(
-              assets,
-              and(
-                eq(assets.workspaceId, operationalIssues.workspaceId),
-                eq(assets.id, operationalIssues.assetId),
-              ),
-            )
-            .innerJoin(
-              branches,
-              and(
-                eq(branches.workspaceId, assets.workspaceId),
-                eq(branches.id, assets.branchId),
-              ),
-            )
+          const rows = await selectIssues(tx)
             .where(and(...conditions))
             .orderBy(
               ...keysetOrderBy(
@@ -911,52 +697,7 @@ export function registerMaintenanceReadRoutes(
             )
             .limit(limit + 1);
 
-          const pageRows = rows.slice(0, limit);
-          const issueIds = pageRows.map((row) => row.id);
-          const pageAssetIds = [...new Set(pageRows.map((row) => row.assetId))];
-
-          // Sequential, same reason as the detail read: one connection per tx.
-          const linkedWorkOrders =
-            issueIds.length === 0
-              ? []
-              : await tx
-                  .select({
-                    id: workOrders.id,
-                    number: workOrders.number,
-                    issueId: workOrders.issueId,
-                    status: workOrders.status,
-                  })
-                  .from(workOrders)
-                  .where(
-                    and(
-                      eq(workOrders.workspaceId, auth.workspaceId),
-                      inArray(workOrders.issueId, issueIds),
-                    ),
-                  )
-                  .orderBy(asc(workOrders.number));
-
-          const groundedAssets =
-            pageAssetIds.length === 0
-              ? []
-              : await tx
-                  .select({ assetId: assetAvailabilityIntervals.assetId })
-                  .from(assetAvailabilityIntervals)
-                  .where(
-                    and(
-                      eq(
-                        assetAvailabilityIntervals.workspaceId,
-                        auth.workspaceId,
-                      ),
-                      inArray(assetAvailabilityIntervals.assetId, pageAssetIds),
-                      isNull(assetAvailabilityIntervals.closedAt),
-                    ),
-                  );
-
-          return {
-            rows,
-            linkedWorkOrders,
-            groundedAssetIds: groundedAssets.map((row) => row.assetId),
-          };
+          return { rows, items: await issueItems(tx, auth.workspaceId, rows.slice(0, limit)) };
         });
 
         if ("error" in result) {
@@ -966,52 +707,13 @@ export function registerMaintenanceReadRoutes(
         const hasNextPage = result.rows.length > limit;
         const pageRows = result.rows.slice(0, limit);
 
-        const workOrdersByIssue = new Map<
-          string,
-          Array<{ id: string; number: number; status: string }>
-        >();
-        for (const workOrder of result.linkedWorkOrders) {
-          if (workOrder.issueId === null) continue;
-          const bucket = workOrdersByIssue.get(workOrder.issueId) ?? [];
-          bucket.push({ id: workOrder.id, number: workOrder.number, status: workOrder.status });
-          workOrdersByIssue.set(workOrder.issueId, bucket);
-        }
-        const groundedAssetIds = new Set(result.groundedAssetIds);
-
-        const items = pageRows.map((row) => ({
-          id: row.id,
-          number: row.number,
-          asset: {
-            id: row.assetId,
-            assetCode: row.assetCode,
-            registrationNumber: row.registrationNumber,
-          },
-          branch: {
-            id: row.branchId,
-            code: row.branchCode,
-            name: row.branchName,
-          },
-          description: row.description,
-          safetyCritical: row.safetyCritical,
-          category: row.category,
-          reportedAt: row.reportedAt.toISOString(),
-          status: row.status,
-          resolvedAt: row.resolvedAt?.toISOString() ?? null,
-          resolutionNote: row.resolutionNote,
-          dismissedAt: row.dismissedAt?.toISOString() ?? null,
-          dismissReason: row.dismissReason,
-          workOrders: workOrdersByIssue.get(row.id) ?? [],
-          assetUnavailable: groundedAssetIds.has(row.assetId),
-          rowVersion: row.rowVersion,
-        }));
-
         let nextCursor: string | null = null;
         if (hasNextPage && pageRows.length > 0) {
           const lastRow = pageRows[pageRows.length - 1]!;
           nextCursor = encodeKeysetCursor(issueSort, lastRow.reportedAtKey, lastRow.id);
         }
 
-        return issueListResponse.parse({ items, nextCursor });
+        return issueListResponse.parse({ items: result.items, nextCursor });
       } catch (error) {
         req.log.error({ err: error }, "issues list read failed");
         return reply.status(500).send({ error: { code: "READ_FAILED" } });
@@ -1035,66 +737,17 @@ export function registerMaintenanceReadRoutes(
         const { issueId } = params.data;
 
         const body = await read(async (tx) => {
-
-          const conditions: SQL[] = [
-            eq(operationalIssues.workspaceId, auth.workspaceId),
-            eq(operationalIssues.id, issueId),
-          ];
-          if (auth.branchScope !== "ALL") {
-            conditions.push(inArray(assets.branchId, auth.branchScope));
-          }
-          const [row] = await tx
-            .select({
-              id: operationalIssues.id,
-              number: operationalIssues.number,
-              assetId: operationalIssues.assetId,
-              assetCode: assets.assetCode,
-              registrationNumber: assets.registrationNumber,
-              branchId: assets.branchId,
-              branchCode: branches.code,
-              branchName: branches.name,
-              description: operationalIssues.description,
-              safetyCritical: operationalIssues.safetyCritical,
-              category: operationalIssues.category,
-              reportedAt: operationalIssues.reportedAt,
-              status: operationalIssues.status,
-              resolvedAt: operationalIssues.resolvedAt,
-              resolutionNote: operationalIssues.resolutionNote,
-              dismissedAt: operationalIssues.dismissedAt,
-              dismissReason: operationalIssues.dismissReason,
-              rowVersion: operationalIssues.rowVersion,
-              createdByCommandId: operationalIssues.createdByCommandId,
-            })
-            .from(operationalIssues)
-            .innerJoin(
-              assets,
-              and(eq(assets.workspaceId, operationalIssues.workspaceId), eq(assets.id, operationalIssues.assetId)),
-            )
-            .innerJoin(
-              branches,
-              and(eq(branches.workspaceId, assets.workspaceId), eq(branches.id, assets.branchId)),
-            )
-            .where(and(...conditions))
-            .limit(1);
-          if (!row) throw notFound();
-
-          const linkedWorkOrders = await tx
-            .select({ id: workOrders.id, number: workOrders.number, status: workOrders.status })
-            .from(workOrders)
-            .where(and(eq(workOrders.workspaceId, auth.workspaceId), eq(workOrders.issueId, row.id)))
-            .orderBy(asc(workOrders.number));
-
-          const [grounded] = await tx
-            .select({ id: assetAvailabilityIntervals.id })
-            .from(assetAvailabilityIntervals)
+          const [row] = await selectIssues(tx)
             .where(
               and(
-                eq(assetAvailabilityIntervals.workspaceId, auth.workspaceId),
-                eq(assetAvailabilityIntervals.assetId, row.assetId),
-                isNull(assetAvailabilityIntervals.closedAt),
+                eq(operationalIssues.workspaceId, auth.workspaceId),
+                eq(operationalIssues.id, issueId),
+                ...vehicleScope(auth),
               ),
             )
             .limit(1);
+          if (!row) throw notFound();
+          const [item] = await issueItems(tx, auth.workspaceId, [row]);
 
           const eventRows = await tx
             .select({
@@ -1123,28 +776,8 @@ export function registerMaintenanceReadRoutes(
               row.createdByCommandId,
             ) ?? [];
 
-          const closers =
-            row.status === "OPEN"
-              ? new Map<string, HistoryActor>()
-              : await lastEventActors(tx, auth.workspaceId, "operational_issue", [row.id], ISSUE_CLOSURE_EVENTS);
-
           return {
-            id: row.id,
-            number: row.number,
-            asset: { id: row.assetId, assetCode: row.assetCode, registrationNumber: row.registrationNumber },
-            branch: { id: row.branchId, code: row.branchCode, name: row.branchName },
-            description: row.description,
-            safetyCritical: row.safetyCritical,
-            category: row.category,
-            reportedAt: row.reportedAt.toISOString(),
-            status: row.status,
-            resolvedAt: row.resolvedAt?.toISOString() ?? null,
-            resolutionNote: row.resolutionNote,
-            dismissedAt: row.dismissedAt?.toISOString() ?? null,
-            dismissReason: row.dismissReason,
-            workOrders: linkedWorkOrders,
-            assetUnavailable: grounded !== undefined,
-            rowVersion: row.rowVersion,
+            ...item,
             chronologie: eventRows.map((event) => ({
               eventId: event.eventId,
               kind: event.kind,
@@ -1155,7 +788,6 @@ export function registerMaintenanceReadRoutes(
             })),
             artifactCount: artifacts.length,
             artifacts,
-            closedBy: closers.get(row.id) ?? null,
           };
         });
 

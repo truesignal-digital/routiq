@@ -21,6 +21,7 @@ function issue(overrides: Partial<StockIssueListItem>): StockIssueListItem {
     unitPriceMinor: null,
     valueMinor: -7_500,
     currency: "XAF",
+    supplierId: null,
     supplierName: null,
     warrantyEndDate: null,
     flags: [],
@@ -30,6 +31,8 @@ function issue(overrides: Partial<StockIssueListItem>): StockIssueListItem {
     asset: { id: "22222222-2222-4222-8222-222222222222", assetCode: "TRK-01", registrationNumber: "LT 123 AB" },
     workOrder: { id: WORK_ORDER_ID, number: 7 },
     returnedQuantity: 0,
+    purchaseOrder: null,
+    transferOrder: null,
     item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
     ...overrides,
   } as StockIssueListItem;
@@ -62,7 +65,7 @@ describe("WorkOrderParts (#758)", () => {
       onIssue: vi.fn(),
     });
     expect((await screen.findAllByText("Filtre à huile")).length).toBe(2);
-    expect(screen.getByText(/3 Piece · .* · 1 back/)).toBeTruthy();
+    expect(screen.getByText(/3 pieces · .* · 1 back/)).toBeTruthy();
     // The fully returned line offers no return.
     const returns = screen.getAllByRole("button", { name: "Return items" });
     expect(returns).toHaveLength(1);
@@ -73,11 +76,11 @@ describe("WorkOrderParts (#758)", () => {
 
   it("offers no issue on a work order that is not in progress, nor to a viewer who may not issue", async () => {
     open([], { workOrder: { id: WORK_ORDER_ID, number: 7, open: false }, onIssue: vi.fn() });
-    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(await screen.findByText("No items from the store on this repair yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
     cleanup();
     open([]);
-    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(await screen.findByText("No items from the store on this repair yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
   });
 });

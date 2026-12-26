@@ -7,10 +7,11 @@ import { z } from "zod";
 import type { CreateBranchPayload } from "@routiq/contracts";
 import { Button } from "@/components/ui/button";
 import {
-  FormPanel,
-  FormPanelCancel,
-  FormPanelFooter,
-  FormPanelHeader,
+  FormDialog,
+  FormDialogCancel,
+  FormDialogFields,
+  FormDialogFooter,
+  FormDialogHeader,
 } from "@/components/command-form.js";
 import {
   Form,
@@ -68,7 +69,7 @@ export function CreateBranchDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: () => void;
+  onCreated?: (() => void) | undefined;
   client?: CommandClient;
 }) {
   const { t } = useTranslation();
@@ -148,24 +149,35 @@ export function CreateBranchDialog({
     });
     await invalidateBranches();
     form.reset(EMPTY);
-    onCreated();
+    onCreated?.();
     onOpenChange(false);
   }
 
   return (
-    <FormPanel open={open} onClose={() => onOpenChange(false)}>
-        <FormPanelHeader
-          title={label("create-branch")}
-          description={t("branches.add.description")}
-        />
+    <FormDialog open={open} onClose={() => onOpenChange(false)}>
+        <FormDialogHeader title={label("create-branch")} />
 
         <Form {...form}>
           <form
-            className="flex flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
             onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
           >
-            <div className="flex flex-col gap-4 p-4">
+            <FormDialogFields>
             {errorCode && <ErrorBanner code={errorCode} />}
+
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("branches.form.name")}</FormLabel>
+                  <FormControl>
+                    <Input type="text" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
@@ -187,20 +199,6 @@ export function CreateBranchDialog({
                     />
                   </FormControl>
                   <FormDescription>{t("branches.form.codeHint")}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("branches.form.name")}</FormLabel>
-                  <FormControl>
-                    <Input type="text" {...field} />
-                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -237,12 +235,12 @@ export function CreateBranchDialog({
               )}
             />
 
-            </div>
+            </FormDialogFields>
 
-            <FormPanelFooter>
-              <FormPanelCancel onDismiss={() => onOpenChange(false)}>
+            <FormDialogFooter>
+              <FormDialogCancel onDismiss={() => onOpenChange(false)}>
                 {t("branches.form.cancel")}
-              </FormPanelCancel>
+              </FormDialogCancel>
               <Button
                 type="submit"
                 className="flex-1 sm:flex-none"
@@ -252,9 +250,9 @@ export function CreateBranchDialog({
                   ? label("create-branch", "submitting")
                   : label("create-branch", "submit")}
               </Button>
-            </FormPanelFooter>
+            </FormDialogFooter>
           </form>
         </Form>
-    </FormPanel>
+    </FormDialog>
   );
 }

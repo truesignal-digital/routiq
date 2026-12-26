@@ -99,6 +99,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": []
@@ -114,6 +115,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -270,6 +272,11 @@
           "path": "src/components/data-table.tsx",
           "type": "registry:file",
           "target": "components/data-table.tsx"
+        },
+        {
+          "path": "src/components/table-export.ts",
+          "type": "registry:lib",
+          "target": "components/table-export.ts"
         }
       ],
       "registryDependencies": [
@@ -280,6 +287,8 @@
         "dropdown-menu",
         "input",
         "label",
+        "popover",
+        "record-panel-menu",
         "select"
       ],
       "dependencies": [
@@ -346,11 +355,6 @@
       "type": "registry:component",
       "files": [
         {
-          "path": "src/components/overview/compare-bars.tsx",
-          "type": "registry:file",
-          "target": "components/overview/compare-bars.tsx"
-        },
-        {
           "path": "src/components/overview/to-do-list.tsx",
           "type": "registry:file",
           "target": "components/overview/to-do-list.tsx"
@@ -384,16 +388,6 @@
           "path": "src/components/overview/month-columns.tsx",
           "type": "registry:file",
           "target": "components/overview/month-columns.tsx"
-        },
-        {
-          "path": "src/components/overview/overview-summary.tsx",
-          "type": "registry:file",
-          "target": "components/overview/overview-summary.tsx"
-        },
-        {
-          "path": "src/components/overview/summary-notice.ts",
-          "type": "registry:file",
-          "target": "components/overview/summary-notice.ts"
         }
       ],
       "registryDependencies": [
@@ -421,6 +415,21 @@
       "dependencies": [
         "clsx",
         "tailwind-merge"
+      ]
+    },
+    {
+      "name": "back-button",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/back-button.ts",
+          "type": "registry:file",
+          "target": "lib/back-button.ts"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@tanstack/react-router"
       ]
     },
     {
@@ -570,6 +579,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button"
       ],
       "dependencies": [
@@ -644,7 +654,9 @@
           "target": "components/ui/drawer.tsx"
         }
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "back-button"
+      ],
       "dependencies": [
         "@base-ui/react"
       ]
@@ -691,11 +703,6 @@
           "path": "src/screens/DashboardScreen.tsx",
           "type": "registry:file",
           "target": "screens/DashboardScreen.tsx"
-        },
-        {
-          "path": "src/dashboard/ChartAreaInteractive.tsx",
-          "type": "registry:file",
-          "target": "dashboard/ChartAreaInteractive.tsx"
         },
         {
           "path": "src/dashboard/useDashboard.ts",
@@ -761,6 +768,38 @@
       "dependencies": []
     },
     {
+      "name": "active-badge",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/active-badge.tsx",
+          "type": "registry:file",
+          "target": "components/active-badge.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "status-badge"
+      ],
+      "dependencies": [
+        "lucide-react"
+      ]
+    },
+    {
+      "name": "segmented-choice",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/segmented-choice.tsx",
+          "type": "registry:file",
+          "target": "components/segmented-choice.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "theme-toggle",
       "type": "registry:component",
       "files": [
@@ -771,8 +810,7 @@
         }
       ],
       "registryDependencies": [
-        "button",
-        "dropdown-menu",
+        "segmented-choice",
         "theme",
         "use-theme",
         "utils"
@@ -794,11 +832,28 @@
       ],
       "registryDependencies": [
         "card",
+        "info-button",
         "skeleton",
-        "tooltip",
         "utils"
       ],
-      "dependencies": ["@tanstack/react-router", "lucide-react", "react-i18next"]
+      "dependencies": ["@tanstack/react-router", "react-i18next"]
+    },
+    {
+      "name": "info-button",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/info-button.tsx",
+          "type": "registry:file",
+          "target": "components/info-button.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "dependencies": ["lucide-react", "react-i18next"]
     },
     {
       "name": "form-page",
@@ -833,23 +888,6 @@
           "path": "src/components/not-recorded.tsx",
           "type": "registry:file",
           "target": "components/not-recorded.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "dependencies": [
-        "react-i18next"
-      ]
-    },
-    {
-      "name": "provenance-stamp",
-      "type": "registry:component",
-      "files": [
-        {
-          "path": "src/components/provenance-stamp.tsx",
-          "type": "registry:file",
-          "target": "components/provenance-stamp.tsx"
         }
       ],
       "registryDependencies": [
@@ -898,7 +936,6 @@
         "page",
         "page-container",
         "permission-denied",
-        "provenance-stamp",
         "record-page",
         "status-block",
         "utils"
@@ -1066,6 +1103,19 @@
       "dependencies": []
     },
     {
+      "name": "record-panel-menu",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/record-panel-menu.tsx",
+          "type": "registry:file",
+          "target": "components/record-panel-menu.tsx"
+        }
+      ],
+      "registryDependencies": ["button", "dropdown-menu"],
+      "dependencies": ["lucide-react", "react-i18next"]
+    },
+    {
       "name": "record-history-sheet",
       "type": "registry:component",
       "files": [
@@ -1075,40 +1125,77 @@
           "target": "components/record-history-sheet.tsx"
         },
         {
+          "path": "src/history/HistoryChanges.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryChanges.tsx"
+        },
+        {
+          "path": "src/history/HistoryFilters.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryFilters.tsx"
+        },
+        {
+          "path": "src/history/HistoryLines.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryLines.tsx"
+        },
+        {
+          "path": "src/history/HistoryStories.tsx",
+          "type": "registry:file",
+          "target": "history/HistoryStories.tsx"
+        },
+        {
+          "path": "src/history/StoryStatusBadge.tsx",
+          "type": "registry:file",
+          "target": "history/StoryStatusBadge.tsx"
+        },
+        {
+          "path": "src/history/code-labels.ts",
+          "type": "registry:file",
+          "target": "history/code-labels.ts"
+        },
+        {
+          "path": "src/history/days.tsx",
+          "type": "registry:file",
+          "target": "history/days.tsx"
+        },
+        {
+          "path": "src/history/event-words.ts",
+          "type": "registry:file",
+          "target": "history/event-words.ts"
+        },
+        {
+          "path": "src/history/line.ts",
+          "type": "registry:file",
+          "target": "history/line.ts"
+        },
+        {
           "path": "src/history/useHistory.ts",
           "type": "registry:file",
           "target": "history/useHistory.ts"
+        },
+        {
+          "path": "src/lib/with-nodes.tsx",
+          "type": "registry:file",
+          "target": "lib/with-nodes.tsx"
         }
       ],
       "registryDependencies": [
         "button",
+        "data-table",
+        "date-range-picker",
+        "label",
         "page",
+        "record-file-row",
+        "record-page",
         "sheet",
-        "status-badge",
-        "timeline",
         "use-mobile",
         "utils"
       ],
       "dependencies": [
         "@tanstack/react-query",
+        "i18next",
         "lucide-react",
-        "react-i18next"
-      ]
-    },
-    {
-      "name": "timeline",
-      "type": "registry:component",
-      "files": [
-        {
-          "path": "src/components/timeline.tsx",
-          "type": "registry:file",
-          "target": "components/timeline.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "utils"
-      ],
-      "dependencies": [
         "react-i18next"
       ]
     },
@@ -1157,6 +1244,7 @@
         }
       ],
       "registryDependencies": [
+        "back-button",
         "button",
         "dialog",
         "sheet",
@@ -1168,6 +1256,23 @@
       "dependencies": [
         "lucide-react",
         "react-i18next"
+      ]
+    },
+    {
+      "name": "company-logo",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "src/components/brand/company-logo.tsx",
+          "type": "registry:file",
+          "target": "components/brand/company-logo.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "dependencies": [
+        "@tanstack/react-query"
       ]
     },
     {
@@ -1267,6 +1372,7 @@
         "money-input",
         "file-upload",
         "input",
+        "segmented-choice",
         "select",
         "textarea",
         "popover",

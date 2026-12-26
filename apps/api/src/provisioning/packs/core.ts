@@ -3,7 +3,7 @@ import type { approvalRules, categories } from "../../db/schema.js";
 
 type ApprovalRuleDefault = Omit<typeof approvalRules.$inferInsert, "workspaceId">;
 
-/** The amount up to which a maker role's money record posts without review. */
+/** The amount up to which a maker role's money record, or a work order, needs nobody's approval. */
 const RECORDING_BAND = 100_000n;
 
 /** The amount up to which Finance decides a pending entry; above it, Direction (owner, 2026-10-05). */
@@ -34,6 +34,15 @@ function banded(
 }
 
 /**
+ * Rules no amount can satisfy (at least 1 and at most 0): each role may submit
+ * and every submission waits for a second person (ADR-0017). A company that
+ * wants small orders to pass is given a real band instead.
+ */
+function alwaysReviewed(commandTypes: readonly string[], roles: readonly Role[]): ApprovalRuleDefault[] {
+  return wildcard(commandTypes, roles).map((rule) => ({ ...rule, amountMinMinor: 1n, amountMaxMinor: 0n }));
+}
+
+/**
  * Catalog approval defaults (§5.1). A role in a command's `allowedRoles` with
  * no matching rule is answered APPROVAL_REQUIRED, so every allowed role has a
  * row here and no other role does (`role-matrix.test.ts`).
@@ -57,6 +66,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
         "update-asset-details",
         "release-asset-to-service",
         "register-person",
+        "update-person",
         "reopen-activity",
         "assign-asset",
       ],
@@ -77,7 +87,17 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // which the Administrators change too (ADR-0013, #711). Modules and
     // presets are platform-scope commands a vendor operator runs (ADR-0005),
     // so no tenant role has a rule for them.
-    ...wildcard(["update-approval-threshold", "set-summary-schedule"], COMPANY_SETTINGS_ROLES),
+    ...wildcard(
+      [
+        "update-approval-threshold",
+        "set-summary-schedule",
+        "update-company-details",
+        "set-company-logo",
+        "remove-company-logo",
+        "set-company-theme",
+      ],
+      COMPANY_SETTINGS_ROLES,
+    ),
     ...wildcard(
       [
         "create-category",
@@ -92,6 +112,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ),
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+    ...wildcard(["record-warranty", "end-warranty"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
     // Suppliers (ADR-0016, migration 0053): every role that records expenses
     // creates one, so the picker can add one without leaving the form; the
@@ -115,7 +136,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // Every member changes their own PIN; the handler reads whose from the session.
     ...wildcard(["change-my-pin"], ROLES),
     // The Dashboard's readers keep their own dashboards (#770); the handler reads whose from the session.
-    ...wildcard(["save-my-dashboard", "remove-my-dashboard"], LEDGER_READER_ROLES),
+    ...wildcard(["save-my-dashboard", "remove-my-dashboard", "arrange-my-dashboard"], LEDGER_READER_ROLES),
 
     // Money in: every role that records posts inside the band; above it the
     // entry waits for the chain below. Direction alone posts at any amount,
@@ -131,6 +152,10 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // moves both decisions).
     ...banded(["approve-entry", "reject-entry"], ["FINANCE", "DIRECTOR"], ENTRY_DECISION_BAND),
     ...wildcard(["approve-entry", "reject-entry"], ["DIRECTOR"]),
+    // Paying what is owed (ADR-0019, migration 0075). The cash desk gives and
+    // takes back cash; undoing a payment is Finance's and Direction's.
+    ...wildcard(["record-payment"], ["DIRECTOR", "FINANCE", "CASHIER"]),
+    ...wildcard(["reverse-payment"], ["DIRECTOR", "FINANCE"]),
     ...wildcard(["reverse-entry", "lock-period"], ["FINANCE", "DIRECTOR"]),
     ...wildcard(["reopen-period"], ["DIRECTOR"]),
 
@@ -159,16 +184,24 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ...wildcard(["start-planned-trip"], ["DIRECTOR", "ADMIN", "DRIVER"]),
 
     ...wildcard(["report-issue"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
+    // The workshop's own repair is not the workshop's to send back; the
+    // handler keeps a driver to the vehicles they drive (#885).
+    ...wildcard(["report-repair-not-fixed"], ["DIRECTOR", "ADMIN", "DRIVER"]),
     // Whoever reports may mark a problem safety-critical later; the handler
     // keeps taking the mark off to DIRECTOR and ADMIN (#96).
     ...wildcard(["change-issue-severity"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
     ...wildcard(
-      ["resolve-issue", "dismiss-issue", "create-work-order", "complete-work-order", "cancel-work-order"],
+      ["resolve-issue", "dismiss-issue", "take-issue", "complete-work-order", "cancel-work-order"],
       ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     ),
-    // Work orders are approved by the branch's Administrateur (ADR-0009). No
-    // amount bounds, so a workspace that never sets a threshold never meets a
-    // pending work order.
+    // An order waits above the same limit as an expense (migration 0066).
+    // DIRECTOR holds the band too: wherever it matches it is the more specific
+    // rule, and only the roles on it pass. Finishing the job has no limit: each
+    // of its costs meets record-expense's own.
+    ...banded(["create-work-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"], RECORDING_BAND),
+    ...wildcard(["create-work-order"], ["DIRECTOR"]),
+    // Work orders are approved by the branch's Administrateur (ADR-0009), at
+    // any amount, never by whoever wrote them.
     ...wildcard(
       ["approve-work-order", "reject-work-order", "approve-work-order-closure", "reject-work-order-completion"],
       DIRECTOR_ADMIN,
@@ -196,6 +229,21 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // an Administrateur's own count (docs/specs/stock.md, Proposed 3).
     ...wildcard(["count-stock"], ["ADMIN", "TECHNICIAN"]),
     ...wildcard(["approve-stock-count", "reject-stock-count"], DIRECTOR_ADMIN),
+    // A purchase order always waits (migration 0063). A second person decides
+    // it; a Director alone may approve their own by a command that says so.
+    ...alwaysReviewed(["submit-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-purchase-order", "reject-purchase-order"], DIRECTOR_ADMIN),
+    ...wildcard(["self-approve-purchase-order"], ["DIRECTOR"]),
+    // Goods that arrived are a fact, with no band (migration 0064).
+    ...wildcard(["cancel-purchase-order", "receive-purchase-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    // A transfer always waits for a manager of the source branch (migration
+    // 0065); what left and what arrived are facts, with no band.
+    ...alwaysReviewed(["submit-transfer-order"], ["DIRECTOR", "ADMIN", "TECHNICIAN"]),
+    ...wildcard(["approve-transfer-order", "reject-transfer-order", "settle-transfer-discrepancy"], DIRECTOR_ADMIN),
+    ...wildcard(
+      ["cancel-transfer-order", "dispatch-transfer", "confirm-transfer-arrival"],
+      ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    ),
 
     // A receipt, the author's edit of a pending entry, and a note change no
     // posted amount, so there is no band: whoever could record may do them.
@@ -253,6 +301,36 @@ export const corePack: {
       active: true,
       labelFr: "Carte grise",
       labelEn: "Carte grise",
+    },
+    // What suppliers are (#888); the company adds its own from the supplier
+    // form. Mirrored for existing workspaces by migration 0071.
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "GARAGE",
+      active: true,
+      labelFr: "Garage",
+      labelEn: "Garage",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "FUEL_STATION",
+      active: true,
+      labelFr: "Station-service",
+      labelEn: "Fuel station",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "PARTS_SELLER",
+      active: true,
+      labelFr: "Vendeur de pièces",
+      labelEn: "Parts seller",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "OTHER",
+      active: true,
+      labelFr: "Autre",
+      labelEn: "Other",
     },
     {
       kind: "EXPENSE_CATEGORY",
@@ -316,6 +394,29 @@ export const corePack: {
       profitabilityLayer: "MAINTENANCE",
       evidencePolicy: "NO_RECEIPT_EXPECTED",
     },
+    // What suppliers delivered on an order and have not invoiced yet
+    // (docs/specs/stock-management.md): the other side of the store's value
+    // until the invoice. Mirrored for existing workspaces by migration 0064.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_RECEIVED_NOT_INVOICED",
+      active: true,
+      labelFr: "Reçu, non facturé",
+      labelEn: "Received, not invoiced",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
+    // Store value that went from one branch to another: it sums to 0 over the
+    // company. Mirrored for existing workspaces by migration 0065.
+    {
+      kind: "EXPENSE_CATEGORY",
+      code: "STOCK_TRANSFER",
+      active: true,
+      labelFr: "Transferts de stock entre agences",
+      labelEn: "Stock transfers between branches",
+      profitabilityLayer: "MAINTENANCE",
+      evidencePolicy: "NO_RECEIPT_EXPECTED",
+    },
     {
       kind: "EXPENSE_CATEGORY",
       code: "PARKING",
@@ -363,6 +464,20 @@ export const corePack: {
       labelFr,
       labelEn,
       defaultSafetyCritical,
+    })),
+    // What a vehicle runs on (#766). Mirrored for existing workspaces by migration 0067.
+    ...(
+      [
+        ["DIESEL", "Gasoil", "Diesel"],
+        ["PETROL", "Essence", "Petrol"],
+        ["OTHER", "Autre", "Other"],
+      ] as const
+    ).map(([code, labelFr, labelEn]) => ({
+      kind: "FUEL_TYPE" as const,
+      code,
+      active: true,
+      labelFr,
+      labelEn,
     })),
   ],
   approvalRules: defaultApprovalRules(),

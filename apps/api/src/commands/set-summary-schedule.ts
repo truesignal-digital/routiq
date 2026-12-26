@@ -4,13 +4,10 @@ import {
   setSummarySchedulePayload,
   type SetSummarySchedulePayload,
 } from "@routiq/contracts";
-import { and, eq, sql } from "drizzle-orm";
-import { companySettings } from "../db/schema.js";
+import { lockCompanySettings, writeCompanySettings } from "./company-settings-writer.js";
 import {
   appendAuditEvent,
   appendNoChangeAuditEvent,
-  checkOptimisticVersion,
-  CommandError,
   registerCommand,
   type CommandDefinition,
 } from "./dispatcher.js";
@@ -31,47 +28,14 @@ const setSummarySchedule: CommandDefinition<SetSummarySchedulePayload> = {
   payloadSchema: setSummarySchedulePayload,
   branchAuthorization: { kind: "workspace" },
   async execute(tx, ctx, envelope, payload) {
-    const [current] = await tx
-      .select({ summarySchedule: companySettings.summarySchedule, rowVersion: companySettings.rowVersion })
-      .from(companySettings)
-      .where(eq(companySettings.workspaceId, ctx.workspaceId))
-      .for("update");
-    const version = current?.rowVersion ?? 0;
-    checkOptimisticVersion(envelope, version);
-
-    const before = current?.summarySchedule ?? DEFAULT_SUMMARY_SCHEDULE;
+    const current = await lockCompanySettings(tx, ctx, envelope);
+    const before = current.summarySchedule ?? DEFAULT_SUMMARY_SCHEDULE;
     if (before === payload.schedule) {
       await appendNoChangeAuditEvent(tx, ctx, envelope, { summarySchedule: payload.schedule });
-      return { recordId: ctx.workspaceId, rowVersion: version };
+      return { recordId: ctx.workspaceId, rowVersion: current.version };
     }
 
-    const [written] =
-      current === undefined
-        ? await tx
-            .insert(companySettings)
-            .values({
-              workspaceId: ctx.workspaceId,
-              summarySchedule: payload.schedule,
-              createdByCommandId: envelope.commandId,
-              updatedByCommandId: envelope.commandId,
-            })
-            // A first change committed by someone else since the read above.
-            .onConflictDoNothing()
-            .returning({ rowVersion: companySettings.rowVersion })
-        : await tx
-            .update(companySettings)
-            .set({
-              summarySchedule: payload.schedule,
-              updatedByCommandId: envelope.commandId,
-              updatedAt: sql`now()`,
-              rowVersion: version + 1,
-            })
-            .where(and(eq(companySettings.workspaceId, ctx.workspaceId), eq(companySettings.rowVersion, version)))
-            .returning({ rowVersion: companySettings.rowVersion });
-    if (written === undefined) {
-      throw new CommandError(409, "VERSION_CONFLICT", { expectedVersion: version, currentVersion: version + 1 });
-    }
-
+    const rowVersion = await writeCompanySettings(tx, ctx, envelope, current, { summarySchedule: payload.schedule });
     await appendAuditEvent(tx, ctx, envelope, {
       eventType: "company-settings.summary-schedule-changed",
       entityType: "company_settings",
@@ -80,7 +44,7 @@ const setSummarySchedule: CommandDefinition<SetSummarySchedulePayload> = {
       afterState: { summarySchedule: payload.schedule },
       changedFields: ["summarySchedule"],
     });
-    return { recordId: ctx.workspaceId, rowVersion: written.rowVersion };
+    return { recordId: ctx.workspaceId, rowVersion };
   },
 };
 

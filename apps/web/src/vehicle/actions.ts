@@ -22,6 +22,7 @@ import {
   Receipt,
   Route,
   ShieldCheck,
+  ShieldPlus,
   StickyNote,
   TriangleAlert,
   Undo2,
@@ -131,6 +132,7 @@ export const VEHICLE_ACTIONS: readonly VehicleActionDef[] = [
   },
   { key: "add-document", group: "documents", icon: FilePlus2, roles: DOCUMENT_KEEPERS, open: "form" },
   { key: "renew-document", group: "documents", icon: FileCheck2, roles: DOCUMENT_KEEPERS, open: "record-form" },
+  { key: "add-warranty", group: "documents", icon: ShieldPlus, roles: DOCUMENT_KEEPERS, open: "form" },
   { key: "record-revenue", group: "money", icon: CircleDollarSign, roles: REVENUE_WRITERS, open: "form" },
   { key: "review-entry", group: "money", icon: BadgeCheck, roles: ENTRY_DECIDERS, open: "record" },
   { key: "reverse-entry", group: "money", icon: Undo2, roles: ENTRY_DECIDERS, open: "navigate" },
@@ -164,6 +166,11 @@ export interface VehicleFacts {
   attention: readonly AssetAttentionItem[];
   /** Active revenue categories; undefined while unknown. */
   revenueCategoryCount?: number | undefined;
+}
+
+/** The record an action opens on, so its button can name what it does there. */
+export function actionTarget(state: ActionAvailability): PanelRef | undefined {
+  return state.state === "enabled" ? state.target : undefined;
 }
 
 const enabled = (target?: PanelRef): ActionAvailability => ({ state: "enabled", target });
@@ -311,6 +318,7 @@ export function actionAvailability(
     case "change-custodian":
     case "transfer-branch":
     case "add-document":
+    case "add-warranty":
     case "reverse-entry":
     case "issue-stock":
       return enabled();
@@ -327,13 +335,17 @@ export const HEADER_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
   DRIVER: ["log-fuel", "report-issue"],
 };
 
-/** The phone bar: the first three of these this role can take right now, then More. */
+/**
+ * What a phone offers under the to-dos: the first three of these this role can
+ * take right now, then More. They all start something; what already waits
+ * (review, renew, attach, complete) is a to-do or the status block's button.
+ */
 export const QUICK_ACTIONS: Record<Role, readonly VehicleActionKey[]> = {
-  DIRECTOR: ["review-entry", "record-expense", "report-issue", "start-trip"],
-  ADMIN: ["record-expense", "report-issue", "start-trip", "renew-document"],
-  FINANCE: ["review-entry", "record-expense", "attach-evidence", "reverse-entry"],
+  DIRECTOR: ["record-expense", "report-issue", "start-trip", "add-note"],
+  ADMIN: ["record-expense", "report-issue", "start-trip", "add-note"],
+  FINANCE: ["record-expense", "record-revenue", "add-note"],
   CASHIER: ["record-expense", "record-revenue", "add-note"],
-  TECHNICIAN: ["complete-work-order", "create-work-order", "report-issue", "add-note"],
+  TECHNICIAN: ["create-work-order", "report-issue", "add-note"],
   DRIVER: ["log-fuel", "report-issue", "record-reading", "start-trip"],
 };
 
@@ -352,9 +364,12 @@ export function headerActions(viewer: Viewer): VehicleActionKey[] {
 }
 
 export function quickActions(facts: VehicleFacts, viewer: Viewer): VehicleActionKey[] {
+  const offTheRoad = groundingFacts(facts.asset) !== undefined;
   return QUICK_ACTIONS[viewer.role]
     .filter(
       (key) =>
+        // A trip is not what to suggest under "do not drive"; the full list keeps it.
+        !(key === "start-trip" && offTheRoad) &&
         actionPermitted(actionDef(key), viewer) &&
         actionAvailability(key, facts, viewer).state === "enabled",
     )

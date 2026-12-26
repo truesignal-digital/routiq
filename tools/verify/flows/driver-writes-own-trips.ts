@@ -1,4 +1,6 @@
+import { startTrip } from "../arrange.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * A driver writes onto their own trips only (#592). Sali records an odometer
@@ -6,38 +8,42 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * a leg and a fuel expense sent by id onto Boris's trip are refused with
  * OWN_RECORDS_ONLY, and nothing lands on it.
  *
- * Precondition after a reseed, both through create-activity on VH001 in DLA:
- * an open trip Sali records (`--role driver`) and an open trip Boris records
- * with no crew (`--role admin`); Boris's trip id goes in OTHER_TRIP_ID.
- * Run: OTHER_TRIP_ID=<id> pnpm verify drive flow:driver-writes-own-trips --role driver --lang en --viewport 390x844 --reel
+ * Arranged first on VH001: a trip Sali starts and one Boris starts with no
+ * crew. Mutates the slot: run on a fresh seed.
+ * Run: pnpm verify drive flow:driver-writes-own-trips --role driver --lang en --viewport 390x844 --reel
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefusal }) => {
-  const otherTripId = process.env.OTHER_TRIP_ID;
-  if (otherTripId === undefined) throw new Error("OTHER_TRIP_ID is not set (see the flow's header)");
+const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, expectRefusal, state }) => {
+  const vehicles = await apiGet("/v1/assets?limit=100");
+  const vh001 = ((vehicles.body as { items?: Array<{ id: string; assetCode: string }> }).items ?? []).find(
+    (asset) => asset.assetCode === "VH001",
+  );
+  if (vh001 === undefined) throw new Error("VH001 is not in her vehicles");
+  const ownId = await startTrip(state, "driver", { assetId: vh001.id });
+  const otherTripId = await startTrip(state, "admin", { assetId: vh001.id });
 
   const list = await apiGet("/v1/activities?limit=100");
   type Row = { id: string; activityNumber: string; status: string };
   const items = (list.body as { items?: Row[] }).items ?? [];
-  const own = items.find((item) => item.status === "OPEN");
-  if (list.status !== 200 || own === undefined) throw new Error(`GET /v1/activities → ${list.status}, no open trip of her own`);
+  const own = items.find((item) => item.id === ownId);
+  if (list.status !== 200 || own === undefined) throw new Error(`GET /v1/activities → ${list.status}, her new trip is missing`);
   if (items.some((item) => item.id === otherTripId)) throw new Error("Boris's trip is in the driver's list");
 
   await (await openSidebar(page)).getByRole("link", { name: t("Trajets", "Trips") }).click();
   await page.getByRole("heading", { level: 1, name: t("Trajets", "Trips") }).waitFor();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Trajets", "Trips") }).click();
   await quiet();
-  await page.getByRole("button", { name: own.activityNumber, exact: true }).first().click();
+  await openListRow(page, own.activityNumber);
   await page.waitForURL((url) => url.pathname === `/activities/${own.id}`);
   await quiet();
 
-  const record = page.getByRole("button", { name: t("Relever le compteur", "Record odometer"), exact: true });
+  const record = page.getByRole("button", { name: t("Relever le compteur", "Record the km"), exact: true });
   await shot("own-trip", {
     caption: `Sali opens her own open trip ${own.activityNumber}`,
     highlight: record,
   });
   await record.click();
-  const form = page.getByRole("dialog", { name: t("Relever le compteur", "Record odometer") });
-  const value = form.getByLabel(t("Valeur", "Value"), { exact: true });
+  const form = page.getByRole("dialog", { name: t("Relever le compteur", "Record the km") });
+  const value = form.getByLabel(t("Km au compteur", "Km on the dashboard"), { exact: true });
   await value.fill("187400");
   await shot("reading-form", { caption: "She records the odometer on her own trip", highlight: value });
   await form.getByRole("button", { name: t("Enregistrer le relevé", "Record the reading"), exact: true }).click();

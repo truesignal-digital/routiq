@@ -12,7 +12,7 @@ touch what a restore depends on).
 | Part | How | Why |
 |---|---|---|
 | The database | `pg_dump --format=custom`, run inside the stack's own postgres container | Every record, command receipt and audit event. Same client and server version by construction. |
-| Database roles | `pg_dumpall --roles-only` | The runtime login (`routiq_app`) that every grant points at; `pg_dump` leaves roles out. |
+| Database roles | `pg_dumpall --roles-only` | The runtime login (`routiq_app`) and our own Console's (`routiq_console`) that the grants and row rules point at; `pg_dump` leaves roles out. |
 | Receipt photos and documents | `rclone copy` of the artifact bucket over the S3 API into one shared, grow-only mirror | Records point at these by `storage_key` and `sha256`. Objects never change, so the mirror is incremental. |
 | `MANIFEST`, `SHA256SUMS` | Written at backup time | What the drill checks the restore against; detects a damaged file. |
 
@@ -22,6 +22,14 @@ passwords) and changes almost never. **Keep a copy in the owner's password
 manager.** A restore without it still restores every record, but the API
 needs the same `COMMAND_PAYLOAD_HMAC_KEY` to recognise retries of commands
 sent before the restore.
+
+The same goes for `/srv/routiq/console.env`, which exists only on our own
+server and only when the Console is on (`docs/howto/production-box.md`, "Our own
+Console"). **Keep it in the password manager too.** The backup holds our staff's
+accounts, but their authenticator secrets are encrypted with
+`CONSOLE_SECRET_KEY` from that file. Without it nobody can sign in to the
+Console. The way out is to let the next deploy write a new file, then run
+`pnpm operator reset` for each person. No company's data depends on it.
 
 The database is dumped before the bucket is copied. An artifact row is
 written only after its object is stored, and objects never change, so every
@@ -170,6 +178,10 @@ database empty and can simply be run again. The target stack must use the
 same `POSTGRES_USER` as the one backed up (the dump keeps object owners); with
 the env file from the password manager it does.
 
+If the Console is on, put `console.env` back first and run
+`export COMPOSE_PROFILES=console` before the commands below. Without it, `down`
+leaves the Console's containers running and `up` does not start them.
+
 On the same box, after losing the database:
 
 ```
@@ -195,15 +207,28 @@ docker network connect "$network" routiq-prod-web
 curl -fsS "$(sed -n 's/^PUBLIC_URL=//p' /srv/routiq/prod.env)/health"
 ```
 
+With the Console on, its web container needs the same (the deploy does this
+too):
+
+```
+docker network connect "$network" routiq-prod-console-web
+curl -fsS "$(sed -n 's/^CONSOLE_URL=//p' /srv/routiq/prod.env)/health"
+```
+
+A restored `routiq_console` has the password it had when the backup was taken.
+If `console.env` was written again since, run the deploy instead: it gives the
+role the password from the file.
+
 The demo stack is the same, with `routiq-demo`, `docker-compose.demo.yml`,
 `routiq-demo-web`, `/srv/routiq/demo.env` and loopback port 8080 (its
 network re-attaches on the next demo deploy; if `demo.env` has no
 `PUBLIC_URL`, check the demo's public address by hand).
 
-On a new box: set it up as the production box runbook says, put the env file
-and `/srv/routiq/backup.env` back from the password manager, then
-`routiq-backup fetch -p routiq-prod`, `routiq-backup drill -p routiq-prod`,
-the three commands above from `up -d postgres storage`, and the step that
+On a new box: set it up as the production box runbook says, put the env file,
+`/srv/routiq/backup.env` and, if the Console is on, `/srv/routiq/console.env`
+back from the password manager, then `routiq-backup fetch -p routiq-prod`,
+`routiq-backup drill -p routiq-prod`, the three commands above from
+`up -d postgres storage`, and the step that
 puts production back on its public address.
 
 Pick an older backup with `--backup 20261214T010000Z`. Anything written

@@ -28,6 +28,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "add-note":                            [x, x, x, x, x, x],
   "acknowledge-note":                    [x, x, x, x, x, x], // Direction's notes; never their author (#98)
   "add-or-renew-document":               [x, x, x, _, _, _],
+  "record-warranty":                     [x, x, x, _, _, _],
+  "end-warranty":                        [x, x, x, _, _, _],
   // Maintenance
   "report-issue":                        [x, x, _, _, x, x],
   "create-work-order":                   [x, x, _, _, x, _],
@@ -40,6 +42,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "resolve-issue":                       [x, x, _, _, x, _],
   "dismiss-issue":                       [x, x, _, _, x, _],
   "change-issue-severity":               [x, x, _, _, x, x], // TEC/DRV raise only; lowering is DIR/ADM (#96)
+  "take-issue":                          [x, x, _, _, x, _],
+  "report-repair-not-fixed":             [x, x, _, _, _, x], // DRIVER: the vehicle they drive (#885)
   "release-asset-to-service":            [x, x, _, _, _, _],
   // Trips
   "create-activity":                     [x, x, _, _, _, x],
@@ -64,18 +68,22 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "approve-entry":                       [x, _, x, _, _, _],
   "reject-entry":                        [x, _, x, _, _, _],
   "reverse-entry":                       [x, _, x, _, _, _],
+  "record-payment":                      [x, _, x, x, _, _], // CASHIER: cash and mobile money only (ADR-0019)
+  "reverse-payment":                     [x, _, x, _, _, _],
   "lock-period":                         [x, _, x, _, _, _],
   "reopen-period":                       [x, _, _, _, _, _],
   "register-supplier":                   [x, x, x, x, x, x], // from the list or the expense form's picker (ADR-0016)
   "update-supplier":                     [x, x, x, _, _, _],
   // People
   "register-person":                     [x, x, _, _, _, _],
+  "update-person":                       [x, x, _, _, _, _],
   "add-member":                          [x, x, _, _, _, _], // ADMIN: field roles in own branches
   "update-member-role":                  [x, x, _, _, _, _],
   "deactivate-member":                   [x, x, _, _, _, _],
   "reactivate-member":                   [x, x, _, _, _, _],
   "reset-member-pin":                    [x, x, _, _, _, _],
   "change-my-pin":                       [x, x, x, x, x, x], // their own PIN only
+  "arrange-my-dashboard":                [x, x, x, _, _, _], // how they arranged the Dashboard, the same readers (#883)
   "save-my-dashboard":                   [x, x, x, _, _, _], // their own dashboards, the Overview's readers (#770)
   "remove-my-dashboard":                 [x, x, x, _, _, _],
   "link-person-login":                   [x, x, _, _, _, _], // ADMIN: logins it may manage, people in its branches
@@ -90,6 +98,10 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-category":                 [x, _, _, _, _, _],
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
+  "update-company-details":              [x, x, _, _, _, _], // the company's name and logo (#889)
+  "set-company-logo":                    [x, x, _, _, _, _],
+  "remove-company-logo":                 [x, x, _, _, _, _],
+  "set-company-theme":                   [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
   // Stock (docs/specs/stock.md, #753)
   "create-inventory-item":               [x, x, _, _, x, _],
@@ -107,6 +119,23 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "count-stock":                         [_, x, _, _, x, _],
   "approve-stock-count":                 [x, x, _, _, _, _],
   "reject-stock-count":                  [x, x, _, _, _, _],
+  // Purchase orders (docs/specs/stock-management.md, ADR-0017): the workshop
+  // asks, a second person decides, and only a Director may approve their own
+  "submit-purchase-order":               [x, x, _, _, x, _],
+  "approve-purchase-order":              [x, x, _, _, _, _],
+  "reject-purchase-order":               [x, x, _, _, _, _],
+  "self-approve-purchase-order":         [x, _, _, _, _, _],
+  "cancel-purchase-order":               [x, x, _, _, x, _],
+  "receive-purchase-order":              [x, x, _, _, x, _],
+  // Transfer orders: somebody at either end asks, a manager of the source
+  // branch decides and settles, the workshop sends and counts
+  "submit-transfer-order":               [x, x, _, _, x, _],
+  "approve-transfer-order":              [x, x, _, _, _, _],
+  "reject-transfer-order":               [x, x, _, _, _, _],
+  "cancel-transfer-order":               [x, x, _, _, x, _],
+  "dispatch-transfer":                   [x, x, _, _, x, _],
+  "confirm-transfer-arrival":            [x, x, _, _, x, _],
+  "settle-transfer-discrepancy":         [x, x, _, _, _, _],
   // enable-module, disable-module and set-template-preset are platform scope
   // (ADR-0005): a vendor operator runs them, no tenant role does.
 };
@@ -138,5 +167,17 @@ describe("role × command matrix (docs/reference/roles-and-access.md)", () => {
       const withRule = [...new Set(rules.filter((r) => r.commandType === command).map((r) => r.requiredRole))].sort();
       expect(withRule, command).toEqual(rolesOf(row).sort());
     }
+  });
+
+  it("holds a work order at the same amount as an expense, and leaves Direction's own free", () => {
+    const rules = defaultApprovalRules(randomUUID());
+    const of = (command: string) =>
+      rules
+        .filter((rule) => rule.commandType === command && ["DIRECTOR", "ADMIN", "TECHNICIAN"].includes(rule.requiredRole))
+        .map((rule) => `${rule.requiredRole}:${rule.amountMaxMinor ?? "*"}`)
+        .sort();
+    expect(of("create-work-order")).toEqual(["ADMIN:100000", "DIRECTOR:*", "DIRECTOR:100000", "TECHNICIAN:100000"]);
+    expect(of("create-work-order")).toEqual(of("record-expense"));
+    expect(of("complete-work-order")).toEqual(["ADMIN:*", "DIRECTOR:*", "TECHNICIAN:*"]);
   });
 });

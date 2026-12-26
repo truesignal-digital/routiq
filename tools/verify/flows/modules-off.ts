@@ -10,6 +10,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  *
  * Precondition (vendor CLI, see features/settings.md), for example:
  *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module FINANCE
+ * Stock needs Money, and Purchasing needs Stock: turn PURCHASING and INVENTORY off before FINANCE.
  * Turn modules back on with --enable-module, or `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:modules-off --role director --lang en
  *      pnpm verify drive flow:modules-off --role driver --lang fr --viewport 390x844
@@ -34,13 +35,13 @@ const OWNS: Record<Module, { pages: string[]; tabs: string[]; reads: RegExp; pro
   },
   DOCUMENTS: { pages: [], tabs: ["documents"], reads: /^\/v1\/assets\/[^/]+\/documents$/, probe: "" },
   FINANCE: {
-    pages: ["/finance/entries", "/finance/periods", "/more/company"],
+    pages: ["/finance/entries", "/finance/periods"],
     tabs: ["money"],
-    reads: /^\/v1\/(finance\/|approval-thresholds$|assets\/[^/]+\/finance$)/,
+    reads: /^\/v1\/(finance\/|assets\/[^/]+\/finance$)/,
     probe: "/v1/finance/entries",
   },
   ACTIVITIES: {
-    pages: ["/activities", "/more/persons"],
+    pages: ["/activities", "/more/people/staff"],
     tabs: ["trips"],
     reads: /^\/v1\/(activities|persons|places)(\/|$)|^\/v1\/assets\/[^/]+\/readings$/,
     probe: "/v1/activities",
@@ -102,7 +103,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
       await page.goto(new URL(vehiclePath, page.url()).toString());
       await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
       await quiet();
-      const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+      const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
       await sections.getByRole("tab").first().waitFor();
       const tabs = await sections.getByRole("tab").allTextContents();
       log(`VH001 sections: ${tabs.join(", ")}`);

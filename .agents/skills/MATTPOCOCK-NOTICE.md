@@ -8,5 +8,5 @@ Most skills in this directory come unchanged from Matt Pocock's skill pack (http
 | Skill here | Changes |
 |---|---|
 | `pr` | Follows `.github/pull_request_template.md` and adds a Merge danger section. Evidence is the `pnpm verify` reel. Lists this repo's one-way doors. Reads `CONTEXT.md`, not `GLOSSARY.md`. Keeps upstream's `CREDITS.md`. |
-| `retro` | The model may invoke it. Checks are `tools/guards` and CI; reviewer rules go to `code-review` and the `AGENTS.md` rule table, not `CODING_STANDARDS.md`. Points at `correct` for repeated mistakes and at `writing-great-skills`. |
+| `retro` | The model may invoke it. Checks are `tools/guards` and CI; reviewer rules go to `code-review` and the rule table in `correct`, not `CODING_STANDARDS.md`. Points at `correct` for repeated mistakes and at `writing-great-skills`. |
 | `to-tickets` | The model may invoke it: `disable-model-invocation` and the Codex `allow_implicit_invocation: false` policy are removed, and the description says when to use it. The body is upstream's. |

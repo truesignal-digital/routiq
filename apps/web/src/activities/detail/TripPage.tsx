@@ -1,15 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Route, TriangleAlert } from "lucide-react";
+import { CalendarClock, Route, TriangleAlert } from "lucide-react";
 import type { ActivityDetail } from "@routiq/contracts";
-import { MetricStrip, type MetricTiles } from "@/components/metric-strip.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-page.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import type { StatusBlockProps } from "@/components/status-block.js";
 import { formatDateTime, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
-import { postedNetMinor } from "./ActivityMoney.js";
+import { tripStage } from "../TripStatusBadge.js";
+import { anyCounted, postedNetMinor, WAITING_LABEL, waitingMinor } from "./ActivityMoney.js";
 
 export const TRIP_TABS = ["overview", "legs", "money", "history"] as const;
 export type TripTab = (typeof TRIP_TABS)[number];
@@ -36,10 +36,15 @@ export function postedTotals(entries: readonly Entry[]): { revenue: number; expe
   return { revenue, expenses, revenueLines };
 }
 
-/** The carriers' meter at departure and at arrival: the readings the completeness check looks for. */
+/**
+ * The carriers' meter at departure and at arrival, the readings the
+ * completeness check looks for, and the newest one taken along the way until
+ * the arrival is read.
+ */
 export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readings">): {
   start: Reading | undefined;
   end: Reading | undefined;
+  onTheWay: Reading | undefined;
 } {
   const carriers = activity.segments.filter((segment) => segment.role === "PRIMARY" || segment.role === "SUBSTITUTE");
   const live = activity.readings.filter((reading) => reading.supersededById === null);
@@ -47,31 +52,51 @@ export function tripReadings(activity: Pick<ActivityDetail, "segments" | "readin
   const last = carriers[carriers.length - 1];
   const at = (source: Reading["source"], assetId: string | undefined) =>
     live.find((reading) => reading.source === source && reading.assetId === assetId);
-  return { start: at("ACTIVITY_START", first?.assetId), end: at("ACTIVITY_END", last?.assetId) };
+  const start = at("ACTIVITY_START", first?.assetId);
+  const end = at("ACTIVITY_END", last?.assetId);
+  const onTheWay = live
+    .filter((reading) => reading !== start)
+    .reduce<Reading | undefined>(
+      (newest, reading) => (newest === undefined || reading.observedAt > newest.observedAt ? reading : newest),
+      undefined,
+    );
+  return { start, end, onTheWay: end === undefined ? onTheWay : undefined };
 }
 
 /**
- * The status block's sentence for a trip: on the road, waiting to be closed;
- * or closed with things missing, which only a reopen can fill. Nothing for a
- * complete trip.
+ * The status block's sentence for a trip not closed yet (still to leave, out
+ * now, or back and waiting to be closed), or closed with things missing, which
+ * only a reopen can fill. Nothing for a complete trip.
  */
 export function useTripStatus(
   activity: ActivityDetail,
   actions: { close: ReactNode; complete: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const stage = tripStage(activity);
 
-  if (activity.status === "OPEN") {
+  if (stage === "startsLater") {
+    return {
+      tone: "neutral",
+      icon: CalendarClock,
+      lead: t("activities.state.startsLater"),
+      follow: t("activities.detail.status.startsLaterFollow", {
+        date: formatDateTime(activity.startedAt, i18n.resolvedLanguage),
+      }),
+    };
+  }
+
+  if (stage === "running" || stage === "toClose") {
     return {
       tone: "waiting",
       icon: Route,
-      lead: t("activities.state.onTheRoad"),
-      follow: t("activities.detail.status.openFollow"),
+      lead: t(`activities.state.${stage}`),
+      follow: t(stage === "running" ? "activities.detail.status.openFollow" : "activities.detail.status.toCloseFollow"),
       action: actions.close ?? undefined,
     };
   }
 
-  if (activity.status === "CLOSED" && activity.completeness === "COMPLETE_WITH_EXCEPTIONS") {
+  if (stage === "closedWithGaps") {
     return {
       tone: "waiting",
       icon: TriangleAlert,
@@ -85,7 +110,7 @@ export function useTripStatus(
             <ul className="flex flex-wrap gap-2">
               {activity.completenessCodes.map((code) => (
                 <li key={code}>
-                  <StatusBadge tone="warning" icon={null}>
+                  <StatusBadge tone="warning" icon={null} className="h-auto max-w-full whitespace-normal text-start">
                     {t(`warnings.${code}`)}
                   </StatusBadge>
                 </li>
@@ -102,8 +127,7 @@ export function useTripStatus(
 }
 
 /**
- * The trip's Overview: four figures, then its facts in the groups of the sheet
- * that recorded it. A fact nobody recorded reads "Not recorded". No "Add":
+ * The trip's Overview: its facts in the groups of the sheet that recorded it. A fact nobody recorded reads "Not recorded". No "Add":
  * the departure and arrival readings are the sheet's, and what a closed trip
  * misses is added by reopening it (the status block says so).
  */
@@ -117,7 +141,7 @@ export function TripOverview({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const { start, end } = tripReadings(activity);
+  const { start, end, onTheWay } = tripReadings(activity);
   const km = (reading: Reading | undefined) =>
     reading === undefined
       ? null
@@ -126,29 +150,8 @@ export function TripOverview({
           unit: t(`activities.detail.readings.units.${reading.readingType}`),
         });
 
-  const tiles: MetricTiles = [
-    {
-      label: t("activities.detail.overview.started"),
-      value: activity.startedAt === null ? null : formatDateTime(activity.startedAt, locale),
-    },
-    {
-      label: t("activities.detail.overview.ended"),
-      value: activity.endedAt === null ? null : formatDateTime(activity.endedAt, locale),
-    },
-    {
-      label: t("activities.detail.overview.distance"),
-      value: activity.distanceKm === null ? null : t("activities.detail.km", { count: activity.distanceKm }),
-    },
-    {
-      label: t("activities.detail.overview.legs"),
-      value: String(activity.legCount),
-    },
-  ];
-
   return (
     <div className="flex flex-col gap-5">
-      <MetricStrip tiles={tiles} />
-
       <FactsSection title={t("activities.detail.sections.truckAndCrew")}>
         <Fact
           label={t("activities.detail.truck")}
@@ -189,8 +192,29 @@ export function TripOverview({
             )
           }
         />
+        <Fact
+          label={t("activities.detail.overview.started")}
+          value={activity.startedAt === null ? null : formatDateTime(activity.startedAt, locale)}
+        />
         <Fact label={t("activities.detail.startKm")} value={km(start)} />
+        {onTheWay !== undefined && (
+          <Fact
+            label={t("activities.detail.lastKm")}
+            value={t("activities.detail.readingOnDay", {
+              reading: km(onTheWay),
+              date: formatDateTime(onTheWay.observedAt, locale),
+            })}
+          />
+        )}
+        <Fact
+          label={t("activities.detail.overview.ended")}
+          value={activity.endedAt === null ? null : formatDateTime(activity.endedAt, locale)}
+        />
         <Fact label={t("activities.detail.endKm")} value={km(end)} />
+        <Fact
+          label={t("activities.detail.overview.distance")}
+          value={activity.distanceKm === null ? null : t("activities.detail.km", { count: activity.distanceKm })}
+        />
       </FactsSection>
 
       <FactsSection title={t("activities.detail.sections.job")}>
@@ -223,6 +247,8 @@ export function TripMoneyBox({ entries, onOpen }: { entries: readonly Entry[]; o
   const locale = i18n.language;
   const result = profitOrLoss(postedNetMinor(entries), { locale });
   const { revenue, expenses, revenueLines } = postedTotals(entries);
+  const counted = anyCounted(entries);
+  const waiting = waitingMinor(entries);
   const money = (minor: number) => formatMoney(minor, { locale });
 
   return (
@@ -240,49 +266,27 @@ export function TripMoneyBox({ entries, onOpen }: { entries: readonly Entry[]; o
     >
       <dl>
         <ContextRow
-          strong
+          strong={counted}
           label={result.label}
-          value={result.amount}
+          value={counted ? result.amount : t("activities.detail.moneySummary.nothingCounted")}
         />
-        <ContextRow
-          label={t("activities.detail.moneyBox.revenue")}
-          value={revenueLines === 0 ? <NotRecorded /> : money(revenue)}
-        />
-        <ContextRow label={t("activities.detail.moneyBox.expenses")} value={money(expenses)} />
+        {counted && (
+          <>
+            <ContextRow
+              label={t("activities.detail.moneyBox.revenue")}
+              value={revenueLines === 0 ? <NotRecorded /> : money(revenue)}
+            />
+            <ContextRow label={t("activities.detail.moneyBox.expenses")} value={money(expenses)} />
+          </>
+        )}
+        {(["revenue", "expenses"] as const).map((side) =>
+          waiting[side] === 0 ? null : (
+            <ContextRow key={side} label={t(WAITING_LABEL[side])} value={money(waiting[side])} />
+          ),
+        )}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">{t("activities.detail.moneySummary.postedOnly")}</p>
-    </ContextBox>
-  );
-}
-
-/** The trucks the trip ran on, each opening its workspace. */
-export function TripLinked({ activity }: { activity: ActivityDetail }) {
-  const { t } = useTranslation();
-  const seen = new Set<string>();
-  const assets = activity.segments.filter((segment) => {
-    if (seen.has(segment.assetId)) return false;
-    seen.add(segment.assetId);
-    return true;
-  });
-
-  return (
-    <ContextBox title={t("record.linked")}>
-      {assets.length === 0 ? (
-        <p className="text-muted-foreground">{t("activities.detail.notLinked")}</p>
-      ) : (
-        <div className="flex flex-col gap-1">
-          {assets.map((segment) => (
-            <Link
-              key={segment.assetId}
-              to="/assets/$assetId"
-              params={{ assetId: segment.assetId }}
-              className="inline-flex min-h-11 items-center gap-2 underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
-            >
-              <span className="tabular-nums">{segment.assetCode}</span>
-              <span className="text-muted-foreground no-underline">{t(`activities.roles.${segment.role}`)}</span>
-            </Link>
-          ))}
-        </div>
+      {counted && waiting.revenue + waiting.expenses > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">{t("activities.detail.moneySummary.postedOnly")}</p>
       )}
     </ContextBox>
   );

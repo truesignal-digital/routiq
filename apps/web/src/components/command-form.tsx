@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleCheck } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ErrorBanner } from "@/components/error-banner.js"
@@ -33,17 +33,18 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useBackButton } from "@/lib/back-button"
 import { errorMessage } from "@/lib/error-message.js"
 import { useCommandLabel, type CommandLabelRef } from "@/commands/labels.js"
 import { cn } from "@/lib/utils"
 
 /**
- * Where a command form is hosted. `dialog` and `sheet` own their overlay;
- * `panel` renders inside an overlay the host already holds (a record panel's
- * page stack), so the host decides what closing means; `page` sits in the flow
- * of a screen.
+ * Where a command form is hosted (ADR-0018: you read in the side panel, you
+ * type in a dialog). `dialog` owns its `FormDialog`; `panel` renders inside a
+ * `FormDialog` the host already holds, so the host decides what closing means;
+ * `page` sits in the flow of a screen.
  */
-export type CommandSurface = "dialog" | "sheet" | "panel" | "page"
+export type CommandSurface = "dialog" | "panel" | "page"
 
 /**
  * The six form layouts (docs/design/consistency/form-layouts.html). Set by
@@ -58,10 +59,34 @@ export type FormLayoutKind =
   | "long-capture"
   | "edit-in-place"
 
-/** The record a panel form was opened from: the back arrow returns to it. */
+/** The record a form was opened from: on a phone, where the form covers it, the back arrow returns to it. */
 export interface CommandFormBack {
   label: string
   onBack: () => void
+}
+
+interface FormHost {
+  back?: CommandFormBack | undefined
+  title?: string | undefined
+}
+
+const FormHostContext = createContext<FormHost>({})
+
+/**
+ * A step before the form, inside the same `FormDialog`: the list it was chosen
+ * from. That step is gone from the screen on every size, so its way back shows
+ * on every size, unlike a form's own `back`. `title` names the form in the
+ * words the member just chose instead of its own.
+ */
+export function FormHostStep({ back, title, children }: FormHost & { children: ReactNode }) {
+  const host = useMemo(() => ({ back, title }), [back, title])
+  return <FormHostContext.Provider value={host}>{children}</FormHostContext.Provider>
+}
+
+/** The title for a form's second step, which is no longer what the member chose. */
+export function FormOwnTitle({ children }: { children: ReactNode }) {
+  const { back } = useContext(FormHostContext)
+  return <FormHostStep back={back}>{children}</FormHostStep>
 }
 
 /** A field the last submit left invalid, for the summary above the form. */
@@ -76,14 +101,22 @@ export interface CommandFormCopy {
   body: string
 }
 
+/** What replaces the form once its command committed: what was saved, and what comes next. */
+export interface CommandFormDone {
+  title: string
+  body: ReactNode
+  /** The one follow-up a host offers; Close alone without it. */
+  action?: { label: string; onClick: () => void } | undefined
+}
+
 type CommandFormChrome =
   | { surface: "page"; title?: ReactNode }
-  | { surface: "dialog" | "sheet" | "panel"; title: ReactNode }
+  | { surface: "dialog" | "panel"; title: ReactNode }
 
 export type CommandFormProps = CommandFormChrome & {
   description?: ReactNode | undefined
-  /** Sheet only: repeating rows (cost lines) take the 560 px Line items width. */
-  width?: FormPanelWidth | undefined
+  /** Dialog only: repeating rows (cost lines) take the 640 px Line items width. */
+  width?: FormDialogWidth | undefined
   /** Panel only: the record this form belongs to. */
   back?: CommandFormBack | undefined
   /**
@@ -94,17 +127,19 @@ export type CommandFormProps = CommandFormChrome & {
   error?: string | undefined
   /** Fields the last submit left invalid; nothing was sent. */
   issues?: readonly FormIssue[] | undefined
+  /** How many times the form was submitted: each failed one points at what to fix again. */
+  attempt?: number | undefined
   /** Codes that are information rather than failure, shown as a note. */
   informativeCodes?: readonly string[] | undefined
   /** Wording for the two replacing states, when the generic one is too vague. */
   conflict?: CommandFormCopy | undefined
   approval?: CommandFormCopy | undefined
   /**
-   * Replaces the form once the command committed, when the host offers one
-   * follow-up (Record again after a cancellation, #426). Close comes first,
-   * the follow-up last.
+   * Replaces the form once the command committed: somebody else acts next, or
+   * the host offers a follow-up (Record again after a cancellation, #426).
+   * Close comes first, the follow-up last.
    */
-  done?: (CommandFormCopy & { action: { label: string; onClick: () => void } }) | undefined
+  done?: CommandFormDone | undefined
   /** What "Refresh" does after a conflict. Defaults to dismissing the form. */
   onReload?: (() => void | Promise<void>) | undefined
   /**
@@ -120,6 +155,8 @@ export type CommandFormProps = CommandFormChrome & {
   hideCancel?: boolean | undefined
   ready: boolean
   submitting: boolean
+  /** A value differs from how the form opened: a pick in a list or a calendar fires no input event. */
+  changed?: boolean | undefined
   onSubmit: () => void
   onDismiss: () => void
   className?: string | undefined
@@ -127,6 +164,8 @@ export type CommandFormProps = CommandFormChrome & {
   kind?: FormLayoutKind | undefined
   /** What happens after submit, left of the buttons (FormLayout forms). */
   hint?: ReactNode | undefined
+  /** Who acts once this is sent, on its own line above the buttons. */
+  next?: ReactNode | undefined
   children: ReactNode
 }
 
@@ -148,67 +187,70 @@ export function CommandForm(props: CommandFormProps) {
 
   if (surface === "dialog") {
     return (
-      <Dialog open onOpenChange={(open) => !open && onDismiss()}>
-        {/* The fields scroll between the title and the footer, so neither
-            leaves a window shorter than the form (#470). */}
-        <DialogContent
-          className={cn(
-            "grid-rows-[auto_minmax(0,1fr)] overflow-hidden",
-            props.kind === "decision" && "sm:max-w-[440px]",
-            props.className,
-          )}
-        >
-          <DialogHeader>
-            <DialogTitle>{props.title}</DialogTitle>
-            {props.description !== undefined && (
-              <DialogDescription>{props.description}</DialogDescription>
-            )}
-          </DialogHeader>
-          <CommandFormBody {...props} />
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        onClose={onDismiss}
+        width={props.width ?? (props.kind === "decision" ? "decision" : "record")}
+        className={props.className}
+      >
+        <CommandFormFrame {...props} />
+      </FormDialog>
     )
   }
 
-  if (surface === "sheet") {
-    return <CommandFormSheet {...props} />
-  }
-
-  if (surface === "panel") {
-    return <CommandFormPanel {...props} />
-  }
+  if (surface === "panel") return <CommandFormFrame {...props} />
 
   return <CommandFormBody {...props} />
 }
 
-function CommandFormSheet(props: CommandFormProps) {
-  return (
-    <FormPanel onClose={props.onDismiss} width={props.width} className={props.className}>
-      <CommandFormPanel {...props} />
-    </FormPanel>
-  )
+export type FormDialogWidth = "decision" | "record" | "line-items"
+
+const DIALOG_WIDTH: Readonly<Record<FormDialogWidth, string>> = {
+  decision: "data-[side=center]:max-w-[440px]",
+  record: "data-[side=center]:max-w-[480px]",
+  "line-items": "data-[side=center]:max-w-[640px]",
 }
 
-export type FormPanelWidth = "record" | "line-items"
+/**
+ * The form's frame: a centred dialog on a computer, a bottom sheet on a phone.
+ * The title and the footer stay put and only the fields scroll, so neither
+ * leaves a window shorter than the form (#470, #780).
+ */
+export function formDialogClassName(width: FormDialogWidth = "record"): string {
+  return cn("gap-0 overflow-hidden data-[side=bottom]:max-h-[92dvh] data-[side=bottom]:rounded-t-xl", DIALOG_WIDTH[width])
+}
 
 /**
- * The side panel's frame: a right sheet on desktop (440 px, 560 for Line
- * items), a bottom sheet on phone. Shared by every surface that hosts a form
- * in a sheet, so they all have one width and one close rule.
+ * The side panel a record is read in: a right sheet on a computer, a bottom
+ * sheet on a phone. Nothing is typed in it; its actions open a `FormDialog`.
  */
-export function formPanelClassName(
-  isMobile: boolean,
-  width: FormPanelWidth = "record",
-): string {
-  return cn(
-    // The sticky footer (up to two lines of hint and the buttons) sits over the
-    // scrolled content: a field scrolled or focused into view stops above it (#780).
-    "gap-0 overflow-y-auto scroll-pb-28",
-    isMobile
-      ? "h-[92dvh] max-h-[92dvh] rounded-t-xl"
-      : width === "line-items"
-        ? "data-[side=right]:w-full data-[side=right]:sm:max-w-[560px]"
-        : "data-[side=right]:w-full data-[side=right]:sm:max-w-[440px]",
+export function RecordSheet({
+  open = true,
+  onClose,
+  closesOnBack = true,
+  children,
+}: {
+  open?: boolean | undefined
+  onClose: () => void
+  /** Off when the address names the record, so Back closes it on its own. */
+  closesOnBack?: boolean | undefined
+  children: ReactNode
+}) {
+  const isMobile = useIsMobile()
+  return (
+    <Sheet open={open} closesOnBack={closesOnBack} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side={isMobile ? "bottom" : "right"}
+        className={cn(
+          // The sticky footer sits over the scrolled content: what is focused stops above it.
+          "gap-0 overflow-y-auto scroll-pb-28",
+          isMobile
+            ? "h-[92dvh] max-h-[92dvh] rounded-t-xl"
+            : "data-[side=right]:w-full data-[side=right]:sm:max-w-[440px]",
+        )}
+      >
+        {children}
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -222,10 +264,10 @@ interface DiscardGuard {
 const DiscardGuardContext = createContext<DiscardGuard | undefined>(undefined)
 
 /**
- * Closing a form with typed data asks first. The host owning the sheet holds
- * the guard; the form marks it on any input and asks it before Cancel.
+ * Closing a form with typed data asks first. The `FormDialog` holds the guard;
+ * the form marks it on any input or changed value and asks it before Cancel.
  */
-export function useDiscardGuard() {
+function useDiscardGuard() {
   const typed = useRef(false)
   const [leaving, setLeaving] = useState<(() => void) | undefined>()
   const guard = useMemo<DiscardGuard>(
@@ -257,8 +299,8 @@ export function useDiscardGuard() {
   return { guard, dialog }
 }
 
-/** Wraps a sheet's content so the forms inside it report typing to the guard. */
-export function DiscardGuardScope({
+/** Wraps a dialog's content so the form inside it reports typing to the guard. */
+function DiscardGuardScope({
   guard,
   children,
 }: {
@@ -274,7 +316,7 @@ export function DiscardGuardScope({
   )
 }
 
-/** Cancel inside a guarded sheet asks before it drops typed data. */
+/** Cancel inside a guarded dialog asks before it drops typed data. */
 export function useGuardedDismiss(onDismiss: () => void): () => void {
   const guard = useContext(DiscardGuardContext)
   return () => (guard === undefined ? onDismiss() : guard.confirm(onDismiss))
@@ -313,11 +355,12 @@ function DiscardDialog({
 }
 
 /**
- * A form in the side panel, for forms that render their own fields and
- * footer. `onClose` runs when the operator closes the sheet (×, Escape, the
- * backdrop), after the discard question when something was typed.
+ * The dialog every form opens in, for a form that renders its own fields and
+ * footer or a host that holds the form. `onClose` runs when the operator
+ * closes it (×, Escape, the backdrop), after the discard question when
+ * something was typed.
  */
-export function FormPanel({
+export function FormDialog({
   open = true,
   onClose,
   width,
@@ -326,7 +369,7 @@ export function FormPanel({
 }: {
   open?: boolean | undefined
   onClose: () => void
-  width?: FormPanelWidth | undefined
+  width?: FormDialogWidth | undefined
   className?: string | undefined
   children: ReactNode
 }) {
@@ -341,26 +384,52 @@ export function FormPanel({
   return (
     <Sheet open={open} onOpenChange={(next) => !next && guard.confirm(onClose)}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
-        className={cn(formPanelClassName(isMobile, width), className)}
+        side={isMobile ? "bottom" : "center"}
+        className={cn(formDialogClassName(width), className)}
       >
-        <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
+        {/* A form opened over another one goes back to nothing of the first one's host. */}
+        <FormHostStep>
+          <DiscardGuardScope guard={guard}>{children}</DiscardGuardScope>
+        </FormHostStep>
         {dialog}
       </SheetContent>
     </Sheet>
   )
 }
 
-/** The header every panel form opens with: verb title, one-line description. */
-export function FormPanelHeader({
+/** The way back from a form, asking first when something was typed. The phone's Back button takes it too. */
+function BackButton({ back, className }: { back: CommandFormBack; className?: string | undefined }) {
+  const { t } = useTranslation()
+  const goBack = useGuardedDismiss(back.onBack)
+  useBackButton(true, goBack)
+  return (
+    <button
+      type="button"
+      onClick={goBack}
+      aria-label={t("commandForm.backTo", { record: back.label })}
+      className={cn(
+        "mb-3 flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      <ArrowLeft className="size-4 shrink-0" aria-hidden />
+      <span className="truncate font-medium">{back.label}</span>
+    </button>
+  )
+}
+
+/** The header every form dialog opens with: verb title, one-line description. */
+export function FormDialogHeader({
   title,
   description,
 }: {
   title: ReactNode
   description?: ReactNode | undefined
 }) {
+  const { back } = useContext(FormHostContext)
   return (
-    <div className="border-b px-4 pt-3 pb-4 pr-12">
+    <div className="shrink-0 border-b px-4 pt-3 pb-4 pr-12">
+      {back !== undefined && <BackButton back={back} />}
       <SheetTitle className="text-lg leading-snug font-semibold">{title}</SheetTitle>
       {description !== undefined && (
         <SheetDescription className="mt-1">{description}</SheetDescription>
@@ -369,8 +438,8 @@ export function FormPanelHeader({
   )
 }
 
-/** Cancel in a panel form's footer: asks before it drops typed data. */
-export function FormPanelCancel({
+/** Cancel in a form dialog's footer: asks before it drops typed data. */
+export function FormDialogCancel({
   onDismiss,
   children,
 }: {
@@ -385,42 +454,42 @@ export function FormPanelCancel({
   )
 }
 
-/** The panel's sticky footer: cancel, then submit last. */
-export function FormPanelFooter({ children }: { children: ReactNode }) {
+/** The fields of a form dialog: the only part that scrolls. */
+export function FormDialogFields({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+}
+
+/** The dialog's fixed footer: cancel, then submit last. */
+export function FormDialogFooter({ children }: { children: ReactNode }) {
   return (
-    <SheetFooter className="sticky bottom-0 z-20 flex-row justify-end gap-2 border-t bg-popover">
+    <SheetFooter className="shrink-0 flex-row justify-end gap-2 border-t bg-popover">
       {children}
     </SheetFooter>
   )
 }
 
-/** The panel page: a header with the way back, then the body and a sticky footer. */
-function CommandFormPanel(props: CommandFormProps) {
-  const { t } = useTranslation()
+/** A header with the way back, then the fields and a fixed footer. */
+function CommandFormFrame(props: CommandFormProps) {
+  const host = useContext(FormHostContext)
 
   return (
     <>
       <div
         className={cn(
-          "border-b pr-12",
+          "shrink-0 border-b pr-12",
           props.kind === undefined ? "px-4 pt-3 pb-4" : "py-4 pl-[18px]",
         )}
       >
-        {props.back !== undefined && (
-          <button
-            type="button"
-            onClick={props.back.onBack}
-            aria-label={t("commandForm.backTo", { record: props.back.label })}
-            className="mb-3 flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <ArrowLeft className="size-4 shrink-0" aria-hidden />
-            <span className="truncate font-medium">{props.back.label}</span>
-          </button>
+        {props.back !== undefined ? (
+          <BackButton back={props.back} className="md:hidden" />
+        ) : (
+          // Once saved there is nothing to choose again: Close is the one way on.
+          host.back !== undefined && props.done === undefined && <BackButton back={host.back} />
         )}
         <SheetTitle className="text-lg leading-snug font-semibold">
-          {props.title}
+          {host.title ?? props.title}
         </SheetTitle>
-        {props.description !== undefined && (
+        {props.description !== undefined && props.done === undefined && (
           <SheetDescription className={cn("mt-1", props.kind !== undefined && "text-[13px]")}>
             {props.description}
           </SheetDescription>
@@ -437,14 +506,25 @@ function CommandFormBody(props: CommandFormProps) {
   const label = useCommandLabel()
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
-  const { surface, error, ready, submitting, onSubmit, onDismiss } = props
+  const { surface, error, ready, submitting, changed = false, onSubmit, onDismiss } = props
   const outcome = outcomeOf(error)
   const guard = useContext(DiscardGuardContext)
   const dismiss = useGuardedDismiss(onDismiss)
-  // A record panel keeps its guard after this form goes back to the record.
+  // A host's dialog can show another form after this one: it starts clean.
   useEffect(() => () => guard?.clear(), [guard])
-  // A dialog or a sheet takes the class on its overlay; a page or a panel
-  // page has only the form to put it on.
+  useEffect(() => {
+    if (changed) guard?.markTyped()
+  }, [changed, guard])
+  // Once saved, closing loses nothing: no discard question.
+  const saved = props.done !== undefined
+  const doneRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!saved) return
+    guard?.clear()
+    doneRef.current?.focus()
+  }, [saved, guard])
+  // A dialog takes the class on its overlay; a page or a panel has only the
+  // form to put it on.
   const bodyClassName =
     surface === "page" || surface === "panel" ? props.className : undefined
 
@@ -452,21 +532,29 @@ function CommandFormBody(props: CommandFormProps) {
     const { done } = props
     return (
       <div className={cn(surfaceBodyClass(surface), bodyClassName)}>
-        <div className={cn(surface === "panel" || surface === "sheet" ? "p-4" : undefined)}>
-          <div role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success-foreground">
-            <p className="font-semibold">{done.title}</p>
-            <p className="mt-1">{done.body}</p>
+        <div className={surface === "page" ? undefined : "min-h-0 flex-1 overflow-y-auto p-4"}>
+          <div ref={doneRef} role="status" tabIndex={-1} className="flex gap-3 text-sm outline-none">
+            <CircleCheck className="mt-0.5 size-5 shrink-0 text-success-foreground" aria-hidden />
+            <div>
+              <p className="text-base leading-snug font-semibold">{done.title}</p>
+              <div className="mt-1">{done.body}</div>
+            </div>
           </div>
         </div>
         <Footer surface={surface}>
-          {[
-            <Button key="close" type="button" variant="outline" className="flex-1 sm:flex-none" onClick={onDismiss}>
-              {t("commandForm.close")}
-            </Button>,
-            <Button key="action" type="button" className="flex-1 sm:flex-none" onClick={done.action.onClick}>
+          <Button
+            type="button"
+            variant={done.action === undefined ? "default" : "outline"}
+            className="flex-1 sm:flex-none"
+            onClick={onDismiss}
+          >
+            {t("commandForm.close")}
+          </Button>
+          {done.action !== undefined && (
+            <Button type="button" className="flex-1 sm:flex-none" onClick={done.action.onClick}>
               {done.action.label}
-            </Button>,
-          ]}
+            </Button>
+          )}
         </Footer>
       </div>
     )
@@ -490,7 +578,7 @@ function CommandFormBody(props: CommandFormProps) {
 
     return (
       <div className={cn(surfaceBodyClass(surface), bodyClassName)}>
-        <div className={cn(surface === "panel" || surface === "sheet" ? "p-4" : undefined)}>
+        <div className={surface === "page" ? undefined : "min-h-0 flex-1 overflow-y-auto p-4"}>
           <div
             role={outcome === "conflict" ? "alert" : "status"}
             className={cn(
@@ -576,9 +664,9 @@ function CommandFormBody(props: CommandFormProps) {
         data-slot="command-form-body"
         className={cn(
           "flex flex-col gap-4",
-          (surface === "panel" || surface === "sheet") &&
-            (props.kind === undefined ? "p-4" : "px-[18px] py-4"),
-          surface === "dialog" && "-mx-4 -my-1 min-h-0 overflow-y-auto px-4 py-1",
+          // What is focused stops above the edge, so the message under it shows too.
+          surface !== "page" && "min-h-0 flex-1 overflow-y-auto scroll-pb-16",
+          surface !== "page" && (props.kind === undefined ? "p-4" : "px-[18px] py-4"),
         )}
       >
         {surface === "page" && props.title !== undefined && (
@@ -588,7 +676,7 @@ function CommandFormBody(props: CommandFormProps) {
           <p className="text-sm text-muted-foreground">{props.description}</p>
         )}
         {props.issues !== undefined && props.issues.length > 0 && (
-          <ErrorSummary issues={props.issues} form={formRef} />
+          <WhatToFix key={props.attempt} issues={props.issues} form={formRef} />
         )}
         {error !== undefined &&
           (informative ? (
@@ -603,6 +691,7 @@ function CommandFormBody(props: CommandFormProps) {
           ))}
         {props.children}
       </div>
+      {props.next}
       {/* Submit is last on every surface, desktop and phone. */}
       <Footer surface={surface} kind={props.kind} hint={props.hint}>
         {[cancel, submit]}
@@ -610,6 +699,34 @@ function CommandFormBody(props: CommandFormProps) {
     </form>
   )
 }
+
+/**
+ * One thing to fix is said once, under its field, and the cursor goes there.
+ * A list over the fields only helps from two things on, or when the one field
+ * cannot take the cursor.
+ */
+function WhatToFix(props: { issues: readonly FormIssue[]; form: RefObject<HTMLFormElement | null> }) {
+  const { issues, form } = props
+  const [alone, setAlone] = useState(issues.length === 1)
+  const issue = useRef(issues[0])
+  useEffect(() => {
+    if (!alone) return
+    const focusField = () => {
+      issue.current?.focus()
+      const focused = document.activeElement
+      return focused instanceof HTMLElement && focused.matches(FIELD_CONTROL) && form.current?.contains(focused) === true
+    }
+    if (focusField()) return
+    // A folded group opens in the same commit as this one: its field takes the cursor after it.
+    const retry = setTimeout(() => {
+      if (!focusField()) setAlone(false)
+    })
+    return () => clearTimeout(retry)
+  }, [alone, form])
+  return alone ? null : <ErrorSummary {...props} />
+}
+
+const FIELD_CONTROL = "input, textarea, select, button:not([type=submit])"
 
 /**
  * What the last submit left to fix, named by each field's own label. It takes
@@ -661,20 +778,18 @@ function ErrorSummary({
 
 function fieldLabel(form: HTMLFormElement | null, name: string): string | undefined {
   const control = form?.elements.namedItem(name)
-  const label = control instanceof HTMLElement ? (control as HTMLInputElement).labels?.[0] : undefined
+  // A picker is a button with no name, and a choice answers with a list of
+  // radios: the kit's frame names both.
+  const label =
+    (control instanceof HTMLElement ? (control as HTMLInputElement).labels?.[0] : undefined) ??
+    form?.querySelector(`[data-field=${JSON.stringify(name)}] [data-slot="kit-label"]`)
   return label?.textContent?.replace(/\*\s*$/, "").trim() || undefined
 }
 
 function surfaceBodyClass(surface: CommandSurface): string {
-  switch (surface) {
-    case "dialog":
-      return "flex min-h-0 flex-col gap-4"
-    case "page":
-      return "flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
-    case "panel":
-    case "sheet":
-      return "flex flex-1 flex-col"
-  }
+  return surface === "page"
+    ? "flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
+    : "flex min-h-0 flex-1 flex-col"
 }
 
 function Footer({
@@ -689,16 +804,13 @@ function Footer({
   children: ReactNode
 }) {
   if (kind !== undefined) return <LayoutFooter surface={surface} kind={kind} hint={hint}>{children}</LayoutFooter>
-  if (surface === "dialog") {
-    return <DialogFooter className="flex-row justify-end">{children}</DialogFooter>
-  }
   if (surface === "page") return <div className="flex gap-2">{children}</div>
-  return <FormPanelFooter>{children}</FormPanelFooter>
+  return <FormDialogFooter>{children}</FormDialogFooter>
 }
 
 /**
  * A layout's footer: the hint on the left (above on a phone), Cancel then the
- * submit on the right. 64 px tall and sticky wherever the body scrolls.
+ * submit on the right. 64 px tall, and always in view.
  */
 function LayoutFooter({
   surface,
@@ -721,8 +833,9 @@ function LayoutFooter({
       <div
         className={cn(
           "flex w-full gap-2 sm:ml-auto sm:w-auto",
-          // A decision's buttons stack on a phone, the verb last.
-          kind === "decision" && "flex-col sm:flex-row",
+          // A decision's buttons stack on a phone, the verb last. A grid, because
+          // the buttons' `flex-1` in a column shrinks them below their height.
+          kind === "decision" && "grid sm:flex",
         )}
       >
         {children}
@@ -730,9 +843,6 @@ function LayoutFooter({
     </>
   )
   const measures = "flex min-h-16 flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-4"
-  if (surface === "dialog") {
-    return <DialogFooter className={cn(measures, "sm:justify-start")}>{row}</DialogFooter>
-  }
   if (surface === "page") {
     return (
       <div
@@ -749,7 +859,7 @@ function LayoutFooter({
   return (
     <SheetFooter
       data-slot="form-footer"
-      className={cn(measures, "sticky bottom-0 z-20 border-t bg-popover px-[18px]")}
+      className={cn(measures, "shrink-0 border-t bg-popover px-[18px]")}
     >
       {row}
     </SheetFooter>

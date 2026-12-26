@@ -11,7 +11,7 @@ import {
   type ListSort,
 } from "@routiq/contracts";
 import { entryEvidenceState } from "@routiq/domain";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, not, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -30,7 +30,8 @@ import {
   stockMovements,
   workOrders,
 } from "../db/schema.js";
-import { commandActors, toActor } from "./actors.js";
+import { commandActors, lastEvents, toActor } from "./actors.js";
+import { evidenceStillDueSql } from "./asset-attention.js";
 import {
   entryArtifactCountSql,
   entryEvidenceFiles,
@@ -61,14 +62,19 @@ import { defineRead, ENTRIES_GATE, LEDGER_GATE } from "./define-read.js";
 import {
   cancelledBySql,
   cancelsSql,
+  eventCountSql,
   foldedCancellationSql,
   toEntryCancellation,
 } from "./entry-cancellation.js";
 import type { AuthContext } from "../auth/types.js";
+import { likePattern } from "./like-pattern.js";
+import type { TenantTx } from "../db/tenant.js";
 import { canReadEntry, readableEntrySql } from "./money-scope.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
 import { sendReadFailure } from "./read-gate.js";
+import { recordedAgainAfter, refusalToAnswerSql } from "./refused-entry.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { settlementStates } from "./settlements.js";
 import { workspaceTimezone } from "./workspace-day.js";
 
 const entrySortFields = [
@@ -201,8 +207,23 @@ export function entryFilterConditions(
   filters: EntryFilters,
   options: { withAllocations?: boolean } = {},
 ): SQL[] {
-  const { status, direction, periodCode, economicMonth, evidence, assetId, branchId, supplier } =
-    filters;
+  const {
+    status,
+    direction,
+    periodCode,
+    economicMonth,
+    economicFrom,
+    economicTo,
+    evidence,
+    assetId,
+    vehicle,
+    search,
+    branchId,
+    supplier,
+    category,
+    recordedBy,
+    refused,
+  } = filters;
   const conditions: SQL[] = [readableEntrySql(auth)];
   // Money lists money that moved. An allocation entry (a part's cost moved
   // from the store to a vehicle, #758) is listed only on that vehicle's
@@ -230,6 +251,12 @@ export function entryFilterConditions(
     conditions.push(gte(financialEntries.economicDate, from));
     conditions.push(lt(financialEntries.economicDate, to));
   }
+  if (economicFrom) {
+    conditions.push(gte(financialEntries.economicDate, economicFrom));
+  }
+  if (economicTo) {
+    conditions.push(lte(financialEntries.economicDate, economicTo));
+  }
   if (evidence === "MISSING") {
     conditions.push(entryEvidenceMissingSql());
   }
@@ -240,6 +267,23 @@ export function entryFilterConditions(
   } else if (supplier) {
     conditions.push(eq(financialEntries.partyId, supplier));
   }
+  if (category) {
+    conditions.push(sql`exists (
+      select 1 from ${categories}
+      where ${categories.workspaceId} = ${financialEntries.workspaceId}
+        and ${categories.id} = ${financialEntries.categoryId}
+        and ${categories.code} = ${category}
+    )`);
+  }
+  if (recordedBy === "ME") {
+    conditions.push(sql`exists (
+      select 1 from ${commands}
+      where ${commands.workspaceId} = ${financialEntries.workspaceId}
+        and ${commands.id} = ${financialEntries.createdByCommandId}
+        and ${commands.initiatedByPrincipalId} = ${auth.principalId}
+    )`);
+  }
+  if (refused === "OPEN") conditions.push(refusalToAnswerSql());
   // EXISTS, not a join: an entry may carry several postings on the same
   // asset, and duplicated rows would corrupt the keyset page size. Correlated
   // on workspace_id as well as the entry id, so it only sees the caller's tenant.
@@ -251,7 +295,45 @@ export function entryFilterConditions(
         and ${financialPostings.assetId} = ${assetId}
     )`);
   }
+  if (vehicle === "NONE") {
+    conditions.push(sql`not exists (
+      select 1 from ${financialPostings}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+        and ${financialPostings.assetId} is not null
+    )`);
+  }
+  if (search) conditions.push(entryMatchesSql(auth, search));
   return conditions;
+}
+
+/** Only what the entry's own line shows, so a match never hints at a value the caller cannot read. */
+function entryMatchesSql(auth: AuthContext, search: string): SQL {
+  const pattern = likePattern(search);
+  return or(
+    ilike(financialEntries.entryNumber, pattern),
+    ilike(financialEntries.description, pattern),
+    ilike(financialEntries.counterpartyName, pattern),
+    sql`exists (
+      select 1 from ${categories}
+      where ${categories.workspaceId} = ${financialEntries.workspaceId}
+        and ${categories.id} = ${financialEntries.categoryId}
+        and (${ilike(categories.labelFr, pattern)} or ${ilike(categories.labelEn, pattern)})
+    )`,
+    // The original's line names its cancellation (#427), whose own line is folded away.
+    sql`${cancelledBySql(auth)}->>'entryNumber' ilike ${pattern}`,
+    // An allocation's line is named by the part it moved (#758).
+    sql`exists (
+      select 1 from ${stockMovements}
+      inner join ${inventoryItems}
+        on ${inventoryItems.workspaceId} = ${stockMovements.workspaceId}
+        and ${inventoryItems.id} = ${stockMovements.itemId}
+      where ${financialEntries.entryKind} = 'ALLOCATION'
+        and ${stockMovements.workspaceId} = ${financialEntries.workspaceId}
+        and ${stockMovements.financialEntryId} = ${financialEntries.id}
+        and ${ilike(inventoryItems.name, pattern)}
+    )`,
+  )!;
 }
 
 /**
@@ -299,6 +381,33 @@ function firstLineSql(
       and ${attributedSql(column)}
     order by ${financialPostings.lineNo}
     limit 1
+  )`;
+}
+
+/** The vehicles an entry's lines name, by code. Reads `financialEntries` as the outer row. */
+export function entryAssetCodesSql(): SQL<string[]> {
+  return sql<string[]>`array(
+    select distinct ${assets.assetCode} from ${financialPostings}
+    inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
+      and ${assets.id} = ${financialPostings.assetId}
+    where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+      and ${financialPostings.financialEntryId} = ${financialEntries.id}
+    order by 1
+  )`;
+}
+
+/** The same vehicles with their plates, in the order of their codes. */
+function entryVehiclesSql(): SQL<FinancialEntryListItem["vehicles"]> {
+  return sql<FinancialEntryListItem["vehicles"]>`(
+    select coalesce(json_agg(json_build_object('assetCode', v.asset_code, 'registrationNumber', v.registration_number) order by v.asset_code), '[]'::json)
+    from (
+      select distinct ${assets.assetCode} as asset_code, ${assets.registrationNumber} as registration_number
+      from ${financialPostings}
+      inner join ${assets} on ${assets.workspaceId} = ${financialPostings.workspaceId}
+        and ${assets.id} = ${financialPostings.assetId}
+      where ${financialPostings.workspaceId} = ${financialEntries.workspaceId}
+        and ${financialPostings.financialEntryId} = ${financialEntries.id}
+    ) v
   )`;
 }
 
@@ -377,6 +486,8 @@ function entryItemColumns(assetId: string | undefined) {
     postingPeriodCode: postingPeriods.periodCode,
     isLatePosting: financialEntries.isLatePosting,
     branchId: financialEntries.branchId,
+    description: financialEntries.description,
+    vehicles: entryVehiclesSql(),
     counterpartyName: financialEntries.counterpartyName,
     supplierId: financialEntries.partyId,
     paymentMethod: financialEntries.paymentMethod,
@@ -467,6 +578,8 @@ interface EntryItemRow extends EntryLinkRow {
   postingPeriodCode: string | null;
   isLatePosting: boolean;
   branchId: string;
+  description: string | null;
+  vehicles: FinancialEntryListItem["vehicles"];
   counterpartyName: string | null;
   supplierId: string | null;
   paymentMethod: EntryRow["paymentMethod"];
@@ -506,6 +619,9 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
     postingPeriodCode: row.postingPeriodCode ?? null,
     isLatePosting: row.isLatePosting,
     branchId: row.branchId,
+    description: row.description,
+    assetCodes: row.vehicles.map((vehicle) => vehicle.assetCode),
+    vehicles: row.vehicles,
     counterpartyName: row.counterpartyName,
     supplierId: row.supplierId,
     paymentMethod: row.paymentMethod,
@@ -548,6 +664,48 @@ function toEntryItem(row: EntryItemRow, withAsset: boolean): FinancialEntryListI
   };
 }
 
+/**
+ * What keeps a month from closing, over the whole company, because closing is:
+ * entries to approve and receipts missing, by month. `readable*` is the part in
+ * the caller's own branches. A waiting entry has no posting period yet, so its
+ * own date says the month, as in the Dashboard's row about the month to close.
+ */
+export async function unfinishedByMonth(tx: TenantTx, auth: AuthContext, only?: string) {
+  const month = sql<string>`to_char(${financialEntries.economicDate}, 'YYYY-MM')`;
+  const waiting = eq(financialEntries.status, "SUBMITTED");
+  const counted = (...conditions: SQL[]) => sql<number>`count(*) filter (where ${and(...conditions)})::integer`;
+  const readable = readableEntrySql(auth);
+  const bounds = only === undefined ? undefined : monthBounds(only);
+  return tx
+    .select({
+      month,
+      waiting: counted(waiting),
+      receiptsMissing: counted(evidenceStillDueSql()),
+      readableWaiting: counted(waiting, readable),
+      readableReceiptsMissing: counted(evidenceStillDueSql(), readable),
+    })
+    .from(financialEntries)
+    .where(
+      and(
+        eq(financialEntries.workspaceId, auth.workspaceId),
+        ordinaryEntrySql(),
+        or(waiting, evidenceStillDueSql()),
+        bounds && and(gte(financialEntries.economicDate, bounds.from), lt(financialEntries.economicDate, bounds.to)),
+      ),
+    )
+    .groupBy(month);
+}
+
+/** The tank size the litres go past: the rule of `exceedsTank`, over the rows already read. */
+function tankBelow(
+  litres: number | null,
+  lines: readonly { assetId: string | null; tankLitres: number | null }[],
+): number | null {
+  const tankLitres = lines[0]?.tankLitres ?? null;
+  const oneVehicle = lines.every((line) => line.assetId === lines[0]?.assetId);
+  return litres !== null && tankLitres !== null && oneVehicle && litres > tankLitres ? tankLitres : null;
+}
+
 export function registerFinanceReadRoutes(
   app: FastifyInstance,
   db: Db,
@@ -563,20 +721,9 @@ export function registerFinanceReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const {
-          status,
-          direction,
-          periodCode,
-          economicMonth,
-          evidence,
-          assetId,
-          branchId,
-          supplier,
-          view = "events",
-          cursor,
-          limit,
-        } = parsedQuery.data;
-        const sort = parsedQuery.data.sort ?? defaultEntrySort;
+        const { view = "events", cursor, limit, sort: requestedSort, ...filters } = parsedQuery.data;
+        const { assetId, periodCode } = filters;
+        const sort = requestedSort ?? defaultEntrySort;
         const sortColumn = entrySortColumns[sort.field];
 
         const result = await read(async (tx) => {
@@ -589,16 +736,7 @@ export function registerFinanceReadRoutes(
 
           const conditions = entryFilterConditions(
             auth,
-            {
-              status,
-              direction,
-              periodCode,
-              economicMonth,
-              evidence,
-              assetId,
-              branchId,
-              supplier,
-            },
+            filters,
             // The vehicle's Money shows its parts from the store (#758).
             { withAllocations: true },
           );
@@ -726,11 +864,13 @@ export function registerFinanceReadRoutes(
               branchId: financialEntries.branchId,
               counterpartyName: financialEntries.counterpartyName,
               supplierId: financialEntries.partyId,
+              settlementId: financialEntries.settlementId,
               description: financialEntries.description,
               paymentMethod: financialEntries.paymentMethod,
               paymentReference: financialEntries.paymentReference,
               sourceReference: financialEntries.sourceReference,
               estimateStatus: financialEntries.estimateStatus,
+              litres: financialEntries.litres,
               rejectedReason: financialEntries.rejectedReason,
               reversesEntryId: financialEntries.reversesEntryId,
               reversalReasonCode: financialEntries.reversalReasonCode,
@@ -783,6 +923,8 @@ export function registerFinanceReadRoutes(
               amountMinor: financialPostings.amountMinor,
               assetId: financialPostings.assetId,
               assetCode: assets.assetCode,
+              registrationNumber: assets.registrationNumber,
+              tankLitres: assets.tankLitres,
               assetAttribution: financialPostings.assetAttribution,
               activityId: financialPostings.activityId,
               workOrderId: financialPostings.workOrderId,
@@ -867,11 +1009,26 @@ export function registerFinanceReadRoutes(
           const recorders = await commandActors(tx, auth.workspaceId, [entry.createdByCommandId]);
           const [directionDecides = false] = await directionDecidesEntries(tx, auth, [entry]);
           const [approver = null] = await entryApprovers(tx, auth.workspaceId, [entry]);
+          const decisions = await lastEvents(tx, auth.workspaceId, "financial_entry", [entry.id], [
+            "financial_entry.approved",
+            "financial_entry.rejected",
+          ]);
+          const decision = decisions.get(entry.id);
+          const refused = entry.status === "REJECTED";
+
+          const [settlement = null] =
+            entry.settlementId === null ? [] : await settlementStates(tx, auth, [entry.settlementId]);
 
           return {
             entry,
+            settlement,
             directionDecides,
             approver,
+            approval: refused ? undefined : decision,
+            rejection:
+              refused && decision !== undefined
+                ? { ...decision, recordedAgain: await recordedAgainAfter(tx, auth, entry, decision.occurredAt) }
+                : undefined,
             lateWorkOrderCost: completedWorkOrder !== undefined,
             category,
             periodCode,
@@ -889,6 +1046,7 @@ export function registerFinanceReadRoutes(
 
         const {
           entry,
+          settlement,
           category,
           periodCode,
           postings,
@@ -898,9 +1056,17 @@ export function registerFinanceReadRoutes(
           recordedBy,
           directionDecides,
           approver,
+          approval,
+          rejection,
           lateWorkOrderCost,
         } = result;
 
+        const plates = new Map(
+          postings.flatMap((p) => (p.assetCode === null ? [] : [[p.assetCode, p.registrationNumber] as const])),
+        );
+        const vehicles = [...plates]
+          .map(([assetCode, registrationNumber]) => ({ assetCode, registrationNumber }))
+          .sort((a, b) => (a.assetCode < b.assetCode ? -1 : 1));
         const mappedPostings = postings.map((p) => ({
           lineNo: p.lineNo,
           amountMinor: serializeMinor(p.amountMinor),
@@ -940,6 +1106,8 @@ export function registerFinanceReadRoutes(
           postedAt: entry.postedAt?.toISOString() ?? null,
           rowVersion: entry.rowVersion,
           description: entry.description,
+          assetCodes: vehicles.map((vehicle) => vehicle.assetCode),
+          vehicles,
           paymentReference: entry.paymentReference,
           sourceReference: entry.sourceReference,
           rejectedReason: entry.rejectedReason,
@@ -963,7 +1131,19 @@ export function registerFinanceReadRoutes(
           evidenceFiles,
           directionDecides,
           approver,
+          approval: approval === undefined ? null : { by: approval.actor, at: approval.occurredAt.toISOString() },
+          rejection:
+            rejection === undefined
+              ? null
+              : {
+                  by: rejection.actor,
+                  at: rejection.occurredAt.toISOString(),
+                  recordedAgain: rejection.recordedAgain,
+                },
           lateWorkOrderCost,
+          settlement,
+          litres: entry.litres,
+          litresAboveTank: tankBelow(entry.litres, postings),
         };
 
         return financialEntryDetail.parse(response);
@@ -1124,7 +1304,7 @@ export function registerFinanceReadRoutes(
               status: postingPeriods.status,
               lockedAt: postingPeriods.lockedAt,
               rowVersion: postingPeriods.rowVersion,
-              entryCount: sql<number>`count(distinct ${financialEntries.id})::integer`,
+              entryCount: eventCountSql,
             })
             .from(postingPeriods)
             .leftJoin(
@@ -1141,16 +1321,20 @@ export function registerFinanceReadRoutes(
             .groupBy(postingPeriods.id, postingPeriods.periodCode, postingPeriods.status, postingPeriods.lockedAt, postingPeriods.rowVersion)
             .orderBy(desc(postingPeriods.periodCode));
 
+          const unfinished = await unfinishedByMonth(tx, auth);
+
           const current = currentPeriodCode(new Date(), await workspaceTimezone(tx, auth.workspaceId));
-          return { rows, current };
+          return { rows, unfinished: new Map(unfinished.map((row) => [row.month, row])), current };
         });
-        const { rows, current } = result;
+        const { rows, unfinished, current } = result;
 
         const periods = rows.map((row) => ({
           periodCode: row.periodCode,
           status: row.status,
           lockedAt: row.lockedAt?.toISOString() ?? null,
           entryCount: row.entryCount,
+          waitingCount: unfinished.get(row.periodCode)?.waiting ?? 0,
+          receiptsMissingCount: unfinished.get(row.periodCode)?.receiptsMissing ?? 0,
           rowVersion: row.rowVersion,
         }));
 

@@ -14,7 +14,7 @@ import { tripKm } from "./trip-km.js";
  * - A reading lower than the one before it in that run makes the km not
  *   known for the window: never negative km, and no fallback that would hide
  *   the discrepancy.
- * - With fewer than two readings, the km of the trips closed in the window
+ * - With fewer than two readings, the km of the closed trips that ended in the window
  *   that it carried (TRIP_KM_RULE), as before.
  * - The two are never added: the same distance is never counted twice.
  */

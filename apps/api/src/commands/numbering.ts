@@ -83,3 +83,16 @@ export async function nextIssueNumber(tx: Tx, ctx: CommandContext): Promise<numb
 export async function nextStockMovementNumber(tx: Tx, ctx: CommandContext): Promise<number> {
   return Number(await nextScopedSequence(tx, ctx, "STOCK_MOVEMENT"));
 }
+
+/**
+ * Purchase orders are numbered per workspace ("BC-0042", "PO-0042"), drawn
+ * when the order is first submitted; a corrected version keeps its number.
+ */
+export async function nextPurchaseOrderNumber(tx: Tx, ctx: CommandContext): Promise<number> {
+  return Number(await nextScopedSequence(tx, ctx, "PURCHASE_ORDER"));
+}
+
+/** Transfer orders are numbered per workspace ("BT-0042", "TO-0042"), whichever stores they join. */
+export async function nextTransferOrderNumber(tx: Tx, ctx: CommandContext): Promise<number> {
+  return Number(await nextScopedSequence(tx, ctx, "TRANSFER_ORDER"));
+}

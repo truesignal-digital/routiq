@@ -9,7 +9,8 @@ export type EntryStatus = FinancialEntryListItem["status"];
 /**
  * The only place an entry status gets its look (#177). A reversed entry is
  * neutral in colour but needs its own glyph, so every glyph is spelled out
- * rather than left to the tone defaults.
+ * rather than left to the tone defaults. Counted says so too: a list never
+ * leaves the normal state looking like a missing one.
  */
 const ENTRY_STATUS: Record<EntryStatus, { tone: StatusBadgeTone; icon: LucideIcon }> = {
   SUBMITTED: { tone: "warning", icon: Clock },

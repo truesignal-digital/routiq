@@ -8,6 +8,7 @@ import type { CastIndex } from "./cast.js";
 import {
   MAX_GAP,
   appTheme,
+  boxInPane,
   camera,
   compileTimeline,
   compressCast,
@@ -188,6 +189,20 @@ describe("camera", () => {
     const clip = focusClip(target, viewport);
     const centre = layout.scale * cam.k * (clip.x + clip.width / 2) + cam.tx;
     expect(centre).toBeCloseTo(pane.w / 2, 0);
+  });
+});
+
+describe("boxInPane", () => {
+  it("leaves a highlight alone when the window had the reel's own size, or an older run did not say", () => {
+    const box = { x: 100, y: 200, width: 300, height: 40 };
+    expect(boxInPane(box, viewport, viewport)).toEqual(box);
+    expect(boxInPane(box, undefined, viewport)).toEqual(box);
+  });
+
+  it("puts a phone's highlight where the whole phone is drawn, in the middle", () => {
+    const phone = { width: 360, height: 720 };
+    expect(boxInPane({ x: 0, y: 0, ...phone }, phone, viewport)).toEqual({ x: 495, y: 0, width: 450, height: 900 });
+    expect(boxInPane({ x: 180, y: 360, width: 36, height: 72 }, phone, viewport)).toEqual({ x: 720, y: 450, width: 45, height: 90 });
   });
 });
 

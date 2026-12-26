@@ -57,6 +57,7 @@ const ASSET = {
   manufacturer: "Renault",
   model: "Kerax",
   lifecycleStatus: "IN_SERVICE",
+  grounded: false,
   rowVersion: 1,
   category: { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
   branch: { code: "DLA", name: "Douala" },
@@ -73,6 +74,7 @@ const ACTIVITY = {
   customerName: null,
   clientReference: null,
   branchId: "22222222-2222-4222-8222-222222222222",
+  primaryAssetId: "00000000-0000-4000-8000-0000000000a1",
   primaryAssetCode: "VH001",
   legCount: 0,
   crewCount: 0,
@@ -96,6 +98,8 @@ const WORK_ORDER = {
   rejectedAt: null,
   rowVersion: 1,
   createdBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
+  takenBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
+  sentBack: null,
   completedBy: null,
 };
 
@@ -129,7 +133,8 @@ const BODIES: [string, unknown][] = [
   }],
   ["/v1/maintenance/summary", {
     openIssues: 2,
-    openSafetyCritical: 1,
+    unplannedIssues: 1,
+    unplannedSafetyCritical: 1,
     grounded: 1,
     firstGrounded: null,
     approvedWorkOrders: 1,
@@ -227,8 +232,8 @@ const PAGES: {
   },
   {
     name: "Maintenance",
-    Overview: MaintenanceOverview,
-    tile: "Work orders open",
+    Overview: () => <MaintenanceOverview onAction={() => undefined} />,
+    tile: "Repairs under way",
     href: "/maintenance/work-orders?only=open",
     List: MaintenanceScreen,
     listPath: "/maintenance/work-orders",

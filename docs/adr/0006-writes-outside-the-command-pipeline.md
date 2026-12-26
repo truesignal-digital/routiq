@@ -25,3 +25,21 @@ directly. The guard `A16 writes-through-commands` in `tools/guards` (#62) enforc
 command handlers, provisioning, schema setup, test fixtures and
 `auth/local.ts`. Adding to that allowlist requires amending this record.
 (Decided 2026-09-25, trust audit D5.)
+
+**Amended by [ADR-0020](0020-the-console-reads-setup-only.md) (2026-12-25).** The
+accounts, sessions and sign-in log of our own staff are authentication state
+too, kept in the `platform` schema. Only `apps/api/src/auth/operators.ts` writes
+them. That file also adds and disables the `principals` row behind each account.
+`A16` allows it and knows the tables of the `platform` schema as well as those
+defined with `pgTable(`.
+
+Knowing tables of any Postgres schema, `A16` now also sees the writes of
+`telemetry.events` that [ADR-0011](0011-field-telemetry-outside-the-command-pipeline.md)
+already allows, so the allowlist names their one writer,
+`apps/api/src/observability/telemetry.ts`.
+
+**Amended by [ADR-0022](0022-background-work-in-our-own-table.md) (2026-12-25).** Rows
+of `background_jobs` are infrastructure, not business records: they say what the
+server still has to do and hold ids only. The runner takes, renews and finishes
+them without a command. The change that builds the queue adds its one file to the
+allowlist. Whatever a job changes in the business still goes through commands.

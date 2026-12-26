@@ -1,13 +1,15 @@
 import { getJson, withSearch } from "./stock-read.js";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { StockCountListResponse, StockCountStatus } from "@routiq/contracts";
+import type { StockCountListResponse } from "@routiq/contracts";
 import { useActiveSession } from "../auth/store.js";
 import { listQueryOptions } from "../lib/list-query.js";
+import { standingQuery, type CountStanding } from "./count-standing.js";
+import { useBranchScopedParams, type BranchScopedParams } from "../shell/branch-scope.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 
-export interface StockCountsParams {
-  /** SUBMITTED is "Counts waiting"; absent is every count. */
-  status?: StockCountStatus | undefined;
+export interface StockCountsParams extends BranchScopedParams {
+  /** Absent is every count. */
+  standing?: CountStanding | undefined;
 }
 
 export function isStockCountList(value: unknown): value is StockCountListResponse {
@@ -25,21 +27,21 @@ export async function fetchStockCounts(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<StockCountListResponse> {
-  const url = withSearch("/v1/stock/counts", { status: params.status, cursor: params.cursor });
+  const url = withSearch("/v1/stock/counts", { ...standingQuery(params.standing), branchId: params.branchId, cursor: params.cursor });
   return getJson(token, url, isStockCountList, "STOCK_COUNTS", signal, fetchImpl);
 }
 
 /** The counts of the stores in the caller's branches (#759), newest first, keyset paged. */
 export function stockCountsQueryOptions(workspaceSlug: string | undefined, params: StockCountsParams) {
   return listQueryOptions(
-    [...stockQueryKey(workspaceSlug), "counts", params.status ?? "ALL"],
+    [...stockQueryKey(workspaceSlug), "counts", params.standing ?? "ALL", params.branchId ?? "ALL"],
     workspaceSlug,
-    params.status === undefined ? {} : { status: params.status },
+    params,
     fetchStockCounts,
   );
 }
 
 export function useStockCounts(params: StockCountsParams) {
   const session = useActiveSession();
-  return useInfiniteQuery(stockCountsQueryOptions(session?.workspaceSlug, params));
+  return useInfiniteQuery(stockCountsQueryOptions(session?.workspaceSlug, useBranchScopedParams(params)));
 }

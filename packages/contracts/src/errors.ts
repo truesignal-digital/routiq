@@ -65,9 +65,12 @@ export const COMMAND_ERROR_CODES = [
   "ARTIFACT_UPLOAD_INCOMPLETE",
   "ARTIFACT_INTEGRITY_MISMATCH",
   "UNSUPPORTED_MEDIA_TYPE",
+  "COMPANY_LOGO_TOO_LARGE",
   "STORAGE_FAILED",
   "ASSET_NOT_OPERATIONAL",
   "DOCUMENT_ALREADY_SUPERSEDED",
+  /** Correcting or ending a warranty that a newer version replaced, or that was already ended (#767). */
+  "WARRANTY_NOT_CURRENT",
   "POSTINGS_SUM_MISMATCH",
   "MAKER_CANNOT_APPROVE",
   /**
@@ -92,6 +95,22 @@ export const COMMAND_ERROR_CODES = [
    * only; a mistaken reversal is undone by recording the entry again.
    */
   "ENTRY_IS_REVERSAL",
+  /**
+   * Cancelling an expense that has been paid back or paid for, in whole or in
+   * part (ADR-0019): the payments would exceed what is left owed. Cancel them
+   * first. `metadata` carries `paidMinor` and `owedAfterMinor`.
+   */
+  "ENTRY_HAS_PAYMENTS",
+  /** Paying, or cancelling a payment, to or from oneself, at every role (ADR-0019). */
+  "PAYMENT_TO_SELF",
+  /** More than is owed right now; `metadata.owedMinor` says how much is left. */
+  "PAYMENT_OVER_OWED",
+  /** Giving where there is money to take back, or the other way round. */
+  "PAYMENT_WRONG_DIRECTION",
+  /** A cashier paying by bank or "other": the cash desk pays in cash, MoMo or Orange Money. */
+  "PAYMENT_METHOD_NOT_ALLOWED",
+  /** The payment is cancelled already, or is itself a cancellation. */
+  "PAYMENT_ALREADY_CANCELLED",
   "PERIOD_LOCKED",
   "CATEGORY_KIND_MISMATCH",
   "ACTIVITY_CLOSE_BLOCKED",
@@ -106,6 +125,8 @@ export const COMMAND_ERROR_CODES = [
    * holds the name. Duplicates are refused, never merged.
    */
   "PARTY_NAME_TAKEN",
+  /** `update-person` or `register-person` with a staff number another person already has (`persons_ws_code_uq`). */
+  "PERSON_CODE_TAKEN",
   "CATEGORY_LAYER_INVALID",
   "CATEGORY_ALREADY_INACTIVE",
   "CATEGORY_ALREADY_ACTIVE",
@@ -159,8 +180,53 @@ export const COMMAND_ERROR_CODES = [
    * balance version (made before migration 0060). Nothing is written and the
    * count stays SUBMITTED: reject it and count again. `metadata` carries
    * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
+   *
+   * Also `count-stock` v2, when the store no longer holds the quantity its form
+   * showed: `systemQuantity` is what the form showed, `onHandQuantity` what the
+   * store holds now. No count exists yet, so there is nothing to reject.
    */
   "STOCK_COUNT_STALE",
+  /**
+   * A Technician cancelling a purchase order somebody else asked for: the
+   * person who asked, an Administrator or the Director cancels it.
+   */
+  "PURCHASE_ORDER_NOT_REQUESTER",
+  /**
+   * `self-approve-purchase-order` on a revision another person submitted: it
+   * has a second person, so it goes through `approve-purchase-order`.
+   */
+  "PURCHASE_ORDER_NOT_SUBMITTER",
+  /**
+   * A corrected purchase order naming another branch than the order's: the
+   * store it is delivered to does not change. `metadata.branchCode` says which.
+   */
+  "PURCHASE_ORDER_BRANCH_FIXED",
+  /** Cancelling a purchase order whose goods are already in the store. */
+  "PURCHASE_ORDER_ALREADY_RECEIVED",
+  /**
+   * `reverse-stock-receipt` on goods received against a purchase order: the
+   * order counts them, and their entry in Money is the whole delivery's.
+   * `metadata.orderId` names the order.
+   */
+  "STOCK_RECEIPT_FROM_ORDER",
+  /** Cancelling a transfer: only whoever asked for it, or a manager of the source branch. */
+  "TRANSFER_NOT_REQUESTER",
+  /** Settling a transfer's missing units takes somebody who neither dispatched nor confirmed it. */
+  "TRANSFER_SETTLER_TOOK_PART",
+  /** More units to settle than the line still has in transit. `metadata.inTransit` says how many. */
+  "TRANSFER_SETTLEMENT_OVER_TRANSIT",
+  /**
+   * Asking for, or approving, more than the source store can give: what it
+   * holds, less what other open transfers already hold there.
+   * `metadata.itemId`, `requested` and `available` say which item and by how much.
+   */
+  "TRANSFER_OVER_AVAILABLE",
+  /**
+   * Dispatching more of an item than was approved, or than the books say the
+   * source store holds. `metadata.itemId`, `loaded`, `approved` and `onHand`
+   * say which; the storekeeper sends less, or has the store counted.
+   */
+  "TRANSFER_DISPATCH_OVER_LIMIT",
   /** A username already exists in this workspace (`credentials_ws_username_uq`). */
   "USERNAME_TAKEN",
   /** Demoting or deactivating the workspace's only remaining active DIRECTOR. */
@@ -297,6 +363,19 @@ export const COMMAND_ERROR_CODES = [
    */
   "ISSUE_SEVERITY_ALREADY_SET",
   /**
+   * "I'm on it" on a problem somebody is already on (#885): the tap came
+   * second. `metadata.takenBy` names them, `metadata.takenByYou` says it is
+   * the caller.
+   */
+  "ISSUE_ALREADY_TAKEN",
+  /** Letting go of a problem somebody else is on, or nobody is (#885). */
+  "ISSUE_NOT_YOURS",
+  /**
+   * "It isn't fixed" on a repair somebody already sent back, with no new
+   * completion since (#885): the workshop has it.
+   */
+  "REPAIR_ALREADY_SENT_BACK",
+  /**
    * Acknowledging a note that is not Direction's (#98). Only Direction's notes
    * wait in the To-do for someone to say they saw them.
    */
@@ -312,6 +391,11 @@ export const COMMAND_ERROR_CODES = [
    * NOT_A_DRIVER (their usual job is not Chauffeur).
    */
   "DRIVER_INELIGIBLE",
+  /**
+   * Turning off, or creating a company without, a module every company keeps
+   * (the module manifests' `alwaysOn`): Vehicles. `metadata.module` names it.
+   */
+  "MODULE_ALWAYS_ON",
   /**
    * Turning a module off while a module that requires it is on (the module
    * manifests' `requires`): Trips while Scheduling is on. `metadata.requiredBy`
@@ -330,6 +414,11 @@ export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 /** Stable machine-readable warning codes returned by successful commands. */
 export const COMMAND_WARNING_CODES = [
   "EVIDENCE_MISSING",
+  /**
+   * A fuel expense for one vehicle says more litres than its tank holds
+   * (#766). The entry is saved as typed and waits for someone to look at it.
+   */
+  "LITRES_ABOVE_TANK",
   "LATE_POSTING",
   "PERIOD_HAS_SUBMITTED_ENTRIES",
   "ACTIVITY_MISSING_START_READING",
@@ -353,6 +442,11 @@ export const COMMAND_WARNING_CODES = [
    * still needs resolving or dismissing.
    */
   "GROUNDING_ISSUE_STILL_OPEN",
+  /**
+   * A person was marked inactive while their login still signs in: whoever may
+   * not change that login leaves it to someone who may (#887).
+   */
+  "PERSON_LOGIN_STILL_ACTIVE",
   /**
    * The planned vehicle is on another planned or running trip whose booked
    * window overlaps this one (ADR-0012 §4). Warn, don't block: two short runs
@@ -381,6 +475,25 @@ export const COMMAND_WARNING_CODES = [
    * NEGATIVE_BALANCE flag until a receipt or a count brings the balance back.
    */
   "STOCK_NEGATIVE_BALANCE",
+  /**
+   * A delivery held more than the purchase order still expects, or its order
+   * was cancelled. The receipt is kept; the excess is on it as not accepted
+   * and is not in the store.
+   */
+  "PURCHASE_RECEIPT_OVER_ORDER",
+  /**
+   * On a dispatch recorded before `TRANSFER_DISPATCH_OVER_LIMIT` refused it:
+   * more was loaded than approved, or than the books said the source store
+   * held. The excess is kept on that dispatch and moved no stock.
+   */
+  "TRANSFER_DISPATCH_OVER_STOCK",
+  /**
+   * More arrived than was still in transit. The excess is kept on the
+   * confirmation and moved no stock: count the destination store.
+   */
+  "TRANSFER_ARRIVAL_OVER_DISPATCH",
+  /** Not paid yet, and nobody said who is owed. The amount still shows in Money. */
+  "PAYEE_NOT_NAMED",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

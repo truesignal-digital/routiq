@@ -69,8 +69,11 @@ export function isFleetUsageResponse(value: unknown): value is FleetUsageRespons
     isObject(onTheRoad) &&
     isOnTheRoad(onTheRoad["last"]) &&
     isOnTheRoad(onTheRoad["previous"]) &&
+    isObject(body.forgottenTrips) &&
     (body.km === null || isObject(body.km)) &&
-    (body.offRoadByMonth === null || Array.isArray(body.offRoadByMonth)) &&
+    (body.offRoadByMonth === null ||
+      (Array.isArray(body.offRoadByMonth) &&
+        body.offRoadByMonth.every((month) => isObject(month) && Array.isArray(month["vehicles"])))) &&
     (body.money === null || (isObject(body.money) && typeof body.money["currency"] === "string")) &&
     (trips === null || (isObject(trips) && Array.isArray(trips["routes"])))
   );

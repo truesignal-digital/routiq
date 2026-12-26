@@ -23,9 +23,9 @@ const entry: FinancialEntryDetail = {
   counterpartyName: "Station Douala",
   supplierId: null, paymentMethod: "CASH", estimateStatus: "ACTUAL",
   postedAt: "2026-09-04T12:00:00Z", rowVersion: 1,
-  description: "Vehicle fuel", paymentReference: null, sourceReference: null,
-  rejectedReason: null, reversesEntryId: null, reversedByEntryId: null, cancellation: null,
-  ...entryVehicleFields,
+  paymentReference: null, sourceReference: null,
+  rejectedReason: null, rejection: null, reversesEntryId: null, reversedByEntryId: null, cancellation: null,
+  ...entryVehicleFields, description: "Vehicle fuel",
   evidenceFiles: [], postings: [], directionDecides: false, approver: null,
 };
 let client: QueryClient;
@@ -35,6 +35,7 @@ afterEach(async () => {
   client?.clear();
   sessionStore.logout(identity);
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   localStorage.clear();
   await i18n.changeLanguage("fr-CM");
 });
@@ -124,9 +125,11 @@ async function openFinance(path = "/finance/entries", options: { locale?: string
 }
 
 const languages = [
-  { locale: "en", money: "Money", waiting: "Waiting for your approval", months: "Accounting months", fullScreen: "Open full screen", detail: "FIN-EXEC", reverse: "Reverse", empty: "No entry recorded for this branch.", error: "We couldn't load entries. Please retry." },
-  { locale: "fr-CM", money: "Argent", waiting: "En attente de votre approbation", months: "Mois comptables", fullScreen: "Ouvrir en plein écran", detail: "FIN-EXEC", reverse: "Contre-passer", empty: "Aucune écriture pour cette agence.", error: "Impossible de charger les écritures. Réessayez." },
+  { locale: "en", money: "Money", waiting: "Waiting for your approval", months: "Accounting months", fullScreen: "Open full screen", reverse: "Reverse", empty: "No entries recorded yet.", error: "We couldn't load entries. Please retry." },
+  { locale: "fr-CM", money: "Argent", waiting: "En attente de votre approbation", months: "Mois comptables", fullScreen: "Ouvrir en plein écran", reverse: "Contre-passer", empty: "Aucune écriture enregistrée pour l'instant.", error: "Impossible de charger les écritures. Réessayez." },
 ];
+// A row, its panel and its page are named by what the entry was for; the number stands under it.
+const ENTRY_NAME = "Vehicle fuel";
 const viewers = languages.flatMap((language) => [390, 1280].map((width) => ({ ...language, width })));
 
 // The Administrateur reads the books of their branches but takes no money
@@ -134,16 +137,16 @@ const viewers = languages.flatMap((language) => [390, 1280].map((width) => ({ ..
 it.each(viewers)("lets the Administrateur inspect the ledger and entry without money decisions ($locale, $width px)", async (viewer) => {
   const { requests } = await openFinance("/finance/entries", viewer);
   const user = userEvent.setup();
-  const entryButton = await screen.findByRole("button", { name: "FIN-EXEC" });
+  const entryButton = await screen.findByRole("button", { name: /^Vehicle fuel/ });
   expect(screen.getByRole("heading", { level: 1, name: viewer.money })).toBeTruthy();
   expect(screen.queryByRole("button", { name: viewer.waiting })).toBeNull();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
 
   await user.click(entryButton);
-  const drawer = await screen.findByRole("dialog", { name: "FIN-EXEC" });
+  const drawer = await screen.findByRole("dialog", { name: ENTRY_NAME });
   expect(within(drawer).getByText("Station Douala")).toBeTruthy();
   await user.click(within(drawer).getByRole("button", { name: viewer.fullScreen }));
-  await screen.findByRole("heading", { name: viewer.detail });
+  await screen.findByRole("heading", { level: 1, name: ENTRY_NAME });
   expect(screen.queryByRole("button", { name: viewer.reverse })).toBeNull();
   expect(requests.every(({ method }) => method === "GET")).toBe(true);
   expect(requests.some(({ url }) => url.pathname === "/v1/finance/approvals")).toBe(false);
@@ -170,7 +173,7 @@ it.each(viewers)("shows loading without a false denial or money decisions ($loca
   expect(await screen.findByText(viewer.locale === "en" ? "Opening the page…" : "Ouverture de la page…", {}, { timeout: 3_000 })).toBeTruthy();
   expect(screen.queryByRole("link", { name: viewer.months })).toBeNull();
   await act(async () => { release(); });
-  await screen.findByRole("button", { name: "FIN-EXEC" });
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
 });
 
 it("does not expose a reversal form to an Administrateur following a direct reversal link", async () => {
@@ -181,31 +184,32 @@ it("does not expose a reversal form to an Administrateur following a direct reve
   expect(requests.every(({ method }) => method === "GET")).toBe(true);
 });
 
-it("opens a dashboard total in its period and retains branch/period after inspecting an entry", async () => {
-  const { requests, history } = await openFinance("/");
+it("opens the waiting total in its period and retains branch/period after inspecting an entry", async () => {
+  vi.setSystemTime("2026-10-15T12:00:00Z");
+  const { requests, history } = await openFinance("/finance");
   const user = userEvent.setup();
-  // The Dashboard's Expenses tile opens the posted expenses of the month on screen.
-  await user.click(await screen.findByRole("link", { name: /^Expenses/ }));
-  await screen.findByRole("button", { name: "FIN-EXEC" });
-  expect(history.location.search).toContain("economicMonth=2026-10");
-  expect(history.location.search).toContain("direction=EXPENSE");
-  expect(history.location.search).toContain("status=LEDGER");
-  const period = screen.getByPlaceholderText("Period (YYYY-MM)");
-  await user.clear(period);
-  await user.type(period, "2026-08");
-  await waitFor(() => expect(history.location.search).toContain("periodCode=2026-08"));
-  await user.click(await screen.findByRole("button", { name: "FIN-EXEC" }));
-  const drawer = await screen.findByRole("dialog", { name: "FIN-EXEC" });
+  // The result's "to approve" line opens the entries of the period on screen.
+  await user.click(await screen.findByRole("link", { name: /^To approve in this period, not counted yet/ }));
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
+  expect(history.location.search).toContain(`economicFrom=${testOverview().period.from}`);
+  expect(history.location.search).toContain(`economicTo=${testOverview().period.to}`);
+  expect(history.location.search).toContain("status=SUBMITTED");
+  await user.click(screen.getByRole("button", { name: "From date – To date" }));
+  await user.click(await screen.findByRole("button", { name: "Last month" }));
+  await waitFor(() => expect(history.location.search).toContain("economicFrom=2026-09-01"));
+  await user.click(await screen.findByRole("button", { name: /^Vehicle fuel/ }));
+  const drawer = await screen.findByRole("dialog", { name: ENTRY_NAME });
   await user.click(within(drawer).getByRole("button", { name: "Open full screen" }));
-  await screen.findByRole("heading", { level: 1, name: "FIN-EXEC" });
+  await screen.findByRole("heading", { level: 1, name: ENTRY_NAME });
   // History is the record page's last tab (#662).
   await user.click(screen.getByRole("tab", { name: "History" }));
   expect((await screen.findAllByText("No history")).length).toBeGreaterThan(0);
   await user.keyboard("{Escape}");
   await act(async () => { history.back(); });
-  await screen.findByRole("button", { name: "FIN-EXEC" });
-  expect(screen.getByPlaceholderText("Period (YYYY-MM)").getAttribute("value")).toBe("2026-08");
-  await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("periodCode") === "2026-08")).toBe(true));
+  await screen.findByRole("button", { name: /^Vehicle fuel/ });
+  await user.click(screen.getByRole("button", { name: "From date – To date" }));
+  expect((await screen.findByRole("button", { name: "Last month" })).getAttribute("aria-pressed")).toBe("true");
+  await waitFor(() => expect(requests.some(({ url }) => url.pathname === "/v1/finance/entries" && url.searchParams.get("economicFrom") === "2026-09-01" && url.searchParams.get("economicTo") === "2026-09-30")).toBe(true));
   expect(requests.filter(({ url }) => url.pathname === "/v1/finance/entries").every(({ url }) => url.searchParams.get("branchId") === branchId)).toBe(true);
 });
 

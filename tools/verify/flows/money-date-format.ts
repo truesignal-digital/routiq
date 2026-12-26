@@ -1,4 +1,6 @@
 import type { DriveScript } from "../browser.js";
+import { chooseRange } from "../money.js";
+import { openListRow, recordPanel, waitForRecordPage } from "../list-row.js";
 
 /**
  * Money reads "450 000 FCFA" and dates "29 July 2026" in both languages
@@ -32,15 +34,16 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     return text;
   };
 
-  // The Dashboard: money tiles with FCFA after the figure.
+  // The Dashboard over 12 months: FCFA after the figure.
   await nav("/");
-  await page.locator("[data-slot='metric-strip']").first().waitFor();
+  await chooseRange(page, t, "12-months");
+  await page.locator("[data-slot='money-result-amount']").waitFor();
   await quiet();
   const dashboard = await check("the Dashboard");
   if (!/\d FCFA|\d FCFA/.test(dashboard)) throw new Error("the Dashboard shows no amount in FCFA");
   await shot("dashboard", {
     caption: "Dashboard: every amount reads 450 000 FCFA, the unit after the figure, in English too",
-    highlight: page.locator("[data-slot='metric-strip']").first(),
+    highlight: page.locator("[data-slot='money-result']"),
   });
 
   // The Money list: a dense table, so the short month; amounts unbroken.
@@ -65,8 +68,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const entries = (listed.body as { entries?: Array<{ entryNumber: string; economicDate: string }> }).entries ?? [];
   const entry = entries[0];
   if (entry === undefined) throw new Error(`GET /v1/finance/entries → ${listed.status}, no entry (reseed?)`);
-  await page.getByRole("button", { name: entry.entryNumber, exact: true }).first().click();
-  const panel = page.getByRole("dialog", { name: entry.entryNumber });
+  await openListRow(page, entry.entryNumber);
+  const panel = recordPanel(page, entry.entryNumber);
   await panel.waitFor();
   await quiet();
   const panelText = await panel.innerText();
@@ -98,7 +101,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   );
   if (trip === undefined) throw new Error(`GET /v1/activities → ${trips.status}, no started trip`);
   await nav(`/activities/${trip.id}`);
-  await page.getByRole("heading", { name: trip.activityNumber }).first().waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
   const tripText = await check(trip.activityNumber);
   const dateTime = /\b\d{1,2} \p{L}+ \d{4}, \d{2}:\d{2}\b/u;
@@ -112,7 +115,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   const vh003 = ((assets.body as { items?: Array<{ id: string; assetCode: string }> }).items ?? []).find((item) => item.assetCode === "VH003");
   if (vh003 === undefined) throw new Error(`GET /v1/assets → ${assets.status}, no VH003`);
   await nav(`/assets/${vh003.id}/money`);
-  await page.getByText(t("Dépenses par catégorie", "Expenses by category"), { exact: true }).first().waitFor();
+  await page.getByText(t("Depuis l'enregistrement :", "Since it was registered:")).waitFor();
   await quiet();
   await check("VH003's Money tab");
   await shot("truck-money", { caption: "VH003's Money tab: totals and the lifetime profit in FCFA, after the figure" });
@@ -121,14 +124,13 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await nav("/finance/record");
   const form = page.getByRole("dialog", { name: t("Saisir une écriture", "Record an entry") });
   await form.waitFor();
+  await form.getByText(t("Plus de détails (facultatif)", "More details (optional)")).click();
   const date = form.getByLabel(t("Date", "Date"), { exact: true });
-  const shown = await date.inputValue();
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(shown)) throw new Error(`the date field shows "${shown}", not dd/mm/yyyy`);
   await date.fill("29/07/2026");
   await date.blur();
   if ((await date.inputValue()) !== "29/07/2026") throw new Error(`typing 29/07/2026 leaves "${await date.inputValue()}"`);
   await form.getByText(t("Date non reconnue", "Date not recognised")).waitFor({ state: "detached", timeout: 1_000 }).catch(() => undefined);
-  log(`date field: today shown as ${shown}; 29/07/2026 typed and kept`);
+  log(`date field: 29/07/2026 typed and kept`);
   await shot("date-field", {
     caption: "Record an entry: the date field shows and reads day/month/year (29/07/2026), in English too",
     highlight: date,

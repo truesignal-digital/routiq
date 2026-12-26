@@ -1,6 +1,8 @@
 import type { Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { resolveAccount } from "../accounts.js";
+import { leaveConfirmation, REPAIRED } from "../report-problem.js";
 
 /**
  * VH003's brake repair from grounded to released (#92): the technician
@@ -10,19 +12,18 @@ import { resolveAccount } from "../accounts.js";
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:repaired-awaiting-release --role technician --lang en
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, t, lang, shot, quiet, log, apiGet }) => {
   // The header's status block, not a toast: it opens with one of these leads.
   const status = page
     .locator("[role=status]")
-    .filter({ hasText: /^(Grounded|Repair done|Available|Immobilisé|Réparation terminée|Disponible)/ })
+    .filter({ hasText: /^(Off the road|Repair done|Available|À l'arrêt|Réparation terminée|Disponible)/ })
     .first();
-  const repairedLead = t("Réparation terminée — en attente de remise en service.", "Repair done — waiting for release to service.");
-  const release = t("Remettre en service", "Release to service");
+  const release = t("Remettre en route", "Put back on the road");
 
   const openVh003 = async () => {
     await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
-    await page.getByRole("button", { name: /VH003/ }).first().click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
+    await openListRow(page, "VH003");
     await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
     await quiet();
   };
@@ -35,21 +36,22 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   if (!["critical", "unknown"].includes(await tone())) throw new Error(`VH003 should start red, got ${await tone()}`);
   await shot("grounded", { caption: "The brake repair is in progress: VH003 is red, grounded", highlight: status });
 
-  await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await status.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.waitFor();
-  await dialog.getByLabel(t("Compte rendu", "Work summary")).fill("Brake lines bled, pressure sensor replaced");
+  await dialog.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
+  await dialog.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const noCost = dialog.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
-  await dialog.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await page.getByText(new RegExp(`^${t("Travaux terminés", "Work completed")}`)).first().waitFor();
+  await dialog.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
   // Completing leaves the work order's record panel open over the header.
   for (let i = 0; i < 3 && (await page.getByRole("dialog").count()) > 0; i += 1) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
   }
-  await page.getByText(repairedLead, { exact: true }).waitFor({ timeout: 15_000 }).catch(() => {
+  await page.getByText(REPAIRED[lang]).waitFor({ timeout: 15_000 }).catch(() => {
     throw new Error("the header stays red after the repair");
   });
   await settle();
@@ -58,7 +60,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     throw new Error("the technician who completed the repair is offered the release");
   }
   await shot("repaired-technician", {
-    caption: "Repair done: amber, waiting on a manager. The technician gets no release button",
+    caption: "Repair done: amber, and it names who puts the truck back. The technician gets no release button",
     highlight: status,
   });
 
@@ -94,8 +96,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 async function signInAs(page: Page, role: string) {
   const account = resolveAccount(role);
   await signOutThroughNameMenu(page);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/");

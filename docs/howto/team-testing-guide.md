@@ -1,10 +1,12 @@
 # ROUTIQ team testing guide
 
-For the team testing the October 2026 release on the demo. Read **Start here**, skim the rules, then run the scenarios. About 15 minutes of reading.
+For the team testing ROUTIQ. Read **Start here**, skim the rules, then run the scenarios. About 15 minutes of reading.
+
+The example data, the rules, the scenarios and the known rough edges below were written for the October 2026 version. The amounts and the steps still help, but some buttons and pages have new names since: **What changed in this version** lists the ones you will meet most.
 
 ## Start here
 
-**Link:** https://demo.truesignaldigital.com
+**Link:** https://routiq.truesignaldigital.com. The old address sends you there.
 
 **Log in.** The login page has three fields:
 
@@ -25,6 +27,7 @@ Then press **Sign in** [Se connecter].
 - a screenshot,
 - the username and company you were logged in as,
 - the page (copy the address bar),
+- the version (the last line of **My settings** [Mes réglages], for example `v0.5.0`),
 - what you did, what you expected, and what happened.
 
 **Shared demo.** Everyone tests on the same data. What you record, others see. Use odd amounts (for example 123,456) so you can find your own entries.
@@ -99,17 +102,20 @@ What is on the demo now:
 | `herve` | `bertrand` |
 | `clarisse` | `grace` |
 
-## What changed in this release
+## What changed in this version
 
-- **One Money page** [Argent] for every expense and revenue, with tiles for the month, missing receipts and entries waiting for you.
-- **Side-panel forms.** Most forms open in a panel on the right, so the list stays visible.
-- **A sidebar shaped by your role.** You only see the pages where you have work. Counts show what waits for you. On a phone, a bottom bar replaces the sidebar.
-- **Approval chain by amount.** Small entries post directly. Mid-size ones wait for Finance. Large ones wait for Direction.
-- **Cancel entry** with a reason, and **Record again** when the details were wrong.
-- **Work orders with costs.** Costs are booked on the work order and go through the same approval chain. Closing a work order can record its cost in the same step.
-- **Vehicle workspace.** Each truck or vehicle page has tabs: **Overview**, **Maintenance**, **Money**, **Trips**, **Documents**, **History**, **Details**, plus **More actions** for everything you can do on it. Tabs follow your role: Driver, Technician and Cashier have no **Money** tab, and Cashier has no **Documents**.
-- **Record history in words.** History reads as sentences ("Registration added, Boris, 10/8/26"), not codes.
-- **A passenger company.** Littoral Voyages runs coaches and minibuses with its own words.
+The last line of **My settings** [Mes réglages] names the version you are using. Every version has a summary under [Releases](https://github.com/truesignal-digital/routiq/releases): read the newest one before you test.
+
+Names that changed since the October version:
+
+| Before | In v0.5.0 |
+|---|---|
+| Home | **Dashboard** [Tableau de bord] |
+| Forms open in a panel on the right | Forms open in the middle of the screen, or from the bottom on a phone |
+| **Release to service** | **Put back on the road** [Remettre en route] |
+| Accounting months in the sidebar | **Money** → **Accounting months** |
+| Users in the sidebar | **People** |
+| Branches and Categories in the sidebar | **Company settings** |
 
 ## How money moves
 
@@ -153,7 +159,7 @@ Rules to know:
 - **Edit while it waits.** The author can use **Edit entry** on their own entry while it is **Awaiting review**. Nobody else can.
 - **Cancel entry** [Annuler l'écriture] is for Director and Finance, on a **Posted** entry. On **Money**, use the row's **⋯** menu → **Cancel entry**, or open the entry, click **Open full screen**, then **Cancel entry**. Pick a reason: **Entered twice**, **Didn't happen**, **Wrong details, to record again**, or **Other** (with text). The entry stays in the books as **Cancelled** and a cancellation line takes its amount out of the totals. With **Wrong details**, a **Record again** button opens a prefilled form. The new entry follows the normal approval rules.
 - **Thresholds.** Direction or an Administrator opens **Company settings** [Paramètres de l'entreprise] → **Approvals** → **Change approval thresholds**. Two fields: **Posts directly up to** and **Finance approves up to**. **Save thresholds** applies them at once, also to entries already waiting: lowering **Finance approves up to** moves bigger waiting entries to Direction. Everyone else sees a notice, "The approval rules have changed", with a **Got it** button.
-- **Accounting months** [Mois comptables]. Finance and Direction can **Lock period**. Only Direction can reopen a month, with a reason. An entry dated in a locked month posts into the current month instead, keeping its own date. If the current month is locked too, the entry is refused.
+- **Accounting months** [Mois comptables], a tab of Money. Each month opens to its result, its entries and what is left to do. Finance and Direction can **Close the month**. Only Direction can reopen a month, with a reason. An entry dated in a locked month posts into the current month instead, keeping its own date. The closed month's figures stay the same, and both months' pages show a line about the late entry. If the current month is locked too, the entry is refused.
 - **Receipts.** Add a file when you record (**Supporting document (optional)**) or later with **Attach receipt**. The **Missing receipt** tile on Money lists entries without one, except categories that need no receipt (parking, driver allowance, tolls). A Mobile Money, Orange Money or bank reference also counts as proof.
 
 ## How a work order moves
@@ -342,11 +348,11 @@ Each scenario lists the trucking user. For Littoral Voyages, swap users with the
 - **Goal:** a locked month takes no new postings; late entries land in the current month.
 - **Log in as:** `nadege`, then `clarisse`, then `emilienne`. Tell the team first: this affects everyone.
 - **Steps:**
-  1. `nadege`: **Accounting months** → row 2026-09 → **Actions** → **Lock period**.
+  1. `nadege`: **Money** → **Accounting months** → September 2026 → **Close the month**.
   2. `clarisse`: record an expense of 23,456 with **Date** 15 September.
-  3. `emilienne`: **Accounting months** → 2026-09 → **Actions** → **Reopen period**, with a reason.
-- ✅ **Expected:** September shows **Locked**. Clarisse's entry is **Posted** with economic date 9/15 and a posting date in October, with a notice that it was posted late. Only Émilienne can reopen.
-- **Try to break it:** as `nadege`, look for **Reopen period** (she should not have it). Lock a month that still has entries **Awaiting review**.
+  3. `emilienne`: **Money** → **Accounting months** → September 2026 → **Open the month again**, with a reason.
+- ✅ **Expected:** September shows **Closed**, and its page says who closed it and when. Clarisse's entry is **Posted** with economic date 9/15 and a posting date in October, with a notice that it was posted late. Only Émilienne can reopen.
+- **Try to break it:** as `nadege`, look for **Open the month again** (she should not have it). Lock a month that still has entries **Awaiting review**.
 
 ### 15. Passenger company: vehicles and voyages
 
@@ -369,4 +375,3 @@ Report these only if they behave differently from what is written here.
 - On the **Maintenance** page, the work-order panel has no **Record expense**. Book costs from the vehicle page.
 - Nothing is saved while offline. If the network drops, the form shows an error; record it again when you are back online.
 - One file attached to a trip sheet counts as the receipt for every entry that sheet created.
-- French trucking category "Job de halage" is awkward wording.

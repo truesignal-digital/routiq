@@ -1,20 +1,33 @@
 import type { i18n as I18n } from "i18next";
 import { TEMPLATE_CODES, type TemplateCode } from "@routiq/contracts";
-import en from "@/i18n/locales/en.json";
-import fr from "@/i18n/locales/fr.json";
+import { loadedCatalogs } from "@/i18n/catalogs.js";
+import { addLanguage } from "@/i18n/preset-overlay.js";
 import { allImportFields, fieldLabelKey, normalizeLabel, type ImportContext, type ImportField } from "./model.js";
 
-const LANGUAGES = ["fr", "en"] as const;
+/** Both languages, which `headerLabels` and `choiceLabels` read; the app itself starts with one. */
+export async function loadLabelLanguages(i18n: I18n): Promise<void> {
+  await Promise.all([addLanguage(i18n, "fr"), addLanguage(i18n, "en")]);
+}
+
+/** Headers of templates downloaded before a label was reworded; people still fill those files in. */
+const FORMER_HEADERS: Partial<Record<ImportField, readonly string[]>> = {
+  assetClass: ["Classe d'actif", "Asset class"],
+  acquisitionDate: ["Date d'acquisition", "Acquisition date"],
+  acquisitionAmount: ["Montant d'acquisition (FCFA)", "Acquisition amount (FCFA)"],
+};
 
 /**
  * Every wording a header may come in: both languages, with and without the
  * preset vocabulary ("Code du camion" and "Code de l'actif"), so a template
- * downloaded by a colleague in the other language or preset still reads.
+ * downloaded by a colleague in the other language or preset still reads, and
+ * so does one downloaded under a former label.
  */
 export function headerLabels(i18n: I18n): Map<string, ImportField> {
   const labels = new Map<string, ImportField>();
   for (const field of allImportFields()) {
-    for (const text of wordings(i18n, fieldLabelKey(field))) labels.set(normalizeLabel(text), field);
+    for (const text of [...wordings(i18n, fieldLabelKey(field)), ...(FORMER_HEADERS[field] ?? [])]) {
+      labels.set(normalizeLabel(text), field);
+    }
   }
   return labels;
 }
@@ -33,7 +46,7 @@ export function choiceLabels(i18n: I18n): Pick<ImportContext, "templateLabels" |
 }
 
 function wordings(i18n: I18n, key: string): string[] {
-  const texts = LANGUAGES.flatMap((lng) => [i18n.getFixedT(lng)(key), lookup(lng === "fr" ? fr : en, key)]);
+  const texts = loadedCatalogs().flatMap(([lng, words]) => [i18n.getFixedT(lng)(key), lookup(words, key)]);
   return [...new Set(texts.filter((text): text is string => typeof text === "string" && text !== key))];
 }
 

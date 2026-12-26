@@ -1,9 +1,10 @@
-import { Building, House, ShieldUser, Store, type LucideIcon } from "lucide-react";
+import { House, Printer, SlidersHorizontal, Store, UserRound, type LucideIcon } from "lucide-react";
 import type { ModuleCode, NavCountKey, Role, ToggleableModuleCode } from "@routiq/contracts";
-import { canAdministerBranches } from "../branches/permissions.js";
+import { offeredForms } from "../forms/forms.js";
 import { isRouteActive } from "../lib/route-match.js";
-import { canAdministerMembers } from "../members/permissions.js";
+import { PEOPLE_PATH, visiblePeopleTabs } from "../members/peopleTabs.js";
 import { moduleNavRows } from "../modules/manifest.js";
+import { canManageCompanySettings } from "../settings/permissions.js";
 import { showsSuppliersRow } from "../suppliers/permissions.js";
 
 /** The sidebar's groups, in order: the work of the day, then the company's own set-up. */
@@ -63,6 +64,16 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
   // The landing route, and the one section every member keeps: its cards are
   // module-gated individually, and with none it says why (#622).
   { key: "home", group: "daily", labelKey: "home.title", to: "/", icon: House },
+  // Every paper a person can print, in one place (#942). After the modules'
+  // own rows, and gone when no module that is on prints anything for them.
+  {
+    key: "forms",
+    group: "daily",
+    labelKey: "forms.title",
+    to: "/forms",
+    icon: Printer,
+    reads: (role, enabledModules) => offeredForms(role, enabledModules).length > 0,
+  },
   // Core, not a module (ADR-0016): every preset pays garages and fuel stations.
   {
     key: "suppliers",
@@ -73,20 +84,21 @@ const CORE_SECTIONS: readonly Omit<ShellSection, "module">[] = [
     reads: showsSuppliersRow,
   },
   {
-    key: "users",
+    // Core: who can open the app stays when the module behind the staff list is off.
+    key: "people",
     group: "company",
-    labelKey: "users.title",
-    to: "/more/users",
-    icon: ShieldUser,
-    reads: canAdministerMembers,
+    labelKey: "persons.title",
+    to: PEOPLE_PATH,
+    icon: UserRound,
+    reads: (role, enabledModules) => visiblePeopleTabs(role, enabledModules).length > 0,
   },
   {
-    key: "branches",
+    key: "companySettings",
     group: "company",
-    labelKey: "branches.title",
-    to: "/more/branches",
-    icon: Building,
-    reads: canAdministerBranches,
+    labelKey: "settings.title",
+    to: "/more/company",
+    icon: SlidersHorizontal,
+    reads: canManageCompanySettings,
   },
 ];
 
@@ -124,13 +136,17 @@ export function visibleSections(
   role: Role | undefined,
   enabledModules: readonly ModuleCode[] | undefined,
 ): ShellSection[] {
-  return allSections().filter((section) => {
+  const rows = allSections().filter((section) => {
     if (section.module !== undefined && !(enabledModules?.includes(section.module) ?? false)) {
       return false;
     }
     if (section.reads === undefined) return true;
     return role !== undefined && enabledModules !== undefined && section.reads(role, enabledModules);
   });
+  // role-config: the workshop's own page is the technician's first page, so a
+  // Home row would only lead back to it (`roleLanding`).
+  const opensOnWorkshop = role === "TECHNICIAN" && rows.some((section) => section.key === "maintenance");
+  return opensOnWorkshop ? rows.filter((section) => section.key !== "home") : rows;
 }
 
 export interface SectionGroup {
@@ -158,7 +174,7 @@ export function isSectionActive(section: ShellSection, pathname: string): boolea
 
 /**
  * The one section owning `pathname`, or undefined outside every section. The
- * deepest match wins, so `/more/users` belongs to Users, not to More.
+ * deepest match wins, so `/more/people/staff` belongs to People, not to a shorter row.
  */
 export function activeSection(
   sections: readonly ShellSection[],

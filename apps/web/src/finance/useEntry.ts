@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { sessionStore, useActiveSession } from "../auth/store.js";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useActiveSession } from "../auth/store.js";
+import { authed } from "../lib/list-query.js";
 import type { FinancialEntryDetail } from "@routiq/contracts";
 
 export async function fetchFinanceEntry(
@@ -16,16 +17,14 @@ export async function fetchFinanceEntry(
   return (await response.json()) as FinancialEntryDetail;
 }
 
-export function useEntry(entryId: string | undefined) {
-  const session = useActiveSession();
-  return useQuery({
-    queryKey: ["ws", session?.workspaceSlug, "finance", "entry", entryId],
-    enabled: session !== undefined && entryId !== undefined,
-    queryFn: ({ signal }) => {
-      const token = sessionStore.getToken();
-      if (token === undefined) throw new Error("AUTH_REQUIRED");
-      if (entryId === undefined) throw new Error("ENTRY_ID_REQUIRED");
-      return fetchFinanceEntry(entryId, token, signal);
-    },
+export function entryQueryOptions(workspaceSlug: string | undefined, entryId: string | undefined) {
+  return queryOptions<FinancialEntryDetail>({
+    queryKey: ["ws", workspaceSlug, "finance", "entry", entryId],
+    enabled: workspaceSlug !== undefined && entryId !== undefined,
+    queryFn: authed((token, signal) => fetchFinanceEntry(entryId!, token, signal)),
   });
+}
+
+export function useEntry(entryId: string | undefined) {
+  return useQuery(entryQueryOptions(useActiveSession()?.workspaceSlug, entryId));
 }

@@ -10,6 +10,7 @@ import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { openSelect } from "../test-select.js";
 import type { MemberActor } from "./permissions.js";
 import { AddMemberDialog } from "./AddMemberDialog.js";
+import type { LoginPerson } from "./login-person.js";
 
 const toast = vi.hoisted(() => ({ add: vi.fn() }));
 vi.mock("@/components/ui/toast.js", () => ({ toast }));
@@ -67,7 +68,7 @@ function fakeClient(
   };
 }
 
-function renderDialog(client: CommandClient, onAdded = vi.fn(), actor: MemberActor = director) {
+function renderDialog(client: CommandClient, onAdded = vi.fn(), actor: MemberActor = director, person?: LoginPerson) {
   const onOpenChange = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -76,6 +77,7 @@ function renderDialog(client: CommandClient, onAdded = vi.fn(), actor: MemberAct
         onOpenChange={onOpenChange}
         branches={branches}
         actor={actor}
+        person={person}
         onAdded={onAdded}
         client={client}
       />
@@ -181,7 +183,7 @@ describe("AddMemberDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ajouter l'utilisateur" }));
 
     expect(
-      await screen.findByText("Ce nom d'utilisateur est déjà pris dans votre espace."),
+      await screen.findByText("Quelqu'un dans votre entreprise a déjà cet identifiant."),
     ).toBeTruthy();
     // The form stays open on the field that has to change.
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
@@ -245,5 +247,68 @@ describe("AddMemberDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ajouter l'utilisateur" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]!.payload).toMatchObject({ role: "CASHIER", branchScope: ["branch-dla"] });
+  });
+
+  it("says how long the PIN is, and sends a driver already in People back to their line", async () => {
+    renderDialog(fakeClient(committed));
+    expect(screen.getByText("Au moins 4 chiffres. La personne choisit le sien à sa première connexion.")).toBeTruthy();
+    expect(screen.queryByText(/Déjà dans l'onglet Équipe/)).toBeNull();
+    const user = userEvent.setup();
+    await openSelect(user, screen.getByRole("combobox", { name: "Rôle" }));
+    await user.click(await screen.findByRole("option", { name: "Chauffeur" }));
+    expect(screen.getByText(/Déjà dans l'onglet Équipe/)).toBeTruthy();
+  });
+
+  describe("for a person already in People", () => {
+    const paul: LoginPerson = { id: "person-1", displayName: "Paul Eto", defaultRole: "DRIVER", branchId: "branch-yde", rowVersion: 3 };
+
+    async function createLogin() {
+      await userEvent.type(screen.getByLabelText("Identifiant de connexion"), "paul");
+      await userEvent.type(screen.getByLabelText("Code PIN"), "4821");
+      await userEvent.type(screen.getByLabelText("Confirmer le code PIN"), "4821");
+      await userEvent.click(screen.getByRole("button", { name: "Créer l'identifiant" }));
+    }
+
+    it("starts from what is known of them, and links the new login to them", async () => {
+      const client = fakeClient(committed);
+      const { onOpenChange } = renderDialog(client, vi.fn(), director, paul);
+
+      expect(screen.getByRole("dialog", { name: "Créer son identifiant" })).toBeTruthy();
+      expect((screen.getByLabelText("Nom complet") as HTMLInputElement).value).toBe("Paul Eto");
+      expect(screen.getByRole("combobox", { name: "Rôle" }).textContent).toContain("Chauffeur");
+      expect(screen.queryByText(/Déjà dans l'onglet Équipe/)).toBeNull();
+      await createLogin();
+
+      await waitFor(() => expect(client.seen).toHaveLength(2));
+      expect(client.seen[0]!.payload).toMatchObject({ displayName: "Paul Eto", role: "DRIVER", branchScope: ["branch-yde"] });
+      expect(client.seen[1]).toMatchObject({
+        name: "link-person-login",
+        version: 1,
+        envelope: { expectedVersion: 3 },
+        payload: { personId: "person-1", principalId: client.seen[0]!.payload.principalId },
+      });
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expectOneSuccessToast("Paul Eto peut maintenant se connecter avec « paul »");
+    });
+
+    it("says the login works but is not linked when only the link is refused", async () => {
+      const client: CommandClient = {
+        submit: async ({ name }) => (name === "add-member" ? committed : { ok: false, code: "VERSION_CONFLICT" }),
+      };
+      const { onOpenChange } = renderDialog(client, vi.fn(), director, paul);
+      await createLogin();
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expectOneSuccessToast(
+        "Paul Eto peut maintenant se connecter avec « paul »",
+        "L'identifiant fonctionne, mais il n'est pas encore lié à Paul Eto. Sur sa ligne, choisissez « Lier un identifiant existant ».",
+      );
+    });
+
+    it("leaves the role open when the actor may not give the one that fits", () => {
+      renderDialog(fakeClient(committed), vi.fn(), doualaAdmin, { ...paul, defaultRole: "ASSISTANT" as never, branchId: "branch-yde" });
+      expect(screen.getByRole("combobox", { name: "Rôle" }).textContent).toContain("Choisir un rôle");
+      expect(screen.queryByRole("checkbox", { name: "Yaoundé" })).toBeNull();
+    });
   });
 });

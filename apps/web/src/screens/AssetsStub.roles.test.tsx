@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n/index.js";
@@ -80,6 +81,24 @@ describe("register affordances by role", () => {
     renderWith("CASHIER");
     expect(screen.queryByRole("link", { name: /enregistrer un actif/i })).toBeNull();
     expect(document.querySelector('a[href="/assets/new"]')).toBeNull();
+    expect(document.querySelector('a[href="/assets/import"]')).toBeNull();
+  });
+
+  it("offers one button in the page header, and Import in the list's own menu", async () => {
+    renderWith("ADMIN");
+    expect(document.querySelectorAll('a[href="/assets/new"]')).toHaveLength(1);
+    await userEvent.click(document.querySelector("[data-slot='list-actions']")!);
+    expect(await screen.findByRole("menuitem", { name: "Importer" })).toBeDefined();
+  });
+
+  it("keeps Import out of the list's menu for a role that may not register a truck", async () => {
+    renderWith("CASHIER");
+    await userEvent.click(document.querySelector("[data-slot='list-actions']")!);
+    expect(await screen.findByRole("menuitem", { name: "Exporter vers Excel" })).toBeDefined();
+    expect(await screen.findByRole("menuitem", { name: "Imprimer les codes QR" })).toBeDefined();
+    expect(screen.queryByRole("menuitem", { name: "Importer" })).toBeNull();
+    // The column choice sits in the same menu.
+    expect(screen.getAllByRole("menuitemcheckbox").length).toBeGreaterThan(0);
   });
 });
 

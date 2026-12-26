@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { navCountsResponse, type NavCountsResponse } from "@routiq/contracts";
+import {
+  issueListResponse,
+  maintenanceSummary,
+  navCountsResponse,
+  type NavCountsResponse,
+} from "@routiq/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { branches } from "../db/schema.js";
 import { apiClient, seedActor, type Actor } from "../test/client.js";
@@ -45,13 +50,13 @@ describe("GET /v1/nav-counts", () => {
     expect(recorded.recordStatus).toBe("SUBMITTED");
   }
 
-  async function reportIssue(actor: Actor, truck: string): Promise<string> {
+  async function reportIssue(actor: Actor, truck: string, safetyCritical = false): Promise<string> {
     const issueId = randomUUID();
     await api.ok(actor.token, "report-issue", {
       issueId,
       assetId: truck,
       description: "Freins qui grincent",
-      safetyCritical: false,
+      safetyCritical,
     });
     return issueId;
   }
@@ -127,7 +132,7 @@ describe("GET /v1/nav-counts", () => {
 
   it("counts open problems in the caller's branches until a work order takes them", async () => {
     const brakes = await reportIssue(driver, dlaTruck);
-    await reportIssue(driver, ydeTruck);
+    await reportIssue(driver, ydeTruck, true);
     const dismissed = await reportIssue(driver, dlaTruck);
     const reported = await api.get(director.token, `/v1/issues/${dismissed}`);
     const rowVersion = (reported.body as { rowVersion: number }).rowVersion;
@@ -145,6 +150,14 @@ describe("GET /v1/nav-counts", () => {
     });
     expect((await counts(technician)).maintenanceNew).toBe(1);
     expect((await counts(admin)).maintenanceNew).toBe(1);
+
+    for (const actor of [technician, ydeTechnician]) {
+      const badge = (await counts(actor)).maintenanceNew;
+      const summary = await api.get(actor.token, "/v1/maintenance/summary");
+      expect(maintenanceSummary.parse(summary.body)).toMatchObject({ unplannedIssues: badge, unplannedSafetyCritical: 1 });
+      const listed = await api.get(actor.token, "/v1/issues?unplanned=true");
+      expect(issueListResponse.parse(listed.body).items).toHaveLength(badge!);
+    }
   });
 
   it("returns no count for a module that is off", async () => {

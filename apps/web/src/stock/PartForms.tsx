@@ -20,12 +20,13 @@ import { useCategories } from "../categories/useCategories.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { stockQueryKey } from "./useInventoryItems.js";
+import { unitWord } from "./unit-word.js";
 
 /** What a form that picks a part holds: enough to name it and count it. */
 export type PartChoice = Pick<InventoryItem, "id" | "name" | "unit">;
 
 /** A part category's label in the reader's language. */
-function categoryLabel(category: { labelFr: string; labelEn: string }, language: string): string {
+export function categoryLabel(category: { labelFr: string; labelEn: string }, language: string): string {
   return language.startsWith("en") ? category.labelEn : category.labelFr;
 }
 
@@ -46,7 +47,7 @@ function useCategoryOptions() {
 export interface CreatePartFormProps {
   /** What was typed in the picker: the form opens with it as the name. */
   initialName?: string | undefined;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   /** The new part, once the server has it, so the picker can select it. */
   onCreated?: ((part: PartChoice) => void) | undefined;
@@ -88,7 +89,6 @@ export function CreatePartForm({ initialName = "", surface, client = commandClie
       form={state}
       surface={surface}
       title={label("create-inventory-item")}
-      description={t("stock.form.createDescription")}
     >
       <TextField
         name="name"
@@ -99,12 +99,14 @@ export function CreatePartForm({ initialName = "", surface, client = commandClie
       />
       <ChoiceField name="unit" label={t("stock.form.unit")} options={units} />
       {categories.length > 0 && (
-        <ChoiceField
-          name="categoryCode"
-          label={t("stock.form.category")}
-          placeholder={t("stock.form.noCategory")}
-          options={categories}
-        />
+        <FormOptional>
+          <ChoiceField
+            name="categoryCode"
+            label={t("stock.form.category")}
+            placeholder={t("stock.form.noCategory")}
+            options={categories}
+          />
+        </FormOptional>
       )}
     </FormLayout>
   );
@@ -134,7 +136,7 @@ export function toUpdatePayload(values: EditPartValues): UpdateInventoryItemPayl
 
 export interface EditPartFormProps {
   item: InventoryItem;
-  surface?: "sheet" | "panel" | undefined;
+  surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
   onDone?: (() => void) | undefined;
   onDismiss: () => void;
@@ -184,34 +186,34 @@ export function EditPartForm({ item, surface, client = commandClient, onDone, on
       form={state}
       surface={surface}
       title={label("update-inventory-item")}
-      description={t("stock.form.editDescription")}
     >
       <TextField name="name" label={t("stock.form.name")} maxLength={INVENTORY_ITEM_NAME_MAX} autoComplete="off" />
+      <QuantityField
+        name="minimumQuantity"
+        label={t("stock.form.minimum")}
+        help={t("stock.form.minimumHelp")}
+        unit={unitWord(t, item.unit)}
+      />
       <ChoiceField name="unit" label={t("stock.form.unit")} options={units} />
-      {categories.length > 0 && (
-        <ChoiceField
-          name="categoryCode"
-          label={t("stock.form.category")}
-          placeholder={t("stock.form.noCategory")}
-          options={categories}
-        />
-      )}
       <ChoiceField
         name="status"
         label={t("stock.form.status")}
+        help={t("stock.form.statusHelp")}
         options={[
           { value: "ACTIVE", label: t("stock.parts.status.active") },
           { value: "INACTIVE", label: t("stock.parts.status.inactive") },
         ]}
       />
-      <FormOptional>
-        <QuantityField
-          name="minimumQuantity"
-          label={t("stock.form.minimum")}
-          help={t("stock.form.minimumHelp")}
-          unit={t(`stock.units.${item.unit}`)}
-        />
-      </FormOptional>
+      {categories.length > 0 && (
+        <FormOptional>
+          <ChoiceField
+            name="categoryCode"
+            label={t("stock.form.category")}
+            placeholder={t("stock.form.noCategory")}
+            options={categories}
+          />
+        </FormOptional>
+      )}
     </FormLayout>
   );
 }

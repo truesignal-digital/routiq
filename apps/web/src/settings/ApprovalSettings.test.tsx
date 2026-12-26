@@ -11,6 +11,11 @@ import { ApprovalSettings } from "./ApprovalSettings.js";
 const mocks = vi.hoisted(() => ({
   useApprovalThresholds: vi.fn(),
   notifyCommandSuccess: vi.fn(),
+  enabledModules: [] as string[],
+}));
+vi.mock("../auth/me.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../auth/me.js")>()),
+  useMeContext: () => ({ enabledModules: mocks.enabledModules }),
 }));
 vi.mock("./useApprovalThresholds.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./useApprovalThresholds.js")>()),
@@ -32,6 +37,7 @@ const thresholds: ApprovalThresholdsResponse = {
   version: 12,
   recordingThresholdMinor: 100_000,
   financeCeilingMinor: 1_000_000,
+  workOrderThresholdMinor: 100_000,
   roles: [
     {
       role: "DIRECTOR",
@@ -74,7 +80,7 @@ function plain(text: string | null | undefined) {
 }
 
 async function openForm() {
-  await userEvent.click(screen.getByRole("button", { name: "Change approval thresholds" }));
+  await userEvent.click(screen.getByRole("button", { name: "Change approval amounts" }));
   return screen.getByRole("dialog");
 }
 
@@ -93,44 +99,202 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.enabledModules = ["FINANCE", "MAINTENANCE"];
   mocks.useApprovalThresholds.mockReturnValue({ data: thresholds, isPending: false, isError: false });
 });
 
 afterEach(cleanup);
 
 describe("ApprovalSettings (#354)", () => {
-  it("states the company's chain in plain words, then what each role's own entries meet", () => {
+  const lines = (list: HTMLElement) =>
+    within(list).getAllByRole("listitem").map((item) => plain(item.textContent));
+
+  it("states each rule once in plain words, then only what departs from it", () => {
     renderSettings(recordingClient(saved).client);
 
-    const summary = screen.getByRole("list", { name: "The approval chain" });
-    expect(within(summary).getAllByRole("listitem").map((item) => plain(item.textContent))).toEqual([
-      "Up to 100 000 FCFA: posts directly",
+    expect(lines(screen.getByRole("list", { name: "Expenses and revenue" }))).toEqual([
+      "Up to 100 000 FCFA: counts at once",
       "Up to 1 000 000 FCFA: Finance approves",
       "Above 1 000 000 FCFA: the Director approves",
     ]);
-
-    const finance = screen.getByRole("list", { name: "Finance" });
-    expect(within(finance).getAllByRole("listitem").map((item) => plain(item.textContent))).toEqual([
-      "Up to 100 000 FCFA: posts directly",
-      "Up to 1 000 000 FCFA: another Finance member or the Director approves",
-      "Above 1 000 000 FCFA: the Director approves",
+    expect(lines(screen.getByRole("list", { name: "Repairs" }))).toEqual([
+      "Up to 100 000 FCFA: nobody has to approve it",
+      "Above 100 000 FCFA: an Administrator or the Director approves",
+    ]);
+    // The Administrator meets the company's own rule, so the screen does not say it again.
+    expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+      "Nobody approves their own entry or repair.",
+      "Director: never waits, for an entry or a repair",
+      "Finance: another Finance member or the Director approves",
     ]);
     expect(screen.getByText("Emilienne Mbarga changed them on 5 October 2026.")).toBeTruthy();
+    expect(screen.queryByText("Purchase orders")).toBeNull();
   });
 
-  it("sends both bands through update-approval-threshold v2, against the bands it read", async () => {
+  it("says who approves a purchase order where the company buys through orders", () => {
+    mocks.enabledModules = ["FINANCE", "INVENTORY", "PURCHASING"];
+    renderSettings(recordingClient(saved).client);
+
+    expect(screen.getByRole("heading", { name: "Purchase orders" }).nextElementSibling?.textContent).toBe(
+      "At any amount, an Administrator or the Director approves. Only the Director may approve their own order.",
+    );
+  });
+
+  it("lists a branch's own amount and a role with its own chain among the exceptions", () => {
+    mocks.useApprovalThresholds.mockReturnValue({
+      data: {
+        ...thresholds,
+        roles: [
+          {
+            role: "TECHNICIAN",
+            chains: [
+              {
+                commandType: "record-expense",
+                steps: [
+                  { upToMinor: 20_000, outcome: "POSTS_DIRECTLY" },
+                  { upToMinor: null, outcome: "DIRECTION_APPROVES" },
+                ],
+              },
+            ],
+          },
+        ],
+        overrides: [
+          {
+            commandType: "create-work-order",
+            branchName: "Douala",
+            categoryCode: null,
+            amountMinMinor: null,
+            amountMaxMinor: 50_000,
+            requiredRole: "TECHNICIAN",
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+    });
+    renderSettings(recordingClient(saved).client);
+
+    expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+      "Nobody approves their own entry or repair.",
+      "Technician: Up to 20 000 FCFA: counts at once · Above 20 000 FCFA: the Director approves",
+      "Repairs, Douala: Technician up to 50 000 FCFA",
+    ]);
+  });
+
+  it("neither shows nor asks for a work-order limit the company does not have", async () => {
+    mocks.useApprovalThresholds.mockReturnValue({
+      data: { ...thresholds, workOrderThresholdMinor: null },
+      isPending: false,
+      isError: false,
+    });
+    const { client, seen } = recordingClient(saved);
+    renderSettings(client);
+    expect(screen.queryByRole("list", { name: "Repairs" })).toBeNull();
+
+    const form = await openForm();
+    expect(within(form).queryByLabelText("Repairs need nobody up to")).toBeNull();
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
+    expect(seen).toMatchObject([
+      { version: 3, payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 1_000_000 } },
+    ]);
+    expect(seen[0]).not.toHaveProperty("payload.workOrderThresholdMinor");
+  });
+
+  describe("with the Finance module off", () => {
+    const withoutMoney: ApprovalThresholdsResponse = { ...thresholds, roles: [], affectedRoles: [], lastChange: null };
+
+    beforeEach(() => {
+      mocks.enabledModules = ["MAINTENANCE"];
+      mocks.useApprovalThresholds.mockReturnValue({ data: withoutMoney, isPending: false, isError: false });
+    });
+
+    it("shows and changes the work-order limit, and says nothing of money entries", async () => {
+      const { client, seen } = recordingClient(saved);
+      renderSettings(client);
+      expect(screen.queryByText("Expenses and revenue")).toBeNull();
+      expect(lines(screen.getByRole("list", { name: "Repairs" }))).toEqual([
+        "Up to 100 000 FCFA: nobody has to approve it",
+        "Above 100 000 FCFA: an Administrator or the Director approves",
+      ]);
+      expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
+        "Nobody approves their own repair.",
+        "Director: repairs never wait",
+      ]);
+
+      const form = await openForm();
+      expect(within(form).getAllByRole("textbox")).toHaveLength(1);
+      await retype(within(form).getByLabelText("Repairs need nobody up to"), "250000");
+      await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
+      expect(seen).toMatchObject([
+        {
+          version: 3,
+          payload: {
+            recordingThresholdMinor: 100_000,
+            financeCeilingMinor: 1_000_000,
+            workOrderThresholdMinor: 250_000,
+          },
+        },
+      ]);
+    });
+
+    it("offers no change when the company has no amount to set", () => {
+      mocks.enabledModules = ["PURCHASING"];
+      mocks.useApprovalThresholds.mockReturnValue({
+        data: { ...withoutMoney, workOrderThresholdMinor: null },
+        isPending: false,
+        isError: false,
+      });
+      const { unmount } = renderSettings(recordingClient(saved).client);
+      expect(screen.queryByRole("button", { name: "Change approval amounts" })).toBeNull();
+      expect(screen.getByRole("heading", { name: "Purchase orders" })).toBeTruthy();
+      expect(screen.queryByText("This company has no approval amount to set.")).toBeNull();
+      unmount();
+
+      mocks.enabledModules = [];
+      renderSettings(recordingClient(saved).client);
+      expect(screen.getByText("This company has no approval amount to set.")).toBeTruthy();
+    });
+  });
+
+  it("moves the work-order limit alone, and announces it to nobody", async () => {
     const { client, seen } = recordingClient(saved);
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
+    await retype(within(form).getByLabelText("Repairs need nobody up to"), "250000");
+    expect(lines(within(form).getByRole("list", { name: "Repairs" }))).toEqual([
+      "Up to 250 000 FCFA: nobody has to approve it",
+      "Above 250 000 FCFA: an Administrator or the Director approves",
+    ]);
+    expect(within(form).queryByText(/will see the new rules/)).toBeNull();
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
+
+    expect(seen).toMatchObject([
+      {
+        version: 3,
+        payload: {
+          recordingThresholdMinor: 100_000,
+          financeCeilingMinor: 1_000_000,
+          workOrderThresholdMinor: 250_000,
+        },
+      },
+    ]);
+  });
+
+  it("sends the money bands through update-approval-threshold v3, against the bands it read", async () => {
+    const { client, seen } = recordingClient(saved);
+    renderSettings(client);
+    const form = await openForm();
+
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await retype(within(form).getByLabelText("Finance approves up to"), "2000000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(seen).toMatchObject([
       {
         name: "update-approval-threshold",
-        version: 2,
+        version: 3,
         envelope: { expectedVersion: 12 },
         payload: { recordingThresholdMinor: 150_000, financeCeilingMinor: 2_000_000 },
       },
@@ -142,6 +306,7 @@ describe("ApprovalSettings (#354)", () => {
   it("tells Direction, before saving, who will see the new rules", async () => {
     renderSettings(recordingClient(saved).client);
     const form = await openForm();
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     expect(
       within(form).getByText(
         "Administrator, Finance, Cashier, Technician, and Driver members will see the new rules on their next screen.",
@@ -154,7 +319,7 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    const submit = within(form).getByRole("button", { name: "Save thresholds" });
+    const submit = within(form).getByRole("button", { name: "Save amounts" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(submit);
     expect(seen).toEqual([]);
@@ -165,8 +330,8 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "1000000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await retype(within(form).getByLabelText("Counts at once up to"), "1000000");
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(
       within(form).getByText("Keep this below the amount Finance approves up to."),
@@ -179,8 +344,8 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000.5");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000.5");
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(seen).toEqual([]);
   });
@@ -190,12 +355,12 @@ describe("ApprovalSettings (#354)", () => {
       recordingClient({ ok: false, code: "RECORDING_THRESHOLD_NOT_BELOW_CEILING" }).client,
     );
     const form = await openForm();
-    await retype(within(form).getByLabelText("Posts directly up to"), "150000");
-    await userEvent.click(within(form).getByRole("button", { name: "Save thresholds" }));
+    await retype(within(form).getByLabelText("Counts at once up to"), "150000");
+    await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
 
     expect(
       within(form).getByText(
-        "The amount that posts directly must stay below the amount Finance approves up to.",
+        "The amount that counts at once must stay below the amount Finance approves up to.",
       ),
     ).toBeTruthy();
   });

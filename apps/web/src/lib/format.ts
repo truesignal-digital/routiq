@@ -178,6 +178,24 @@ export function parseWholeAmount(text: string, locale?: string): WholeAmount {
 }
 
 /**
+ * A typed measure in tenths, such as litres: "45.5" and "45,5" are the same in
+ * both languages, since a pump prints either. Only a space groups thousands:
+ * "45.500" is 45.5 on a receipt and 45 500 to a reader of amounts, so it is
+ * refused, and so is a second decimal, never rounded away. Undefined when
+ * empty, NaN when it is not such a number, which the contract refuses.
+ */
+export function parseTenths(text: string): number | undefined {
+  const typed = text.replace(/\s/g, "");
+  if (typed === "") return undefined;
+  return /^\d+([.,]\d0?)?$/.test(typed) ? Number(typed.replace(",", ".")) : Number.NaN;
+}
+
+/** A measure in tenths as `parseTenths` reads it back: the reader's decimal sign, nothing between thousands. */
+export function tenthsText(value: number, locale?: string): string {
+  return appLanguage(locale) === "en" ? String(value) : String(value).replace(".", ",");
+}
+
+/**
  * A typed XAF amount in minor units (exponent 0), read with the grouping of
  * the language the money input formatted it in. Null when empty or invalid.
  */
@@ -315,6 +333,11 @@ export function formatDayMonth(
   return options.weekday === true ? `${weekdayName(language, parts.weekday, "long")} ${day}` : day;
 }
 
+/** A sentence that opens with a value, such as a French month, still starts with a capital. */
+export function startOfSentence(text: string, language: string | undefined): string {
+  return text.slice(0, 1).toLocaleUpperCase(language) + text.slice(1);
+}
+
 /**
  * Two calendar dates as one span: "1–10 October" (`days`), or whole months
  * "July – September 2026" (`months`). The dash takes thin spaces around it
@@ -367,11 +390,6 @@ export function formatDateInput(iso: string | null | undefined): string {
   return match === null ? "" : `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-/** "4,800" in English, "4 800" in French (a plain space): whole units, no sign. */
-function groupWhole(whole: number, language: AppLanguage): string {
-  return String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, language === "en" ? "," : " ");
-}
-
 /** Rounds half away from zero, as Intl does, and never gives "-0". */
 function roundWhole(value: number): number {
   const rounded = Math.sign(value) * Math.round(Math.abs(value));
@@ -382,13 +400,28 @@ function roundWhole(value: number): number {
 export function formatPercent(percent: number, locale?: string): string {
   const language = appLanguage(locale);
   const whole = roundWhole(percent);
-  return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), language)}${language === "en" ? "%" : " %"}`;
+  return `${whole < 0 ? "-" : ""}${groupDigits(whole)}${language === "en" ? "%" : " %"}`;
 }
 
-/** A whole count grouped as the reader's language writes it: "4,800", "4 800". */
-export function formatCount(value: number, locale?: string): string {
+/** A whole count, grouped as money is in both languages: "4 800". */
+export function formatCount(value: number, _locale?: string): string {
   const whole = roundWhole(value);
-  return `${whole < 0 ? "-" : ""}${groupWhole(Math.abs(whole), appLanguage(locale))}`;
+  return `${whole < 0 ? "-" : ""}${groupDigits(whole)}`;
+}
+
+/** A measure in tenths in the reader's language: "45.5" in English, "45,5" in French, "1 200" when whole. */
+export function formatTenths(value: number, locale?: string): string {
+  const language = appLanguage(locale);
+  const [whole = "0", tenth = "0"] = Math.abs(value).toFixed(1).split(".");
+  const sign = value < 0 && (Number(whole) > 0 || tenth !== "0") ? "-" : "";
+  return sign + groupDigits(Number(whole)) + (tenth === "0" ? "" : `${language === "en" ? "." : ","}${tenth}`);
+}
+
+/** "45.5 L", kept on one line. Null when nobody recorded the litres, also when an older server leaves them out. */
+export function formatLitres(value: number, locale?: string): string;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null;
+export function formatLitres(value: number | null | undefined, locale?: string): string | null {
+  return value == null ? null : `${formatTenths(value, locale)}\u00A0L`;
 }
 
 const COMPACT_UNITS: Record<AppLanguage, ReadonlyArray<readonly [number, string]>> = {
@@ -499,7 +532,7 @@ export function localizedLabel(
 }
 
 export function formatPaymentMethod(
-  method: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER",
+  method: "CASH" | "MOMO" | "OM" | "BANK" | "OTHER" | "ON_ACCOUNT",
   i18nT?: (key: string) => string,
 ): string {
   if (!i18nT) {

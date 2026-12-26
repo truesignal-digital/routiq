@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { get, useFormState, useWatch, type FieldValues, type Path } from "react-hook-form"
 import type { z } from "zod"
@@ -27,6 +27,7 @@ import type { CommandLabelRef } from "@/commands/labels.js"
 import { Form } from "@/components/ui/form"
 import type { CommandFormState } from "@/components/use-command-form.js"
 import { cn } from "@/lib/utils"
+import { WatchedNextStepLine } from "../../next-step/NextStepLine.js"
 import { isRequired } from "./schema-fields.js"
 
 export type { FormLayoutKind } from "@/components/command-form.js"
@@ -112,8 +113,11 @@ function checkLimits(kind: FormLayoutKind, fields: number, groups: number) {
 interface LayoutContextValue {
   kind: FormLayoutKind
   schema: z.ZodType
+  alsoRequired: readonly string[]
   fieldCount: number
   setBusy: (name: string, busy: boolean) => void
+  /** A file the person chose that did not reach the record. */
+  setFailed: (name: string, failed: boolean) => void
 }
 
 const LayoutContext = createContext<LayoutContextValue | undefined>(undefined)
@@ -122,10 +126,10 @@ export function useFormLayout(): LayoutContextValue | undefined {
   return useContext(LayoutContext)
 }
 
-/** Whether a kit field must be filled, read from the form's schema. */
+/** Whether a kit field must be filled, read from the form's schema and what the form adds to it. */
 export function useFieldRequired(name: string): boolean {
   const layout = useContext(LayoutContext)
-  return layout === undefined ? false : isRequired(layout.schema, name)
+  return layout !== undefined && (isRequired(layout.schema, name) || layout.alsoRequired.includes(name))
 }
 
 const isEmpty = (value: unknown) =>
@@ -134,7 +138,24 @@ const isEmpty = (value: unknown) =>
   value === "" ||
   (Array.isArray(value) && value.length === 0)
 
-type PanelSurface = "sheet" | "panel"
+/** Field names carrying a mark, unchanged when the mark already stands. */
+function useMarkedNames(): [ReadonlySet<string>, (name: string, marked: boolean) => void] {
+  const [names, setNames] = useState<ReadonlySet<string>>(new Set())
+  const mark = useCallback((name: string, marked: boolean) => {
+    setNames((current) => {
+      if (current.has(name) === marked) return current
+      const next = new Set(current)
+      if (marked) next.add(name)
+      else next.delete(name)
+      return next
+    })
+  }, [])
+  return [names, mark]
+}
+
+type HostSurface = "dialog" | "panel"
+
+const NONE: readonly string[] = []
 
 export interface FormLayoutProps<Values extends FieldValues, Payload> {
   kind: FormLayoutKind
@@ -146,8 +167,8 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
   hint?: ReactNode | undefined
   /** What the page already knows (the vehicle, the record decided on): shown, never asked. */
   pinned?: ReactNode | undefined
-  /** Panel layouts: `panel` inside a record panel that already holds the sheet. */
-  surface?: PanelSurface | undefined
+  /** Dialog layouts: `panel` inside a `FormDialog` the host already holds. */
+  surface?: HostSurface | undefined
   back?: CommandFormBack | undefined
   /** Overrides the hook's command, e.g. a named job (`{ command, intent }`). */
   command?: CommandLabelRef | undefined
@@ -156,6 +177,8 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
   cancelLabel?: string | undefined
   tone?: "default" | "destructive" | undefined
   informativeCodes?: readonly string[] | undefined
+  /** Optional in the schema, but refused empty while they show, such as the reason for a difference. */
+  alsoRequired?: readonly string[] | undefined
   conflict?: CommandFormCopy | undefined
   approval?: CommandFormCopy | undefined
   onReload?: (() => void | Promise<void>) | undefined
@@ -163,9 +186,9 @@ export interface FormLayoutProps<Values extends FieldValues, Payload> {
 }
 
 const SURFACE_OF_KIND = {
-  "quick-entry": "sheet",
-  record: "sheet",
-  "line-items": "sheet",
+  "quick-entry": "dialog",
+  record: "dialog",
+  "line-items": "dialog",
   decision: "dialog",
   "long-capture": "page",
   "edit-in-place": "page",
@@ -180,76 +203,64 @@ const SURFACE_OF_KIND = {
 export function FormLayout<Values extends FieldValues, Payload>({
   kind,
   form,
-  title,
-  description,
-  hint,
   pinned,
   surface,
-  back,
   command,
   ready,
-  cancelLabel,
-  tone,
-  informativeCodes,
-  conflict,
-  approval,
-  onReload,
+  alsoRequired = NONE,
   children,
+  ...chrome
 }: FormLayoutProps<Values, Payload>) {
   const fields = fieldsIn(children)
   const groups = groupsIn(children)
   if (import.meta.env.DEV) checkLimits(kind, fields.length, groups)
 
-  const [busy, setBusyNames] = useState<ReadonlySet<string>>(new Set())
-  const setBusy = useCallback((name: string, isBusy: boolean) => {
-    setBusyNames((current) => {
-      if (current.has(name) === isBusy) return current
-      const next = new Set(current)
-      if (isBusy) next.add(name)
-      else next.delete(name)
-      return next
-    })
-  }, [])
+  const { t } = useTranslation()
+  const [busy, setBusy] = useMarkedNames()
+  const [failed, setFailed] = useMarkedNames()
 
   const { schema } = form
   const context = useMemo<LayoutContextValue>(
-    () => ({ kind, schema: schema as z.ZodType, fieldCount: fields.length, setBusy }),
-    [kind, schema, fields.length, setBusy],
+    () => ({ kind, schema: schema as z.ZodType, alsoRequired, fieldCount: fields.length, setBusy, setFailed }),
+    [kind, schema, alsoRequired, fields.length, setBusy, setFailed],
   )
 
-  // Focus waits a tick: the sheet or dialog moves focus into itself first.
+  // Focus waits a tick: the dialog moves focus into itself first. A
+  // click or key press before then means the person chose a field: leave it.
   const firstEmptyRequired = fields.find(
     (field) => isRequired(schema as z.ZodType, field.name) && isEmpty(form.form.getValues(field.name as Path<Values>)),
   )?.name
   const focusTarget = useRef(firstEmptyRequired)
+  const bodyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const name = focusTarget.current
     if (name === undefined) return
-    const timer = setTimeout(() => form.form.setFocus(name as Path<Values>), 50)
-    return () => clearTimeout(timer)
+    const listening = new AbortController()
+    const timer = setTimeout(() => {
+      listening.abort()
+      // Focus now: setFocus defers to a later task, where it would override a field picked in between.
+      const input = [...(bodyRef.current?.querySelectorAll<HTMLElement>("[name]") ?? [])].find(
+        (element) => element.getAttribute("name") === name && element.getAttribute("type") !== "hidden",
+      )
+      if (input === undefined) form.form.setFocus(name as Path<Values>)
+      else input.focus()
+    }, 50)
+    const giveWay = () => {
+      clearTimeout(timer)
+      listening.abort()
+    }
+    for (const type of ["pointerdown", "keydown"]) {
+      document.addEventListener(type, giveWay, { capture: true, signal: listening.signal })
+    }
+    return giveWay
   }, [form.form])
 
-  const chosenSurface = SURFACE_OF_KIND[kind] === "sheet" ? (surface ?? "sheet") : SURFACE_OF_KIND[kind]
+  const chosenSurface = SURFACE_OF_KIND[kind] === "dialog" ? (surface ?? "dialog") : SURFACE_OF_KIND[kind]
   const { formProps } = form
-  const shared = {
-    ...formProps,
-    kind,
-    hint,
-    description,
-    back,
-    cancelLabel,
-    tone,
-    informativeCodes,
-    conflict,
-    approval,
-    onReload,
-    command: command ?? formProps.command,
-    ready: formProps.ready && (ready ?? true) && busy.size === 0,
-  }
-
   const body = (
     <LayoutContext.Provider value={context}>
       <div
+        ref={bodyRef}
         data-slot="form-layout"
         data-kind={kind}
         className={cn(
@@ -258,7 +269,7 @@ export function FormLayout<Values extends FieldValues, Payload>({
           kind === "edit-in-place" && groups === 0 && "grid gap-4 sm:grid-cols-2",
         )}
       >
-        {pinned !== undefined && pinned !== null && <div data-slot="form-pinned">{pinned}</div>}
+        {pinned !== undefined && pinned !== null && <div data-slot="form-pinned" className="flex flex-col gap-3">{pinned}</div>}
         {children}
       </div>
     </LayoutContext.Provider>
@@ -266,27 +277,29 @@ export function FormLayout<Values extends FieldValues, Payload>({
 
   return (
     <Form {...form.form}>
-      {chosenSurface === "page" ? (
-        <CommandForm
-          {...shared}
-          surface="page"
-          title={title}
-          className={
-            kind === "long-capture" ? "mx-auto w-full max-w-[760px] border-0 bg-transparent p-0" : undefined
-          }
-        >
-          {body}
-        </CommandForm>
-      ) : (
-        <CommandForm
-          {...shared}
-          surface={chosenSurface}
-          title={title}
-          width={kind === "line-items" ? "line-items" : undefined}
-        >
-          {body}
-        </CommandForm>
-      )}
+      <CommandForm
+        {...chrome}
+        {...formProps}
+        {...(failed.size === 0
+          ? {}
+          : {
+              hint: (
+                <span role="status" className="flex items-start gap-1.5 font-medium text-foreground">
+                  <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning-foreground" aria-hidden />
+                  {t("form.fileNotAdded")}
+                </span>
+              ),
+            })}
+        next={form.next === undefined ? undefined : <WatchedNextStepLine form={form.form} next={form.next} />}
+        kind={kind}
+        surface={chosenSurface}
+        command={command ?? formProps.command}
+        ready={formProps.ready && (ready ?? true) && busy.size === 0}
+        width={kind === "line-items" ? "line-items" : undefined}
+        className={kind === "long-capture" ? "mx-auto w-full max-w-[760px] border-0 bg-transparent p-0" : undefined}
+      >
+        {body}
+      </CommandForm>
     </Form>
   )
 }
@@ -384,7 +397,14 @@ export function FormPair({ pair, children }: { pair: FormPairName; children: Rea
  * Every optional field of the form, folded last, with how many are filled. It
  * opens by itself when one of them is filled or invalid.
  */
-export function FormOptional({ children }: { children: ReactNode }) {
+export function FormOptional({
+  summary,
+  children,
+}: {
+  /** What is sent for the folded fields as they stand: "Date: Today · Payment: Cash". */
+  summary?: string | undefined
+  children: ReactNode
+}) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const fields = fieldsIn(children)
@@ -413,11 +433,14 @@ export function FormOptional({ children }: { children: ReactNode }) {
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[13px] font-semibold">{t("form.optional.title")}</span>
+          {summary !== undefined && <span className="text-xs">{summary}</span>}
           <span className="truncate text-xs text-muted-foreground">{labels}</span>
         </span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {t("form.optional.filled", { filled, total: fields.length })}
-        </span>
+        {filled > 0 && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {t("form.optional.filled", { filled })}
+          </span>
+        )}
         <ChevronDown
           aria-hidden
           className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}

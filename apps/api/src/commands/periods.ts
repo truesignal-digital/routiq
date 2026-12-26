@@ -81,6 +81,15 @@ export async function resolvePostingPeriod(
   return { periodId: currentPeriod.id, periodCode: currentCode, isLatePosting: true };
 }
 
+/** Whether this month is closed. Creates nothing: a payment needs no period of its own. */
+export async function isPeriodLocked(
+  tx: Tx,
+  ctx: CommandContext,
+  periodCode: string,
+): Promise<boolean> {
+  return (await findPeriod(tx, ctx, periodCode))?.status === "LOCKED";
+}
+
 async function findPeriod(
   tx: Tx,
   ctx: CommandContext,

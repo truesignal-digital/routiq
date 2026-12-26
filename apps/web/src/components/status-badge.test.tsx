@@ -91,10 +91,10 @@ describe("StatusBadge", () => {
     });
 
     it("hides the glyph from assistive tech — the label carries the meaning", () => {
-      const { container } = render(<StatusBadge tone="success">Posted</StatusBadge>);
+      const { container } = render(<StatusBadge tone="success">Counted</StatusBadge>);
 
       expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-      expect(screen.getByText("Posted")).toBeTruthy();
+      expect(screen.getByText("Counted")).toBeTruthy();
     });
 
     it("omits the glyph on icon={null}", () => {

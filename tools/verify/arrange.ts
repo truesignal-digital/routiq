@@ -30,13 +30,14 @@ export async function commandAs(
   name: string,
   payload: Record<string, unknown>,
   expectedVersion?: number,
+  version = 1,
 ): Promise<CommandResult> {
   const token = await tokenFor(state, role);
   const res = await fetch(`${state.urls.api}/v1/commands/${name}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
-      version: 1,
+      version,
       envelope: {
         commandId: randomUUID(),
         idempotencyKey: `verify-${randomUUID()}`,
@@ -63,8 +64,9 @@ export async function mustCommand(
   name: string,
   payload: Record<string, unknown>,
   expectedVersion?: number,
+  version = 1,
 ): Promise<Record<string, unknown>> {
-  const result = await commandAs(state, role, name, payload, expectedVersion);
+  const result = await commandAs(state, role, name, payload, expectedVersion, version);
   if (result.status !== 200) throw new Error(`${name} as ${role} → ${result.status} ${JSON.stringify(result.body)}`);
   return result.body as Record<string, unknown>;
 }
@@ -74,6 +76,39 @@ export async function readAs(state: SlotState, role: string, route: string): Pro
   const token = await tokenFor(state, role);
   const res = await fetch(`${state.urls.api}${route}`, { headers: { authorization: `Bearer ${token}` } });
   return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+/** Starts a trip on a vehicle of the Douala branch, one hour ago, and returns its id. */
+export async function startTrip(
+  state: SlotState,
+  role: string,
+  { assetId, startKm }: { assetId: string; startKm?: number },
+): Promise<string> {
+  const activityId = randomUUID();
+  const startedAt = new Date(Date.now() - 3_600_000).toISOString();
+  await mustCommand(state, role, "create-activity", {
+    activityId,
+    branchCode: "DLA",
+    activityTypeCode: "HAULAGE_JOB",
+    templateCode: "TRUCKING",
+    primarySegmentId: randomUUID(),
+    primaryAssetId: assetId,
+    startedAt,
+    ...(startKm === undefined
+      ? {}
+      : { startReading: { readingId: randomUUID(), readingType: "ODOMETER", value: startKm, observedAt: startedAt } }),
+  });
+  return activityId;
+}
+
+/** Closes an accounting month as Finance, unless it is closed already. */
+export async function closeMonth(state: SlotState, periodCode: string): Promise<void> {
+  const read = await readAs(state, "finance", "/v1/finance/periods");
+  const period = ((read.body as { periods?: Array<{ periodCode: string; status: string; rowVersion: number }> }).periods ?? []).find(
+    (row) => row.periodCode === periodCode,
+  );
+  if (period === undefined) throw new Error(`GET /v1/finance/periods → ${read.status}, no month ${periodCode}`);
+  if (period.status !== "LOCKED") await mustCommand(state, "finance", "lock-period", { periodCode }, period.rowVersion);
 }
 
 /** Whole francs from a money label such as "−85 000 FCFA" or "1 650 000". */

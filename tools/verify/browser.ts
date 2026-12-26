@@ -15,6 +15,8 @@ export interface ShotOptions {
   caption?: string;
   /** Outlines this element and dims the rest, so a reviewer sees what changed. */
   highlight?: Locator;
+  /** A full-page picture resizes the window, which drops whatever is being dragged. */
+  windowOnly?: boolean;
 }
 
 /** One `shot()`: the full-page evidence file plus a viewport-sized frame for the contact sheet. */
@@ -29,6 +31,8 @@ export interface Frame {
   t?: number;
   /** The highlighted element in viewport pixels; the reel's camera eases into it. */
   box?: Box;
+  /** The window when the shot was taken; a flow may go from a desktop to a phone. Absent in older runs. */
+  size?: { width: number; height: number };
   /**
    * The username signed in when the shot was taken, "" when no one was. A flow
    * may sign in as someone else; the reel labels the pane from this. Absent in
@@ -283,8 +287,8 @@ export function captionFromLabel(label: string): string {
 
 async function loginThroughUi(page: Page, state: SlotState, account: DemoAccount, rec: Recorder): Promise<void> {
   await page.goto(`${state.urls.web}/login`);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(account.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(account.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
@@ -293,7 +297,7 @@ async function loginThroughUi(page: Page, state: SlotState, account: DemoAccount
 
 /**
  * The app's sidebar navigation, opened first when it is collapsed (phone widths
- * hide it behind the menu button). Flows reach sidebar links through this so
+ * hide it behind the bottom bar's Menu). Flows reach sidebar links through this so
  * they pass at every viewport.
  */
 export async function openSidebar(page: Page): Promise<Locator> {
@@ -302,7 +306,11 @@ export async function openSidebar(page: Page): Promise<Locator> {
   await page.locator("[data-slot='sidebar-inset'][aria-busy='true']").waitFor({ state: "detached", timeout: 30_000 });
   const nav = page.getByRole("navigation", { name: "Navigation" });
   if (await nav.isVisible().catch(() => false)) return nav;
-  await page.getByRole("button", { name: /Afficher ou masquer le menu|Show or hide the menu/ }).first().click();
+  const phone = (page.viewportSize()?.width ?? 1440) < 768;
+  await page
+    .getByRole("button", phone ? { name: "Menu", exact: true } : { name: /Afficher ou masquer le menu|Show or hide the menu/ })
+    .first()
+    .click();
   await nav.waitFor({ state: "visible", timeout: 10_000 });
   return nav;
 }
@@ -326,8 +334,8 @@ export async function signOutThroughNameMenu(page: Page): Promise<void> {
 async function switchToEnglish(page: Page, rec: Recorder): Promise<void> {
   await (await openNameMenu(page)).getByRole("menuitem", { name: /^(Mes réglages|My settings)$/ }).click();
   await waitQuiet(page, rec);
-  await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.getByRole("heading", { name: "Language" }).waitFor({ timeout: 10_000 });
+  await page.getByText("English", { exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "My settings" }).waitFor({ timeout: 10_000 });
 }
 
 export async function drive(slot: number, targets: readonly string[], options: DriveOptions, command: "drive" | "login"): Promise<boolean> {
@@ -375,13 +383,14 @@ export async function drive(slot: number, targets: readonly string[], options: D
       const frame = path.join(evidenceDir, "frames", name);
       mkdirSync(path.dirname(frame), { recursive: true });
       if (shotOptions.highlight !== undefined) await shotOptions.highlight.scrollIntoViewIfNeeded();
+      const size = page.viewportSize();
       const t = cast?.now();
       const resume = cast?.pause();
       let box: Box | undefined;
       const account = signedInUsername(await page.evaluate(() => window.localStorage.getItem("routiq.sessions.v1")).catch(() => undefined));
       try {
         if (shotOptions.highlight !== undefined) box = await showHighlight(page, shotOptions.highlight);
-        await page.screenshot({ path: file, fullPage: true });
+        await page.screenshot({ path: file, fullPage: shotOptions.windowOnly !== true });
         if (box !== undefined) await clearHighlight(page);
         await page.screenshot({ path: frame });
       } finally {
@@ -396,6 +405,7 @@ export async function drive(slot: number, targets: readonly string[], options: D
         url: page.url(),
         ...(t === undefined ? {} : { t }),
         ...(box === undefined ? {} : { box }),
+        ...(size === null ? {} : { size }),
         ...(account === undefined ? {} : { account }),
       });
       say(`  screenshot ${file}`);
@@ -545,4 +555,12 @@ export async function drive(slot: number, targets: readonly string[], options: D
   }
   say(ok ? `drive: ok. Evidence: ${evidenceDir}` : `drive: FAILED. Evidence: ${evidenceDir}`);
   return ok;
+}
+
+/** Opens Accounting months the way Finance and Direction reach it: Money, then its tab (#895). */
+export async function openAccountingMonths(page: Page, t: (fr: string, en: string) => string): Promise<void> {
+  await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money"), exact: true }).click();
+  const tab = page.getByRole("tab", { name: t("Mois comptables", "Accounting months"), exact: true });
+  await tab.click();
+  await page.locator("[role='tab'][aria-selected='true']").filter({ hasText: t("Mois comptables", "Accounting months") }).waitFor();
 }

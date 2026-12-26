@@ -33,6 +33,11 @@ export interface ModuleManifest {
    * of them off first, nor turn this one on without them (`moduleToggleRefusal`).
    */
   requires: readonly ToggleableModuleCode[];
+  /**
+   * Every company has it, and nobody can turn it off (ADR-0020). A company that
+   * had it off before the rule stays that way until the vendor turns it on.
+   */
+  alwaysOn?: true;
   /** Whether a new workspace of each preset starts with the module on (ADR-0005: the vendor changes it). */
   presetDefaults: Readonly<Record<TemplateCode, boolean>>;
   /** Every command the module owns: `CommandDefinition.module` names it (API test `module-manifests.test.ts`). */
@@ -62,13 +67,16 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
   {
     code: "ASSETS",
     requires: [],
+    alwaysOn: true,
     presetDefaults: /* @__PURE__ */ everyPreset(true),
     commands: [
       "assign-asset",
       "commission-asset",
+      "end-warranty",
       // A reading is the vehicle's own fact: fuel, workshop and problem forms
       // ask for it, so it cannot depend on Trips (#755).
       "record-meter-reading",
+      "record-warranty",
       "register-asset",
       "update-asset-details",
     ],
@@ -79,6 +87,10 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/assets/:assetId/custodian-candidates",
       "/v1/assets/:assetId/history",
       "/v1/assets/:assetId/readings",
+      "/v1/assets/:assetId/stories",
+      "/v1/assets/:assetId/warranties",
+      "/v1/assets/codes",
+      "/v1/assets/lookup",
       "/v1/assets/overview",
       "/v1/assets/summary",
       "/v1/assets/usage",
@@ -105,26 +117,35 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "attach-evidence",
       "lock-period",
       "record-expense",
+      "record-payment",
       "record-revenue",
       "reject-entry",
       "remove-my-dashboard",
       "reopen-period",
       "reverse-entry",
+      "reverse-payment",
       "save-my-dashboard",
+      "arrange-my-dashboard",
       "update-pending-entry",
     ],
     reads: [
-      "/v1/approval-thresholds",
       "/v1/assets/:assetId/finance",
       "/v1/dashboards/mine",
+      "/v1/dashboards/layout",
       "/v1/finance/approvals",
       "/v1/finance/entries",
       "/v1/finance/entries/:entryId",
       "/v1/finance/entries/export",
       "/v1/finance/overview",
+      "/v1/finance/owed",
+      "/v1/finance/owed/:settlementId",
+      "/v1/finance/payments",
       "/v1/finance/periods",
+      "/v1/finance/periods/:periodCode",
+      "/v1/finance/settlement-people",
       "/v1/finance/summary",
       "/v1/finance/supplier-spend",
+      "/v1/finance/trace",
     ],
     roles: ALL_ROLES,
     whenOff: /* @__PURE__ */ offState("No money pages, totals or costs anywhere; trips keep their other facts, and work orders keep their estimate but show no actual cost or cost lines."),
@@ -140,6 +161,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "record-journey-sheet",
       "record-movement-leg",
       "register-person",
+      "update-person",
       "reopen-activity",
       "substitute-asset",
     ],
@@ -169,12 +191,15 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "reject-work-order-completion",
       "release-asset-to-service",
       "report-issue",
+      "report-repair-not-fixed",
       "resolve-issue",
+      "take-issue",
     ],
     reads: [
       "/v1/issues",
       "/v1/issues/:issueId",
       "/v1/maintenance/summary",
+      "/v1/maintenance/inbox",
       "/v1/work-orders",
       "/v1/work-orders/:workOrderId",
     ],
@@ -219,6 +244,13 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "count-stock",
       "approve-stock-count",
       "reject-stock-count",
+      "submit-transfer-order",
+      "approve-transfer-order",
+      "reject-transfer-order",
+      "cancel-transfer-order",
+      "dispatch-transfer",
+      "confirm-transfer-arrival",
+      "settle-transfer-discrepancy",
     ],
     reads: [
       "/v1/inventory-items",
@@ -228,12 +260,41 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/stock/issues",
       "/v1/stock/counts",
       "/v1/stock/summary",
+      "/v1/stock/open-work",
       "/v1/stock/levels",
       "/v1/stock/movements",
+      "/v1/transfer-orders",
+      "/v1/transfer-orders/availability",
+      "/v1/transfer-orders/:transferId",
     ],
     // The counter and drivers have no Stock work (docs/specs/stock.md, Proposed 2).
     roles: ["DIRECTOR", "ADMIN", "FINANCE", "TECHNICIAN"],
     whenOff: /* @__PURE__ */ offState("No Stock page and no part picker; parts and their history are kept."),
+  },
+  {
+    code: "PURCHASING",
+    // An order's parts enter a store, and what they cost goes to Money.
+    requires: ["INVENTORY", "FINANCE"],
+    // Off everywhere until its supplier payments work: the vendor turns it on (ADR-0017).
+    presetDefaults: /* @__PURE__ */ everyPreset(false),
+    commands: [
+      "submit-purchase-order",
+      "approve-purchase-order",
+      "reject-purchase-order",
+      "self-approve-purchase-order",
+      "cancel-purchase-order",
+      "receive-purchase-order",
+    ],
+    reads: [
+      "/v1/purchase-orders",
+      "/v1/purchase-orders/deliveries",
+      "/v1/purchase-orders/expected",
+      "/v1/purchase-orders/last-prices",
+      "/v1/purchase-orders/:orderId",
+    ],
+    // Finance joins with supplier invoices; the counter with payments.
+    roles: ["DIRECTOR", "ADMIN", "TECHNICIAN"],
+    whenOff: /* @__PURE__ */ offState("No purchase orders on the Stock page; parts are still received without an order."),
   },
 ];
 
@@ -263,14 +324,15 @@ export function moduleManifest(code: ToggleableModuleCode): ModuleManifest {
 }
 
 export type ModuleToggleRefusal =
+  | { code: "MODULE_ALWAYS_ON"; metadata: { module: ToggleableModuleCode } }
   | { code: "MODULE_STILL_REQUIRED"; metadata: { module: ToggleableModuleCode; requiredBy: ToggleableModuleCode[] } }
   | { code: "MODULE_DEPENDENCY_DISABLED"; metadata: { module: ToggleableModuleCode; requires: ToggleableModuleCode[] } };
 
 /**
- * Why turning `code` on or off would leave a module on without one it
- * requires, given the modules on now; undefined when the change is allowed.
- * Off is refused while a module that requires it is on; on is refused while a
- * module it requires is off.
+ * Why `code` cannot be turned on or off, given the modules on now; undefined
+ * when the change is allowed. Off is refused for a module every company keeps,
+ * and while a module that requires it is on; on is refused while a module it
+ * requires is off.
  */
 export function moduleToggleRefusal(
   code: ToggleableModuleCode,
@@ -285,6 +347,9 @@ export function moduleToggleRefusal(
       ? undefined
       : { code: "MODULE_DEPENDENCY_DISABLED", metadata: { module: code, requires: missing } };
   }
+  if (manifests.some((manifest) => manifest.code === code && manifest.alwaysOn)) {
+    return { code: "MODULE_ALWAYS_ON", metadata: { module: code } };
+  }
   const requiredBy = manifests
     .filter((manifest) => manifest.requires.includes(code) && enabledNow.has(manifest.code))
     .map((manifest) => manifest.code);
@@ -296,8 +361,8 @@ export function moduleToggleRefusal(
 /**
  * Everything wrong with a set of manifests, in words; empty when they hold.
  * A missing or duplicate module, a dependency on an unknown module or on
- * itself, a dependency cycle, a command or read claimed twice, and defaults
- * the runtime cannot honour.
+ * itself, a dependency cycle, a command or read claimed twice, an always-on
+ * module that could still end up off, and defaults the runtime cannot honour.
  */
 export function moduleManifestProblems(
   manifests: readonly ModuleManifest[],
@@ -322,8 +387,12 @@ export function moduleManifestProblems(
     // isModuleOn reads no preset yet: a default that differs by preset would be ignored.
     if (defaults.size > 1) problems.push(`${manifest.code} has a different default per preset`);
     const onByDefault = defaults.has(true);
+    if (manifest.alwaysOn && !onByDefault) problems.push(`${manifest.code} is always on but off by default`);
     for (const required of manifest.requires) {
       const dependency = byCode.get(required);
+      if (manifest.alwaysOn && dependency !== undefined && !dependency.alwaysOn) {
+        problems.push(`${manifest.code} is always on but requires ${required}, which can be turned off`);
+      }
       if (onByDefault && dependency !== undefined && TEMPLATE_CODES.every((p) => !dependency.presetDefaults[p])) {
         problems.push(`${manifest.code} is on by default but requires ${required}, which is off by default`);
       }

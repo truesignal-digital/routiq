@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { TRIP_CANCELLATION_REASONS } from "../commands/plan-trip.js";
+import { personRole } from "../commands/register-person.js";
 import { ACTIVITY_COMPLETENESS_CODES, TRIP_DISCREPANCY_CODES } from "../errors.js";
+import { ROLES } from "../roles.js";
 import { entryCancellation } from "./finance.js";
 import { listQuery, listResponse } from "./list.js";
 import { overviewNoticeSchema } from "./overview-notice.js";
@@ -51,6 +53,8 @@ export const activityListQuery = listQuery(
      * counted, so not filterable.
      */
     missing: z.enum(["fuel", "km"]).optional(),
+    /** Part of the trip's number, its customer or the vehicle's code. */
+    search: z.string().trim().max(160).optional(),
   },
   { sortFields: activityListSortFields },
 ).refine(
@@ -77,6 +81,8 @@ export const activityListItem = z.object({
   customerName: z.string().nullable(),
   clientReference: z.string().nullable(),
   branchId: z.uuid(),
+  /** The vehicle it left with; null when none is on record. */
+  primaryAssetId: z.uuid().nullable(),
   primaryAssetCode: z.string().nullable(),
   legCount: z.number().int().nonnegative(),
   crewCount: z.number().int().nonnegative(),
@@ -231,6 +237,10 @@ const queryBoolean = z
 export const personListQuery = z.object({
   branchId: z.uuid().optional(),
   active: queryBoolean.optional(),
+  defaultRole: personRole.optional(),
+  /** Whether a login is linked, so the person can open the app. */
+  hasLogin: queryBoolean.optional(),
+  /** Matches the name or the staff number. */
   search: z.string().min(1).optional(),
 });
 
@@ -238,13 +248,29 @@ export const personListItem = z.object({
   id: z.uuid(),
   displayName: z.string(),
   personCode: z.string().nullable(),
-  defaultRole: z
-    .enum(["DRIVER", "CONDUCTOR", "ASSISTANT", "RELIEF", "MECHANIC", "CLERK", "OTHER"])
-    .nullable(),
+  /** Only for those who may correct it (`update-person`); absent for everyone else. */
+  phone: z.string().nullable().optional(),
+  defaultRole: personRole.nullable(),
   branchId: z.uuid(),
   active: z.boolean(),
   /** The login linked to this person (`link-person-login`), by principal id; null when none. */
   loginPrincipalId: z.uuid().nullable(),
+  /**
+   * That login by name, for the administrators who reach it; null when there is
+   * none or it is outside their branches, absent for everyone else. Its role,
+   * branches and version let a move of the person take the login along.
+   */
+  login: z
+    .object({
+      displayName: z.string(),
+      username: z.string().nullable(),
+      role: z.enum(ROLES),
+      branchScope: z.union([z.literal("ALL"), z.array(z.uuid())]),
+      active: z.boolean(),
+      rowVersion: z.number().int().positive(),
+    })
+    .nullable()
+    .optional(),
   /** The person's, so a row action can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
 });

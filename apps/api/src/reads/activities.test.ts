@@ -293,10 +293,22 @@ describe("activity, person and place reads", () => {
       customerName: "Open Customer",
       clientReference: "OPEN-REF",
       branchId: doualaBranchId,
+      primaryAssetId,
       primaryAssetCode: "ACT-TRACTOR",
       legCount: 2,
       crewCount: 1,
     });
+  });
+
+  it("finds a trip by its number, its customer or its vehicle's code", async () => {
+    const found = async (search: string) =>
+      (await list(`search=${encodeURIComponent(search)}`)).items.map((item) => item.id);
+    const [open] = (await list("status=OPEN")).items;
+    expect(await found(open!.activityNumber)).toEqual([openActivityId]);
+    expect(await found("open cust")).toEqual([openActivityId]);
+    expect(await found("act-tractor")).toContain(openActivityId);
+    expect(await found("nobody")).toEqual([]);
+    expect(await found("%")).toEqual([]);
   });
 
   it("filters by status, completeness, branch, segment asset, type and dates", async () => {
@@ -366,6 +378,7 @@ describe("activity, person and place reads", () => {
       status: "CLOSED",
       completeness: "COMPLETE",
       description: "Pallet delivery",
+      primaryAssetId,
       primaryAssetCode: "ACT-TRACTOR",
       legCount: 2,
       crewCount: 1,
@@ -474,6 +487,8 @@ describe("activity, person and place reads", () => {
           branchId: doualaBranchId,
           active: true,
           loginPrincipalId: null,
+          login: null,
+          phone: null,
           rowVersion: 1,
         },
       ],

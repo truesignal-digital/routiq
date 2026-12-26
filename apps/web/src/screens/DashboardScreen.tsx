@@ -1,369 +1,85 @@
-import { useState } from "react";
-import { Link, Navigate, Outlet, useChildMatches, useNavigate, useSearch } from "@tanstack/react-router";
-import { FileText, House } from "lucide-react";
+import { Navigate, Outlet, useChildMatches } from "@tanstack/react-router";
+import { House } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { DashboardResponse } from "@routiq/contracts";
-import { DataTable } from "@/components/data-table";
-import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
-import { PageContainer } from "@/components/page-container";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ActionList } from "@/action/ActionList.js";
 import { useMeContext } from "@/auth/me.js";
-import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
-import { ChartAreaInteractive, type ChartRange } from "@/dashboard/ChartAreaInteractive.js";
-import { HOME_RANGE_DAYS, useDashboard } from "@/dashboard/useDashboard.js";
-import {
-  canOpenEntriesList,
-  showsDashboardOverview,
-  visibleDashboardCards,
-  visibleHomePanels,
-  type DashboardCardKey,
-} from "@/dashboard/cards.js";
-import {
-  useFinanceEntryColumns,
-  type FinanceEntryColumnId,
-} from "@/finance/entryColumns.js";
-import { useEntries } from "@/finance/useEntries.js";
-import {
-  activeDashboardTab,
-  DASHBOARD_TAB_PATH,
-  DASHBOARD_TABS,
-  dashboardTabSearch,
-  type DashboardRangeParam,
-  type DashboardTab,
-} from "@/dashboard/tabs.js";
-import { useTodo } from "@/dashboard/useFleetAttention.js";
-import type { DashboardParam } from "@/dashboard/widgets.js";
+import { MetricStrip } from "@/components/metric-strip.js";
+import { EmptyState, LoadingState, PageHeader } from "@/components/page";
+import { PageContainer } from "@/components/page-container";
+import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsToDoPage } from "@/dashboard/cards.js";
+import { useDashboard } from "@/dashboard/useDashboard.js";
 import { roleLanding } from "@/shell/landing.js";
 import { visibleSectionGroups } from "@/shell/sections.js";
 
-const DEFAULT_RANGE: ChartRange = HOME_RANGE_DAYS;
-
-/** Module-level so the column memo in `useFinanceEntryColumns` holds. */
-const RECENT_COLUMNS: readonly FinanceEntryColumnId[] = [
-  "entryNumber",
-  "status",
-  "economicDate",
-  "category",
-  "amount",
-];
-
 /**
- * Home. The ledger readers open it on the Dashboard (#666): Overview, To do,
- * Profit by vehicle and Profit by branch, each a child route. Everyone else
- * keeps Home's tiles and panels, and a tab's address sends them back to it.
+ * Home. Who reads money opens on the page the Money module draws for their
+ * role (#666); everyone else, and a company without that module, keeps what
+ * they can start and the fleet.
  */
 export function DashboardScreen() {
+  const { t } = useTranslation();
   const me = useMeContext();
+  const path = useHomePath();
   // The technician opens on the Maintenance Overview (#665).
   const landing = roleLanding(me?.role, me?.enabledModules);
   if (landing !== "/") return <Navigate to={landing} replace />;
-  return <Home />;
-}
-
-function Home() {
-  const { t } = useTranslation();
-  const me = useMeContext();
-  const tabPath = useTabPath();
   if (me === undefined) return <LoadingState label={t("home.loading")} />;
-  // role-config: who gets the Overview is `showsDashboardOverview` (dashboards.html, "Who sees what").
-  if (showsDashboardOverview(me.role, me.enabledModules)) return <DashboardPage />;
-  if (tabPath !== "/") return <Navigate to="/" replace />;
-  return <HomeWithoutOverview />;
+  // role-config: who gets the company's figures, and every page under Home, is `showsDashboardOverview`; To do is `showsToDoPage`.
+  if (showsDashboardOverview(me.role, me.enabledModules)) return <Outlet />;
+  if (path === "/to-do" && showsToDoPage(me.role, me.enabledModules)) return <Outlet />;
+  if (path !== "/") return <Navigate to="/" replace />;
+  if (canOpenEntriesList(me.role, me.enabledModules)) return <Outlet />;
+  return <HomeWithoutMoney />;
 }
 
 /**
- * The Dashboard's header and tab bar over the tab's own route. The range the
- * money tabs share rides along in each tab's address; To do counts the whole
- * Branch Scope today, whatever the range, and its tab shows how many wait.
+ * The page rendered under Home. Read from the matched child, not the address:
+ * while a link out of Home loads, the address has already moved on and this
+ * page is still the one on screen.
  */
-/**
- * The tab route rendered under Home. Read from the matched child, not the
- * address: while a link out of Home loads, the address has already moved on
- * and this page is still the one on screen.
- */
-function useTabPath(): string {
+function useHomePath(): string {
   return useChildMatches({ select: (matches) => matches[0]?.pathname ?? "/" });
 }
 
-function DashboardPage() {
+function HomeWithoutMoney() {
   const { t } = useTranslation();
-  const pathname = useTabPath();
-  const search: { range?: DashboardRangeParam | undefined; dashboard?: DashboardParam | undefined } = useSearch({
-    strict: false,
-  });
-  const todo = useTodo().data;
-  const tabs: ModulePageTab<DashboardTab>[] = DASHBOARD_TABS.map((tab) => ({
-    key: tab,
-    label: t(`dashboard.tabs.${tab}`),
-    to: DASHBOARD_TAB_PATH[tab],
-    search: dashboardTabSearch(search.range, search.dashboard),
-    ...(tab === "todo" && todo !== undefined
-      ? { count: todo.totalCount, countLabel: t("dashboard.tabs.todoCount", { count: todo.totalCount }) }
-      : {}),
-  }));
-  return (
-    <ModulePage
-      title={t("home.title")}
-      description={t("dashboard.description")}
-      tabsLabel={t("dashboard.tabs.label")}
-      tabs={tabs}
-      active={activeDashboardTab(pathname)}
-    >
-      <Outlet />
-    </ModulePage>
-  );
-}
-
-/** Home for the roles without the Dashboard's Overview: the cashier, the workshop, the driver. */
-export function HomeWithoutOverview() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   const me = useMeContext();
-  const [range, setRange] = useState<ChartRange>(DEFAULT_RANGE);
-
-  const dashboard = useDashboard(range);
-  const panels = visibleHomePanels(me?.role, me?.enabledModules);
-  const showChart = panels.includes("moneyChart");
-  const showEntries = panels.includes("recentEntries");
-
-  if (me !== undefined && panels.length === 0 && visibleDashboardCards(me.role, me.enabledModules).length === 0) {
-    const groups = visibleSectionGroups(me.role, me.enabledModules);
-    return <EmptyHome hasCompanyPages={groups.some(({ key }) => key === "company")} />;
+  const showFleet = showsFleetCard(me?.enabledModules);
+  const dashboard = useDashboard(undefined, showFleet);
+  const fleet = dashboard.data?.assets;
+  if (!showFleet) {
+    // The fleet has no role gate: without it the modules behind Home are off (#622).
+    const hasCompanyPages = visibleSectionGroups(me?.role, me?.enabledModules ?? []).some(({ key }) => key === "company");
+    return (
+      <PageContainer>
+        <PageHeader title={t("home.title")} />
+        <EmptyState
+          className="mt-6"
+          icon={<House className="size-7" aria-hidden />}
+          message={t(hasCompanyPages ? "home.empty.modulesOffCompanyPages" : "home.empty.modulesOff")}
+        />
+      </PageContainer>
+    );
   }
-
   return (
     <PageContainer>
       <PageHeader title={t("home.title")} />
-
-      {dashboard.isError && (
-        <ErrorState
-          className="mt-6"
-          message={t("home.loadFailed")}
-          retryLabel={t("home.retry")}
-          onRetry={() => void dashboard.refetch()}
-        />
-      )}
-
-      <div className="mt-6 flex flex-col gap-6">
-        <HomeTiles
-          data={dashboard.data}
+      <div className="mt-4 flex flex-col gap-5">
+        <ActionList />
+        <MetricStrip
+          tiles={[
+            {
+              id: "assets",
+              label: t("home.cards.assets.title"),
+              link: { to: "/assets" },
+              value: fleet === undefined ? null : String(fleet.byStatus.IN_SERVICE),
+              ...(fleet === undefined ? {} : { hint: t("home.cards.assets.description", { count: fleet.total }) }),
+            },
+          ]}
           isPending={dashboard.isPending}
           isError={dashboard.isError}
         />
-
-        {showChart && (
-          <ChartAreaInteractive
-            series={dashboard.data?.series ?? undefined}
-            currency={dashboard.data?.openPeriod?.currency ?? "XAF"}
-            days={range}
-            onDaysChange={setRange}
-            isPending={dashboard.isPending}
-          />
-        )}
-
-        {showEntries && (
-          <RecentEntries
-            onOpenEntry={(entryId) =>
-              void navigate({
-                to: "/finance/entries/$entryId",
-                params: { entryId },
-              })
-            }
-          />
-        )}
       </div>
     </PageContainer>
-  );
-}
-
-/**
- * Every card and panel on Home belongs to a module, and the assets card has no
- * role gate: a Home with none means the modules behind it are off (#622).
- */
-function EmptyHome({ hasCompanyPages }: { hasCompanyPages: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <PageContainer>
-      <PageHeader title={t("home.title")} />
-      <EmptyState
-        className="mt-6"
-        icon={<House className="size-7" aria-hidden />}
-        message={t(hasCompanyPages ? "home.empty.modulesOffCompanyPages" : "home.empty.modulesOff")}
-      />
-    </PageContainer>
-  );
-}
-
-type Translate = ReturnType<typeof useTranslation>["t"];
-
-/**
- * Home's tiles: server aggregates from `/v1/dashboard`, one per card the role
- * and modules allow. Each opens the list its number comes from.
- */
-function HomeTiles({
-  data,
-  isPending,
-  isError,
-}: {
-  data: DashboardResponse | undefined;
-  isPending: boolean;
-  isError: boolean;
-}) {
-  const { t } = useTranslation();
-  const me = useMeContext();
-  const entriesReachable = canOpenEntriesList(me?.role, me?.enabledModules);
-  const tiles = metricTiles(
-    visibleDashboardCards(me?.role, me?.enabledModules).map((key) =>
-      homeTile(key, data, entriesReachable, t),
-    ),
-  );
-  if (tiles === undefined) return null;
-  return (
-    <MetricStrip
-      tiles={tiles}
-      isPending={isPending}
-      isError={isError}
-      className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
-    />
-  );
-}
-
-function homeTile(
-  key: DashboardCardKey,
-  data: DashboardResponse | undefined,
-  entriesReachable: boolean,
-  t: Translate,
-): MetricTile {
-  const base = { id: key, label: t(`home.cards.${key}.title`) };
-
-  if (key === "pendingApprovals") {
-    const link = { to: "/finance/approve" };
-    if (data === undefined) return { ...base, link, value: null };
-    // Null only when the API withholds finance from this caller; the tile is
-    // gated to approvers, so this is the brief window before /v1/me agrees.
-    // Withheld is not unrecorded, so the value is left out.
-    if (data.pendingApprovals === null) {
-      return {
-        ...base,
-        link,
-        value: null,
-        withheld: true,
-        hint: t("home.cards.financeUnavailable"),
-      };
-    }
-    const { count, outsideBranchCount } = data.pendingApprovals;
-    return {
-      ...base,
-      link,
-      value: String(count),
-      hint: t("home.cards.pendingApprovals.description", { count }),
-      // The count follows the shell's agency, so the tile says what that
-      // narrowing leaves out. Widened on arrival: the queue would otherwise
-      // preset itself to the very agency this line is counting around.
-      ...(outsideBranchCount === 0
-        ? {}
-        : {
-            secondary: {
-              label: t("home.cards.pendingApprovals.outsideBranch", { count: outsideBranchCount }),
-              to: "/finance/approve",
-              search: { branch: "all" },
-            },
-          }),
-    };
-  }
-
-  if (key === "assets") {
-    return {
-      ...base,
-      link: { to: "/assets" },
-      value: data === undefined ? null : String(data.assets.byStatus.IN_SERVICE),
-      ...(data === undefined
-        ? {}
-        : { hint: t("home.cards.assets.description", { count: data.assets.total }) }),
-    };
-  }
-
-  const openPeriod = data?.openPeriod;
-  const direction = key === "openPeriodExpense" ? "EXPENSE" : "REVENUE";
-  const link = entriesReachable
-    ? {
-        link: {
-          to: "/finance/entries",
-          search: { periodCode: openPeriod?.periodCode, status: "LEDGER", direction },
-        },
-      }
-    : {};
-  if (data === undefined) return { ...base, ...link, value: null };
-  // No open period means nothing has been posted yet: said in words, never a
-  // zero, because a zero would claim the period balanced (§3.4).
-  if (openPeriod == null) {
-    return { ...base, ...link, value: null, hint: t("home.cards.noOpenPeriod") };
-  }
-  const minor =
-    key === "openPeriodExpense" ? openPeriod.postedExpenseMinor : openPeriod.postedRevenueMinor;
-  return {
-    ...base,
-    ...link,
-    ...moneyMetric(minor, openPeriod.currency),
-    hint: t("home.cards.periodDescription", { period: openPeriod.periodCode }),
-  };
-}
-
-/**
- * The first keyset page of the entries read, unfiltered. No pager and no load
- * more: the home screen shows what just happened, and the entries list owns
- * everything past that.
- */
-function RecentEntries({ onOpenEntry }: { onOpenEntry: (entryId: string) => void }) {
-  const { t } = useTranslation();
-  const columns = useFinanceEntryColumns(RECENT_COLUMNS);
-  const entriesQuery = useEntries();
-  const entries = entriesQuery.data?.pages[0]?.entries ?? [];
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("home.recent.title")}</CardTitle>
-        <CardAction>
-          <Link to="/finance/entries" className="text-sm font-medium underline-offset-4 hover:underline">
-            {t("home.recent.viewAll")}
-          </Link>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {entriesQuery.isError ? (
-          <ErrorState
-            message={t("home.recent.loadFailed")}
-            retryLabel={t("home.retry")}
-            onRetry={() => void entriesQuery.refetch()}
-          />
-        ) : (
-          <DataTable
-            columns={columns}
-            data={entries}
-            showRowCount={false}
-            primaryColumn={{ columnId: "entryNumber" }}
-            onRowClick={(entry) => onOpenEntry(entry.id)}
-            emptyState={
-              entriesQuery.isPending ? (
-                <LoadingState label={t("home.recent.loading")} />
-              ) : (
-                <EmptyState
-                  icon={<FileText className="size-7" aria-hidden />}
-                  message={t("home.recent.empty")}
-                />
-              )
-            }
-          />
-        )}
-      </CardContent>
-    </Card>
   );
 }

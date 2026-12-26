@@ -39,6 +39,8 @@ const listItem = {
     id: "aabbccdd-1122-4334-8556-677889900aab",
     number: 3,
     safetyCritical: true,
+    offRoad: { since: "2026-08-12T08:15:00.000Z", until: null },
+    taken: true,
   },
   createdAt: "2026-08-12T09:00:00.000Z",
   completedAt: null,
@@ -46,8 +48,15 @@ const listItem = {
   rejectedAt: null,
   rejectReason: null,
   rejectedBy: null,
+  completionRejectReason: null,
+  sentBack: null,
   rowVersion: 1,
   createdBy: {
+    principalId: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c",
+    displayName: "Hervé",
+    scope: "WORKSPACE",
+  },
+  takenBy: {
     principalId: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c",
     displayName: "Hervé",
     scope: "WORKSPACE",
@@ -188,7 +197,8 @@ describe("work order list query contract", () => {
 describe("maintenance summary contract", () => {
   const summary = {
     openIssues: 2,
-    openSafetyCritical: 1,
+    unplannedIssues: 1,
+    unplannedSafetyCritical: 1,
     grounded: 1,
     firstGrounded: { assetId: asset.id, assetCode: "VH002", since: "2026-10-01T08:00:00.000Z" },
     approvedWorkOrders: 1,
@@ -276,6 +286,25 @@ describe("work order detail contract", () => {
         entryStatus: "SUBMITTED",
       },
     ],
+    refusedCostLines: [
+      {
+        postingId: "88889999-0000-4111-8222-333344445555",
+        entryId: "99990000-1111-4222-8333-444455556666",
+        entryNumber: "EXP-DLA-2026-0008",
+        description: "Embrayage complet",
+        amountMinor: 140_000,
+        currency: "XAF",
+        economicDate: "2026-08-13",
+        entryStatus: "REJECTED",
+        reason: "Facture illisible",
+        rejectedBy: {
+          principalId: "22223333-4444-4555-8666-777788889999",
+          displayName: "Awa Njoya",
+          scope: "WORKSPACE",
+        },
+        rejectedAt: "2026-08-14T08:00:00.000Z",
+      },
+    ],
     otherBranchesCostMinor: 0,
   };
 
@@ -342,12 +371,12 @@ describe("work order detail contract", () => {
     ).toBe(false);
   });
 
-  it("carries no REJECTED line anywhere — a refused spend is not a cost", () => {
+  it("keeps a refused spend apart from the costs, and only a refused one", () => {
+    const refused = detail.refusedCostLines[0]!;
+    expect(workOrderDetail.safeParse({ ...detail, costLines: [refused] }).success).toBe(false);
+    expect(workOrderDetail.safeParse({ ...detail, pendingCostLines: [refused] }).success).toBe(false);
     expect(
-      workOrderDetail.safeParse({
-        ...detail,
-        costLines: [{ ...detail.costLines[0]!, entryStatus: "REJECTED" }],
-      }).success,
+      workOrderDetail.safeParse({ ...detail, refusedCostLines: [{ ...refused, entryStatus: "POSTED" }] }).success,
     ).toBe(false);
   });
 
@@ -359,6 +388,7 @@ describe("work order detail contract", () => {
       declaredCostMinor: null,
       costLines: null,
       pendingCostLines: null,
+      refusedCostLines: null,
       otherBranchesCostMinor: null,
     };
     expect(workOrderDetail.parse(withheld)).toEqual(withheld);
@@ -385,12 +415,18 @@ describe("issue list contract", () => {
     safetyCritical: true,
     category: "BRAKES",
     reportedAt: "2026-08-12T08:15:00.000Z",
+    reportedBy: listItem.createdBy,
+    takenBy: null,
+    takenAt: null,
+    offRoad: { since: "2026-08-12T08:15:00.000Z", until: null },
     status: "OPEN",
     resolvedAt: null,
     resolutionNote: null,
     dismissedAt: null,
     dismissReason: null,
-    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED" }],
+    closedBy: null,
+    sentBack: null,
+    workOrders: [{ id: listItem.id, number: 7, status: "APPROVED", sentBack: false, completedBy: null }],
     assetUnavailable: true,
     rowVersion: 1,
   };

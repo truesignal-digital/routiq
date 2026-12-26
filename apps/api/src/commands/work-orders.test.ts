@@ -454,7 +454,8 @@ describe("work-order commands", () => {
       expect(issue).toMatchObject({
         status: "RESOLVED",
         resolutionNote: "Étrier remplacé",
-        rowVersion: 2,
+        // Reported, taken by whoever planned the repair, resolved.
+        rowVersion: 3,
       });
       const [event] = await db
         .select()
@@ -481,7 +482,7 @@ describe("work-order commands", () => {
         { expectedVersion: 1 },
       );
       expect(response.json()).toMatchObject({ recordStatus: "COMPLETED" });
-      expect((await readIssue(issueId))[0]).toMatchObject({ status: "OPEN", rowVersion: 1 });
+      expect((await readIssue(issueId))[0]).toMatchObject({ status: "OPEN", rowVersion: 2 });
       expect((await readWorkOrder(workOrderId))[0]).toMatchObject({
         resolveLinkedIssue: false,
       });
@@ -496,7 +497,7 @@ describe("work-order commands", () => {
             adminToken,
             "dismiss-issue",
             { issueId, reason: "Doublon" },
-            { expectedVersion: 1 },
+            { expectedVersion: 2 },
           )
         ).statusCode,
       ).toBe(200);
@@ -510,7 +511,7 @@ describe("work-order commands", () => {
       expect(response.statusCode).toBe(200);
       expect((await readIssue(issueId))[0]).toMatchObject({
         status: "DISMISSED",
-        rowVersion: 2,
+        rowVersion: 3,
       });
     });
 
@@ -611,7 +612,8 @@ describe("work-order commands", () => {
             commandType: "create-work-order",
             categoryCode: null,
             branchId,
-            amountMinMinor: 100_000n,
+            // Below the company's own 100 000 limit, so only the branch rule can hold the order.
+            amountMinMinor: 50_000n,
             amountMaxMinor: null,
             requiredRole: "ADMIN",
             createdByCommandId: null,
@@ -626,7 +628,7 @@ describe("work-order commands", () => {
           workOrderId: randomUUID(),
           assetId,
           description: "Hors règle",
-          expectedCostMinor: 500_000,
+          expectedCostMinor: 80_000,
         });
         expect(ignored.json()).toMatchObject({ recordStatus: "APPROVED" });
       } finally {
@@ -639,7 +641,7 @@ describe("work-order commands", () => {
           workOrderId: randomUUID(),
           assetId,
           description: "Sous la règle de Douala",
-          expectedCostMinor: 500_000,
+          expectedCostMinor: 80_000,
         });
         expect(held.json()).toMatchObject({ recordStatus: "SUBMITTED" });
       } finally {

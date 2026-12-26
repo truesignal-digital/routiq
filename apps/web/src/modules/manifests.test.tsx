@@ -2,7 +2,9 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MODULE_MANIFESTS, ROLES, type ModuleCode, type Role, type ToggleableModuleCode } from "@routiq/contracts";
-import { visibleDashboardCards, visibleHomePanels } from "../dashboard/cards.js";
+import { actionChoices, isActionGroup } from "../action/choices.js";
+import { showsDashboardOverview, showsFleetCard } from "../dashboard/cards.js";
+import { offeredForms } from "../forms/forms.js";
 import { visibleEntryLinks } from "../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../shell/bottom-bar.js";
 import { visibleSections } from "../shell/sections.js";
@@ -11,7 +13,7 @@ import { permittedActions } from "../vehicle/actions.js";
 import type { VehicleGates } from "../vehicle/context.js";
 import { PANEL_RECORD_KINDS } from "../vehicle/model.js";
 import { historyKinds } from "../vehicle/tabs/HistoryTab.js";
-import { ASSET_ID, viewer } from "../vehicle/test/fixtures.js";
+import { asset, ASSET_ID, viewer } from "../vehicle/test/fixtures.js";
 import { closeVehicle, openVehicle, type Recorded } from "../vehicle/test/harness.js";
 import { visibleTabs, type VehicleTab } from "../vehicle/VehicleTabsNav.js";
 import { APP_MODULES } from "./index.js";
@@ -54,7 +56,10 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
     ...visibleSections(role, modules).map((row): [string, Owner] => [`sidebar ${row.key}`, own(row.module)]),
     ...bottomBarPlaces(role, modules).map((row): [string, Owner] => [`bar ${row.key}`, own(row.module)]),
     ...applicableCounts(role, modules).map((count): [string, Owner] => [`count ${count.key}`, count.module]),
-    ...[...visibleDashboardCards(role, modules), ...visibleHomePanels(role, modules)].map((key): [string, Owner] => [
+    ...[
+      ...(showsFleetCard(modules) ? ["assets"] : []),
+      ...(showsDashboardOverview(role, modules) ? ["overview"] : []),
+    ].map((key): [string, Owner] => [
       `home ${key}`,
       own(contributionOwner("homeCards", key)),
     ]),
@@ -63,7 +68,13 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
       `action ${def.key}`,
       own(contributionOwner("vehicleActions", def.key)),
     ]),
-    ...historyKinds(OPEN_GATES, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
+    ...actionChoices(role, modules)
+      .flatMap((entry) => (isActionGroup(entry) ? entry.choices : [entry]))
+      .map((choice): [string, Owner] => [
+      `choice ${choice.key}`,
+      own(contributionOwner("actions", choice.key)),
+    ]),
+    ...historyKinds(OPEN_GATES, role, modules).map((kind): [string, Owner] => [`history ${kind}`, own(contributionOwner("historyKinds", kind))]),
     ...[...PANEL_RECORD_KINDS, "readings"]
       .filter((kind) => contributes("recordPanels", kind, modules))
       .map((kind): [string, Owner] => [`panel ${kind}`, own(contributionOwner("recordPanels", kind))]),
@@ -74,6 +85,10 @@ function shown(role: Role, modules: ModuleCode[]): Array<[string, Owner]> {
     ...PAGE_TAB_KEYS.filter((key) => contributes("pageTabs", key, modules)).map((key): [string, Owner] => [
       `page tab ${key}`,
       own(contributionOwner("pageTabs", key)),
+    ]),
+    ...offeredForms(role, modules).map((form): [string, Owner] => [
+      `form ${form.key}`,
+      own(contributionOwner("printForms", form.key)),
     ]),
     ...(links.workOrder ? [["link workOrder", "MAINTENANCE"] as [string, Owner]] : []),
     ...(links.trip ? [["link trip", "ACTIVITIES"] as [string, Owner]] : []),
@@ -107,8 +122,8 @@ describe("the contribution matrix", () => {
     expect(shown("DIRECTOR", ["CORE"])).toEqual([
       ["sidebar home", "core"],
       ["sidebar suppliers", "core"],
-      ["sidebar users", "core"],
-      ["sidebar branches", "core"],
+      ["sidebar people", "core"],
+      ["sidebar companySettings", "core"],
       ["bar home", "core"],
       ["tab now", "core"],
       ["tab details", "core"],
@@ -155,6 +170,7 @@ describe("direct links to a module that is off", () => {
   });
 
   const NOT_INCLUDED = "This module is not enabled for your company.";
+  const LAST_TRIP = /Last (trip|activity) /;
 
   it.each(PAGES)("%s's page %s says it is not included and reads nothing of it", async (code, path) => {
     const recorded = await openVehicle(path, { role: "DIRECTOR", modules: ["CORE", ...MODULES.filter((m) => m !== code)] });
@@ -169,13 +185,31 @@ describe("direct links to a module that is off", () => {
   });
 
   it("the vehicle's status says nothing about trips while Trips is off", async () => {
-    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", modules: ["CORE", ...MODULES.filter((m) => m !== "ACTIVITIES")] });
-    expect(await screen.findByText("In service since March 2024.")).toBeTruthy();
-    expect(screen.queryByText(/(trip|activit).* yet/i)).toBeNull();
+    const driven = asset({
+      recentActivities: [
+        {
+          id: "00000000-0000-4000-8000-000000000070",
+          activityNumber: "DLA-2026-00003",
+          activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+          status: "CLOSED",
+          completeness: "COMPLETE",
+          customerName: null,
+          startedAt: "2026-09-20T06:00:00.000Z",
+          endedAt: "2026-09-21T18:00:00.000Z",
+        },
+      ],
+    });
+    await openVehicle(`/assets/${ASSET_ID}`, {
+      role: "DIRECTOR",
+      asset: driven,
+      modules: ["CORE", ...MODULES.filter((m) => m !== "ACTIVITIES")],
+    });
+    expect(await screen.findByText("Available.")).toBeTruthy();
+    expect(screen.queryByText(LAST_TRIP)).toBeNull();
     cleanup();
     await closeVehicle();
-    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", modules: ["CORE", ...MODULES] });
-    expect(await screen.findByText(/^In service since March 2024; no (trips|activities) yet\.$/)).toBeTruthy();
+    await openVehicle(`/assets/${ASSET_ID}`, { role: "DIRECTOR", asset: driven, modules: ["CORE", ...MODULES] });
+    expect(await screen.findByText(LAST_TRIP)).toBeTruthy();
   });
 
   it.each(TABS)("%s's vehicle section %s says the same", async (code, tab) => {

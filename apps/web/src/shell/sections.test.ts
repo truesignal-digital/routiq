@@ -3,18 +3,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   Banknote,
-  Building,
-  Calendar,
   House,
+  Printer,
   Route,
-  ShieldUser,
   SlidersHorizontal,
   Store,
   Truck,
   UserRound,
   Wrench,
 } from "lucide-react";
-import { ROLES, waitsOn, type ModuleCode, type Role } from "@routiq/contracts";
+import { canManageCompanySettings, ROLES, waitsOn, type ModuleCode, type Role } from "@routiq/contracts";
+import { canAdministerBranches } from "../branches/permissions.js";
 import { canReadFinanceEntries, canRecordFinance } from "../finance/permissions.js";
 import {
   activeSection,
@@ -44,25 +43,40 @@ describe("each role's sidebar (#312)", () => {
   // The table in #312, module gates on top.
   const expected: Record<Role, Record<string, string[]>> = {
     DIRECTOR: {
-      daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "branches", "accountingMonths", "companySettings"],
+      daily: ["home", "assets", "activities", "maintenance", "finances", "forms"],
+      company: ["suppliers", "people", "companySettings"],
     },
     ADMIN: {
-      daily: ["home", "assets", "activities", "maintenance", "finances"],
-      company: ["suppliers", "persons", "users", "companySettings"],
+      daily: ["home", "assets", "activities", "maintenance", "finances", "forms"],
+      company: ["suppliers", "people", "companySettings"],
     },
     FINANCE: {
-      daily: ["home", "assets", "activities", "finances"],
-      company: ["suppliers", "persons", "accountingMonths"],
+      daily: ["home", "assets", "activities", "finances", "forms"],
+      company: ["suppliers", "people"],
     },
     // Suppliers are core (ADR-0016); a driver meets them only in the forms.
-    CASHIER: { daily: ["home", "assets", "finances"], company: ["suppliers"] },
-    TECHNICIAN: { daily: ["home", "assets", "maintenance"], company: ["suppliers"] },
-    DRIVER: { daily: ["home", "assets", "activities"] },
+    CASHIER: { daily: ["home", "assets", "finances", "forms"], company: ["suppliers"] },
+    TECHNICIAN: { daily: ["assets", "maintenance", "forms"], company: ["suppliers"] },
+    DRIVER: { daily: ["home", "assets", "activities", "forms"] },
   };
 
   it.each(ROLES)("%s", (role) => {
     expect(sidebar(role)).toEqual(expected[role]);
+  });
+
+  it("a Director of a company with Stock on has ten rows: the nine of #895 and Forms (#942)", () => {
+    const rows = sidebar("DIRECTOR", [...EVERY, "INVENTORY", "PURCHASING"]);
+    expect(rows).toEqual({
+      daily: ["home", "assets", "activities", "maintenance", "stock", "finances", "forms"],
+      company: ["suppliers", "people", "companySettings"],
+    });
+  });
+
+  it("keeps People for who may see the app users when Trips is off, and drops it for Finance, who reads staff only", () => {
+    const modules = EVERY.filter((code) => code !== "ACTIVITIES");
+    for (const role of ROLES) {
+      expect(sidebar(role, modules).company?.includes("people") ?? false, role).toBe(role === "DIRECTOR" || role === "ADMIN");
+    }
   });
 
   it("drops Money for everyone when Finance is off", () => {
@@ -72,22 +86,25 @@ describe("each role's sidebar (#312)", () => {
     }
   });
 
-  it("drops Company settings with Finance off: the approval chain is its only section (#354)", () => {
-    const modules = EVERY.filter((code) => code !== "FINANCE");
-    expect(sidebar("DIRECTOR", modules).company).not.toContain("companySettings");
-  });
-
-  it("drops Accounting months for everyone when Finance is off (#314)", () => {
+  it("keeps Company settings for the Director and Administrators whatever modules are on, and for no one else (#708)", () => {
     for (const role of ROLES) {
-      const modules = EVERY.filter((code) => code !== "FINANCE");
-      expect(sidebar(role, modules).company ?? [], role).not.toContain("accountingMonths");
+      for (const modules of [["CORE"], ["CORE", "ASSETS", "MAINTENANCE"], EVERY] as ModuleCode[][]) {
+        const shown = (sidebar(role, modules).company ?? []).includes("companySettings");
+        expect(shown, `${role} ${modules.join()}`).toBe(canManageCompanySettings(role));
+      }
     }
   });
 
-  it("keeps one row per page: no Approvals row, and Accounting months is the only periods row (#314)", () => {
+  it("whoever administers branches still has a way to them: their tab is in Company settings (#895)", () => {
+    for (const role of ROLES.filter(canAdministerBranches)) {
+      expect(sidebar(role, ["CORE"]).company, role).toContain("companySettings");
+    }
+    expect(ROLES.filter(canAdministerBranches)).toEqual(["DIRECTOR"]);
+  });
+
+  it("keeps one row for Money: approvals and accounting months are tabs of it (#314, #895)", () => {
     const rows = visibleSections("DIRECTOR", EVERY);
-    expect(rows.filter((row) => row.to.startsWith("/finance/approvals"))).toEqual([]);
-    expect(rows.filter((row) => row.to === "/finance/periods").map((row) => row.key)).toEqual(["accountingMonths"]);
+    expect(rows.filter((row) => row.to.startsWith("/finance")).map((row) => row.key)).toEqual(["finances"]);
   });
 
   it("drops Maintenance for everyone when Maintenance is off", () => {
@@ -119,10 +136,12 @@ describe("each role's sidebar (#312)", () => {
     expect(visibleSections(undefined, undefined).map((s) => s.key)).toEqual(["home"]);
   });
 
-  it("home leads the nav for every role and module combination", () => {
+  it("home leads the nav, except for the technician, whose first page is Maintenance", () => {
     for (const role of ROLES) {
       for (const modules of [["CORE"], ["CORE", "ASSETS"], EVERY] as ModuleCode[][]) {
-        expect(visibleSections(role, modules)[0]?.key).toBe("home");
+        const keys = visibleSections(role, modules).map((section) => section.key);
+        if (role === "TECHNICIAN" && modules.includes("MAINTENANCE")) expect(keys).not.toContain("home");
+        else expect(keys[0], role).toBe("home");
       }
     }
   });
@@ -136,11 +155,9 @@ describe("row label = page title (#312)", () => {
     activities: "activities/TripsFrame.tsx",
     maintenance: "screens/MaintenanceScreen.tsx",
     finances: "screens/FinanceScreen.tsx",
-    persons: "screens/PersonsScreen.tsx",
+    forms: "screens/FormsScreen.tsx",
+    people: "members/PeoplePage.tsx",
     suppliers: "screens/SuppliersScreen.tsx",
-    users: "screens/UsersScreen.tsx",
-    branches: "screens/BranchesScreen.tsx",
-    accountingMonths: "screens/FinancePeriodsScreen.tsx",
     companySettings: "screens/CompanySettingsScreen.tsx",
   };
 
@@ -175,15 +192,15 @@ describe("isSectionActive (exact-or-child)", () => {
     expect(activeKey("/finance/approvals")).toBe("finances");
   });
 
-  it("Accounting months owns its page, not the Money subtree it sits in (#314)", () => {
-    expect(activeKey("/finance/periods")).toBe("accountingMonths");
-    expect(activeSection(visibleSections("CASHIER", EVERY), "/finance/periods")?.key).toBe("finances");
+  it("Money stays selected on its accounting months and on one month's page (#895)", () => {
+    expect(activeKey("/finance/periods")).toBe("finances");
+    expect(activeKey("/finance/periods/2026-09")).toBe("finances");
   });
 
   it("a Company row owns its page, not the More page it sits under", () => {
-    expect(activeKey("/more/persons")).toBe("persons");
-    expect(activeKey("/more/users")).toBe("users");
-    expect(activeKey("/more/branches")).toBe("branches");
+    expect(activeKey("/more/people/staff")).toBe("people");
+    expect(activeKey("/more/people/access")).toBe("people");
+    expect(activeKey("/more/company")).toBe("companySettings");
   });
 
   it("never matches a route that merely shares a string prefix", () => {
@@ -213,8 +230,7 @@ describe("isSectionActive (exact-or-child)", () => {
 });
 
 describe("row icons follow the consistency kit", () => {
-  // kit.js ICONS name → the lucide icon drawing the same paths. Users has no
-  // kit icon yet; it merges into Personnel with #266.
+  // kit.js ICONS name → the lucide icon drawing the same paths.
   const KIT = readFileSync(join(import.meta.dirname, "../../../../docs/design/consistency/kit.js"), "utf8");
   const ICONS: Record<string, [kit: string | undefined, icon: unknown]> = {
     home: ["home", House],
@@ -222,11 +238,9 @@ describe("row icons follow the consistency kit", () => {
     activities: ["route", Route],
     maintenance: ["wrench", Wrench],
     finances: ["money", Banknote],
-    persons: ["user", UserRound],
-    users: [undefined, ShieldUser],
+    forms: ["printer", Printer],
+    people: ["user", UserRound],
     suppliers: [undefined, Store],
-    branches: ["building", Building],
-    accountingMonths: ["cal", Calendar],
     companySettings: ["sliders", SlidersHorizontal],
   };
 

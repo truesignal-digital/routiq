@@ -78,6 +78,7 @@ export function describeCommandForm(name: string, form: FormUnderTest): void {
       return { client, onDismiss, user: userEvent.setup() };
     }
 
+    const summary = () => screen.queryByRole("region", { name: /things? to fix/ });
     const submit = () => screen.getByRole("button", { name: i18n.t(commandLabelKeys(form.command, "submit")) });
 
     it("opens with the pinned context and defaults", async () => {
@@ -89,13 +90,13 @@ export function describeCommandForm(name: string, form: FormUnderTest): void {
       const { client, user } = open();
       await form.empty?.(user);
       await user.click(submit());
-      const summary = await screen.findByRole("region", { name: /things? to fix/ });
-      const [first] = within(summary).getAllByRole("button");
-      await user.click(first!);
-      await waitFor(() =>
-        expect(document.activeElement?.matches("input, textarea, select, button[role=combobox]")).toBe(true),
-      );
-      expect(summary.contains(document.activeElement)).toBe(false);
+      const inField = () =>
+        document.activeElement?.matches("input, textarea, select, button[role=combobox]") === true;
+      await waitFor(() => expect(inField() || summary() !== null).toBe(true));
+      // One thing to fix: the cursor is on it. More: a list, whose first line goes there.
+      if (summary() !== null) await user.click(within(summary()!).getAllByRole("button")[0]!);
+      await waitFor(() => expect(inField()).toBe(true));
+      expect(document.querySelector("[aria-invalid=true]")).not.toBeNull();
       expect(client.seen).toHaveLength(0);
     });
 

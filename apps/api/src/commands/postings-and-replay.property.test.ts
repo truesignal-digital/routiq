@@ -13,7 +13,7 @@ import { currentPeriodCode } from "./periods.js";
  * the API and Postgres must agree with the model on every run. On a failure
  * fast-check prints the seed and the smallest input that still fails.
  *
- * The model, from AGENTS.md (§3.4, §5):
+ * The model, from ARCHITECTURE.md (§3.4, §5):
  * - an expense commits iff its lines sum exactly to its amount, else 422 POSTINGS_SUM_MISMATCH;
  * - a committed entry's postings sum to its amount in the database;
  * - an exact retry (same key, same payload in any key order) replays the original result;

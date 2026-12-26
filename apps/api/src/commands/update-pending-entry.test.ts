@@ -164,7 +164,7 @@ describe("update-pending-entry.v1", () => {
     });
 
     it.each(["STOCK_PURCHASE", "STOCK_ADJUSTMENT"])("refuses %s on new and edited manual expenses", async (categoryCode) => {
-      for (const version of [1, 2]) {
+      for (const version of [1, 2, 3]) {
         const entryId = randomUUID();
         const reply = await api.send(author.token, "record-expense", {
           entryId, branchCode: "DLA", categoryCode, economicDate, amountMinor: 150_000,

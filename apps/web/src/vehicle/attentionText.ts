@@ -36,7 +36,7 @@ export function attentionText(
     actual: money(p.actualCostMinor),
     declared: money(p.declaredCostMinor),
     recorded: money(p.recordedCostMinor),
-    reason: p.completionRejectReason ?? "",
+    reason: p.sentBackReason ?? p.completionRejectReason ?? "",
     override: p.overrideRequired === true ? "yes" : "no",
     name: recorder,
     when: formatDateTime(item.since, locale),
@@ -47,7 +47,8 @@ export function attentionText(
   const detail =
     item.code === "WORK_ORDER_AWAITING_AUTHORIZATION" && p.expectedCostMinor !== undefined
       ? "detailWithCost"
-      : item.code === "WORK_ORDER_IN_PROGRESS" && p.completionRejectReason !== undefined
+      : p.sentBackReason !== undefined ||
+          (item.code === "WORK_ORDER_IN_PROGRESS" && p.completionRejectReason !== undefined)
         ? "detailSentBack"
         : item.code === "WORK_ORDER_AWAITING_SIGN_OFF" && p.actualCostMinor !== undefined
           ? p.expectedCostMinor !== undefined
@@ -58,5 +59,6 @@ export function attentionText(
             : item.code === "VEHICLE_DOUBLE_BOOKED" && (p.tripNumbers ?? []).length === 0
               ? "detailUnnamed"
               : "detail";
-  return { title: t(`${key}.title`, values), detail: t(`${key}.${detail}`, values) };
+  const title = p.sentBackReason === undefined ? "title" : "titleSentBack";
+  return { title: t(`${key}.${title}`, values), detail: t(`${key}.${detail}`, values) };
 }

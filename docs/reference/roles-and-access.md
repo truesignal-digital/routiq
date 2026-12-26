@@ -46,7 +46,9 @@ whatever its access says.
 
 - **✓** does it in their branches. Direction's ✓ covers all branches.
 - **S** submits it, and it may go to review under the approval bands.
-- **A** approves or rejects. The default chain: work orders → Administrateur,
+- **A** approves or rejects. The default chain: a work order up to
+  100 000 XAF of expected cost needs no approval, above that → Administrateur
+  or Direction (2026-12-24; Direction's own never waits);
   money → Finance up to 1 000 000 XAF, above that → Direction (owner,
   2026-10-05). Anyone's entry up to the recording band (100 000 XAF) posts
   without review, Finance's and the Administrateur's included; above it, it
@@ -54,7 +56,7 @@ whatever its access says.
   decides above 1 000 000 XAF and may decide anything. No one decides their
   own entry, so a Finance member's own entry goes to Direction (or another
   Finance member). Only Direction's own entries post at any amount (#412).
-  Both bands are tenant data: Direction or an Administrator moves them in
+  These amounts are tenant data: Direction or an Administrator moves them in
   Company settings (ADR-0013, #711). When a band moves, everyone else whose
   own entries it moves sees a notice in the app on their next screen, naming
   who changed the rules and with their new chain, until they dismiss it. The amount field of the expense and revenue forms states the
@@ -69,6 +71,7 @@ whatever its access says.
 | Area | Feature | Direction | Administrateur | Finance | Caissier | Technicien | Chauffeur |
 |---|---|---|---|---|---|---|---|
 | Home | Home dashboard | ✓ | ✓ | ✓ money view | ✓ cash view | ✓ work queue | ✓ own trips |
+| Home | Arrange my own Dashboard: move, add and remove its cards (#883); each person changes only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | My own dashboards: build, drag, save, remove (#770); each person sees only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | Reports page *(planned)* | ✓ | ✓ | ✓ money reports | — | — | — |
 | Vehicles | See vehicles and the vehicle workspace | ✓ | ✓ | ✓ | V | V | V |
@@ -82,9 +85,11 @@ whatever its access says.
 | Maintenance | Report a problem | ✓ | ✓ | — | — | ✓ | ✓ |
 | Maintenance | Mark a reported problem safety-critical (grounds the vehicle) | ✓ | ✓ | — | — | ✓ | ✓ |
 | Maintenance | Take the safety-critical mark off a problem (never releases the vehicle) | ✓ | ✓ | — | — | — | — |
-| Maintenance | Create and run a work order | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Create and run a work order (above the work-order limit it waits for approval) | ✓ | S | — | — | S | — |
 | Maintenance | Add parts and labour to a work order | ✓ | ✓ | — | — | S | — |
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
+| Maintenance | Say who is on a problem: take it, take it over, let it go (reserves nothing) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Say a finished repair did not fix the vehicle, with a photo if there is one (a driver: only a vehicle assigned to them or on their trip now) | ✓ | ✓ | — | — | — | ✓ own |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: create a part (also from the part picker, without leaving the form) | ✓ | ✓ | — | — | ✓ | — |
@@ -98,6 +103,8 @@ whatever its access says.
 | Maintenance | Stock: see what was taken out of the store, in a part's history and on a work order (the Technicien sees counts, not cost) | V | V | V | — | V | — |
 | Maintenance | Stock: see what the store is worth: the Overview's store value, and average price and value per part with the total (owner-accepted Proposed 2, #760) | V | V | V | — | — | — |
 | Maintenance | Stock: see quantities on hand per part, the parts below zero, and every movement of the store (the Technicien sees counts, not cost) | V | V | V | — | V | — |
+| Maintenance | Stock: see the open counts, purchase orders and transfers with who acts next (each reader sees the kinds they may read; the list says which it covers) | V | V | V | — | V | — |
+| Maintenance | Stock: ask for a transfer between two stores, one of them in a branch the person works in; the form shows how many of the chosen item the sending store can give, a quantity and never a price, even when that store is in another branch (owner, 2026-12-22) | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: count a part (the system quantity at the time is kept beside it; a count that differs needs a reason and waits, and the balance does not change until it is approved; a count equal to the system is recorded as checked) | — | ✓ | — | — | ✓ | — |
 | Maintenance | Stock: approve or reject a count (an approval sets the store to the count at the average price; #843, owner 2026-12-17: a count the store has moved past since it was made, even by moves that net to zero, is refused, to be rejected and counted again; the counter never decides their own count; Direction decides only an Administrateur's own count, so an Administrateur's count is approved by another Administrateur or by Direction, #759) | A | A | — | — | — | — |
 | Maintenance | Stock: see the counts (waiting and decided) and a part's approved counts with reason, counter and approver | V | V | — | — | V | — |
@@ -119,7 +126,11 @@ whatever its access says.
 | Money | See entries and the ledger | ✓ | ✓ | ✓ | V branch entries | V work-order costs | V own expenses |
 | Money | Lock a period (the whole company's month; open question below) | ✓ | — | ✓ | — | — | — |
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
-| Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
+| Money | Say who paid for a repair, when recording its cost (ADR-0019) | ✓ | ✓ | — | — | ✓ | — |
+| Money | See what is still to give, take back or pay | ✓ | ✓ | ✓ | V branch | V own, on the repair | — |
+| Money | Record a payment, never to or from oneself | ✓ | — | ✓ | ✓ cash and mobile money | — | — |
+| Money | Cancel a payment, never one to or from oneself | ✓ | — | ✓ | — | — | — |
+| Money | Pay suppliers for purchase orders, in instalments, with receipts *(planned; repairs built, above)* | A | V | ✓ | ✓ cash | — | — |
 | Money | See the suppliers list and pick a supplier on an expense (ADR-0016) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Add a supplier, from the list or the expense form's picker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Rename, re-kind or deactivate a supplier | ✓ | ✓ | ✓ | — | — | — |
@@ -133,7 +144,7 @@ whatever its access says.
 | People | Change my own PIN (My settings; required at first sign-in and after a reset) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | People | Link a person to their login, change or unlink it (#569) | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only, people of their branches | — | — | — | — |
 | Settings | Branches, categories | ✓ | — | — | — | — | — |
-| Settings | Company settings: approval thresholds, Dashboard summary schedule (#669); the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
+| Settings | Company settings: approval thresholds; the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
 | Settings | Modules and template presets | vendor only (ADR-0005, confirmed 2026-10-08; `pnpm --filter @routiq/api entitlement`, #362) | — | — | — | — | — |
 | Any | Approve something you submitted | — | — | — | — | — | — |
 

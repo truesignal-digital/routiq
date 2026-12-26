@@ -22,6 +22,7 @@ import {
   requireAsset,
   WORK_ORDER_COMPLETION_EVENTS,
   type WorkOrderRow,
+  completionStands,
 } from "./work-order-lookup.js";
 
 type ReleaseAssetToServicePayload = z.infer<typeof releaseAssetToServicePayload>;
@@ -109,7 +110,7 @@ export const releaseAssetToService: CommandDefinition<ReleaseAssetToServicePaylo
             groundingIssueId: issue.id,
           });
         }
-        if (citedOrder.status !== "COMPLETED") {
+        if (citedOrder.status !== "COMPLETED" || !completionStands(citedOrder, issue)) {
           throw new CommandError(409, "WORK_ORDER_NOT_COMPLETED", {
             workOrderId: citedOrder.id,
             status: citedOrder.status,
@@ -133,16 +134,18 @@ export const releaseAssetToService: CommandDefinition<ReleaseAssetToServicePaylo
         });
       }
 
-      const completedOrders = await tx
-        .select()
-        .from(workOrders)
-        .where(
-          and(
-            eq(workOrders.workspaceId, ctx.workspaceId),
-            eq(workOrders.issueId, issue.id),
-            eq(workOrders.status, "COMPLETED"),
-          ),
-        );
+      const completedOrders = (
+        await tx
+          .select()
+          .from(workOrders)
+          .where(
+            and(
+              eq(workOrders.workspaceId, ctx.workspaceId),
+              eq(workOrders.issueId, issue.id),
+              eq(workOrders.status, "COMPLETED"),
+            ),
+          )
+      ).filter((order) => completionStands(order, issue));
 
       const overrideAllowed = issue.status !== "OPEN";
       const releasedOnOverride = completedOrders.length === 0;

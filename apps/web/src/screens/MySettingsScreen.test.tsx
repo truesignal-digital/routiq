@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,13 +23,15 @@ const me: MeContext = {
   timezone: "Africa/Douala",
 };
 
-function renderSettings() {
+function renderSettings(value: MeContext = me) {
   render(
-    <I18nextProvider i18n={i18n}>
-      <MeCtx.Provider value={me}>
-        <MySettingsScreen />
-      </MeCtx.Provider>
-    </I18nextProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nextProvider i18n={i18n}>
+        <MeCtx.Provider value={value}>
+          <MySettingsScreen />
+        </MeCtx.Provider>
+      </I18nextProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -43,31 +46,54 @@ describe("My settings", () => {
     renderSettings();
     expect(await screen.findByRole("heading", { level: 1, name: "Mes réglages" })).toBeTruthy();
     expect(screen.getByText("Sali Ahmadou")).toBeTruthy();
-    expect(screen.getByText("Chauffeur · Toutes mes agences · Transports Ngwa")).toBeTruthy();
+    expect(screen.getByText("Transports Ngwa")).toBeTruthy();
+    expect(screen.getByText("Chauffeur")).toBeTruthy();
+    expect(screen.getByText("Toutes les agences")).toBeTruthy();
+  });
+
+  it.each([
+    ["DIRECTOR", "Seul ROUTIQ peut changer votre nom, votre rôle ou vos agences."],
+    ["ADMIN", "Seule la Direction peut changer votre nom, votre rôle ou vos agences."],
+    ["FINANCE", "Seule la Direction peut changer votre nom, votre rôle ou vos agences."],
+    ["DRIVER", "Seul un administrateur ou la Direction peut changer votre nom, votre rôle ou vos agences."],
+  ] as const)("tells a %s who may change their name, role and branches", async (role, sentence) => {
+    renderSettings({ ...me, role });
+    expect(await screen.findByText(sentence)).toBeTruthy();
   });
 
   it("remembers the language picked here for the next load, on this device", async () => {
     renderSettings();
 
-    await userEvent.click(await screen.findByRole("button", { name: "English" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "English" }));
     expect(await screen.findByRole("heading", { name: "Language" })).toBeTruthy();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
-    expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
 
-    await userEvent.click(screen.getByRole("button", { name: "Français" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Français" }));
     expect(await screen.findByRole("heading", { name: "Langue" })).toBeTruthy();
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("fr-CM");
   });
 
-  it("offers Light, Dark and Same as phone under Appearance", async () => {
+  it("offers Light, Dark and Same as this device under Appearance", async () => {
     await i18n.changeLanguage("en");
     renderSettings();
     const group = await screen.findByRole("group", { name: "Appearance" });
-    expect([...group.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    expect([...group.querySelectorAll("label")].map((option) => option.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
+  });
+
+  it("names the version at the foot, so a tester can say which one they used", async () => {
+    const meta = Object.assign(document.createElement("meta"), { name: "routiq-version", content: "v0.5.0" });
+    document.head.append(meta);
+    try {
+      renderSettings();
+      expect(await screen.findByText("par ROUTIQ · v0.5.0")).toBeTruthy();
+    } finally {
+      meta.remove();
+    }
   });
 
   it("has no Sign out of its own: that lives in the name menu", async () => {

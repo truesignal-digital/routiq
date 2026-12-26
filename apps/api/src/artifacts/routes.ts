@@ -9,27 +9,44 @@ import { and, eq, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
-import { DOCUMENT_READER_ROLES } from "@routiq/contracts";
+import {
+  canManageCompanySettings,
+  COMPANY_LOGO_MAX_BYTES,
+  COMPANY_LOGO_MIME_TYPES,
+  COMPANY_LOGO_PURPOSE,
+  DOCUMENT_READER_ROLES,
+  HISTORY_ENTITY_MODULE,
+  historyEntityType,
+  OWED_READER_ROLES,
+} from "@routiq/contracts";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import { inWorkspace, type TenantTx } from "../db/tenant.js";
 import type { ObjectStorage } from "../storage/types.js";
 import {
+  auditEvents,
   commandSourceArtifacts,
+  companySettings,
   documents,
   financialEntries,
   operationalIssues,
+  payments,
   sourceArtifacts,
 } from "../db/schema.js";
 import { requireScopedAsset } from "../reads/asset-scope.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
+import { canReadHistory } from "../reads/history.js";
+import { eventFiles } from "../reads/history-lines.js";
 import { canReadEntry } from "../reads/money-scope.js";
+import { readableSettlement } from "../reads/owed.js";
 import { ANY_ROLE, defineRead, type ReadTx } from "../reads/define-read.js";
 import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
 import { linkedArtifact } from "../reads/record-artifacts.js";
 import { STOCK_READER_ROLES } from "../reads/inventory-items.js";
+import { warrantyFiles, warrantyVersions } from "../reads/warranties.js";
 import { scopedMovementCommand } from "../reads/stock-movements.js";
+import { processCompanyLogo, type ProcessedLogo } from "./company-logo.js";
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -44,9 +61,13 @@ const presignRequestSchema = z.strictObject({
   sizeBytes: z.number().int().positive().max(25_000_000),
 });
 
+const LOGO_MIME_TYPES = new Set<string>(COMPANY_LOGO_MIME_TYPES);
+
 const finalizeRequestSchema = z.strictObject({
   artifactId: z.uuid(),
   fileName: z.string().max(200).optional(),
+  /** Absent for evidence. A logo has its own file rules and its own processing (#889). */
+  purpose: z.literal(COMPANY_LOGO_PURPOSE).optional(),
 });
 
 function getStorageKey(workspaceId: string, artifactId: string): string {
@@ -169,7 +190,10 @@ export function registerArtifactRoutes(
         });
       }
 
-      const { artifactId, fileName } = parsed.data;
+      const { artifactId, fileName, purpose } = parsed.data;
+      if (purpose === COMPANY_LOGO_PURPOSE && !canManageCompanySettings(auth.role)) {
+        return reply.status(403).send({ error: { code: "ROLE_FORBIDDEN" } });
+      }
       const storageKey = getStorageKey(auth.workspaceId, artifactId);
 
       try {
@@ -183,9 +207,15 @@ export function registerArtifactRoutes(
 
         // Step 2: Sniff MIME type
         const detectedType = await fileTypeFromBuffer(obj.body);
-        const mimeType = detectedType?.mime;
+        let mimeType = detectedType?.mime;
 
-        if (!mimeType || !ALLOWED_MIME_TYPES.has(mimeType)) {
+        if (purpose === COMPANY_LOGO_PURPOSE && obj.body.length > COMPANY_LOGO_MAX_BYTES) {
+          return reply.status(422).send({
+            error: { code: "COMPANY_LOGO_TOO_LARGE", metadata: { maxBytes: COMPANY_LOGO_MAX_BYTES } },
+          });
+        }
+        const allowed = purpose === COMPANY_LOGO_PURPOSE ? LOGO_MIME_TYPES : ALLOWED_MIME_TYPES;
+        if (!mimeType || !allowed.has(mimeType)) {
           return reply.status(422).send({
             error: {
               code: "UNSUPPORTED_MEDIA_TYPE",
@@ -196,21 +226,28 @@ export function registerArtifactRoutes(
 
         // Step 3: Process images (strip EXIF)
         let finalBytes = obj.body;
+        let logo: ProcessedLogo | undefined;
         if (mimeType.startsWith("image/")) {
           try {
-            const image = sharp(obj.body);
-            const metadata = await image.metadata();
-            const format = metadata.format as
-              | "jpeg"
-              | "png"
-              | "webp"
-              | undefined;
+            if (purpose === COMPANY_LOGO_PURPOSE) {
+              logo = await processCompanyLogo(obj.body);
+              finalBytes = logo.body;
+              mimeType = logo.mimeType;
+            } else {
+              const image = sharp(obj.body);
+              const metadata = await image.metadata();
+              const format = metadata.format as
+                | "jpeg"
+                | "png"
+                | "webp"
+                | undefined;
 
-            // Rotate first to bake orientation, then convert to buffer without EXIF
-            finalBytes = await image
-              .rotate()
-              .toFormat(format ?? "jpeg")
-              .toBuffer();
+              // Rotate first to bake orientation, then convert to buffer without EXIF
+              finalBytes = await image
+                .rotate()
+                .toFormat(format ?? "jpeg")
+                .toBuffer();
+            }
           } catch (error) {
             req.log.error({
               err: error,
@@ -246,6 +283,14 @@ export function registerArtifactRoutes(
                 sizeBytes: BigInt(finalBytes.length),
                 originalFileName: fileName ?? null,
                 uploadedByPrincipalId: auth.principalId,
+                ...(logo === undefined
+                  ? {}
+                  : {
+                      purpose: COMPANY_LOGO_PURPOSE,
+                      imageWidth: logo.width,
+                      imageHeight: logo.height,
+                      logoGround: logo.ground,
+                    }),
               });
 
               const [row] = await tx
@@ -385,6 +430,57 @@ export function registerArtifactRoutes(
   );
 
   /**
+   * The company's logo, for every signed-in member of that company (#889). The
+   * bytes come through the API, not a storage URL, so nothing but a session of
+   * this company ever opens them; an id that is not the current logo of the
+   * caller's own company is the same 404 as one that does not exist. The id
+   * changes with the logo, so a browser may keep the answer.
+   */
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/company-logo/:artifactId", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" },
+    async ({ req, reply, auth, read }) => {
+      const params = z.object({ artifactId: z.uuid() }).safeParse(req.params);
+      if (!params.success) throw invalidRequest();
+      const { artifactId } = params.data;
+      const artifact = await read(async (tx) => {
+        const [row] = await tx
+          .select({
+            storageKey: sourceArtifacts.storageKey,
+            sha256: sourceArtifacts.sha256,
+            mimeType: sourceArtifacts.mimeType,
+          })
+          .from(companySettings)
+          .innerJoin(
+            sourceArtifacts,
+            and(
+              eq(sourceArtifacts.workspaceId, companySettings.workspaceId),
+              eq(sourceArtifacts.id, companySettings.logoArtifactId),
+            ),
+          )
+          .where(
+            and(eq(companySettings.workspaceId, auth.workspaceId), eq(companySettings.logoArtifactId, artifactId)),
+          )
+          .limit(1);
+        return row;
+      });
+      if (artifact === undefined) throw notFound();
+      const stored = await storage.getObject(artifact.storageKey);
+      if (!stored || createHash("sha256").update(stored.body).digest("hex") !== artifact.sha256) {
+        req.log.error({ event: "artifact.integrity_mismatch", artifactId });
+        return reply.status(409).send({ error: { code: "ARTIFACT_INTEGRITY_MISMATCH" } });
+      }
+      return reply
+        .header("cache-control", "private, max-age=31536000, immutable")
+        .header("vary", "Authorization")
+        .header("x-content-type-options", "nosniff")
+        .type(artifact.mimeType)
+        .send(Buffer.from(stored.body));
+    },
+  );
+
+  /**
    * A scan of a vehicle document, for a caller who may read the vehicle's
    * documents: the DOCUMENTS module, the vehicle in the caller's branches, the
    * document on that vehicle, the file linked by the command that recorded it.
@@ -418,14 +514,39 @@ export function registerArtifactRoutes(
           )
           .limit(1);
         if (!document) throw notFound();
-        return linkedArtifact(tx, auth.workspaceId, document.createdByCommandId, artifactId);
+        return linkedArtifact(tx, auth.workspaceId, [document.createdByCommandId], artifactId);
+      }),
+  );
+
+  /** The paper of a vehicle warranty, for a caller who may read that warranty (#767). */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/assets/:assetId/warranties/:warrantyId/artifacts/:artifactId/download-url",
+      module: "ASSETS",
+      roles: DOCUMENT_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "warranty_download_url.failed", async (tx, auth) => {
+        const params = z
+          .object({ assetId: z.uuid(), warrantyId: z.uuid(), artifactId: z.uuid() })
+          .safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const { assetId, warrantyId, artifactId } = params.data;
+        await requireScopedAsset(tx, auth, assetId);
+        const versions = await warrantyVersions(tx, auth.workspaceId, assetId);
+        const source = warrantyFiles(versions.rows, versions.files, warrantyId);
+        if (!source) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, [source.commandId], artifactId);
       }),
   );
 
   /**
    * A photo taken with a signalement, for a caller who may read the issue: the
    * MAINTENANCE module, the issue's vehicle in the caller's branches, the file
-   * linked by the report-issue call that recorded it.
+   * linked by the call that reported it or by one that sent its repair back.
    */
   defineRead(
     app,
@@ -458,7 +579,23 @@ export function registerArtifactRoutes(
           .limit(1);
         if (!issue) throw notFound();
         await requireScopedAsset(tx, auth, issue.assetId);
-        return linkedArtifact(tx, auth.workspaceId, issue.createdByCommandId, artifactId);
+        const sendBacks = await tx
+          .select({ commandId: auditEvents.commandId })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.workspaceId, auth.workspaceId),
+              eq(auditEvents.entityType, "operational_issue"),
+              eq(auditEvents.entityId, issueId),
+              eq(auditEvents.eventType, "operational_issue.sent_back"),
+            ),
+          );
+        return linkedArtifact(
+          tx,
+          auth.workspaceId,
+          [issue.createdByCommandId, ...sendBacks.map((event) => event.commandId)],
+          artifactId,
+        );
       }),
   );
 
@@ -481,7 +618,73 @@ export function registerArtifactRoutes(
         const params = z.object({ movementId: z.uuid(), artifactId: z.uuid() }).safeParse(req.params);
         if (!params.success) throw invalidRequest();
         const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
-        return linkedArtifact(tx, auth.workspaceId, commandId, params.data.artifactId);
+        return linkedArtifact(tx, auth.workspaceId, [commandId], params.data.artifactId);
+      }),
+  );
+
+  /**
+   * A picture or scan sent with one event of a record's history, for a caller
+   * who may read that history (`canReadHistory`), among the files its line lists.
+   */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/history/:entityType/:entityId/:eventId/artifacts/:artifactId/download-url",
+      module: "CORE",
+      roles: ANY_ROLE,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, modules, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "history_download_url.failed", async (tx, auth) => {
+        const params = z
+          .object({ entityType: historyEntityType, entityId: z.uuid(), eventId: z.uuid(), artifactId: z.uuid() })
+          .safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const { entityType, entityId, eventId, artifactId } = params.data;
+        if (!modules.has(HISTORY_ENTITY_MODULE[entityType])) throw notFound();
+        if (!(await canReadHistory(tx, auth, entityType, entityId))) throw notFound();
+        const [event] = await tx
+          .select({ commandId: auditEvents.commandId })
+          .from(auditEvents)
+          .where(
+            and(
+              eq(auditEvents.workspaceId, auth.workspaceId),
+              eq(auditEvents.entityType, entityType),
+              eq(auditEvents.entityId, entityId),
+              eq(auditEvents.id, eventId),
+            ),
+          )
+          .limit(1);
+        if (!event) throw notFound();
+        const files = await eventFiles(tx, auth.workspaceId, [
+          { event_id: eventId, command_id: event.commandId, entity_type: entityType },
+        ]);
+        if (!files.get(eventId)?.some((file) => file.artifactId === artifactId)) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, [event.commandId], artifactId);
+      }),
+  );
+
+  /** The proof of a payment (#891), for a caller who may read what was owed. */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/finance/payments/:paymentId/files/:artifactId/download-url",
+      module: "FINANCE",
+      roles: OWED_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "payment_download_url.failed", async (tx, auth) => {
+        const params = z.object({ paymentId: z.uuid(), artifactId: z.uuid() }).safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const [payment] = await tx
+          .select({ settlementId: payments.settlementId, commandId: payments.createdByCommandId })
+          .from(payments)
+          .where(and(eq(payments.workspaceId, auth.workspaceId), eq(payments.id, params.data.paymentId)));
+        if (!payment || !(await readableSettlement(tx, auth, payment.settlementId))) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, [payment.commandId], params.data.artifactId);
       }),
   );
 

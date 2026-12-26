@@ -31,12 +31,25 @@ export function postedNetMinor(entries: readonly Entry[]): number {
   );
 }
 
-export function pendingNetMinor(entries: readonly Entry[]): number {
-  return entries.reduce(
-    (total, entry) => (entry.status === "SUBMITTED" ? total + signedMinor(entry) : total),
-    0,
-  );
+/** Whether anything on the trip is in the books at all: without it, a profit of zero would be an invented figure. */
+export function anyCounted(entries: readonly Entry[]): boolean {
+  return entries.some((entry) => IN_THE_BOOKS.has(entry.status));
 }
+
+/** Money received and money spent wait for the same approver but never cancel each other out. */
+export function waitingMinor(entries: readonly Entry[]): { revenue: number; expenses: number } {
+  const waiting = { revenue: 0, expenses: 0 };
+  for (const entry of entries) {
+    if (entry.status !== "SUBMITTED") continue;
+    waiting[entry.direction === "REVENUE" ? "revenue" : "expenses"] += entry.amountMinor;
+  }
+  return waiting;
+}
+
+export const WAITING_LABEL = {
+  revenue: "activities.detail.moneySummary.waitingRevenue",
+  expenses: "activities.detail.moneySummary.waitingExpenses",
+} as const;
 
 export function netToneClass(minor: number): string {
   if (minor < 0) return "text-destructive";
@@ -63,8 +76,9 @@ export function ActivityMoney({ entries, totals, scope }: ActivityMoneyProps) {
 
   const postedNet = postedNetMinor(entries);
   const postedResult = profitOrLoss(postedNet, { locale });
-  const pendingNet = pendingNetMinor(entries);
-  const hasPending = entries.some((entry) => entry.status === "SUBMITTED");
+  const counted = anyCounted(entries);
+  const waiting = waitingMinor(entries);
+  const waits = waiting.revenue + waiting.expenses > 0;
   // One line per event (#427); the sums above stay on every signed row.
   const lines = foldTripEntries(entries);
 
@@ -129,37 +143,33 @@ export function ActivityMoney({ entries, totals, scope }: ActivityMoneyProps) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <dt className="text-sm font-medium">
               <span>{postedResult.label}</span>
-              <span className="ml-2 text-muted-foreground text-xs">
-                {t("activities.detail.moneySummary.postedOnly")}
-              </span>
+              {waits && (
+                <span className="ml-2 text-muted-foreground text-xs">
+                  {t("activities.detail.moneySummary.postedOnly")}
+                </span>
+              )}
             </dt>
             <dd
               className={cn(
-                "text-lg font-semibold tabular-nums tracking-[-0.02em]",
+                counted
+                  ? "text-lg font-semibold tabular-nums tracking-[-0.02em]"
+                  : "text-sm text-muted-foreground",
                 netToneClass(postedNet),
               )}
             >
-              {postedResult.amount}
+              {counted ? postedResult.amount : t("activities.detail.moneySummary.nothingCounted")}
             </dd>
           </div>
 
-          {hasPending && (
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <dt className="text-sm text-muted-foreground">
-                {t("activities.detail.moneySummary.pending")}
-              </dt>
-              <dd className="text-sm tabular-nums text-muted-foreground">
-                {formatMoney(pendingNet, { locale, sign: { context: "net" } })}
-              </dd>
-            </div>
+          {(["revenue", "expenses"] as const).map((side) =>
+            waiting[side] === 0 ? null : (
+              <div key={side} className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-muted-foreground">
+                <dt>{t(WAITING_LABEL[side])}</dt>
+                <dd className="tabular-nums">{formatMoney(waiting[side], { locale })}</dd>
+              </div>
+            ),
           )}
         </dl>
-
-        {hasPending && (
-          <p className="mt-2 text-muted-foreground text-xs">
-            {t("activities.detail.moneySummary.pendingHint")}
-          </p>
-        )}
         </>
         )}
       </CardContent>

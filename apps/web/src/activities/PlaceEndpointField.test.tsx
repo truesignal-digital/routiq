@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 /** Re-renders with whatever the field last emitted, like a form field would. */
-function renderField(initial?: LegEndpoint) {
+function renderField(initial?: LegEndpoint, onKeyDown?: (key: string) => void) {
   const onChange = vi.fn();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -62,7 +62,9 @@ function renderField(initial?: LegEndpoint) {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <Harness />
+      <div onKeyDown={(event) => onKeyDown?.(event.key)}>
+        <Harness />
+      </div>
     </QueryClientProvider>,
   );
   return { onChange };
@@ -108,11 +110,42 @@ describe("PlaceEndpointField", () => {
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   });
 
+  it("closes its suggestions when the person leaves the field, and on Escape", async () => {
+    const outer = vi.fn();
+    renderField(undefined, outer);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const field = screen.getByLabelText("Départ");
+
+    await userEvent.type(field, "Ed");
+    expect(await screen.findByRole("option", { name: "Edéa" })).toBeTruthy();
+    await userEvent.click(document.body);
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await userEvent.type(field, "{Backspace}");
+    expect(await screen.findByRole("option", { name: "Edéa" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(outer).not.toHaveBeenCalledWith("Escape");
+  });
+
+  it("suggests nothing once the whole name is typed, so Tab goes to the next field", async () => {
+    renderField();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+
+    await userEvent.type(screen.getByLabelText("Départ"), "Edé");
+    expect(await screen.findByRole("option", { name: "Edéa" })).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Départ"), "a");
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox"));
+  });
+
   it("the ad-hoc toggle switches the union to free text, keeping what was typed", async () => {
     const { onChange } = renderField();
 
     await userEvent.type(screen.getByLabelText("Départ"), "Carrière PK14");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Arrêt ponctuel" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Ne pas ajouter ce lieu à la liste" }));
 
     expect(onChange).toHaveBeenLastCalledWith({
       kind: "text",
@@ -129,7 +162,7 @@ describe("PlaceEndpointField", () => {
     const { onChange } = renderField({ kind: "text", text: "Douala" });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Arrêt ponctuel" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Ne pas ajouter ce lieu à la liste" }));
 
     expect(onChange).toHaveBeenLastCalledWith({
       kind: "place",

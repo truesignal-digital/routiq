@@ -9,26 +9,25 @@ import { openSidebar, type DriveScript } from "../browser.js";
  */
 const EXPECTED: Record<string, { daily: readonly [string, string][]; company: readonly [string, string][] }> = {
   DIRECTOR: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Argent", "Money"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
     company: [
+      ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
-      ["Utilisateurs", "Users"],
-      ["Agences", "Branches"],
-      ["Mois comptables", "Accounting months"],
       ["Paramètres de l'entreprise", "Company settings"],
     ],
   },
   ADMIN: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Argent", "Money"]],
-    company: [["Personnel", "People"], ["Utilisateurs", "Users"], ["Paramètres de l'entreprise", "Company settings"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Paramètres de l'entreprise", "Company settings"]],
   },
   FINANCE: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Argent", "Money"]],
-    company: [["Personnel", "People"], ["Mois comptables", "Accounting months"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
+    company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"]],
   },
-  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"]], company: [] },
-  TECHNICIAN: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Maintenance", "Maintenance"]], company: [] },
-  DRIVER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"]], company: [] },
+  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"], ["Formulaires", "Forms"]], company: [["Fournisseurs", "Suppliers"]] },
+  // Maintenance is the technician's first page, so there is no Dashboard row leading back to it.
+  TECHNICIAN: { daily: [["Camions", "Trucks"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Formulaires", "Forms"]], company: [["Fournisseurs", "Suppliers"]] },
+  DRIVER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Formulaires", "Forms"]], company: [] },
 };
 
 const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {
@@ -81,7 +80,8 @@ const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {
     if (label !== t("Tableau de bord", "Dashboard") && !phone) {
       const crumbs = await page.locator("[data-slot='breadcrumb-list'] li").allTextContents();
       const named = crumbs.map((crumb) => crumb.trim()).filter((crumb) => crumb !== "");
-      check(named[1] === label, `${label}: first crumb after Home is "${named[1] ?? ""}"`);
+      const first = named[daily[0] === t("Tableau de bord", "Dashboard") ? 1 : 0];
+      check(first === label, `${label}: first crumb after Home is "${first ?? ""}"`);
     }
   }
   if (company.length > 0) {

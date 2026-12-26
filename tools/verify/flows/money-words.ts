@@ -1,8 +1,10 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { chooseRange, readResult } from "../money.js";
+import { waitForRecordPage } from "../list-row.js";
 
 /**
  * Money says Revenue, Expenses, Profit and Loss on every screen (#659). The
- * Money page's tiles read Expenses / Revenue (Dépenses / Recettes); a trip
+ * Money page's result reads Revenue − Expenses (Recettes − Dépenses); a trip
  * that made money reads "Profit", one that lost money "Loss" with an unsigned
  * amount, in its overview tile and its money card; a truck's lifetime line
  * names its profit or loss, and its chart says Expenses by category. Read-only.
@@ -21,15 +23,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await (await openSidebar(page)).getByRole("link", { name: t("Argent", "Money") }).click();
   await page.getByRole("heading", { level: 1, name: t("Argent", "Money") }).waitFor();
   await quiet();
-  // The Money Overview's tiles (#664) are links to their tab, named by the word itself.
-  const expensesTile = page.locator("[data-metric='expenses']").getByText(t("Dépenses", "Expenses"), { exact: true });
-  const revenueTile = page.locator("[data-metric='revenue']").getByText(t("Recettes", "Revenue"), { exact: true });
-  await expensesTile.waitFor();
-  await revenueTile.waitFor();
+  await chooseRange(page, t, "12-months");
+  await quiet();
+  const result = page.locator("[data-slot='money-result']");
+  const { resultMinor } = await readResult(page, t);
+  await result.getByText(resultMinor < 0 ? t("Perte", "Loss") : t("Bénéfice", "Profit"), { exact: true }).waitFor();
   await assertNoRetiredWords("the Money page");
-  await shot("money-tiles", {
-    caption: "Money: the month's tiles say Expenses and Revenue, the same words in French (Dépenses, Recettes)",
-    highlight: page.locator("[data-slot='metric-strip']"),
+  await shot("money-result", {
+    caption: "Money: a profit or a loss, and the revenue and expenses that make it",
+    highlight: result,
   });
 
   type Trip = { id: string; activityNumber: string };
@@ -47,7 +49,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   ] as const) {
     const { id } = trip(number);
     await nav(`/activities/${id}`);
-    await page.getByRole("heading", { name: number }).first().waitFor();
+    await waitForRecordPage(page, number);
     await quiet();
     // The record page's money box (#662) leads with the profit or loss.
     const tile = page.locator("[data-slot='context-box'] dl > div").filter({ has: page.getByText(word, { exact: true }) });
@@ -83,8 +85,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
     await nav(`/assets/${asset.id}/money`);
     await page.getByRole("heading", { name: new RegExp(`^${t("Argent", "Money")} · `) }).waitFor();
     await quiet();
-    await page.getByText(t("Dépenses par catégorie", "Expenses by category"), { exact: true }).first().waitFor();
-    const lifetime = page.getByText(new RegExp(t("Depuis l'enregistrement, toutes écritures", "Lifetime, all posted entries")));
+    // The chart shows only in a month with expenses; the seed's are in July 2026.
+    const chart = page.getByText(t("Dépenses par catégorie", "Expenses by category"), { exact: true }).first();
+    for (let month = 0; month < 12 && (await chart.count()) === 0; month++) {
+      await page.getByRole("button", { name: t("Mois précédent", "Previous month") }).first().click();
+      await quiet();
+    }
+    await chart.waitFor();
+    const lifetime = page.getByText(new RegExp(t("Depuis l'enregistrement :", "Since it was registered:")));
     await lifetime.scrollIntoViewIfNeeded();
     const text = (await lifetime.textContent()) ?? "";
     if (!new RegExp(`${word} [^·]*`).test(text) || !amount.test(text) || /\bnet\b/i.test(text)) {

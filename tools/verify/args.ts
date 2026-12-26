@@ -20,13 +20,16 @@ export interface DriveOptions {
   viewport: Viewport;
 }
 
+export const LOG_SERVICES = ["api", "web", "seed", "consoleApi", "console"] as const;
+export type LogService = (typeof LOG_SERVICES)[number];
+
 export type Command =
   | { name: "help" }
   | { name: "status" }
-  | { name: "up"; slot: number; reseed: boolean; built: boolean }
+  | { name: "up"; slot: number; reseed: boolean; built: boolean; console: boolean }
   | { name: "down"; slot: number }
   | { name: "doctor"; slot: number }
-  | { name: "logs"; slot: number; service: "api" | "web" | "seed" | "all" }
+  | { name: "logs"; slot: number; service: LogService | "all" }
   | { name: "login"; slot: number; options: DriveOptions }
   | { name: "drive"; slot: number; targets: string[]; options: DriveOptions }
   | { name: "api"; slot: number; method: string; path: string; role: string; body: string | undefined }
@@ -34,7 +37,7 @@ export type Command =
   | { name: "reel"; after: string | undefined; before: string | undefined; title: string | undefined };
 
 const BOOLEAN_FLAGS: Record<string, readonly string[]> = {
-  up: ["reseed", "built"],
+  up: ["reseed", "built", "console"],
   login: ["video", "reel", "strict", "headed"],
   drive: ["video", "reel", "strict", "headed"],
 };
@@ -150,17 +153,17 @@ export function parseArgs(argv: readonly string[], env: Readonly<Record<string, 
       return { name };
     case "up":
       noPositionals();
-      return { name, slot: slot(), reseed: parsed.flags.has("reseed"), built: parsed.flags.has("built") };
+      return { name, slot: slot(), reseed: parsed.flags.has("reseed"), built: parsed.flags.has("built"), console: parsed.flags.has("console") };
     case "down":
     case "doctor":
       noPositionals();
       return { name, slot: slot() };
     case "logs": {
       const service = parsed.positionals[0] ?? "all";
-      if (parsed.positionals.length > 1 || !["api", "web", "seed", "all"].includes(service)) {
-        throw new Error(`logs takes one of api, web, seed, all`);
+      if (parsed.positionals.length > 1 || ![...LOG_SERVICES, "all"].includes(service)) {
+        throw new Error(`logs takes one of ${LOG_SERVICES.join(", ")}, all`);
       }
-      return { name, slot: slot(), service: service as "api" | "web" | "seed" | "all" };
+      return { name, slot: slot(), service: service as LogService | "all" };
     }
     case "login":
       noPositionals();

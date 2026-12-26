@@ -2,11 +2,11 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 /**
- * The maintenance records that carry a number of their own (#608). Core, not
- * the Maintenance module's: the vehicle record's frame (header, panel, lock
- * reasons) names them too.
+ * The records that carry a number of their own (#608). Core, not their
+ * module's: the vehicle record's frame (header, panel, lock reasons) names the
+ * maintenance ones too.
  */
-export type NumberedRecordKind = "work_order" | "issue";
+export type NumberedRecordKind = "work_order" | "issue" | "purchase_order" | "transfer_order";
 
 /** A work order or problem as a reader names it: its kind and the server's number. */
 export interface NumberedRecord {
@@ -18,6 +18,8 @@ export interface NumberedRecord {
 const KEYS = {
   work_order: "common.recordNumber.workOrder",
   issue: "common.recordNumber.issue",
+  purchase_order: "common.recordNumber.purchaseOrder",
+  transfer_order: "common.recordNumber.transferOrder",
 } as const;
 
 /**

@@ -10,7 +10,7 @@ import { FinanceEntriesScreen } from "./FinanceEntriesScreen.js";
 
 /**
  * `/finance/record` is Entries with the record panel open over it: recording
- * an entry is a fact, so it opens in the side panel with the list behind as
+ * an entry is a fact, so it opens in the dialog with the list behind as
  * context. Closing the panel, or recording, lands on Entries; recording
  * refreshes the money reads first so the new entry is in the list (#725).
  */
@@ -37,7 +37,7 @@ export function FinanceRecordScreen() {
     <>
       <FinanceEntriesScreen />
       <RecordEntryForm
-        surface="sheet"
+        surface="dialog"
         // role-config: a role that records expenses only gets no revenue tab.
         lockDirection={!canRecordRevenue(me?.role, me?.enabledModules)}
         onRecorded={() => {

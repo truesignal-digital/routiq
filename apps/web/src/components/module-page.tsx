@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSelectedTabInView } from "@/lib/useSelectedTabInView.js";
 
 /** One tab of a module page: its own address, so a link or Back lands on it. */
 export interface ModulePageTab<K extends string = string> {
@@ -21,15 +22,14 @@ export interface ModulePageTab<K extends string = string> {
 }
 
 /**
- * The Module page archetype (docs/design/consistency/dashboards.html#rule):
- * the header (title, one sentence, the one main button) stays the same on
- * every tab; only the area under the tabs changes. Overview comes first. The
- * caller passes only the tabs this viewer may use: a tab a role can't use is
- * hidden, never greyed. With one tab left there is no bar at all.
+ * The Module page archetype (docs/design/consistency/dashboards.html#rule): the
+ * title stays the same on every tab; the one main button is the open tab's, and
+ * the area under the tabs changes. Overview comes first. The caller passes only
+ * the tabs this viewer may use: a tab a role can't use is hidden, never greyed.
+ * With one tab left there is no bar at all.
  */
 export function ModulePage<K extends string>({
   title,
-  description,
   action,
   tabs,
   active,
@@ -37,8 +37,7 @@ export function ModulePage<K extends string>({
   children,
 }: {
   title: ReactNode;
-  description?: ReactNode;
-  /** The page's one primary action, the same on every tab. */
+  /** The open tab's one primary action. */
   action?: ReactNode;
   tabs: readonly ModulePageTab<K>[];
   active: K;
@@ -46,17 +45,22 @@ export function ModulePage<K extends string>({
   tabsLabel: string;
   children: ReactNode;
 }) {
+  const bar = useRef<HTMLElement>(null);
+  useSelectedTabInView(bar, `${active}:${tabs.length}`);
+
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} actions={action} />
+      <PageHeader title={title} actions={action} />
       {tabs.length > 1 && (
         <nav
+          ref={bar}
           aria-label={tabsLabel}
           data-slot="module-page-tabs"
           // Scrolls sideways on a phone rather than wrapping (dashboards.html, phone rules).
           className="-mx-4 mt-4 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] sm:mx-0 sm:px-0"
         >
-          <Tabs value={active}>
+          {/* As wide as its tabs, so the bar's end padding follows the last one. */}
+          <Tabs value={active} className="w-max">
             <TabsList variant="line" className="w-max gap-6 p-0">
               {tabs.map((tab) => (
                 <TabsTrigger

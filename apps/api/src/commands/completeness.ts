@@ -87,6 +87,9 @@ export function evaluateCompleteness(input: CompletenessInput): CompletenessResu
   }
   if (blockedBy.length > 0) return { closeable: false, blockedBy };
 
+  // A segment still running is no gap: the close ends it with the trip, whose
+  // end is known here. Trips closed before 2026-12-24 may still carry
+  // ACTIVITY_OPEN_SEGMENT_AUTOCLOSED for it.
   const codes: ActivityCompletenessCode[] = [];
   const carriers = input.segments.filter(
     (segment) => segment.role === "PRIMARY" || segment.role === "SUBSTITUTE",
@@ -108,10 +111,6 @@ export function evaluateCompleteness(input: CompletenessInput): CompletenessResu
     carriers.some((segment) => segment.endReadingId === null)
   ) {
     codes.push("ACTIVITY_MISSING_END_READING");
-  }
-  if (input.segments.some((segment) => segment.endedAt === null)) {
-    // The close itself will stamp these; the code records that it had to.
-    codes.push("ACTIVITY_OPEN_SEGMENT_AUTOCLOSED");
   }
 
   return {

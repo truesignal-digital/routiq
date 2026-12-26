@@ -2,7 +2,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ROLES, type ModuleCode, type Role } from "@routiq/contracts";
-import { visibleDashboardCards } from "../../dashboard/cards.js";
+import { HOME_CARD_KEYS } from "../../dashboard/cards.js";
 import { visibleEntryLinks } from "../../finance/EntryLinks.js";
 import { bottomBarPlaces } from "../../shell/bottom-bar.js";
 import { visibleSections } from "../../shell/sections.js";
@@ -46,12 +46,12 @@ function contributionsFor(role: Role, modules: ModuleCode[]) {
     sidebar: visibleSections(role, modules).filter((row) => row.module === "MAINTENANCE").map((row) => row.key),
     bottomBar: bottomBarPlaces(role, modules).filter((row) => row.module === "MAINTENANCE").map((row) => row.key),
     counts: applicableCounts(role, modules).filter((count) => count.module === "MAINTENANCE").map((count) => count.key),
-    homeCards: visibleDashboardCards(role, modules).filter((key) => contributionOwner("homeCards", key) === "MAINTENANCE"),
+    homeCards: HOME_CARD_KEYS.filter((key) => contributionOwner("homeCards", key) === "MAINTENANCE"),
     tabs: visibleTabs(OPEN_GATES, modules).filter((tab) => tab === "maintenance"),
     actions: permittedActions(viewer(role, modules))
       .map((def) => def.key)
       .filter((key) => actionKeys.includes(key)),
-    history: historyKinds(OPEN_GATES, modules).filter((kind) => kind === "MAINTENANCE"),
+    history: historyKinds(OPEN_GATES, role, modules).filter((kind) => kind === "MAINTENANCE"),
     workOrderLink: visibleEntryLinks(WORK_ORDER_LINK, modules).workOrder,
   };
 }
@@ -64,6 +64,7 @@ const KEYED: Array<[KeyedSlot, readonly string[]]> = [
   ["recordPanels", maintenanceManifest.recordPanels],
   ["historyKinds", maintenanceManifest.historyKinds],
   ["fields", maintenanceManifest.fields],
+  ["printForms", Object.keys(maintenanceManifest.printForms ?? {})],
 ];
 
 describe("Maintenance's manifest", () => {
@@ -145,7 +146,7 @@ describe("direct links with Maintenance off", () => {
   it("the vehicle's Maintenance section says the same, without its tab or its reads", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/maintenance`, { role: "TECHNICIAN", modules: OFF });
     expect(await screen.findByText("This module is not enabled for your company.")).toBeTruthy();
-    const tabs = within(screen.getByRole("navigation", { name: "Vehicle sections" })).getAllByRole("tab");
+    const tabs = within(screen.getByRole("navigation", { name: "Truck sections" })).getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).not.toContain("Maintenance");
     expect(nothingRead(recorded)).toEqual([]);
   });

@@ -6,6 +6,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "./SidebarBrand.js";
+import { useCompanyTheme } from "./company-theme.js";
 
 /**
  * The shell's frame while the member loads (#495): the sidebar, the header bar
@@ -14,6 +15,7 @@ import { SidebarBrand } from "./SidebarBrand.js";
  */
 export function ShellPending() {
   const { t } = useTranslation();
+  useCompanyTheme(undefined);
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">
@@ -29,7 +31,7 @@ export function ShellPending() {
         >
           {/* Inert: this frame is replaced when the member arrives, and a menu
               opened here would close by itself. */}
-          <SidebarTrigger aria-label={t("shell.toggleSidebar")} className="-ms-1 size-11 md:size-7" disabled />
+          <SidebarTrigger aria-label={t("shell.toggleSidebar")} className="-ms-1 size-7 max-md:hidden" disabled />
         </header>
         <div data-shift-region="page" role="status" className="flex min-w-0 flex-1 flex-col pb-(--bottom-bar)">
           <span className="sr-only">{t("shell.pageLoading")}</span>

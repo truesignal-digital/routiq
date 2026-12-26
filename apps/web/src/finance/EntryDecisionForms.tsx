@@ -24,10 +24,12 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { RecordText } from "@/components/record-number.js";
-import { formatMoney, localizedLabel } from "../lib/format.js";
+import { formatMoney, formatMonth, localizedLabel } from "../lib/format.js";
 import { notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
+import { Note } from "../vehicle/parts.js";
 import { cancellationPayload, validateRejectionReason } from "./model.js";
+import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 type ApprovePayload = z.infer<typeof approveEntryPayload>;
 type RejectPayload = z.infer<typeof rejectEntryPayload>;
@@ -61,7 +63,15 @@ function useDecisionChrome(host: EntryDecisionHost, refresh: () => Promise<void>
   };
 }
 
-export function ApproveEntryForm(host: EntryDecisionHost) {
+export function ApproveEntryForm({
+  receiptMissing = false,
+  asked,
+  ...host
+}: EntryDecisionHost & {
+  receiptMissing?: boolean | undefined;
+  /** From a list, where the entry itself is not on screen: the question names it. */
+  asked?: { title: string; description: string } | undefined;
+}) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const refresh = useMoneyRefresh();
@@ -93,13 +103,15 @@ export function ApproveEntryForm(host: EntryDecisionHost) {
   return (
     <CommandForm
       {...chrome}
-      title={label("approve-entry")}
+      title={asked?.title ?? label("approve-entry")}
+      description={asked?.description}
       error={submission.error}
       command="approve-entry"
       ready
       submitting={submission.submitting}
       onSubmit={() => void submit()}
     >
+      {receiptMissing && <p className="text-sm text-muted-foreground">{t("finance.approvals.approveWithoutReceipt")}</p>}
       <div className="flex flex-col gap-2">
         <Label htmlFor="note">
           {t("finance.approvals.noteLabel")} {t("finance.approvals.optional")}
@@ -116,7 +128,8 @@ export function ApproveEntryForm(host: EntryDecisionHost) {
 }
 
 /**
- * Approve is one tap: no dialog, the outcome is a toast. One intent per entry,
+ * Approve is one tap where the entry is read: no dialog, the outcome is a
+ * toast. A list asks first when the receipt is missing. One intent per entry,
  * so tapping again after a dropped connection replays the same envelope.
  */
 export function useApproveEntry(client?: CommandClient) {
@@ -154,20 +167,27 @@ export function useApproveEntry(client?: CommandClient) {
  */
 export function EntryDecisionButtons({
   entry,
+  receiptMissing = false,
   client,
   onApproved,
   onReject,
 }: {
   entry: EntryRef;
+  /** Said before approving, never a reason to block it. */
+  receiptMissing?: boolean | undefined;
   client?: CommandClient | undefined;
   onApproved?: (() => void) | undefined;
   onReject: () => void;
 }) {
+  const { t } = useTranslation();
   const label = useCommandLabel();
   const { approve, submitting } = useApproveEntry(client);
 
   return (
     <div className="grid grid-cols-2 gap-2">
+      {receiptMissing && (
+        <p className="col-span-2 text-sm text-muted-foreground">{t("finance.approvals.approveWithoutReceipt")}</p>
+      )}
       <Button
         type="button"
         variant="destructive"
@@ -243,7 +263,10 @@ export function RejectEntryForm({ entry, ...rest }: EntryDecisionHost & { entry:
       );
     });
     if (!result.ok) return;
-    notifyCommandSuccess("finance", "rejected", result.outcome.warnings);
+    const recorder = entry.recordedBy.displayName;
+    notifyCommandSuccess("finance", "rejected", result.outcome.warnings, {
+      values: { named: recorder === null ? "no" : "yes", name: recorder ?? "" },
+    });
     await refresh();
     host.onDone?.();
     host.onDismiss();
@@ -283,7 +306,9 @@ export function ReverseEntryForm({
   onRecordAgain,
   onOpenWorkOrder,
   ...host
-}: EntryDecisionHost & {
+}: Omit<EntryDecisionHost, "entry"> & {
+  /** With the day it counts for: a closed month sends the cancellation to another one. */
+  entry: EntryRef & { economicDate: string };
   /** The cancellation entry just created, for a host that wants to show it. */
   onReversed?: ((reversalEntryId: string, reasonCode: CancellationReasonCode) => void) | undefined;
   /**
@@ -298,11 +323,15 @@ export function ReverseEntryForm({
    */
   onOpenWorkOrder?: (() => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const refresh = useMoneyRefresh();
   const chrome = useDecisionChrome(host, refresh);
   const submission = useCommandSubmission();
+  const periods = usePeriods().data;
+  const { economicDate } = host.entry;
+  const month = formatMonth(economicDate.slice(0, 7), i18n.language);
+  const lateMonth = latePostingPeriod(periods, economicDate);
   const [reversalEntryId] = useState(() => crypto.randomUUID());
   const [reasonCode, setReasonCode] = useState<CancellationReasonCode>();
   const [reasonText, setReasonText] = useState("");
@@ -366,6 +395,14 @@ export function ReverseEntryForm({
               : undefined
       }
     >
+      {postingWaitsForReopen(periods, economicDate) && (
+        <Note tone="warning">{t("finance.entries.reversal.lockedMonthHint", { month })}</Note>
+      )}
+      {lateMonth !== undefined && (
+        <Note tone="warning">
+          {t("finance.entries.reversal.lateMonthHint", { month, postedIn: formatMonth(lateMonth, i18n.language) })}
+        </Note>
+      )}
       <fieldset className="flex flex-col gap-3">
         <legend id="cancel-reason-label" className="mb-3 text-sm font-medium">
           {t("finance.entries.reversal.reasonLabel")}

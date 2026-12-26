@@ -1,11 +1,29 @@
 // @vitest-environment jsdom
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UsePersonsParams } from "../activities/usePersons.js";
+import { openSelect } from "../test-select.js";
 
 /** One record per distinct query key — an unchanged key is a cache hit. */
 const issuedQueries: UsePersonsParams[] = [];
+
+vi.mock("@tanstack/react-router", async () => {
+  const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return { ...actual, Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => <a href={to} {...rest}>{children}</a> };
+});
+
+const written: unknown[][][] = [];
+vi.mock("write-excel-file/browser", () => ({
+  default: (rows: ({ value: unknown } | null)[][]) => ({
+    toFile: () => {
+      written.push(rows.map((row) => row.map((cell) => cell?.value ?? null)));
+      return Promise.resolve();
+    },
+  }),
+}));
 
 vi.mock("react-i18next", async () => {
   const actual = await vi.importActual("react-i18next");
@@ -48,6 +66,14 @@ const persons = [
     branchId: "22222222-2222-4222-8222-222222222222",
     active: true,
     loginPrincipalId: "55555555-5555-4555-8555-555555555555",
+    login: {
+      username: "sali",
+      displayName: "Sali Ngono",
+      role: "DRIVER" as const,
+      branchScope: ["22222222-2222-4222-8222-222222222222"],
+      active: true,
+      rowVersion: 1,
+    },
     rowVersion: 2,
   },
 ];
@@ -93,11 +119,12 @@ vi.mock("../members/PersonLoginForms.js", async () => {
   };
 });
 
+const Queries = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
+
+let listed = persons;
 const refetch = vi.fn();
-
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
-
-vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 
 vi.mock("../activities/usePersons.js", () => ({
   usePersons: (params: UsePersonsParams) => {
@@ -106,7 +133,7 @@ vi.mock("../activities/usePersons.js", () => ({
       issuedQueries.push(params);
     }
     return {
-      data: { items: persons },
+      data: { items: listed },
       isError: false,
       isPending: false,
       refetch,
@@ -116,31 +143,41 @@ vi.mock("../activities/usePersons.js", () => ({
 
 vi.mock("../reference/asset-registration.js", () => ({
   useAssetRegistrationReference: () => ({
-    data: { assetClasses: [], branches: [{ code: "DLA", name: "Douala" }] },
+    data: { assetClasses: [], branches: [
+        { id: "22222222-2222-4222-8222-222222222222", code: "DLA", name: "Douala" },
+        { id: "77777777-7777-4777-8777-777777777777", code: "YDE", name: "Yaoundé" },
+      ] },
     isError: false,
     isPending: false,
   }),
 }));
 
-/** The dialog owns the command; this screen only owns opening it. */
-vi.mock("../activities/RegisterPersonDialog.js", () => ({
-  RegisterPersonDialog: ({
-    open,
-    branchCode,
-    onRegistered,
-  }: {
-    open: boolean;
-    branchCode: string;
-    onRegistered: (personId: string) => void;
-  }) =>
-    open ? (
-      <div role="dialog" aria-label="register-person">
-        <span>{branchCode}</span>
-        <button type="button" onClick={() => onRegistered("new-person-id")}>
-          confirm
-        </button>
-      </div>
-    ) : null,
+/** The dialog owns the commands (AddMemberDialog.test.tsx). */
+vi.mock("../members/AddMemberDialog.js", () => ({
+  AddMemberDialog: ({ person }: { person: { displayName: string; defaultRole: string; rowVersion: number } }) => (
+    <div role="dialog" aria-label="add-member">
+      {person.displayName} · {person.defaultRole} · {person.rowVersion}
+    </div>
+  ),
+}));
+
+/** The form owns the command (RegisterPersonForm.test.tsx); this screen only opens it. */
+vi.mock("../members/RegisterPersonForm.js", () => ({
+  RegisterPersonForm: ({ onDone }: { onDone: () => void }) => (
+    <div role="dialog" aria-label="register-person">
+      <button type="button" onClick={onDone}>
+        confirm
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock("../members/EditPersonForm.js", () => ({
+  EditPersonForm: ({ person, branches, homeName }: { person: { displayName: string }; branches: { code: string }[]; homeName: string }) => (
+    <div role="dialog" aria-label="edit-person">
+      {person.displayName} · {homeName} · {branches.map(({ code }) => code).join("+")}
+    </div>
+  ),
 }));
 
 const me = {
@@ -162,27 +199,29 @@ const { PersonsScreen } = await import("./PersonsScreen.js");
 describe("PersonsScreen", () => {
   beforeEach(() => {
     issuedQueries.length = 0;
+    written.length = 0;
     refetch.mockClear();
-    mocks.toastAdd.mockClear();
     meValue = me;
+    listed = persons;
   });
   afterEach(cleanup);
 
-  it("lists people with their code, role and standing", async () => {
-    render(<PersonsScreen />);
+  it("lists people with their code and role, and a status on every line", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
 
     expect(await screen.findByText("Amadou Bello")).toBeTruthy();
     const amadou = screen.getByText("Amadou Bello").closest("tr")!;
     expect(within(amadou).getByText("D-014")).toBeTruthy();
     expect(within(amadou).getByText("persons.roles.DRIVER")).toBeTruthy();
-    expect(within(amadou).getByText("persons.active")).toBeTruthy();
-    // A person with neither code nor usual role still reads as a row.
+    // A person with neither code nor job still reads as a row.
     expect(screen.getByText("Estelle Ngo")).toBeTruthy();
-    expect(screen.getByText("persons.inactive")).toBeTruthy();
+    expect(within(screen.getByText("Estelle Ngo").closest("tr")!).getByText("persons.inactive")).toBeTruthy();
+    expect(within(amadou).getByText("persons.active")).toBeTruthy();
+    expect(within(amadou).getByText("Douala")).toBeTruthy();
   });
 
   it("asks the server to search rather than narrowing the loaded page", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Amadou Bello");
 
     await userEvent.type(
@@ -195,36 +234,39 @@ describe("PersonsScreen", () => {
     });
   });
 
-  it("registers into the branch it resolved, then reloads the list", async () => {
-    render(<PersonsScreen />);
-
-    await userEvent.click(await screen.findByRole("button", { name: "commands.register-person.label" }));
-
-    const dialog = await screen.findByRole("dialog", { name: "register-person" });
-    expect(dialog.textContent).toContain("DLA");
-
-    await userEvent.click(screen.getByRole("button", { name: "confirm" }));
-    expect(refetch).toHaveBeenCalled();
-  });
-
-  it("confirms the registration with a toast, as the other capture forms do", async () => {
-    render(<PersonsScreen />);
+  it("opens the form from the header, then reloads the list", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
 
     await userEvent.click(await screen.findByRole("button", { name: "commands.register-person.label" }));
     await userEvent.click(await screen.findByRole("button", { name: "confirm" }));
+    expect(refetch).toHaveBeenCalled();
+  });
 
-    // The row lands in the branch on screen, so nothing is added about where.
-    expect(mocks.toastAdd).toHaveBeenCalledWith({
-      type: "success",
-      title: "Personne enregistrée",
-    });
+  it("offers one start when nobody is recorded, and nothing to search", async () => {
+    listed = [];
+    render(<PersonsScreen />, { wrapper: Queries });
+
+    expect(await screen.findByText("persons.emptyHint")).toBeTruthy();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "commands.register-person.label" }));
+    expect(await screen.findByRole("dialog", { name: "register-person" })).toBeTruthy();
+  });
+
+  it("says a search found nobody, without calling the list empty", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
+    await screen.findByText("Amadou Bello");
+    listed = [];
+    await userEvent.type(screen.getByRole("searchbox", { name: "persons.searchPlaceholder" }), "zzz");
+
+    expect(await screen.findByText("persons.noMatch")).toBeTruthy();
+    expect(screen.queryByText("persons.emptyHint")).toBeNull();
   });
 
   it.each(["FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"])(
     "%s reads the list but is offered no way to add",
     async (role) => {
       meValue = { role, enabledModules: ["CORE", "ACTIVITIES"] };
-      render(<PersonsScreen />);
+      render(<PersonsScreen />, { wrapper: Queries });
 
       expect(await screen.findByText("Amadou Bello")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "commands.register-person.label" })).toBeNull();
@@ -238,7 +280,7 @@ describe("PersonsScreen", () => {
   }
 
   it("offers the Administrateur to link a login to a person who has none (#569)", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     await screen.findByText("Amadou Bello");
     await userEvent.click(rowMenuOrNull("Amadou Bello")!);
@@ -249,39 +291,102 @@ describe("PersonsScreen", () => {
     expect(dialog.textContent).toBe("Amadou Bello · 0");
   });
 
+  it("starts a person's own login from their line", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
+    await screen.findByText("Amadou Bello");
+    await userEvent.click(rowMenuOrNull("Amadou Bello")!);
+    const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(items).toEqual(["commands.update-person.label", "commands.add-member.person.label", "commands.link-person-login.label"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "commands.add-member.person.label" }));
+
+    expect((await screen.findByRole("dialog", { name: "add-member" })).textContent).toBe("Amadou Bello · DRIVER · 1");
+  });
+
   it("shows a linked person's login, and offers to change or unlink it", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
 
     expect(await screen.findByText("persons.columns.login")).toBeTruthy();
     const row = screen.getByText("Sali Ngono").closest("tr")!;
-    expect(within(row).getByText("persons.login.option")).toBeTruthy();
+    expect(within(row).getByText("sali")).toBeTruthy();
 
     await userEvent.click(rowMenuOrNull("Sali Ngono")!);
     expect(await screen.findByRole("menuitem", { name: "commands.link-person-login.relink.label" })).toBeTruthy();
     await userEvent.click(screen.getByRole("menuitem", { name: "commands.unlink-person-login.label" }));
 
     const dialog = await screen.findByRole("dialog", { name: "unlink-person-login" });
-    expect(dialog.textContent).toBe("Sali Ngono · persons.login.option");
+    expect(dialog.textContent).toBe("Sali Ngono · sali");
   });
 
   it("offers no login action on an inactive person", async () => {
-    render(<PersonsScreen />);
+    render(<PersonsScreen />, { wrapper: Queries });
     await screen.findByText("Estelle Ngo");
 
-    expect(rowMenuOrNull("Estelle Ngo")).toBeNull();
+    await userEvent.click(rowMenuOrNull("Estelle Ngo")!);
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "commands.update-person.label",
+    ]);
   });
 
   it.each(["FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"])(
     "%s sees no login column and no login action",
     async (role) => {
       meValue = { ...me, role };
-      render(<PersonsScreen />);
+      render(<PersonsScreen />, { wrapper: Queries });
       await screen.findByText("Amadou Bello");
 
       expect(screen.queryByText("persons.columns.login")).toBeNull();
       expect(rowMenuOrNull("Amadou Bello")).toBeNull();
     },
   );
+
+  it("asks the server for the people without a login", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
+    await screen.findByText("Amadou Bello");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "dataTable.filters" }));
+    await openSelect(user, await screen.findByRole("combobox", { name: "persons.columns.login" }));
+    await user.click(await screen.findByRole("option", { name: "persons.noLogin" }));
+
+    await waitFor(() => expect(issuedQueries.some((query) => query.hasLogin === false)).toBe(true));
+  });
+
+  it("reads a person in the side panel, then edits them with the branches this Administrator may give", async () => {
+    meValue = { ...me, branchScope: ["22222222-2222-4222-8222-222222222222"] };
+    render(<PersonsScreen />, { wrapper: Queries });
+    await userEvent.click(await screen.findByRole("button", { name: "Amadou Bello" }));
+    const panel = await screen.findByRole("dialog", { name: "Amadou Bello" });
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+    await userEvent.click(within(panel).getByRole("button", { name: "commands.update-person.label" }));
+
+    expect((await screen.findByRole("dialog", { name: "edit-person" })).textContent).toBe("Amadou Bello · Douala · DLA");
+  });
+
+  it("creates a person's login from the side panel, only when they have none", async () => {
+    render(<PersonsScreen />, { wrapper: Queries });
+    await userEvent.click(await screen.findByRole("button", { name: "Sali Ngono" }));
+    const linked = await screen.findByRole("dialog", { name: "Sali Ngono" });
+    expect(within(linked).queryByRole("button", { name: "commands.add-member.person.label" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Amadou Bello" }));
+    const panel = await screen.findByRole("dialog", { name: "Amadou Bello" });
+    await userEvent.click(within(panel).getByRole("button", { name: "commands.add-member.person.label" }));
+
+    expect((await screen.findByRole("dialog", { name: "add-member" })).textContent).toBe("Amadou Bello · DRIVER · 1");
+  });
+
+  it("exports the columns on screen, and tells Finance nothing about logins", async () => {
+    meValue = { ...me, role: "FINANCE" };
+    render(<PersonsScreen />, { wrapper: Queries });
+    await screen.findByText("Amadou Bello");
+    await userEvent.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "dataTable.export" }));
+    await waitFor(() => expect(written).toHaveLength(1));
+
+    expect(written[0]![0]).not.toContain("persons.columns.login");
+    expect(written[0]).toContainEqual(["Amadou Bello", "persons.roles.DRIVER", "Douala", "D-014", "persons.active"]);
+    expect(JSON.stringify(written[0])).not.toContain("sali");
+  });
 
   // With Trips off the shell never opens this screen: modules/manifests.test.tsx.
 });

@@ -12,6 +12,8 @@ import {
   type DemoUser,
 } from "./seed-demo-kit.js";
 import { seedLittoralVoyages } from "./seed-demo-passenger.js";
+import { seedStock } from "./seed-demo-stock.js";
+import { seedRepairPayments } from "./seed-demo-payments.js";
 import { assertResettable, DEMO_WORKSPACE_SLUGS } from "./seed-demo-slugs.js";
 
 const demoWorkspaceSlug = "transports-ngwa";
@@ -45,6 +47,11 @@ const ids = {
   // The two driver logins' own Person records, linked to them (#569).
   saliPerson: demoId("person:sali"),
   patricePerson: demoId("person:patrice"),
+  borisPerson: demoId("person:boris"),
+  hervePerson: demoId("person:herve"),
+  nadegePerson: demoId("person:nadege"),
+  amadouPerson: demoId("person:amadou"),
+  clarissePerson: demoId("person:clarisse"),
   vh001Insurance: demoId("entry:VH001:insurance"),
   vh001: demoId("asset:VH001"),
   vh003: demoId("asset:VH003"),
@@ -278,6 +285,9 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
       .delete(schema.documents)
       .where(eq(schema.documents.workspaceId, workspace.id));
     await tx
+      .delete(schema.vehicleWarranties)
+      .where(eq(schema.vehicleWarranties.workspaceId, workspace.id));
+    await tx
       .delete(schema.activityAssetSegments)
       .where(eq(schema.activityAssetSegments.workspaceId, workspace.id));
     await tx
@@ -292,9 +302,25 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.stockBuckets)
       .where(eq(schema.stockBuckets.workspaceId, workspace.id));
-    await tx
-      .delete(schema.stockMovements)
-      .where(eq(schema.stockMovements.workspaceId, workspace.id));
+    // A transfer's lines cite its movements, and a movement cites the order or
+    // receipt line it answers, so each side goes in turn.
+    for (const table of [
+      schema.transferSettlements,
+      schema.transferConfirmationLines,
+      schema.transferConfirmations,
+      schema.transferDispatchLines,
+      schema.stockMovements,
+      schema.transferOrderLines,
+      schema.transferOrders,
+      schema.purchaseReceiptRefusals,
+      schema.purchaseReceiptLines,
+      schema.purchaseReceipts,
+      schema.purchaseOrderLines,
+      schema.purchaseOrderRevisions,
+      schema.purchaseOrders,
+    ]) {
+      await tx.delete(table).where(eq(table.workspaceId, workspace.id));
+    }
     await tx
       .delete(schema.stockLocations)
       .where(eq(schema.stockLocations.workspaceId, workspace.id));
@@ -302,12 +328,24 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
       .delete(schema.inventoryItems)
       .where(eq(schema.inventoryItems.workspaceId, workspace.id));
     await tx
+      .delete(schema.payments)
+      .where(eq(schema.payments.workspaceId, workspace.id));
+    await tx
       .delete(schema.financialEntries)
       .where(eq(schema.financialEntries.workspaceId, workspace.id));
+    // After the entries that name them, before the parties they name (ADR-0019).
+    await tx
+      .delete(schema.expenseSettlements)
+      .where(eq(schema.expenseSettlements.workspaceId, workspace.id));
     // After the entries that name them (ADR-0016).
     await tx
       .delete(schema.parties)
       .where(eq(schema.parties.workspaceId, workspace.id));
+    // A problem sent back names its repair, and that repair names the problem.
+    await tx
+      .update(schema.operationalIssues)
+      .set({ sentBackAt: null, sentBackReason: null, sentBackWorkOrderId: null, sentBackByCommandId: null })
+      .where(eq(schema.operationalIssues.workspaceId, workspace.id));
     // After postings (which cite work orders) and availability intervals
     // (which cite the signalement that opened them).
     await tx
@@ -334,12 +372,21 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.postingPeriods)
       .where(eq(schema.postingPeriods.workspaceId, workspace.id));
+    await tx
+      .delete(schema.dashboardLayouts)
+      .where(eq(schema.dashboardLayouts.workspaceId, workspace.id));
+    await tx
+      .delete(schema.dashboards)
+      .where(eq(schema.dashboards.workspaceId, workspace.id));
     // Commands record the approval rule that evaluated them, while rules record
     // the command that created them. Break that nullable cycle before deleting.
     await tx
       .update(schema.commands)
       .set({ approvalRuleId: null })
       .where(eq(schema.commands.workspaceId, workspace.id));
+    await tx
+      .delete(schema.companySettings)
+      .where(eq(schema.companySettings.workspaceId, workspace.id));
     await tx
       .delete(schema.approvalRules)
       .where(eq(schema.approvalRules.workspaceId, workspace.id));
@@ -673,6 +720,29 @@ async function seedTransportsNgwa() {
     linkPersonLogin(boris, "link-person-login:patrice", ids.patricePerson, patrice.principalId),
   ]);
 
+  // The workshop and the office are staff too: People lists everyone who works
+  // here, and a mechanic by job holds the Technician role (ADR-0010). Émilienne is
+  // missing because no member may link a Director's login.
+  const office = [
+    { key: "boris", personId: ids.borisPerson, displayName: "Boris", code: branchCode, job: "OTHER" },
+    { key: "herve", personId: ids.hervePerson, displayName: "Hervé Mbarga", code: branchCode, job: "MECHANIC" },
+    { key: "nadege", personId: ids.nadegePerson, displayName: "Nadège Fotso", code: branchCode, job: "CLERK" },
+    { key: "clarisse", personId: ids.clarissePerson, displayName: "Clarisse Ewane", code: branchCode, job: "CLERK" },
+    { key: "amadou", personId: ids.amadouPerson, displayName: "Amadou Bello", code: yaoundeBranch.code, job: "OTHER" },
+  ] as const;
+  await Promise.all(
+    office.map(async ({ key, personId, displayName, code, job }, index) => {
+      await runCommand(boris, `register-person:${key}`, {
+        personId,
+        displayName,
+        personCode: `STF${String(index + 1).padStart(3, "0")}`,
+        branchCode: code,
+        defaultRole: job,
+      });
+      await linkPersonLogin(emilienne, `link-person-login:${key}`, personId, (await actor(ids[key])).principalId);
+    }),
+  );
+
   const garoua = await runCommand(boris, "record-haulage-job-sheet:douala-garoua", {
     activityId: ids.garouaJourney,
     close: true,
@@ -797,7 +867,7 @@ async function seedTransportsNgwa() {
       runCommand(
         emilienne,
         `approve-entry:${entryId}`,
-        { entryId, note: "Approved during deterministic demo seed" },
+        { entryId, note: "Delivery note checked" },
         { expectedVersion: 1 },
       ),
     ),
@@ -838,7 +908,7 @@ async function seedTransportsNgwa() {
     {
       activityId: ids.bafoussamJourney,
       endedAt: "2026-07-21T12:15:00Z",
-      note: "Closed with intentionally incomplete demo data",
+      note: "Fuel receipt still to come",
     },
     { expectedVersion: 1 },
   );
@@ -909,9 +979,8 @@ async function seedTransportsNgwa() {
     { clientOccurredAt: at(-3, "15:40") },
   );
 
-  // No amount bounds on create-work-order in the catalog defaults, so the
-  // order lands APPROVED. The approval step stays in case a workspace's rules
-  // hold it for review: then the finance approver authorizes the spend.
+  // 450 000 is above the work-order limit, so the order waits for Direction. A
+  // workspace with a higher limit of its own approves it on the spot.
   const brakesOrder = await runCommand(
     boris,
     "create-work-order:VH003:brakes",
@@ -1146,6 +1215,18 @@ async function seedTransportsNgwa() {
     paymentReference: "TRF-NGWA-INS-0926",
     postings: [{ assetId: ids.vh001, amountMinor: 1_650_000 }],
   });
+
+  // Last, so the numbers of the records above stay the ones the testing guide names.
+  await seedStock({
+    slug: workspaceSlug,
+    workspaceId: ids.workspace,
+    kit,
+    people: { emilienne, boris, herve, nadege, amadou: await actor(ids.amadou) },
+    trailerId: ids.tr001,
+    day,
+    at,
+  });
+  await seedRepairPayments({ kit, people: { boris, herve, nadege }, trailerId: ids.tr001, day, at });
 
   return {
     workspace: {

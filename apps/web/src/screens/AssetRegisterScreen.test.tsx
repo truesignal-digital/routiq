@@ -61,8 +61,8 @@ vi.mock("../components/ui/file-upload.js", () => ({
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, code: string) {
   await user.type(screen.getByLabelText("Asset code"), code);
   
-  // Select Asset class using keyboard navigation on Base UI Select
-  const assetClassSelect = screen.getByLabelText("Asset class");
+  // Select the type using keyboard navigation on Base UI Select
+  const assetClassSelect = screen.getByLabelText("Type");
   await openSelect(user, assetClassSelect);
   await user.keyboard("{ArrowDown}{Enter}");
   
@@ -70,6 +70,10 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, code
   const branchSelect = screen.getByLabelText("Branch");
   await openSelect(user, branchSelect);
   await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+}
+
+async function openOptional(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /More details \(optional\)|Plus de détails \(facultatif\)/ }));
 }
 
 function submittedPayload() {
@@ -181,6 +185,7 @@ describe("asset register form", () => {
     render(<AssetRegisterScreen />);
 
     await fillRequiredFields(user, "TR-001");
+    await openOptional(user);
     await user.type(screen.getByLabelText("Year"), "2019");
     await user.type(screen.getByLabelText("Make"), "Iveco");
     await user.click(screen.getByRole("button", { name: "Register asset" }));
@@ -217,6 +222,7 @@ describe("asset register form", () => {
     render(<AssetRegisterScreen />);
 
     await fillRequiredFields(user, "TR-003");
+    await openOptional(user);
     const capacity = screen.getByLabelText("Capacity");
     await user.type(capacity, "12.5");
     await user.click(screen.getByLabelText("Capacity unit"));
@@ -246,6 +252,7 @@ describe("plate and chassis number (#122: the Details edit's rules)", () => {
 
     await fillRequiredFields(user, "TR-010");
     await user.type(screen.getByLabelText("Registration number"), "  LT 482 AB ");
+    await openOptional(user);
     await user.type(screen.getByLabelText("Chassis number"), "WDB9634031L123456");
     await user.click(screen.getByRole("button", { name: "Register asset" }));
 
@@ -265,6 +272,7 @@ describe("plate and chassis number (#122: the Details edit's rules)", () => {
     const user = userEvent.setup();
     render(<AssetRegisterScreen />);
 
+    await openOptional(user);
     await user.type(screen.getByLabelText(label), LONG_CHASSIS);
     await user.click(screen.getByRole("button", { name: submit }));
 
@@ -358,7 +366,7 @@ describe("branch field under the shell's agency", () => {
       expect(screen.getByLabelText("Branch").textContent).toContain("Douala"),
     );
     await user.type(screen.getByLabelText("Asset code"), "TR-009");
-    await openSelect(user, screen.getByLabelText("Asset class"));
+    await openSelect(user, screen.getByLabelText("Type"));
     await user.keyboard("{ArrowDown}{Enter}");
     await openSelect(user, screen.getByLabelText("Branch"));
     await user.click(await screen.findByRole("option", { name: /Yaoundé/ }));
@@ -400,7 +408,6 @@ describe("Register a truck in the form page frame (#663)", () => {
     if (element === null) throw new Error("no footer");
     return element;
   };
-  const soFar = () => screen.getByRole("complementary", { name: "So far" });
 
   it("ends on one footer: Cancel, then the main button, neither stretched", () => {
     render(<AssetRegisterScreen />);
@@ -410,35 +417,42 @@ describe("Register a truck in the form page frame (#663)", () => {
     expect(buttons.some((button) => button.className.includes("flex-1"))).toBe(false);
   });
 
-  it("groups the fields in titled sections that say what is still missing", async () => {
+  it("asks the number, plate, type and branch first and folds the rest", async () => {
     const user = userEvent.setup();
     render(<AssetRegisterScreen />);
 
-    const identity = screen.getByRole("heading", { level: 2, name: "Identity" }).closest("[data-section]") as HTMLElement;
-    // The branch comes from the shell; the code and the class are the clerk's.
-    expect(within(identity).getByText("2 missing")).toBeTruthy();
-    expect(within(footer()).getByText("2 missing")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).filter((heading) => heading.closest("[data-section]") !== null)).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Asset code" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Registration number" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Chassis number" })).toBeNull();
 
-    await fillRequiredFields(user, "TR-020");
-
-    await waitFor(() => expect(within(identity).getByText("Done")).toBeTruthy());
-    expect(within(footer()).getByText("Nothing missing")).toBeTruthy();
-    expect(within(screen.getByRole("heading", { level: 2, name: "Papers" }).closest("[data-section]") as HTMLElement).getByText("Not started")).toBeTruthy();
+    await openOptional(user);
+    expect(screen.getByRole("textbox", { name: "Chassis number" })).toBeTruthy();
   });
 
-  it("sums up the identity entered so far and links what is still missing", async () => {
+  it("counts what must still be filled once, in the footer, with no summary beside the form", async () => {
     const user = userEvent.setup();
     render(<AssetRegisterScreen />);
 
-    expect(screen.getByRole("button", { name: "Go to Asset code" })).toBeTruthy();
-    await user.type(screen.getByLabelText("Asset code"), "TR-021");
-    await user.type(screen.getByLabelText("Make"), "Iveco");
-    await user.type(screen.getByLabelText("Model"), "Stralis");
+    const count = () => Number(/^(\d+) missing$/.exec(within(footer()).getByText(/missing$/).textContent ?? "")?.[1]);
+    const before = count();
+    expect(screen.getAllByText(/\d+ missing/)).toHaveLength(1);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText("Still missing")).toBeNull();
 
-    expect(within(soFar()).getByText("TR-021")).toBeTruthy();
-    expect(within(soFar()).getByText("Iveco Stralis")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Go to Asset code" })).toBeNull();
-    // Nobody attached the papers: said in words, not left blank.
-    expect(within(soFar()).getAllByText("Not recorded").length).toBeGreaterThan(0);
+    await user.type(screen.getByLabelText("Asset code"), "TR-021");
+
+    expect(count()).toBe(before - 1);
+  });
+
+  it("opens the list after saving, where the new truck is", async () => {
+    const user = userEvent.setup();
+    render(<AssetRegisterScreen />);
+
+    await fillRequiredFields(user, "TR-022");
+    await user.click(screen.getByRole("button", { name: "Register asset" }));
+
+    await submitSettled();
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: "/assets/list" });
   });
 });

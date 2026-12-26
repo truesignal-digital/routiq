@@ -209,6 +209,7 @@ export function AssetActionForm({
       }}
       onReload={reload}
       command={ASSET_ACTION_COMMANDS[action]}
+      changed={branchCode !== "" || custodianValue !== undefined}
       ready={ready}
       submitting={submission.submitting}
       onSubmit={() => void submit()}
@@ -242,7 +243,7 @@ export function AssetActionForm({
   );
 }
 
-/** The asset list opens the form above in the side panel: it records a fact. */
+/** The asset list opens the form above in a dialog: it records a fact. */
 export function AssetActionDialog({
   asset,
   action,
@@ -256,7 +257,7 @@ export function AssetActionDialog({
 }) {
   return (
     <AssetActionForm
-      surface="sheet"
+      surface="dialog"
       asset={asset}
       action={action}
       client={client}

@@ -1,5 +1,6 @@
-import { useMemo, useState, type Ref } from "react"
+import { useEffect, useMemo, useState, type Ref } from "react"
 import { ChevronsUpDown, Plus } from "lucide-react"
+import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { useCommandLabel } from "@/commands/labels.js"
@@ -7,9 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import { RegisterPersonDialog } from "../../activities/RegisterPersonDialog.js"
+import { RegisterPersonForm } from "../../members/RegisterPersonForm.js"
 import { usePersons } from "../../activities/usePersons.js"
 import { useAssetOptions } from "../../assets/useAssetOptions.js"
+import { useMeContext } from "../../auth/me.js"
 import { ALL_BRANCHES } from "../../shell/branch-context.js"
 import { FieldFrame, useKitField, type KitFieldProps } from "./field.js"
 import { kitField } from "./form-layout.js"
@@ -199,12 +201,13 @@ export const PersonField = kitField(function PersonField({
         describedBy={describedBy}
         registerNew={{ label: commandLabel("register-person"), onSelect: () => setRegistering(true) }}
       />
-      <RegisterPersonDialog
-        open={registering}
-        onOpenChange={setRegistering}
-        branchCode={branchCode}
-        onRegistered={(personId) => field.onChange(personId)}
-      />
+      {registering && (
+        <RegisterPersonForm
+          branchCode={branchCode}
+          onDone={(personId) => field.onChange(personId)}
+          onDismiss={() => setRegistering(false)}
+        />
+      )}
     </FieldFrame>
   )
 }, "person")
@@ -212,9 +215,15 @@ export const PersonField = kitField(function PersonField({
 export interface VehicleFieldProps extends KitFieldProps {
   /** Registering a vehicle is a page of its own; the host says where it goes. */
   onRegisterNew?: (() => void) | undefined
+  /** The vehicle is about to leave: one that is off the road is marked, never pre-filled, and warned about when chosen. */
+  warnOffRoad?: boolean | undefined
 }
 
-/** A vehicle of the whole fleet in scope, found by code or name. When the page already knows it, pin it instead. */
+/**
+ * A vehicle of the whole fleet in scope, found by code, name or plate. When the
+ * page already knows it, pin it instead. A driver's form starts on the vehicle
+ * assigned to them, where one is asked for: they can still pick another.
+ */
 export const VehicleField = kitField(function VehicleField({
   name,
   label,
@@ -222,12 +231,34 @@ export const VehicleField = kitField(function VehicleField({
   placeholder,
   disabled,
   onRegisterNew,
+  warnOffRoad = false,
 }: VehicleFieldProps) {
+  const { t } = useTranslation()
   const commandLabel = useCommandLabel()
-  const { field, frame, describedBy, required, error } = useKitField(name, help)
-  const options = useAssetOptions(ALL_BRANCHES)
+  const fleet = useAssetOptions(ALL_BRANCHES)
+  const options = useMemo(
+    () =>
+      warnOffRoad
+        ? fleet.map((option) =>
+            option.grounded ? { ...option, label: t("activities.record.assetOffRoad", { asset: option.label }) } : option,
+          )
+        : fleet,
+    [fleet, warnOffRoad, t],
+  )
+  const chosen: unknown = useWatch({ name })
+  const stopped = warnOffRoad && options.some((option) => option.value === chosen && option.grounded)
+  const hint = stopped ? <span className="font-medium text-destructive">{t("warnings.VEHICLE_GROUNDED")}</span> : help
+  const { field, frame, describedBy, required, error } = useKitField(name, hint)
+  // role-config: only a driver's own vehicle is a safe guess; an optional field could not be emptied again.
+  const guesses = useMeContext()?.role === "DRIVER" && required
+  const mine = guesses ? options.filter((option) => option.mine && !(warnOffRoad && option.grounded)) : []
+  const { resetField, getValues } = useFormContext()
+  const own = mine.length === 1 ? mine[0]?.value : undefined
+  useEffect(() => {
+    if (own !== undefined && getValues(name) === undefined) resetField(name, { defaultValue: own })
+  }, [own, name, getValues, resetField])
   return (
-    <FieldFrame label={label} help={help} frame={frame}>
+    <FieldFrame label={label} help={hint} frame={frame}>
       <SearchControl
         id={frame.id}
         triggerRef={field.ref}

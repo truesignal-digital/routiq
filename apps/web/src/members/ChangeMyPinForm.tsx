@@ -29,7 +29,7 @@ export const changeMyPinForm = z
 
 interface ChangeMyPinFormProps {
   /**
-   * `quick-entry`: the side panel from My settings. `edit-in-place`: the page a
+   * `quick-entry`: a dialog from My settings. `edit-in-place`: the page a
    * member meets at first sign-in, where there is nothing behind it to go back to.
    */
   kind: "quick-entry" | "edit-in-place";
