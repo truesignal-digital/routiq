@@ -166,6 +166,15 @@ describe("ItemPanel", () => {
     expect(panel()).toContain("Inactive");
   });
 
+  it.each([
+    [150_000, "The store's value is corrected by +150 000 FCFA; the quantity stays the same."],
+    [null, "The store's value is corrected; the quantity stays the same."],
+  ])("says what a corrected value of %s changed, after its date and store", async (valueMinor, sentence) => {
+    show("DIRECTOR", {}, [{ ...issue, kind: "ADJUSTMENT", quantity: 0, valueMinor, asset: null, returnedQuantity: null }]);
+    await waitFor(() => expect(panel()).toContain("Value corrected"));
+    expect(panel()).toContain(`14 Dec 2026 · Magasin DoualaThe prices of what came in and what went out no longer matched. ${sentence}`);
+  });
+
   it("puts back what is left of an issue from its line", async () => {
     show("TECHNICIAN", {}, [issue]);
     const back = await screen.findByRole("button", { name: "Return items" });
