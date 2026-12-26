@@ -54,6 +54,13 @@ import "./commands/stock-counts.js";
 import "./commands/purchase-orders.js";
 import "./commands/purchase-receipts.js";
 import "./commands/transfer-orders.js";
+import "./commands/start-import.js";
+import "./commands/set-import-columns.js";
+import "./commands/answer-import-questions.js";
+import "./commands/correct-import-rows.js";
+import "./commands/confirm-import.js";
+import "./commands/discard-import.js";
+import "./imports/vehicles.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
@@ -90,6 +97,7 @@ import { registerStockOpenWorkReadRoutes } from "./reads/stock-open-work.js";
 import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
 import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
 import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
+import { registerImportReadRoutes } from "./reads/imports.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -168,7 +176,7 @@ export function buildServer({
 
   registerAuthRoutes(app, authDb);
   registerTelemetryRoutes(app, db, authDb, identity);
-  registerCommandRoutes(app, db, requireAuth);
+  registerCommandRoutes(app, db, requireAuth, storage);
   registerAssetReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
   registerSupplierReadRoutes(app, db, requireAuth);
@@ -199,6 +207,7 @@ export function buildServer({
   registerStockOpenWorkReadRoutes(app, db, requireAuth);
   registerPurchaseOrderReadRoutes(app, db, requireAuth);
   registerTransferOrderReadRoutes(app, db, requireAuth);
+  registerImportReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {

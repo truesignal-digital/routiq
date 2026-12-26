@@ -255,6 +255,16 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /*
+   * An import is prepared against what the server read in the file and what
+   * the company already has. Both are only known online.
+   */
+  "start-import": false,
+  "set-import-columns": false,
+  "answer-import-questions": false,
+  "correct-import-rows": false,
+  "confirm-import": false,
+  "discard-import": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;

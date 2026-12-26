@@ -90,6 +90,12 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "reactivate-category":                 [x, _, _, _, _, _],
   "update-approval-threshold":           [x, x, _, _, _, _], // company settings: Direction and Administrators (#711)
   "set-summary-schedule":                [x, x, _, _, _, _],
+  "start-import":                        [x, x, _, _, _, _],
+  "set-import-columns":                  [x, x, _, _, _, _],
+  "answer-import-questions":             [x, x, _, _, _, _],
+  "correct-import-rows":                 [x, x, _, _, _, _],
+  "confirm-import":                      [x, x, _, _, _, _],
+  "discard-import":                      [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
   // Stock (docs/specs/stock.md, #753)
   "create-inventory-item":               [x, x, _, _, x, _],

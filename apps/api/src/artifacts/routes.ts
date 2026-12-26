@@ -5,11 +5,11 @@ import type {
   FastifyReply,
   FastifyRequest,
 } from "fastify";
-import { and, eq, notExists, sql } from "drizzle-orm";
+import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
-import { DOCUMENT_READER_ROLES } from "@routiq/contracts";
+import { COMPANY_SETTINGS_ROLES, DOCUMENT_READER_ROLES } from "@routiq/contracts";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
@@ -19,9 +19,13 @@ import {
   commandSourceArtifacts,
   documents,
   financialEntries,
+  imports,
   operationalIssues,
   sourceArtifacts,
 } from "../db/schema.js";
+import { ImportFileError } from "../imports/file/cell.js";
+import { readImportFile } from "../imports/file/read-file.js";
+import { mayOpenImport } from "../imports/load.js";
 import { requireScopedAsset } from "../reads/asset-scope.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
 import { canReadEntry } from "../reads/money-scope.js";
@@ -47,6 +51,8 @@ const presignRequestSchema = z.strictObject({
 const finalizeRequestSchema = z.strictObject({
   artifactId: z.uuid(),
   fileName: z.string().max(200).optional(),
+  /** A spreadsheet to import (ADR-0021). Any other upload stays a photo or a PDF. */
+  purpose: z.literal("IMPORT").optional(),
 });
 
 function getStorageKey(workspaceId: string, artifactId: string): string {
@@ -169,7 +175,10 @@ export function registerArtifactRoutes(
         });
       }
 
-      const { artifactId, fileName } = parsed.data;
+      const { artifactId, fileName, purpose } = parsed.data;
+      if (purpose === "IMPORT" && !COMPANY_SETTINGS_ROLES.some((role) => role === auth.role)) {
+        return reply.status(403).send({ error: { code: "ROLE_FORBIDDEN" } });
+      }
       const storageKey = getStorageKey(auth.workspaceId, artifactId);
 
       try {
@@ -182,10 +191,12 @@ export function registerArtifactRoutes(
         }
 
         // Step 2: Sniff MIME type
-        const detectedType = await fileTypeFromBuffer(obj.body);
-        const mimeType = detectedType?.mime;
+        const mimeType =
+          purpose === "IMPORT"
+            ? readImportFile(obj.body, fileName ?? "").mimeType
+            : (await fileTypeFromBuffer(obj.body))?.mime;
 
-        if (!mimeType || !ALLOWED_MIME_TYPES.has(mimeType)) {
+        if (!mimeType || (purpose !== "IMPORT" && !ALLOWED_MIME_TYPES.has(mimeType))) {
           return reply.status(422).send({
             error: {
               code: "UNSUPPORTED_MEDIA_TYPE",
@@ -306,6 +317,9 @@ export function registerArtifactRoutes(
           });
         }
       } catch (error) {
+        if (error instanceof ImportFileError) {
+          return reply.status(422).send({ error: { code: error.code, metadata: error.metadata } });
+        }
         req.log.error({ err: error, event: "finalize.failed", artifactId });
         return reply.status(500).send({ error: { code: "STORAGE_FAILED" } });
       }
@@ -482,6 +496,34 @@ export function registerArtifactRoutes(
         if (!params.success) throw invalidRequest();
         const commandId = await scopedMovementCommand(tx, auth, params.data.movementId);
         return linkedArtifact(tx, auth.workspaceId, commandId, params.data.artifactId);
+      }),
+  );
+
+  /** The file an import was made from, exactly as it was sent, for whoever may open the import. */
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/imports/:id/file", module: "CORE", roles: COMPANY_SETTINGS_ROLES, branchScope: "per-record" },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "import_file_url.failed", async (tx, auth) => {
+        const params = z.object({ id: z.uuid() }).safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const [found] = await tx
+          .select({ artifact: sourceArtifacts, preparedByPrincipalId: imports.preparedByPrincipalId })
+          .from(imports)
+          .innerJoin(
+            sourceArtifacts,
+            and(eq(sourceArtifacts.workspaceId, imports.workspaceId), eq(sourceArtifacts.id, imports.artifactId)),
+          )
+          .where(
+            and(
+              eq(imports.workspaceId, auth.workspaceId),
+              eq(imports.id, params.data.id),
+              ne(imports.status, "DISCARDED"),
+            ),
+          );
+        if (found === undefined || !mayOpenImport(auth, found)) throw notFound();
+        return found.artifact;
       }),
   );
 

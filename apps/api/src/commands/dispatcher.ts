@@ -31,6 +31,7 @@ import {
 import { isModuleEnabled } from "../modules/registry.js";
 import { presetEnablement } from "../templates/registry.js";
 import { reportUnexpectedFailure } from "../observability/sentry.js";
+import type { ObjectStorage } from "../storage/types.js";
 import {
   evaluateApproval,
   type ApprovalContext,
@@ -115,7 +116,7 @@ export interface CommandExecuteResult {
  * and at least one appendAuditEvent for its command id. A success without one
  * is refused AUDIT_EVENT_MISSING and rolled back (#153), no-ops included.
  */
-export interface CommandDefinition<P> {
+export interface CommandDefinition<P, Prepared = void> {
   scope?: "workspace";
   name: string;
   version: number;
@@ -188,6 +189,13 @@ export interface CommandDefinition<P> {
    * on: nothing holds between the two.
    */
   precheck?(tx: Tx, ctx: CommandContext, payload: P): Promise<CommandError | undefined>;
+  /**
+   * Slow work that needs no transaction, such as fetching and reading a file
+   * (`start-import`). It runs before the command's transaction and must write
+   * nothing; `execute` gets what it returns and re-checks what it relies on.
+   * Skipped when the module is off and on a retry that already has a receipt.
+   */
+  prepare?(deps: PrepareDeps, ctx: CommandContext, payload: P): Promise<Prepared>;
   /** Filter values approval rules may match on (branch, category, amount). May read via tx. */
   approvalContext?(tx: Tx, ctx: CommandContext, payload: P): Promise<ApprovalContext>;
   /**
@@ -203,7 +211,20 @@ export interface CommandDefinition<P> {
     envelope: CommandEnvelope,
     payload: P,
     approval: ApprovalDecision,
+    prepared: Prepared,
   ): Promise<CommandExecuteResult>;
+}
+
+export interface PrepareDeps {
+  db: Db;
+  storage: ObjectStorage | undefined;
+}
+
+/** What the server itself says about a call. Never read from the request. */
+export interface DispatchOptions {
+  storage?: ObjectStorage | undefined;
+  /** The import row this command saves; only the import job sets it (ADR-0021). */
+  importRowId?: string;
 }
 
 /**
@@ -256,7 +277,7 @@ export interface PlatformCommandDefinition<P> {
   ): Promise<CommandExecuteResult>;
 }
 
-type AnyCommandDefinition = CommandDefinition<unknown> | PlatformCommandDefinition<unknown>;
+type AnyCommandDefinition = CommandDefinition<unknown, unknown> | PlatformCommandDefinition<unknown>;
 
 function isPlatformCommand(
   definition: AnyCommandDefinition,
@@ -288,7 +309,7 @@ const commandRequest = z.strictObject({
 
 const registry = new Map<string, AnyCommandDefinition>();
 
-export function registerCommand<P>(def: CommandDefinition<P>): void {
+export function registerCommand<P, Prepared = void>(def: CommandDefinition<P, Prepared>): void {
   const key = claimCommandKey(def.name, def.version);
   if (!def.branchAuthorization) {
     throw new Error(`command branch authorization missing: ${key}`);
@@ -296,7 +317,7 @@ export function registerCommand<P>(def: CommandDefinition<P>): void {
   if (isDecisionCommand(def.name) && !def.maker) {
     throw new Error(`decision command names no maker: ${key}`);
   }
-  registry.set(key, def as CommandDefinition<unknown>);
+  registry.set(key, def as CommandDefinition<unknown, unknown>);
 }
 
 /** Nobody approves a record they submitted (ADR-0009): these commands must name its maker. */
@@ -402,12 +423,14 @@ export function dispatchCommand(
   ctx: AuthContext,
   body: unknown,
   log?: CommandLog,
+  options?: DispatchOptions,
 ): Promise<{ status: number; body: CommandOutcome | ErrorBody }>;
 export function dispatchCommand(
   db: PlatformDb,
   ctx: OperatorContext,
   body: unknown,
   log?: CommandLog,
+  options?: DispatchOptions,
 ): Promise<{ status: number; body: CommandOutcome | ErrorBody }>;
 /**
  * The two overloads above are the seam's real guard: a `PlatformDb` is not a
@@ -420,6 +443,7 @@ export async function dispatchCommand(
   ctx: CommandActorContext,
   body: unknown,
   log?: CommandLog,
+  options?: DispatchOptions,
 ): Promise<{ status: number; body: CommandOutcome | ErrorBody }> {
   const started = performance.now();
   /**
@@ -526,6 +550,16 @@ export async function dispatchCommand(
         if (refusal) throw refusal;
       }
 
+      const prepare = definition.prepare;
+      const prepared =
+        prepare &&
+        (await inWorkspace(tenantDb, ctx.workspaceId, async (tx) =>
+          (await isModuleEnabled(tx, ctx.workspaceId, definition.module)) &&
+          !(await findReceipt(tx, ctx.workspaceId, outer.data.envelope.idempotencyKey)),
+        ))
+          ? await prepare({ db: tenantDb, storage: options?.storage }, ctx, parsedPayload.data)
+          : undefined;
+
       return await inWorkspace(tenantDb, ctx.workspaceId, async (tx) => {
         const authorizedBranchIds =
           definition.branchAuthorization.kind === "branches"
@@ -621,6 +655,7 @@ export async function dispatchCommand(
           commandType: outer.data.name,
           commandVersion: String(outer.data.version),
           origin: outer.data.envelope.origin,
+          importRowId: options?.importRowId,
           status: "EXECUTED",
           initiatedByPrincipalId: ctx.principalId,
           idempotencyKey: outer.data.envelope.idempotencyKey,
@@ -642,6 +677,7 @@ export async function dispatchCommand(
           outer.data.envelope,
           parsedPayload.data,
           approval,
+          prepared,
         );
         await requireAuditEvent(tx, "WORKSPACE", ctx.workspaceId, outer.data.envelope.commandId);
         const outcome: CommandOutcome = {
@@ -721,6 +757,8 @@ export async function dispatchCommand(
               ? new CommandError(409, "STOCK_RECEIPT_ALREADY_REVERSED")
             : violation.constraint === "parties_ws_active_name_uq"
               ? new CommandError(409, "PARTY_NAME_TAKEN")
+            : violation.constraint === "imports_ws_kind_file_uq"
+              ? new CommandError(409, "IMPORT_FILE_ALREADY_USED")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"
@@ -744,7 +782,12 @@ export async function dispatchCommand(
       await recordFailureReceipt(
         db,
         ctx,
-        { ...outer.data, payload: receiptPayload, payloadHash: payloadFingerprint },
+        {
+          ...outer.data,
+          payload: receiptPayload,
+          payloadHash: payloadFingerprint,
+          importRowId: options?.importRowId,
+        },
         commandError,
         log,
         elapsedMs(started),
@@ -948,6 +991,7 @@ async function recordFailureReceipt(
     envelope: CommandEnvelope;
     payload: unknown;
     payloadHash: string;
+    importRowId: string | undefined;
   },
   commandError: CommandError,
   log: CommandLog | undefined,
@@ -962,6 +1006,7 @@ async function recordFailureReceipt(
         commandType: request.name,
         commandVersion: String(request.version),
         origin: request.envelope.origin,
+        importRowId: request.importRowId,
         status: commandError.httpStatus >= 500 ? "FAILED" : "REJECTED",
         initiatedByPrincipalId: ctx.principalId,
         idempotencyKey: request.envelope.idempotencyKey,

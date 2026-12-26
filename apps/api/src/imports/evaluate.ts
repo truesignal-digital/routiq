@@ -86,6 +86,9 @@ export interface FieldTotal {
   unknown: number;
 }
 
+/** A row its own commands would refuse, found by asking them before the person confirms. */
+export type Refusal = "APPROVAL_RULE" | "NOT_ACCEPTED";
+
 interface Draft {
   input: EvaluatedRowInput;
   original: Record<string, string>;
@@ -113,8 +116,9 @@ export function evaluateImport<Refs>(input: {
   answers: Readonly<Record<string, string>>;
   today: string;
   timezone: string;
-}): Evaluation {
-  const { kind, refs, answers, today, timezone } = input;
+  refused?: ReadonlyMap<string, Refusal>;
+}): Evaluation & { context: KindContext<Refs> } {
+  const { kind, refs, answers, today, timezone, refused } = input;
   const fields = new Map(kind.fields(refs).map((field) => [field.code, field]));
   const sheets = input.sheets.filter((sheet) => sheet.included && sheet.headerLine !== null);
   const matched = new Set(sheets.flatMap((sheet) => sheet.columns.flatMap((column) => (column.field === null ? [] : [column.field]))));
@@ -209,12 +213,13 @@ export function evaluateImport<Refs>(input: {
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
   settleRepeats(drafts, kind);
-  for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, kind, refs));
+  for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, kind, refs, refused?.get(draft.input.id)));
   evaluated.sort((left, right) => left.sheet - right.sheet || left.line - right.line);
 
   const records = evaluated.filter(isRecord);
   const count = (state: RowState) => records.filter((row) => row.state === state).length;
   return {
+    context,
     rows: evaluated,
     questions: questions.map((question) => {
       const answer = answers[question.code];
@@ -400,7 +405,7 @@ function sameRecord(first: Draft, second: Draft): boolean {
   });
 }
 
-function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs): EvaluatedRow {
+function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs, refusal: Refusal | undefined): EvaluatedRow {
   const { input } = draft;
   const base = {
     id: input.id,
@@ -416,7 +421,8 @@ function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs): Evaluat
   if (existing !== undefined && "recordId" in existing) {
     return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
   }
-  const issues = existing === undefined ? draft.issues : [...draft.issues, existing];
+  const issues = existing === undefined ? [...draft.issues] : [...draft.issues, existing];
+  if (issues.length === 0 && refusal !== undefined) issues.push({ code: refusal });
   return { ...base, state: issues.length > 0 ? "TO_FIX" : "READY", issues };
 }
 
