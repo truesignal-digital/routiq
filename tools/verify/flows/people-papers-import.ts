@@ -17,14 +17,14 @@ const script: DriveScript = async (context) => {
   const { page, nav, quiet, shot, t, apiGet } = context;
   const bring = fileImport(context);
 
-  await bring("/more/persons", `${SAMPLES}05-personnel.xlsx`, "people", { "gone-rows": "LEAVE_OUT" }, 17, async () => {
+  await bring("/more/people/staff", `${SAMPLES}05-personnel.xlsx`, "people", { "gone-rows": "LEAVE_OUT" }, 17, async () => {
     // ROUTIQ has no job of guard, so the person says what the two guards become.
     await page.getByRole("combobox", { name: t("Remplacer par", "Replace with") }).click();
     await page.getByRole("option", { name: t("Autre", "Other"), exact: true }).click();
     await page.getByRole("button", { name: t("Corriger les 2 lignes", "Fix all 2 rows") }).click();
     await page.getByText("Gardien").first().waitFor({ state: "detached", timeout: 15_000 });
   });
-  await nav("/more/persons");
+  await nav("/more/people/staff");
   await quiet();
   await shot("people-list", { caption: "The people are on the list, each in their own branch" });
 
