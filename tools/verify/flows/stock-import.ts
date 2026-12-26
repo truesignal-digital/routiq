@@ -25,6 +25,7 @@ interface ImportRead {
 const script: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) => {
   const button = (name: string | RegExp) => page.getByRole("button", { name }).filter({ visible: true }).first();
   const next = t("Continuer", "Continue");
+  const onRows = page.locator("[aria-current=page], [aria-selected=true]").filter({ hasText: t("Lignes", "Rows") }).first();
   const storeValue = async () => ((await apiGet("/v1/stock/summary")).body as { storeValueMinor?: number }).storeValueMinor;
 
   async function bring(from: string, file: string, name: string, given: Record<string, string>, ready: number) {
@@ -40,7 +41,7 @@ const script: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) =
     await page.waitForURL(/\/more\/import\/[0-9a-f-]{36}/, { timeout: 30_000 });
     const importId = /import\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     const read = async () => (await apiGet(`/v1/imports/${importId}`)).body as ImportRead;
-    await page.locator("[data-column], [data-question], main table").filter({ visible: true }).first().waitFor({ timeout: 15_000 });
+    await page.locator("[data-column], [data-question]").or(onRows).first().waitFor({ timeout: 15_000 });
     await quiet();
     // With every column recognised, the import opens on its first question, or on its rows.
     if ((await page.locator("[data-column]").count()) > 0) {
@@ -69,9 +70,8 @@ const script: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) =
       await button(next).click();
       await quiet();
     }
-    const rows = page.locator("main table").filter({ visible: true }).first();
-    if ((await rows.count()) === 0) await button(next).click();
-    await rows.waitFor({ timeout: 15_000 });
+    if ((await onRows.count()) === 0) await button(next).click();
+    await onRows.waitFor({ timeout: 15_000 });
     await quiet();
     await shot(`${name}-rows`, { caption: "The rows to fix come first, with their line in the file" });
     await button(next).click();
