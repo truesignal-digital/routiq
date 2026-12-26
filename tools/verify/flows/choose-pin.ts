@@ -11,7 +11,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
-import { signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
+import { type DriveContext, type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 
 const SUBJECT = "patrice";
 const CHOSEN = "905173";
@@ -79,10 +79,7 @@ const script: DriveScript = async (ctx) => {
 
   // 2. An Administrator resets Patrice's PIN; at sign-in he is asked for his own.
   await resetSubject(ctx);
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(subject.workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(subject.username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(subject.pin);
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, subject);
   await page.waitForURL((url) => url.pathname === "/choose-pin", { timeout: 20_000 });
   await page.getByLabel(t("Code PIN actuel", "Current PIN"), { exact: true }).waitFor();
   log(`${subject.username} signed in with the PIN the administrator set and landed on /choose-pin`);

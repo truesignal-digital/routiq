@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { TRUCKING_ACCOUNTS, type DemoAccount } from "../accounts.js";
-import { signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
+import { type DriveContext, type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 
 /**
  * No list page scrolls sideways on a 390 px phone (#183). Signs in as every
@@ -126,10 +126,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
     if (!new URL(page.url()).pathname.startsWith("/login")) {
       await signOutThroughNameMenu(page);
     }
-    await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
-    await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
-    await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
-    await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+    await typeSignIn(page, account);
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
     await quiet();
   };

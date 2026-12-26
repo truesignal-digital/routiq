@@ -1,4 +1,4 @@
-import { signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { type DriveScript, signOutThroughNameMenu, typeSignIn } from "../browser.js";
 import { resolveAccount } from "../accounts.js";
 
 /**
@@ -13,10 +13,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
   await page.waitForURL((url) => url.pathname === "/login");
   await shot("signed-out", { caption: "Signed out: back on the sign-in screen" });
 
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(viewer.workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(viewer.username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(viewer.pin);
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, viewer);
   await page.waitForURL((url) => url.pathname === "/");
   await page.getByRole("heading", { name: /^(Que voulez-vous faire \?|What do you want to do\?)$/ }).waitFor();
   await quiet();

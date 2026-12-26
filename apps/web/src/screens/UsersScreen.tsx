@@ -22,6 +22,7 @@ import { useAssetRegistrationReference } from "@/reference/asset-registration.js
 import { toSortParam } from "@/lib/sort-param.js";
 import { AddMemberDialog } from "@/members/AddMemberDialog.js";
 import { useBranchScopeLabel } from "@/members/BranchScopeField.js";
+import { CompanySignInLink } from "@/members/CompanySignInLink.js";
 import { EditMemberForm } from "@/members/EditMemberForm.js";
 import {
   MEMBER_ACTION_COMMANDS,
@@ -265,6 +266,8 @@ export function UsersScreen() {
           }
         />
       )}
+
+      <CompanySignInLink />
 
       {historyOf !== undefined && (
         <RecordHistorySheet entityType="membership" entityId={historyOf} onClose={() => setHistoryOf(undefined)} />

@@ -39,7 +39,9 @@ export function meQueryOptions(queryClient: QueryClient, session: Identity | und
       const token = sessionStore.getToken();
       if (token === undefined) throw new Error("AUTH_REQUIRED");
       try {
-        return await fetchMe(token, signal);
+        const me = await fetchMe(token, signal);
+        if (session) sessionStore.namePerson(session, me);
+        return me;
       } catch (error) {
         if (error instanceof Error && session) endSessionIfSignedOut(queryClient, error.message);
         throw error;

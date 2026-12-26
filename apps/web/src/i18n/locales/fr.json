@@ -76,6 +76,7 @@
     }
   },
   "login": {
+    "company": "Entreprise",
     "workspace": "Code de l'entreprise",
     "username": "Identifiant",
     "pin": "Code PIN",
@@ -89,7 +90,19 @@
       "hours": "{count, plural, one {# heure} other {# heures}}"
     },
     "showPin": "Afficher le code",
-    "hidePin": "Masquer le code"
+    "hidePin": "Masquer le code",
+    "who": "Qui êtes-vous ?",
+    "scanned": "Code scanné : connectez-vous pour continuer.",
+    "otherPerson": "Autre personne",
+    "chooseName": "Choisir un nom",
+    "otherCompany": "Autre entreprise",
+    "noCompanyCode": "Vous n'avez pas ce code ? Demandez à un administrateur le lien de connexion de votre entreprise.",
+    "removeSomeone": "Retirer une personne de ce téléphone",
+    "removeHint": "Son compte ne change pas. Pour revenir sur ce téléphone, cette personne devra retaper son identifiant.",
+    "remove": "Retirer {name}",
+    "removeDone": "Terminé",
+    "forgotPin": "Code PIN oublié ?",
+    "forgotPinHelp": "Demandez à la Direction, ou à l'administrateur de votre agence, de vous donner un nouveau code PIN. Un compte Direction est réinitialisé par ROUTIQ."
   },
   "notify": {
     "success": {
@@ -3052,6 +3065,13 @@
     }
   },
   "users": {
+    "signInLink": {
+      "title": "Lien de connexion de votre entreprise",
+      "hint": "Envoyez-le à une nouvelle personne : le code de l'entreprise est déjà rempli.",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "notCopied": "Copie impossible. Sélectionnez le lien et copiez-le."
+    },
     "loading": "Chargement des utilisateurs…",
     "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",

@@ -285,12 +285,37 @@ export function captionFromLabel(label: string): string {
   return words === "" ? "Home" : words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+interface SignIn {
+  workspace: string;
+  username: string;
+  pin: string;
+}
+
+/**
+ * Types all three on the sign-in screen, whoever this browser remembers: past
+ * the list of names, and past a company already filled in.
+ */
+export async function fillSignIn(page: Page, who: SignIn): Promise<void> {
+  const someoneElse = page.getByRole("button", { name: /^(Autre personne|Someone else)$/ });
+  const username = page.getByLabel(/^(Identifiant|Username)$/);
+  await someoneElse.or(username).first().waitFor({ timeout: 60_000 });
+  if (await someoneElse.isVisible()) await someoneElse.click();
+  await username.waitFor();
+  const anotherCompany = page.getByRole("button", { name: /^(Autre entreprise|Another company)$/ });
+  if (await anotherCompany.isVisible()) await anotherCompany.click();
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(who.workspace);
+  await username.fill(who.username);
+  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(who.pin);
+}
+
+export async function typeSignIn(page: Page, who: SignIn): Promise<void> {
+  await fillSignIn(page, who);
+  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+}
+
 async function loginThroughUi(page: Page, state: SlotState, account: DemoAccount, rec: Recorder): Promise<void> {
   await page.goto(`${state.urls.web}/login`);
-  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(account.workspace);
-  await page.getByLabel(/^(Identifiant|Username)$/).fill(account.username);
-  await page.getByLabel(/^(Code PIN|PIN code)$/).fill(account.pin);
-  await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
+  await typeSignIn(page, account);
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20_000 });
   await waitQuiet(page, rec);
 }

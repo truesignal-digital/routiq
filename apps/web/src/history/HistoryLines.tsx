@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Initials } from "@/components/initials.js";
 import { RecordText } from "@/components/record-number.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
 import { formatDate, formatDateTime, formatTime } from "@/lib/format.js";
@@ -176,18 +177,5 @@ export function HistoryLineRow({
         </p>
       </div>
     </div>
-  );
-}
-
-function Initials({ name }: { name: string }) {
-  const words = name.split(/\s+/).filter((word) => /^\p{L}/u.test(word));
-  const letters = [words[0], words.length > 1 ? words.at(-1) : undefined].map((word) => word?.charAt(0) ?? "").join("");
-  return (
-    <span
-      aria-hidden
-      className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[0.625rem] font-semibold text-muted-foreground"
-    >
-      {letters === "" ? "?" : letters.toLocaleUpperCase()}
-    </span>
   );
 }

@@ -76,6 +76,7 @@
     }
   },
   "login": {
+    "company": "Company",
     "workspace": "Company code",
     "username": "Username",
     "pin": "PIN code",
@@ -89,7 +90,19 @@
       "hours": "{count, plural, one {# hour} other {# hours}}"
     },
     "showPin": "Show the PIN",
-    "hidePin": "Hide the PIN"
+    "hidePin": "Hide the PIN",
+    "who": "Who are you?",
+    "scanned": "Code scanned: sign in to continue.",
+    "otherPerson": "Someone else",
+    "chooseName": "Choose a name",
+    "otherCompany": "Another company",
+    "noCompanyCode": "No code? Ask an administrator for your company's sign-in link.",
+    "removeSomeone": "Remove someone from this phone",
+    "removeHint": "Their account does not change. To come back on this phone, they type their username again.",
+    "remove": "Remove {name}",
+    "removeDone": "Done",
+    "forgotPin": "Forgot your PIN?",
+    "forgotPinHelp": "Ask Direction, or the administrator of your branch, to give you a new PIN. ROUTIQ resets a Direction account."
   },
   "notify": {
     "success": {
@@ -3052,6 +3065,13 @@
     }
   },
   "users": {
+    "signInLink": {
+      "title": "Your company's sign-in link",
+      "hint": "Send it to someone new: the company code is already filled in.",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "notCopied": "Could not copy. Select the link and copy it."
+    },
     "loading": "Loading users…",
     "emptyHint": "No user yet. Add the first person who will sign in.",
     "loadFailed": "Could not load the users.",

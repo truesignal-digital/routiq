@@ -1,13 +1,17 @@
 /**
- * Sessions are stored keyed by workspace+username — never one global blob —
- * so shared-device fast-switching can land later (offline spec) without a
- * storage redesign, and same-named users in different tenants never evict
- * each other. Expired sessions keep the identity around: the login screen
- * re-prompts PIN only, username and workspace prefilled.
+ * What this phone remembers: the one session it holds, and the people who have
+ * signed in on it, so the next one taps their name instead of typing a company
+ * code and a username. Signing in always asks for the PIN, which is never kept.
  */
 export interface Identity {
   username: string;
   workspaceSlug: string;
+}
+
+/** Someone who has signed in on this phone. The names are the server's (`/v1/me`), absent until it has answered once. */
+export interface RememberedPerson extends Identity {
+  displayName?: string;
+  workspaceName?: string;
 }
 
 export interface StoredSession extends Identity {
@@ -25,12 +29,23 @@ interface PersistedShape {
   sessions: Record<string, StoredSession>;
   activeKey?: string;
   lastIdentity?: Identity;
+  /** Most recent first. */
+  people: RememberedPerson[];
 }
 
 const STORAGE_KEY = "routiq.sessions.v1";
+const MOST_PEOPLE = 12;
 
 function keyOf({ workspaceSlug, username }: Identity): string {
   return `${workspaceSlug}:${username}`;
+}
+
+function isSame(a: Identity, b: Identity): boolean {
+  return keyOf(a) === keyOf(b);
+}
+
+function stillWorks(session: StoredSession): boolean {
+  return Date.parse(session.expiresAt) > Date.now();
 }
 
 type Listener = () => void;
@@ -51,8 +66,7 @@ export class SessionStore {
     const { activeKey } = this.state;
     if (activeKey === undefined) return undefined;
     const session = this.state.sessions[activeKey];
-    if (!session || Date.parse(session.expiresAt) <= Date.now()) return undefined;
-    return session;
+    return session !== undefined && stillWorks(session) ? session : undefined;
   }
 
   getToken(): string | undefined {
@@ -64,13 +78,54 @@ export class SessionStore {
     return this.state.lastIdentity;
   }
 
-  save(session: StoredSession): void {
+  /** The people to offer at sign-in: this company's when a link or a scan names one. */
+  getPeople(workspaceSlug?: string): RememberedPerson[] {
+    return this.state.people.filter((person) => workspaceSlug === undefined || person.workspaceSlug === workspaceSlug);
+  }
+
+  /**
+   * Makes this the phone's only session. Returns the tokens it replaced that
+   * still work, for the caller to end on the server. Read from storage, not
+   * from memory: another tab may have signed someone in since this one opened.
+   */
+  save(session: StoredSession): string[] {
+    const { username, workspaceSlug } = session;
+    const kept = readPersisted(this.storage);
+    const known = kept.people.find((person) => isSame(person, session)) ?? { username, workspaceSlug };
     this.state = {
-      sessions: { ...this.state.sessions, [keyOf(session)]: session },
+      sessions: { [keyOf(session)]: session },
       activeKey: keyOf(session),
-      lastIdentity: { username: session.username, workspaceSlug: session.workspaceSlug },
+      lastIdentity: { username, workspaceSlug },
+      people: [known, ...kept.people.filter((person) => person !== known)].slice(0, MOST_PEOPLE),
     };
     this.persist();
+    return Object.values(kept.sessions)
+      .filter((earlier) => earlier.token !== session.token && stillWorks(earlier))
+      .map((earlier) => earlier.token);
+  }
+
+  /** The names `/v1/me` gave for someone who signed in here. */
+  namePerson(identity: Identity, names: { displayName: string; workspaceName: string }): void {
+    const known = this.state.people.find((person) => isSame(person, identity));
+    if (known === undefined) return;
+    if (known.displayName === names.displayName && known.workspaceName === names.workspaceName) return;
+    const named = { ...known, displayName: names.displayName, workspaceName: names.workspaceName };
+    this.state = { ...this.state, people: this.state.people.map((person) => (person === known ? named : person)) };
+    this.persist();
+  }
+
+  /** Takes someone off this phone. Returns their token if the phone still held one that works. */
+  forgetPerson(identity: Identity): string | undefined {
+    const session = this.getSession(identity);
+    this.logout(identity);
+    const { lastIdentity, ...rest } = this.state;
+    this.state = {
+      ...rest,
+      ...(lastIdentity === undefined || isSame(lastIdentity, identity) ? {} : { lastIdentity }),
+      people: rest.people.filter((person) => !isSame(person, identity)),
+    };
+    this.persist();
+    return session !== undefined && stillWorks(session) ? session.token : undefined;
   }
 
   /** The member chose their own PIN: the shell may open for this session. */
@@ -83,13 +138,15 @@ export class SessionStore {
     this.persist();
   }
 
+  /** From storage too: a tab whose session was replaced in another must not take the new one down with it. */
   logout(identity: Identity): void {
-    const sessions = { ...this.state.sessions };
+    const { activeKey, ...kept } = readPersisted(this.storage);
+    const sessions = { ...kept.sessions };
     delete sessions[keyOf(identity)];
     this.state = {
+      ...kept,
       sessions,
-      ...(this.state.activeKey === keyOf(identity) ? {} : { activeKey: this.state.activeKey }),
-      ...(this.state.lastIdentity === undefined ? {} : { lastIdentity: this.state.lastIdentity }),
+      ...(activeKey === undefined || activeKey === keyOf(identity) ? {} : { activeKey }),
     };
     this.persist();
   }
@@ -108,16 +165,24 @@ export class SessionStore {
 function readPersisted(storage: Storage): PersistedShape {
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (raw === null) return { sessions: {} };
+    if (raw === null) return { sessions: {}, people: [] };
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return { sessions: {} };
-    const shape = parsed as PersistedShape;
+    if (typeof parsed !== "object" || parsed === null) return { sessions: {}, people: [] };
+    const shape = parsed as Partial<PersistedShape>;
+    const sessions = shape.sessions ?? {};
     return {
-      sessions: shape.sessions ?? {},
+      sessions,
+      people: shape.people ?? peopleBefore(sessions, shape.lastIdentity),
       ...(shape.activeKey === undefined ? {} : { activeKey: shape.activeKey }),
       ...(shape.lastIdentity === undefined ? {} : { lastIdentity: shape.lastIdentity }),
     };
   } catch {
-    return { sessions: {} };
+    return { sessions: {}, people: [] };
   }
+}
+
+/** A phone last used before the list existed: whoever it still holds, the last one first. */
+function peopleBefore(sessions: Record<string, StoredSession>, last: Identity | undefined): RememberedPerson[] {
+  const others = Object.values(sessions).filter((session) => last === undefined || !isSame(session, last));
+  return [...(last === undefined ? [] : [last]), ...others].map(({ username, workspaceSlug }) => ({ username, workspaceSlug }));
 }

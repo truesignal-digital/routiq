@@ -36,14 +36,11 @@ it("never renders or reads as the previous member after an account switch", asyn
 
   await user.click(await screen.findByRole("button", { name: /^Sali Ahmadou/ }));
   await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
-  const signIn = await screen.findByRole("button", { name: "Sign in" });
+  await user.click(await screen.findByRole("button", { name: "Someone else" }));
   const from = recorded.requests.length;
-  await user.clear(screen.getByLabelText("Company code"));
-  await user.type(screen.getByLabelText("Company code"), identity.workspaceSlug);
-  await user.clear(screen.getByLabelText("Username"));
   await user.type(screen.getByLabelText("Username"), "herve");
   await user.type(screen.getByLabelText("PIN code"), "666666");
-  await user.click(signIn);
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
 
   // The technician opens on the Maintenance Overview (#665), not on the admin's Home.
   await screen.findByRole("heading", { name: "Maintenance" });
