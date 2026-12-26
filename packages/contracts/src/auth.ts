@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** The company code people type to sign in, as provisioning accepts it and a vehicle's printed code carries it. */
+export const workspaceSlug = z
+  .string()
+  .min(1)
+  .max(80)
+  .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "Slug must be lowercase alphanumeric with hyphens, no leading/trailing hyphens");
+
 /** Username/PIN login for admin-provisioned users — no email flow (§6a guard 1). */
 export const loginRequest = z.object({
   workspaceSlug: z.string().min(1).max(80),

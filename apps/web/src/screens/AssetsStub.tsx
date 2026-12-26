@@ -7,6 +7,7 @@ import {
   FileUp,
   Maximize2,
   PlayCircle,
+  QrCode,
   Search,
   Truck,
 } from "lucide-react";
@@ -221,16 +222,24 @@ export function AssetsStub() {
             columns={columns}
             data={assets}
             getRowId={(asset) => asset.id}
-            {...(canImport && {
-              listActions: [
-                {
-                  key: "import",
-                  label: t("imports.action"),
-                  icon: FileUp,
-                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "VEHICLES" } }),
-                },
-              ],
-            })}
+            listActions={[
+              ...(canImport
+                ? [
+                    {
+                      key: "import",
+                      label: t("imports.action"),
+                      icon: FileUp,
+                      onSelect: () => void navigate({ to: "/more/import", search: { kind: "VEHICLES" } }),
+                    },
+                  ]
+                : []),
+              {
+                key: "codes",
+                label: t("assets.codes.action"),
+                icon: QrCode,
+                onSelect: () => void navigate({ to: "/assets/codes" }),
+              },
+            ]}
             enableColumnVisibility
             filters={filters}
             filterValues={filterValues}

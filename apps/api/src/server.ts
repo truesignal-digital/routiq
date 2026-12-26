@@ -72,6 +72,8 @@ import type { ObjectStorage } from "./storage/types.js";
 import { registerActivityReadRoutes } from "./reads/activities.js";
 import { registerPlanningReadRoutes } from "./reads/planning.js";
 import { registerAssetReadRoutes } from "./reads/assets.js";
+import { registerAssetCodeReadRoutes } from "./reads/asset-codes.js";
+import { registerAssetLookupReadRoutes } from "./reads/asset-lookup.js";
 import { registerDashboardReadRoutes } from "./reads/dashboard.js";
 import { registerNavCountsReadRoutes } from "./reads/nav-counts.js";
 import { registerFleetAttentionReadRoutes } from "./reads/fleet-attention.js";
@@ -110,6 +112,8 @@ export interface ServerDeps {
   identity?: IdentityProvider;
   storage?: ObjectStorage;
   logger?: boolean | object;
+  /** The address people open the app at, as `publicOrigin` reads it. Absent, no code can be printed. */
+  publicOrigin?: string | undefined;
   /** Above this many rows the entries export refuses; tests lower it. */
   entryExportRowLimit?: number;
 }
@@ -120,6 +124,7 @@ export function buildServer({
   identity = new LocalSessionProvider(authDb),
   storage,
   logger = true,
+  publicOrigin,
   entryExportRowLimit,
 }: ServerDeps) {
   // Auto request-logging is off because Fastify's completion line binds reply.log
@@ -178,6 +183,8 @@ export function buildServer({
   registerTelemetryRoutes(app, db, authDb, identity);
   registerCommandRoutes(app, db, requireAuth, storage);
   registerAssetReadRoutes(app, db, requireAuth);
+  registerAssetCodeReadRoutes(app, db, requireAuth, publicOrigin);
+  registerAssetLookupReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
   registerSupplierReadRoutes(app, db, requireAuth);
   registerFinanceSummaryReadRoutes(app, db, requireAuth);

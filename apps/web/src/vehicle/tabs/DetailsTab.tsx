@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
+import { CatchBoundary } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -16,6 +17,7 @@ import {
 import { DatePicker } from "@/components/date-picker";
 import { ErrorBanner } from "@/components/error-banner.js";
 import { MoneyInput } from "@/components/money-input.js";
+import { LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -30,6 +32,8 @@ import { formatDate, formatLitres, formatMoney, localizedLabel, notRecorded } fr
 import { notifyCommandSuccess, notifyInfo } from "@/lib/notify.js";
 import { cn } from "@/lib/utils";
 import { commandClient } from "../../commands/instance.js";
+import { moduleVehicleCards } from "../../modules/manifest.js";
+import { SectionError } from "../../shell/RoutePending.js";
 import { createCommandIntent } from "../../commands/intent.js";
 import { useVehicle } from "../context.js";
 import {
@@ -156,6 +160,13 @@ export function DetailsTab() {
           )}
         </Card>
       )}
+      {moduleVehicleCards(viewer.enabledModules).map(({ code, Card: ModuleCard }) => (
+        <CatchBoundary key={code} getResetKey={() => asset.id} errorComponent={SectionError}>
+          <Suspense fallback={<LoadingState label={t("shell.pageLoading")} rows={1} rowClassName="h-60" />}>
+            <ModuleCard />
+          </Suspense>
+        </CatchBoundary>
+      ))}
     </section>
   );
 }

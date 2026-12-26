@@ -136,6 +136,7 @@
     "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "COMMAND_NOT_FOUND": "Action inconnue. Mettez l'application à jour puis réessayez.",
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre entreprise.",
+    "MODULE_ALWAYS_ON": "Ce module reste toujours activé.",
     "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
     "MODULE_DEPENDENCY_DISABLED": "Ce module a besoin d'un module qui n'est pas activé. Activez celui-là d'abord.",
     "UNIQUE_CONSTRAINT_VIOLATION": "Un enregistrement identique existe déjà.",
@@ -224,6 +225,33 @@
     "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
   },
   "assets": {
+    "lookup": {
+      "example": "Ex. : VH003 ou LT 482 AB",
+      "label": "Ouvrir un véhicule par son code ou sa plaque",
+      "open": "Ouvrir",
+      "searching": "Recherche en cours…",
+      "several": "Plusieurs véhicules portent « {number} ». Lequel voulez-vous ouvrir ?",
+      "notFound": "Aucun véhicule « {number} » dans vos agences. Tapez le code ou la plaque en entier.",
+      "error": "La recherche n’a pas abouti. Vérifiez la connexion, puis réessayez."
+    },
+    "codes": {
+      "action": "Imprimer les codes QR",
+      "title": "Codes QR des véhicules",
+      "print": "Imprimer",
+      "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son véhicule, puis couvrez-le de ruban adhésif transparent.",
+      "image": "Code QR du véhicule {code}",
+      "scan": "Scannez, ou tapez ce code dans ROUTIQ",
+      "loading": "Chargement des codes QR…",
+      "error": "Impossible de charger les codes QR. Vérifiez la connexion, puis réessayez.",
+      "empty": "Aucun véhicule n’a de code QR à imprimer.",
+      "noAddress": "Les codes QR ne sont pas encore disponibles : l’adresse web de l’application n’est pas réglée sur le serveur. Demandez à la personne qui gère le serveur de la régler.",
+      "one": {
+        "title": "Code QR",
+        "hint": "Collez ce code dans le véhicule. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter.",
+        "print": "Imprimer ce code",
+        "all": "Tous les codes QR"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Actif enregistré",
@@ -2592,11 +2620,6 @@
       }
     }
   },
-  "provenance": {
-    "template": "{code} v{version}",
-    "created": "créée le {date}",
-    "command": "commande {id}"
-  },
   "history": {
     "action": "Historique",
     "title": "Historique du dossier",
@@ -2921,7 +2944,6 @@
   },
   "commandForm": {
     "cancel": "Annuler",
-    "submitting": "Enregistrement…",
     "close": "Fermer",
     "reload": "Actualiser",
     "backTo": "Retour à {record}",
@@ -3619,7 +3641,8 @@
       }
     },
     "page": {
-      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences."
+      "notFound": "Ce véhicule n'existe pas ou n'est pas dans vos agences.",
+      "otherCompany": "Ce lien est celui d'une autre entreprise. Pour ouvrir le véhicule, déconnectez-vous, puis reconnectez-vous avec le code de l'entreprise {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",

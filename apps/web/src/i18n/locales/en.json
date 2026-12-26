@@ -136,6 +136,7 @@
     "AUTH_LOCKED": "Account temporarily locked after several attempts. Try again later, or ask an administrator to reset your PIN.",
     "COMMAND_NOT_FOUND": "Unknown action. Update the app and retry.",
     "MODULE_DISABLED": "This module is not enabled for your company.",
+    "MODULE_ALWAYS_ON": "This module always stays on.",
     "MODULE_STILL_REQUIRED": "Another module that is on needs this one. Turn that one off first.",
     "MODULE_DEPENDENCY_DISABLED": "This module needs a module that is off. Turn that one on first.",
     "UNIQUE_CONSTRAINT_VIOLATION": "An identical record already exists.",
@@ -224,6 +225,33 @@
     "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
   },
   "assets": {
+    "lookup": {
+      "example": "E.g. VH003 or LT 482 AB",
+      "label": "Open a vehicle by its code or plate",
+      "open": "Open",
+      "searching": "Searching…",
+      "several": "Several vehicles have “{number}”. Which one do you want to open?",
+      "notFound": "No vehicle “{number}” in your branches. Type the whole code or plate.",
+      "error": "The search did not work. Check the connection, then try again."
+    },
+    "codes": {
+      "action": "Print QR codes",
+      "title": "Vehicle QR codes",
+      "print": "Print",
+      "hint": "{count, plural, one {# code} other {# codes}} on {pages, plural, one {# A4 sheet} other {# A4 sheets}}. Cut them out, stick each code in its vehicle, then cover it with clear tape.",
+      "image": "QR code of vehicle {code}",
+      "scan": "Scan, or type this code in ROUTIQ",
+      "loading": "Loading the QR codes…",
+      "error": "The QR codes could not be loaded. Check the connection, then try again.",
+      "empty": "No vehicle has a QR code to print.",
+      "noAddress": "QR codes are not available yet: the app’s web address is not set on the server. Ask the person who runs the server to set it.",
+      "one": {
+        "title": "QR code",
+        "hint": "Stick this code in the vehicle. Scan it with a phone to open its page; you need to sign in.",
+        "print": "Print this code",
+        "all": "All QR codes"
+      }
+    },
     "notify": {
       "success": {
         "registered": "Asset registered",
@@ -2592,11 +2620,6 @@
       }
     }
   },
-  "provenance": {
-    "template": "{code} v{version}",
-    "created": "created {date}",
-    "command": "command {id}"
-  },
   "history": {
     "action": "History",
     "title": "Record history",
@@ -2921,7 +2944,6 @@
   },
   "commandForm": {
     "cancel": "Cancel",
-    "submitting": "Saving…",
     "close": "Close",
     "reload": "Refresh",
     "backTo": "Back to {record}",
@@ -3619,7 +3641,8 @@
       }
     },
     "page": {
-      "notFound": "This vehicle does not exist or is outside your branches."
+      "notFound": "This vehicle does not exist or is outside your branches.",
+      "otherCompany": "This link is for another company. To open the vehicle, sign out, then sign in with the company code {company}."
     },
     "severity": {
       "CRITICAL": "Urgent",
