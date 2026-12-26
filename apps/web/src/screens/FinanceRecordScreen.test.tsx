@@ -235,7 +235,7 @@ describe("finance record form", () => {
 
     await waitFor(() => expect(mocks.submit).toHaveBeenCalledOnce());
     const submission = mocks.submit.mock.calls[0]?.[0];
-    expect(submission.version).toBe(2);
+    expect(submission.version).toBe(3);
     expect(submission.payload).toEqual(
       toRecordExpensePayload({
         entryId: ENTRY_ID,

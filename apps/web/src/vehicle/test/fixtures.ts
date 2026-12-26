@@ -140,6 +140,8 @@ export function asset(overrides: Partial<AssetDetail> = {}): AssetDetail {
     currency: "XAF",
     commissionedAt: "2024-03-10T08:00:00.000Z",
     customValues: { axleCount: 3, bodyType: "Tautliner" },
+    fuelType: null,
+    tankLitres: null,
     finance: {
       currency: "XAF",
       revenueMinor: 2_850_000,
@@ -364,6 +366,8 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
 export function entryDetail(overrides: Partial<FinancialEntryDetail> = {}): FinancialEntryDetail {
   return {
     ...entryRow(),
+    litres: null,
+    litresAboveTank: null,
     assetShareMinor: null,
     approval: null,
     assetLinks: null,

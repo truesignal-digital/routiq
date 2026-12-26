@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import type { VehicleHistoryItem } from "@routiq/contracts";
 import { timelineAct } from "@/components/timeline.js";
-import { formatDate, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
+import { formatDate, formatLitres, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import type { VehicleGates } from "./context.js";
 import type { PanelRef } from "./model.js";
@@ -240,6 +240,8 @@ const DETAIL_FIELD_LABEL: Record<string, string> = {
   model: "vehicle.details.edit.model",
   modelYear: "vehicle.details.year",
   chassisNumber: "vehicle.details.chassis",
+  fuelTypeCode: "vehicle.details.fuelType",
+  tankLitres: "vehicle.details.tank",
   acquisitionDate: "vehicle.details.edit.acquisitionDate",
   acquisitionAmountMinor: "vehicle.details.edit.acquisitionAmount",
 };
@@ -257,6 +259,10 @@ function detailChangeLines(item: VehicleHistoryItem, t: TFunction, locale: strin
     if (value === null || value === undefined || value === "") return notRecorded(locale);
     if (kind === "MONEY" && typeof value === "number") return formatMoney(value, { locale });
     if (field === "acquisitionDate" && typeof value === "string") return formatDate(value, locale);
+    if (field === "tankLitres" && typeof value === "number") return formatLitres(value, locale);
+    // The read sends a fuel type by its two names, never its code.
+    const { labelFr, labelEn } = asRecord(value);
+    if (typeof labelFr === "string" && typeof labelEn === "string") return localizedLabel({ labelFr, labelEn }, locale);
     return String(value);
   };
   const lines: string[] = [];

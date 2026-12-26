@@ -66,6 +66,14 @@ The km a vehicle covered in a period, counted from any odometer reading taken on
 Built 2026-12-14 (#755, `VEHICLE_KM_RULE`). Readings belong to the Vehicles module, so they are recorded with Trips off.
 _Avoid_: mileage, estimated km, distance (alone)
 
+**Tank size** (fr: **Réservoir**):
+What a vehicle's fuel tank holds, in whole litres; for a vehicle with two tanks, both together. Optional. A fuel entry with more litres than this is saved and waits for someone to check it; the tank size never blocks one.
+_Avoid_: fuel capacity, volume
+
+**Litres per 100 km** (fr: **Litres aux 100 km**):
+The litres of a vehicle's fuel entries in a period over its **Known Km**. **Not known** as soon as one fuel entry of the period has no litres or still waits for approval, or the km are not known: a part is never shown as the whole.
+_Avoid_: consumption (alone), fuel per km (that one is money)
+
 **Utilization** (fr: **Utilisation**):
 A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer is asked on every form that touches a vehicle (fuel, problem report, opening and closing a work order) so the readings come often.
 _Avoid_: on the road (the share of days on a trip), idle capacity

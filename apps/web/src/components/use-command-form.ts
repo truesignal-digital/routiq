@@ -176,8 +176,11 @@ function issueMessage(t: TFunction, issue: Issue): string {
       const { message: key, ...values } = (issue as { params?: Record<string, unknown> }).params ?? {};
       return typeof key === "string" ? t(key, values) : t("form.errors.invalid");
     }
-    default:
-      return t("form.errors.invalid");
+    default: {
+      // Text the kit read no number from is NaN here; litres then say which numbers they take.
+      const { inst } = issue as { inst?: { _zod?: { bag?: { multipleOf?: unknown } } } };
+      return t(inst?._zod?.bag?.multipleOf === 0.1 ? "form.errors.oneDecimal" : "form.errors.invalid");
+    }
   }
 }
 

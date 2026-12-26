@@ -2,9 +2,10 @@
 -- record and moment. Written in the transaction of the command that caused it,
 -- so a refused or failed command leaves no row.
 --
--- The runtime role may insert a notice and stamp it read or settled; what it
--- said and whom it told never change. Table conventions as in 0039: composite
--- tenant FKs, RLS with FORCE, explicit grants, every statement idempotent.
+-- The runtime role may insert a notice, stamp it read or settled, and move it
+-- with its vehicle to another branch; what it said and whom it told never
+-- change. Table conventions as in 0039: composite tenant FKs, RLS with FORCE,
+-- explicit grants, every statement idempotent.
 
 CREATE TABLE IF NOT EXISTS "notifications" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
