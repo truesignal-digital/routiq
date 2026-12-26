@@ -159,6 +159,10 @@ export const COMMAND_ERROR_CODES = [
    * balance version (made before migration 0060). Nothing is written and the
    * count stays SUBMITTED: reject it and count again. `metadata` carries
    * `systemQuantity`, `onHandQuantity` and `versionRecorded`.
+   *
+   * Also `count-stock` v2, when the store no longer holds the quantity its form
+   * showed: `systemQuantity` is what the form showed, `onHandQuantity` what the
+   * store holds now. No count exists yet, so there is nothing to reject.
    */
   "STOCK_COUNT_STALE",
   /**

@@ -206,7 +206,8 @@
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "countStoreChanged": "La quantité en magasin a changé pendant que vous comptiez : votre inventaire n'a pas été enregistré. Recomptez l'étagère, vérifiez le nombre, puis enregistrez."
   },
   "assets": {
     "notify": {
@@ -1028,7 +1029,7 @@
     "VEHICLE_GROUNDED": "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Recevez les articles qui n'ont pas été enregistrés, puis comptez l'étagère.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
     "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
@@ -1916,7 +1917,8 @@
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
       "reason": "Motif",
       "otherReason": "Motif en vos mots",
-      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique."
+      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique.",
+      "belowBalance": "Cette réception a ajouté {quantity}, et le stock du magasin est maintenant de {balance}. L'annuler met ce stock à {after}. Si les articles sont bien arrivés, recevez-les de nouveau, puis comptez l'étagère."
     },
     "opening": {
       "kind": "Stock d'ouverture",
@@ -1974,6 +1976,8 @@
       "reasonText": "Dites ce qui s'est passé",
       "reasonRequired": "Le comptage diffère du système : choisissez un motif.",
       "reasonTextRequired": "Dites ce qui s'est passé.",
+      "systemUnknown": "La quantité en magasin n'est pas encore affichée. Attendez qu'elle apparaisse, puis enregistrez.",
+      "systemFailed": "Impossible de charger la quantité en magasin. Vérifiez la connexion, puis réessayez.",
       "reasons": {
         "DAMAGED": "Abîmé",
         "LOST": "Perdu",
@@ -2100,14 +2104,18 @@
         "RETURN": "Retours",
         "TRANSFER_OUT": "Transferts expédiés",
         "TRANSFER_IN": "Transferts reçus",
-        "ADJUSTMENT": "Inventaires"
+        "ADJUSTMENT": "Corrections"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant.",
       "counted": "Compté : {counted}. Dans le système : {system}",
-      "supplierOrder": "{order} · {supplier}"
+      "supplierOrder": "{order} · {supplier}",
+      "valueCorrected": "Valeur corrigée",
+      "valueCorrectedWhy": "Des articles sont sortis à un prix qui a changé depuis. La valeur du magasin est corrigée ; la quantité ne change pas.",
+      "valueCorrectedBy": "Des articles sont sortis à un prix qui a changé depuis. La valeur du magasin est corrigée de {amount} ; la quantité ne change pas.",
+      "quantityUnchanged": "Quantité inchangée"
     },
     "orders": {
       "loading": "Chargement des bons de commande…",

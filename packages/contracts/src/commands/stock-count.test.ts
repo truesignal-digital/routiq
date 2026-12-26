@@ -4,6 +4,8 @@ import {
   approveStockCountPayload,
   countStockCommand,
   countStockPayload,
+  countStockCommandV2,
+  countStockPayloadV2,
   rejectStockCountPayload,
 } from "./stock-count.js";
 
@@ -49,6 +51,25 @@ describe("countStockPayload (#759)", () => {
 
   it("never takes the counter or the system quantity from the client", () => {
     expect(countStockPayload.safeParse({ ...count, systemQuantity: 9 }).success).toBe(false);
+  });
+});
+
+describe("countStockPayloadV2", () => {
+  it("is v1's count with the quantity the form showed, which may be below zero", () => {
+    for (const shownQuantity of [9, 0, -3]) {
+      expect(countStockPayloadV2.safeParse({ ...count, shownQuantity }).success).toBe(true);
+    }
+    expect(
+      countStockCommandV2.safeParse({ name: "count-stock", version: 2, envelope, payload: { ...count, shownQuantity: 7 } })
+        .success,
+    ).toBe(true);
+  });
+
+  it("needs that quantity, keeps v1's rules, and leaves v1's shape alone", () => {
+    expect(countStockPayloadV2.safeParse(count).success).toBe(false);
+    expect(countStockPayloadV2.safeParse({ ...count, shownQuantity: 1.5 }).success).toBe(false);
+    expect(countStockPayloadV2.safeParse({ ...count, shownQuantity: 9, reasonCode: "OTHER" }).success).toBe(false);
+    expect(countStockPayload.safeParse({ ...count, shownQuantity: 9 }).success).toBe(false);
   });
 });
 

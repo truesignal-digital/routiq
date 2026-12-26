@@ -11,7 +11,7 @@ import {
   stockMovementListResponse,
   type ListSort,
 } from "@routiq/contracts";
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -25,6 +25,7 @@ import {
   purchaseOrders,
   purchaseReceiptLines,
   purchaseReceipts,
+  stockCounts,
   stockLocations,
   stockMovements,
   transferOrderLines,
@@ -271,6 +272,19 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
           storeInScope(auth),
         ];
         if (group !== undefined) conditions.push(inArray(stockMovements.kind, [...STOCK_MOVEMENT_GROUP_KINDS[group]]));
+        // A value correction can come from a receipt or a take-out: nobody counted then.
+        if (group === "COUNTS") {
+          conditions.push(
+            exists(
+              tx
+                .select({ id: stockCounts.id })
+                .from(stockCounts)
+                .where(
+                  and(eq(stockCounts.workspaceId, stockMovements.workspaceId), eq(stockCounts.adjustmentMovementId, stockMovements.id)),
+                ),
+            ),
+          );
+        }
         if (decoded !== undefined) {
           const [date, number] = String(decoded.value).split("#");
           conditions.push(

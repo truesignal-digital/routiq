@@ -520,6 +520,47 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
     });
   });
 
+  describe("v2: the count names the quantity its form showed", () => {
+    it("is refused when the store holds another one by then, with what it holds now, and writes nothing", async () => {
+      const itemId = await newPart("Filtre à huile v2");
+      await receive(itemId, 9, 1_000);
+      // The form showed 9; two units come in before the count is sent.
+      await receive(itemId, 2, 1_000);
+      const payload = count(itemId, 9, { shownQuantity: 9 });
+      const refused = await api.send(technician.token, "count-stock", payload, {}, 2);
+      expect(refused.status).toBe(409);
+      expect(refused.body).toMatchObject({
+        error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 11 } },
+      });
+      expect(await countRow(payload.countId)).toBeUndefined();
+      expect(await bucket(itemId)).toMatchObject({ qtyOnHand: 11n });
+
+      // Counted again against 11, under the same count: nothing was written before.
+      const again = { ...payload, shownQuantity: 11, reasonCode: "LOST" };
+      const reply = await api.send(technician.token, "count-stock", again, {}, 2);
+      expect(reply.status, JSON.stringify(reply.body)).toBe(200);
+      expect(await countRow(payload.countId)).toMatchObject({ status: "SUBMITTED", systemQuantity: 11, countedQuantity: 9 });
+    });
+
+    it("keeps v1's rules, and reads a store that owes units", async () => {
+      const itemId = await newPart("Joint v2");
+      await api.ok(technician.token, "issue-stock", {
+        movementId: randomUUID(), entryId: randomUUID(), itemId, assetId, quantity: 3, economicDate: today,
+      });
+      const noReason = await api.send(technician.token, "count-stock", count(itemId, 2, { shownQuantity: -3 }), {}, 2);
+      expect(noReason.body).toMatchObject({ error: { code: "STOCK_COUNT_REASON_REQUIRED", metadata: { systemQuantity: -3 } } });
+      const reply = await api.send(technician.token, "count-stock", count(itemId, 2, { shownQuantity: -3, reasonCode: "FOUND" }), {}, 2);
+      expect(reply.status, JSON.stringify(reply.body)).toBe(200);
+    });
+
+    it("leaves v1 as shipped: the quantity counted against is the server's, and v1 refuses the new field", async () => {
+      const itemId = await newPart("Bougie v1");
+      await receive(itemId, 4, 1_000);
+      expect(await api.ok(technician.token, "count-stock", count(itemId, 4))).toMatchObject({ recordStatus: "APPROVED" });
+      expect((await api.send(technician.token, "count-stock", count(itemId, 4, { shownQuantity: 4 }))).status).toBe(400);
+    });
+  });
+
   it("counts are read by the Administrateur, the Technicien and Direction, not Finance; Direction may not count", async () => {
     expect((await api.get(director.token, "/v1/stock/counts")).status).toBe(200);
     expect((await api.get(technician.token, "/v1/stock/counts?status=APPROVED")).status).toBe(200);

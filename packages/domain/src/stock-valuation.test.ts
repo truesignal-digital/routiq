@@ -50,20 +50,65 @@ describe("roundHalfEven", () => {
 
 describe("receiveStock", () => {
   it("adds quantity and exact cost, and snapshots the average", () => {
-    expect(receiveStock(EMPTY_STOCK_BUCKET, 3n, 10_000n)).toEqual(bucket(3n, 10_000n, 3_333n));
+    expect(receiveStock(EMPTY_STOCK_BUCKET, 3n, 10_000n)).toEqual({
+      correctionMinor: 0n,
+      bucket: bucket(3n, 10_000n, 3_333n),
+    });
   });
 
   it("accepts a free receipt", () => {
-    expect(receiveStock(bucket(2n, 1_000n, 500n), 2n, 0n)).toEqual(bucket(4n, 1_000n, 250n));
+    expect(receiveStock(bucket(2n, 1_000n, 500n), 2n, 0n).bucket).toEqual(bucket(4n, 1_000n, 250n));
   });
 
-  it("heals a negative bucket in quantity and value", () => {
-    expect(receiveStock(bucket(-3n, -10_500n, 3_500n), 5n, 17_500n)).toEqual(bucket(2n, 7_000n, 3_500n));
+  it("needs no correction when the shortfall was priced at what is paid now", () => {
+    expect(receiveStock(bucket(-3n, -10_500n, 3_500n), 5n, 17_500n)).toEqual({
+      correctionMinor: 0n,
+      bucket: bucket(2n, 7_000n, 3_500n),
+    });
   });
 
-  it("keeps the last unit cost when the receipt leaves the bucket at or below zero", () => {
-    expect(receiveStock(bucket(-3n, -9_000n, 3_000n), 3n, 12_000n)).toEqual(bucket(0n, 3_000n, 3_000n));
-    expect(receiveStock(bucket(-5n, -9_000n, 3_000n), 3n, 12_000n)).toEqual(bucket(-2n, 3_000n, 3_000n));
+  it("closes a shortfall priced too high: the unit left is worth what was paid for it", () => {
+    // 1 at 150 000, 6 taken out, 6 received at 120 000.
+    const short = issueStock(receiveStock(EMPTY_STOCK_BUCKET, 1n, 150_000n).bucket, 6n);
+    expect(short.costMinor).toBe(900_000n);
+    expect(receiveStock(short.bucket, 6n, 720_000n)).toEqual({
+      correctionMinor: 150_000n,
+      bucket: bucket(1n, 120_000n, 120_000n),
+    });
+  });
+
+  it("closes a shortfall priced too low, down to parts taken out before they had any price", () => {
+    // 3 of a new part taken out for 0, then opening stock of 10 at 5 000.
+    const short = issueStock(EMPTY_STOCK_BUCKET, 3n).bucket;
+    expect(receiveStock(short, 10n, 50_000n)).toEqual({
+      correctionMinor: -15_000n,
+      bucket: bucket(7n, 35_000n, 5_000n),
+    });
+  });
+
+  it("closes only what arrives, and keeps the last unit cost at or below zero", () => {
+    expect(receiveStock(bucket(-3n, -9_000n, 3_000n), 3n, 12_000n)).toEqual({
+      correctionMinor: -3_000n,
+      bucket: bucket(0n, 0n, 3_000n),
+    });
+    expect(receiveStock(bucket(-5n, -15_000n, 3_000n), 3n, 12_000n)).toEqual({
+      correctionMinor: -3_000n,
+      bucket: bucket(-2n, -6_000n, 3_000n),
+    });
+  });
+
+  it("repairs units already held at a value below zero, so the new ones keep what was paid", () => {
+    expect(receiveStock(bucket(1n, -30_000n, -30_000n), 2n, 240_000n)).toEqual({
+      correctionMinor: 30_000n,
+      bucket: bucket(3n, 240_000n, 80_000n),
+    });
+  });
+
+  it("clears what an empty bin owes before the arrival, which keeps its price", () => {
+    expect(receiveStock(bucket(0n, -5_000n, 1_000n), 1n, 1_000n)).toEqual({
+      correctionMinor: 5_000n,
+      bucket: bucket(1n, 1_000n, 1_000n),
+    });
   });
 
   it("refuses a quantity that is not positive and a negative cost", () => {
@@ -78,7 +123,7 @@ describe("receiveStock", () => {
 });
 
 describe("issueStock", () => {
-  const filters = receiveStock(EMPTY_STOCK_BUCKET, 3n, 10_000n);
+  const filters = receiveStock(EMPTY_STOCK_BUCKET, 3n, 10_000n).bucket;
 
   it("issues 3 filters bought for 10 000 XAF one by one for exactly 10 000", () => {
     const first = issueStock(filters, 1n);
@@ -101,12 +146,13 @@ describe("issueStock", () => {
       shortfallQty: 0n,
       shortfallCostMinor: 0n,
       negativeBalance: false,
+      correctionMinor: 0n,
       bucket: bucket(0n, 0n, 3_333n),
     });
   });
 
   it("splits an overdraw: the available part takes all value, the shortfall is priced at the last unit cost", () => {
-    const stocked = receiveStock(EMPTY_STOCK_BUCKET, 2n, 7_000n);
+    const stocked = receiveStock(EMPTY_STOCK_BUCKET, 2n, 7_000n).bucket;
     expect(issueStock(stocked, 5n)).toEqual({
       costMinor: 17_500n,
       availableQty: 2n,
@@ -114,6 +160,7 @@ describe("issueStock", () => {
       shortfallQty: 3n,
       shortfallCostMinor: 10_500n,
       negativeBalance: true,
+      correctionMinor: 0n,
       bucket: bucket(-3n, -10_500n, 3_500n),
     });
   });
@@ -133,8 +180,22 @@ describe("issueStock", () => {
       shortfallQty: 4n,
       shortfallCostMinor: 0n,
       negativeBalance: true,
+      correctionMinor: 0n,
       bucket: bucket(-4n, 0n, 0n),
     });
+  });
+
+  it("takes units held at a value below zero out for 0, never for a negative cost", () => {
+    const issue = issueStock(bucket(2n, -18_000n, -9_000n), 1n);
+    expect(issue).toMatchObject({ costMinor: 0n, correctionMinor: 18_000n, negativeBalance: false });
+    expect(issue.bucket).toEqual(bucket(1n, 0n, 0n));
+  });
+
+  it("prices a shortfall at 0 when the last unit cost was left below zero", () => {
+    const issue = issueStock(bucket(1n, -30_000n, -30_000n), 3n);
+    expect(issue).toMatchObject({ costMinor: 0n, shortfallCostMinor: 0n, correctionMinor: 30_000n });
+    expect(issue.bucket).toEqual(bucket(-2n, 0n, 0n));
+    expect(issueStock(bucket(0n, 0n, -9_000n), 2n).costMinor).toBe(0n);
   });
 
   it("draws nothing from a bucket at zero or below, whatever value it carries", () => {
@@ -160,11 +221,26 @@ describe("returnStock", () => {
 
   it("reconstructs the issue cost exactly across partial returns", () => {
     const first = returnStock(EMPTY_STOCK_BUCKET, issued, 1n);
-    expect(first).toEqual({ valueMinor: 3_333n, remainingQty: 2n, bucket: bucket(1n, 3_333n, 3_333n) });
+    expect(first).toEqual({
+      valueMinor: 3_333n,
+      remainingQty: 2n,
+      correctionMinor: 0n,
+      bucket: bucket(1n, 3_333n, 3_333n),
+    });
     const second = returnStock(first.bucket, { ...issued, returnedQty: 1n }, 1n);
-    expect(second).toEqual({ valueMinor: 3_334n, remainingQty: 1n, bucket: bucket(2n, 6_667n, 3_334n) });
+    expect(second).toMatchObject({ valueMinor: 3_334n, remainingQty: 1n, bucket: bucket(2n, 6_667n, 3_334n) });
     const third = returnStock(second.bucket, { ...issued, returnedQty: 2n }, 1n);
-    expect(third).toEqual({ valueMinor: 3_333n, remainingQty: 0n, bucket: bucket(3n, 10_000n, 3_333n) });
+    expect(third).toMatchObject({ valueMinor: 3_333n, remainingQty: 0n, bucket: bucket(3n, 10_000n, 3_333n) });
+  });
+
+  it("closes a shortfall as a receipt does", () => {
+    // 5 short at 150 000 each; 6 come back from an issue that cost 720 000.
+    expect(returnStock(bucket(-5n, -750_000n, 150_000n), { qty: 6n, costMinor: 720_000n, returnedQty: 0n }, 6n)).toEqual({
+      valueMinor: 720_000n,
+      remainingQty: 0n,
+      correctionMinor: 150_000n,
+      bucket: bucket(1n, 120_000n, 120_000n),
+    });
   });
 
   it("returns the rest at once for exactly what is left of the cost", () => {
@@ -235,6 +311,28 @@ describe("adjustStock", () => {
     });
   });
 
+  it("values what was counted at the last unit cost when the store held nothing, whatever value it carried", () => {
+    expect(adjustStock(bucket(-3n, -4_000n, 3_500n), 2n)).toEqual({
+      deltaQty: 5n,
+      valueDeltaMinor: 11_000n,
+      bucket: bucket(2n, 7_000n, 3_500n),
+    });
+    expect(adjustStock(bucket(0n, 0n, -9_000n), 2n).bucket).toEqual(bucket(2n, 0n, 0n));
+  });
+
+  it("brings units held at a value below zero to 0, whether the count differs or matches", () => {
+    expect(adjustStock(bucket(2n, -18_000n, -9_000n), 1n)).toEqual({
+      deltaQty: -1n,
+      valueDeltaMinor: 18_000n,
+      bucket: bucket(1n, 0n, 0n),
+    });
+    expect(adjustStock(bucket(2n, -18_000n, -9_000n), 2n)).toEqual({
+      deltaQty: 0n,
+      valueDeltaMinor: 18_000n,
+      bucket: bucket(2n, 0n, 0n),
+    });
+  });
+
   it("values found stock on an empty bucket at the last unit cost, else 0", () => {
     expect(adjustStock(bucket(0n, 0n, 1_200n), 2n).valueDeltaMinor).toBe(2_400n);
     expect(adjustStock(EMPTY_STOCK_BUCKET, 2n)).toEqual({
@@ -255,43 +353,57 @@ describe("reverseStockReceipt", () => {
   it("takes the receipt's own quantity and cost back out, not the average", () => {
     // 10 at 1 000, then 10 at 5 000: the average is 3 000, the second receipt
     // still leaves with its own 50 000.
-    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n), 10n, 50_000n);
+    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n).bucket, 10n, 50_000n).bucket;
     expect(reverseStockReceipt(held, { qty: 10n, costMinor: 50_000n })).toEqual({
       deltaQty: -10n,
       valueDeltaMinor: -50_000n,
       negativeBalance: false,
+      correctionMinor: 0n,
       bucket: bucket(10n, 10_000n, 1_000n),
     });
   });
 
   it("lands the only receipt on exactly 0/0 and keeps the last unit cost", () => {
-    const held = receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n);
+    const held = receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n).bucket;
     expect(reverseStockReceipt(held, { qty: 10n, costMinor: 50_000n })).toEqual({
       deltaQty: -10n,
       valueDeltaMinor: -50_000n,
       negativeBalance: false,
+      correctionMinor: 0n,
       bucket: bucket(0n, 0n, 5_000n),
     });
   });
 
   it("flags a balance taken below zero by parts already issued", () => {
-    const issued = issueStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n), 4n).bucket;
+    const issued = issueStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 50_000n).bucket, 4n).bucket;
     expect(reverseStockReceipt(issued, { qty: 10n, costMinor: 50_000n })).toEqual({
       deltaQty: -10n,
       valueDeltaMinor: -50_000n,
       negativeBalance: true,
+      correctionMinor: 0n,
       bucket: bucket(-4n, -20_000n, 5_000n),
     });
   });
 
-  it("flags a value taken below zero while the quantity stays positive", () => {
+  it("corrects a value taken below zero while units remain, up to 0", () => {
     // 10 at 1 000 and 10 at 5 000, 5 issued at the 3 000 average: reversing the
-    // dearer receipt leaves 5 parts worth -5 000.
-    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n), 10n, 50_000n);
+    // dearer receipt would leave 5 parts worth -5 000.
+    const held = receiveStock(receiveStock(EMPTY_STOCK_BUCKET, 10n, 10_000n).bucket, 10n, 50_000n).bucket;
     const issued = issueStock(held, 5n).bucket;
     const reversal = reverseStockReceipt(issued, { qty: 10n, costMinor: 50_000n });
-    expect(reversal.negativeBalance).toBe(true);
-    expect(reversal.bucket).toEqual(bucket(5n, -5_000n, -1_000n));
+    expect(reversal).toMatchObject({ valueDeltaMinor: -50_000n, negativeBalance: false, correctionMinor: 5_000n });
+    expect(reversal.bucket).toEqual(bucket(5n, 0n, 0n));
+  });
+
+  it("does not reopen the shortfall a receipt closed: units bought since stay too cheap (stock.md, known limit)", () => {
+    // 3 short, booked at 100. The wrong receipt closes them at 500, the real one brings 20 at 100.
+    const short = issueStock(bucket(0n, 0n, 100n), 3n).bucket;
+    const wrong = receiveStock(short, 10n, 5_000n);
+    expect(wrong).toEqual({ correctionMinor: -1_200n, bucket: bucket(7n, 3_500n, 500n) });
+    const held = receiveStock(wrong.bucket, 20n, 2_000n).bucket;
+    const reversal = reverseStockReceipt(held, { qty: 10n, costMinor: 5_000n });
+    // Without the wrong receipt the 17 units would be worth 1 700.
+    expect(reversal).toMatchObject({ correctionMinor: 0n, bucket: bucket(17n, 500n, 29n) });
   });
 
   it("does not flag a bucket left at exactly zero", () => {
@@ -308,6 +420,7 @@ describe("reverseStockReceipt", () => {
       deltaQty: -1n,
       valueDeltaMinor: 0n,
       negativeBalance: false,
+      correctionMinor: 0n,
       bucket: bucket(2n, 900n, 450n),
     });
   });
