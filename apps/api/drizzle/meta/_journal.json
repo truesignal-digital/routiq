@@ -484,6 +484,13 @@
       "when": 1798246031151,
       "tag": "0068_console_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798258596588,
+      "tag": "0069_vehicle_warranties",
+      "breakpoints": true
     }
   ]
 }

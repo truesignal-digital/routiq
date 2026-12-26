@@ -27,6 +27,7 @@ export const APPEND_ONLY_TABLES = {
   auditEvents: { update: [], delete: "never" },
   notes: { update: [], delete: "never" },
   documents: { update: [], delete: "never" },
+  vehicleWarranties: { update: [], delete: "never" },
   sourceArtifacts: { update: [], delete: "never" },
   commandSourceArtifacts: { update: [], delete: "never" },
   approvalRuleChanges: { update: [], delete: "never" },

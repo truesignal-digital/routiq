@@ -11,6 +11,7 @@ export const COMMAND_QUEUEABILITY = {
   // Facts — safe to hold in the outbox and replay.
   "register-asset": true,
   "add-or-renew-document": true,
+  "record-warranty": true,
   "assign-asset": true,
   "register-person": true,
   "create-activity": true,
@@ -255,6 +256,11 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /*
+   * Ends the version on screen. Replayed later it could end one that was
+   * corrected in between, with nobody there to read the conflict.
+   */
+  "end-warranty": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;

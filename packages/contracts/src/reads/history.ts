@@ -23,6 +23,7 @@ export const HISTORY_ENTITY_TYPES = [
   "operational_issue",
   "person",
   "posting_period",
+  "vehicle_warranty",
   "work_order",
   "workspace",
   "workspace_module",
@@ -67,6 +68,7 @@ export const HISTORY_ENTITY_MODULE = {
   operational_issue: "MAINTENANCE",
   person: "ACTIVITIES",
   posting_period: "FINANCE",
+  vehicle_warranty: "ASSETS",
   work_order: "MAINTENANCE",
   workspace: "CORE",
   workspace_module: "CORE",
@@ -330,6 +332,15 @@ export const HISTORY_STATE_KEYS = {
    * refusal and abandonment motifs — all of them are why the decision was taken
    * and exist nowhere but the trail.
    */
+  vehicle_warranty: [
+    "startDate",
+    "endDate",
+    "kmLimit",
+    "supplierName",
+    "note",
+    "reason",
+    "assetId",
+  ],
   work_order: [
     "status",
     "description",

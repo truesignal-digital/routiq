@@ -68,6 +68,8 @@ export const COMMAND_ERROR_CODES = [
   "STORAGE_FAILED",
   "ASSET_NOT_OPERATIONAL",
   "DOCUMENT_ALREADY_SUPERSEDED",
+  /** Correcting or ending a warranty that a newer version replaced, or that was already ended (#767). */
+  "WARRANTY_NOT_CURRENT",
   "POSTINGS_SUM_MISMATCH",
   "MAKER_CANNOT_APPROVE",
   /**

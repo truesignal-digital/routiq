@@ -498,6 +498,44 @@ export const documents = pgTable(
   ],
 );
 
+/**
+ * A supplier's cover on one vehicle (#767). Append-only like documents: a
+ * correction, or an early end (`end_reason`), is a new row that supersedes the
+ * one before it. Whether a warranty is in force is worked out when it is read.
+ */
+export const vehicleWarranties = pgTable(
+  "vehicle_warranties",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    kmLimit: integer("km_limit"),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references((): AnyPgColumn => parties.id),
+    /** The supplier's name as it stood when this was written. */
+    supplierName: text("supplier_name").notNull(),
+    note: text("note"),
+    endReason: text("end_reason"),
+    supersedesWarrantyId: uuid("supersedes_warranty_id").references((): AnyPgColumn => vehicleWarranties.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("vehicle_warranties_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("vehicle_warranties_supersedes_uq").on(t.workspaceId, t.supersedesWarrantyId),
+    index("vehicle_warranties_ws_asset_idx").on(t.workspaceId, t.assetId),
+  ],
+);
+
 /** Immutable, hashed evidence blobs (§3.4). No update path exists by design. */
 export const sourceArtifacts = pgTable("source_artifacts", {
   id: uuid("id").primaryKey(),

@@ -11,6 +11,7 @@ import type {
   AssetDocumentRead,
   AssetFinanceResponse,
   AssetLookup,
+  AssetWarrantyRead,
   FinancialEntryDetail,
   FinancialEntryListItem,
   FleetUsageResponse,
@@ -22,6 +23,7 @@ import type {
   PrincipalType,
   Role,
   StockIssueListItem,
+  SupplierListItem,
   VehicleHistoryItem,
   WorkOrderDetail,
   WorkOrderListItem,
@@ -94,6 +96,8 @@ export interface VehicleScenario {
   trips?: ActivityListItem[];
   tripDetails?: ActivityDetail[];
   documents?: AssetDocumentRead[];
+  warranties?: AssetWarrantyRead[];
+  suppliers?: SupplierListItem[];
   notes?: NoteDetail[];
   /** Who acts next on whatever is asked about; unanswered, the page names the job instead. */
   nextSteps?: NextStep[];
@@ -244,6 +248,12 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     }
     if (p === `/v1/assets/${ASSET_ID}/documents`) {
       return json({ assetId: ASSET_ID, documents: scenario.documents ?? [] });
+    }
+    if (p === `/v1/assets/${ASSET_ID}/warranties`) {
+      return json({ assetId: ASSET_ID, warranties: scenario.warranties ?? [] });
+    }
+    if (p === "/v1/suppliers" && scenario.suppliers !== undefined) {
+      return json({ items: scenario.suppliers, nextCursor: null });
     }
     if (p === "/v1/work-orders") return json({ items: scenario.workOrders ?? [], nextCursor: null });
     if (p.startsWith("/v1/work-orders/")) {

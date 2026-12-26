@@ -101,6 +101,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ),
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+    ...wildcard(["record-warranty", "end-warranty"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
     // Suppliers (ADR-0016, migration 0053): every role that records expenses
     // creates one, so the picker can add one without leaving the form; the
