@@ -10,8 +10,11 @@
 #   4. Off-box: the backups go to an encrypted S3 remote and come back on a
 #      "new box" (an empty backup root), where they still drill.
 #   5. Stack A goes down; stack B starts with empty volumes, routiq-backup
-#      restores into it, the API boots on the restored data, and every table's
-#      row count and the object's bytes match stack A.
+#      restores into it, every table's row count matches stack A, the API
+#      boots on the restored data, and the object's bytes match.
+#
+# Rows are counted while no API runs: a running one adds its own background
+# jobs (ADR-0022), and any difference must mean a restore defect.
 #
 # Both stacks publish the same ports, so they never run at once. Set
 # ROUTIQ_RESTORE_TEST_NO_BUILD=1 when the api images are already built.
@@ -87,11 +90,14 @@ rclone_a() {
 rclone_a copyto /work/receipt.jpg "s:artifacts/$key"
 psql_in "$A" "insert into source_artifacts (id, workspace_id, storage_key, sha256, mime_type, size_bytes, uploaded_by_principal_id)
   values ('$artifact', '$ws', '$key', '$sum', 'image/jpeg', 200000, '$principal')" >/dev/null
+compose_a stop api >/dev/null 2>&1
 psql_in "$A" "$COUNTS_SQL" >"$WORK/counts-a.txt"
 grep -q '^public.source_artifacts [1-9]' "$WORK/counts-a.txt" || fail "no artifact row on stack A"
 
 step "backup, verify, drill"
 backup="$("$TOOL" backup -p "$A")"
+compose_a start api >/dev/null 2>&1
+wait_healthy
 "$TOOL" verify -p "$A" --backup "$backup"
 "$TOOL" drill -p "$A" --backup "$backup"
 grep -q '^ok ' "$DEST/$A/last-drill.txt" || fail "drill left no ok report"
@@ -158,13 +164,14 @@ ln -s "$DEST/$A/objects" "$DEST/$B/objects"
 [ ${#build_flag[@]} -eq 0 ] || compose_b build api >/dev/null
 compose_b up -d --wait postgres storage
 "$TOOL" restore -p "$B" --backup "$backup"
-compose_b up -d --wait
-wait_healthy
-
 psql_in "$B" "$COUNTS_SQL" >"$WORK/counts-b.txt"
 # Any difference is a restore defect.
 diff -u "$WORK/counts-a.txt" "$WORK/counts-b.txt" || fail "row counts differ between the original and the restore"
 echo "ok: $(wc -l <"$WORK/counts-b.txt") tables, identical row counts"
+
+compose_b up -d --wait
+wait_healthy
+echo "ok: the api boots on the restored data"
 
 network="$(docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{$n}}{{end}}' "$(compose_b ps -q storage)")"
 rclone_a copyto "s:artifacts/$key" /work/restored.jpg
