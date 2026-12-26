@@ -391,6 +391,7 @@ describe("pr-evidence", () => {
     expect(changesBehaviour(["AGENTS.md", "tools/guards/rules.ts", "apps/web/src/x.test.tsx"])).toBe(false);
     expect(changesBehaviour(webChange)).toBe(true);
     expect(changesBehaviour(apiChange)).toBe(true);
+    expect(changesBehaviour(["apps/console/src/auth/SignInPage.tsx"])).toBe(true);
     expect(evidenceProblems("", ["docs/adr/0006-x.md"])).toEqual([]);
   });
 

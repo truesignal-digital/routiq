@@ -1,7 +1,8 @@
-# Deploys main to the demo box (deployment spec §3). Runs entirely on the
-# self-hosted runner that lives on the box, so nothing here needs an inbound
-# secret: checkout uses the job token, runtime config comes from an env file
-# on the box that only the runner user can read.
+# Puts the release just merged into main on the testers' site, then publishes
+# its version and summary on GitHub (docs/howto/releasing.md). The deploy runs
+# on the self-hosted runner that lives on the box, so nothing here needs an
+# inbound secret: checkout uses the job token, runtime config comes from an env
+# file on the box that only the runner user can read.
 name: Deploy demo
 
 on:
@@ -29,23 +30,47 @@ env:
   COMPOSE: docker compose -p routiq-demo -f docker-compose.demo.yml
 
 jobs:
-  deploy:
-    # workflow_run also fires for failed CI runs; only a green one may reach the box.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: [self-hosted, demo]
-    timeout-minutes: 30
-
+  version:
+    name: Check the version
+    # workflow_run also fires for failed CI runs, and for a fork's pull request
+    # whose branch is called main; only a green push to main may reach the box.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
           # Deploy exactly the commit CI validated, not whatever main points at now.
           ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Read the version this commit releases
+        id: release
+        run: |
+          set -euo pipefail
+          version=$(node tools/release.ts version)
+          { echo "version=$version"; echo "sha=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
 
-      # The web image cannot read git (.git is dockerignored), so the commit
-      # reaches its version meta tag as a build arg (#601). Short, like a local
-      # build's fallback. GITHUB_ENV keeps it for the rebuild in "Switch containers".
-      - name: Stamp the app version
-        run: echo "ROUTIQ_VERSION=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+  deploy:
+    needs: version
+    runs-on: [self-hosted, demo]
+    timeout-minutes: 30
+    # The web image cannot read git (.git is dockerignored), so the version
+    # reaches its meta tag as a build arg (#601).
+    env:
+      ROUTIQ_VERSION: ${{ needs.version.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
 
       - name: Build images
         run: $COMPOSE build
@@ -131,6 +156,10 @@ jobs:
           for attempt in $(seq 1 10); do
             if curl -fsS --max-time 5 "$url/health"; then
               echo "public URL healthy: $url"
+              page=$(curl -fsS --max-time 5 "$url/")
+              grep -qF "name=\"routiq-version\" content=\"$ROUTIQ_VERSION\"" <<<"$page" \
+                || { echo "::error::$url does not serve $ROUTIQ_VERSION"; exit 1; }
+              echo "$url serves $ROUTIQ_VERSION"
               exit 0
             fi
             echo "attempt $attempt failed, retrying in 5s"
@@ -151,3 +180,30 @@ jobs:
       - name: Prune orphaned build layers
         if: always()
         run: docker image prune -f
+
+  # Last, so a version is published only once it runs on the testers' site.
+  # Deploying the same release again finds it published and changes nothing.
+  publish:
+    name: Publish the version
+    needs: [version, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - name: Tag the commit and publish its summary
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --json url --jq .url; then
+            echo "$VERSION is already published"
+            exit 0
+          fi
+          gh release create "$VERSION" --target "$SHA" --title "$VERSION" --notes-file "docs/releases/$VERSION.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
