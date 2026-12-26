@@ -208,6 +208,18 @@ describe("importing vehicles", () => {
     expect(new Set(receipts.map((receipt) => receipt.origin))).toEqual(new Set(["CSV_IMPORT"]));
   });
 
+  it("still matches what was confirmed after somebody corrects an imported price", async () => {
+    const importId = await readyToConfirm();
+    await ok(confirm(importId));
+    await runAll();
+    const [vehicle] = await vehicles();
+    await ok(send("update-asset-details", { assetId: vehicle!.id, acquisitionAmountMinor: 1 }, { expectedVersion: vehicle!.rowVersion }));
+    expect((await read(importId)).result).toMatchObject({
+      totals: { acquisitionAmount: 311_400_000 },
+      agreedTotals: { acquisitionAmount: 311_400_000 },
+    });
+  });
+
   it("carries on after row 7 when the server stopped, without saving a vehicle twice", async () => {
     const importId = await readyToConfirm();
     await ok(confirm(importId));
