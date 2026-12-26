@@ -1,0 +1,112 @@
+{
+  "common": {
+    "close": "Close",
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "brand": {
+    "badge": "Platform",
+    "console": "Platform console"
+  },
+  "language": {
+    "label": "Language",
+    "frShort": "FR",
+    "fr": "Français",
+    "enShort": "EN",
+    "en": "English"
+  },
+  "form": {
+    "errors": {
+      "required": "This field is required.",
+      "number": "Enter a number.",
+      "min": "Enter at least {min}.",
+      "max": "Enter at most {max}."
+    }
+  },
+  "password": {
+    "show": "Show the password"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "lead": "This console is for ROUTIQ staff only.",
+    "username": "Username",
+    "password": "Password",
+    "continue": "Continue",
+    "checking": "Checking…",
+    "ended": "Your session has ended. Sign in again."
+  },
+  "code": {
+    "title": "Verification code",
+    "lead": "Open your authenticator app and type the code it shows for ROUTIQ.",
+    "label": "Six-digit code",
+    "invalid": "Type the six digits of the code.",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "startAgain": "Back to password"
+  },
+  "setup": {
+    "greeting": "Hello {name}",
+    "opening": "Opening your link…",
+    "passwordLead": "Choose the password for your account. Your username is {username}.",
+    "linkUntil": "This link works until {time}.",
+    "password": "New password",
+    "passwordHint": "At least {min} characters. A sentence you can remember works well.",
+    "again": "Confirm the password",
+    "tooShort": "The password needs at least {min} characters.",
+    "tooLong": "The password can have at most {max} characters.",
+    "mismatch": "The two passwords are not the same.",
+    "continue": "Continue",
+    "saving": "Saving…",
+    "scanTitle": "Link your phone",
+    "scanLead": "Scan this QR code with an authenticator app, such as Google Authenticator. It will show a new code every 30 seconds.",
+    "openApp": "Add to the app on this phone",
+    "qr": "QR code to scan with your authenticator app",
+    "secret": "If you cannot scan it, type this key into the app:",
+    "copy": "Copy the key",
+    "copied": "Key copied",
+    "copyFailed": "Copying did not work. Select the key to copy it.",
+    "finish": "Finish and open the console",
+    "finishing": "Opening…",
+    "deadTitle": "This link no longer works",
+    "deadBody": "A link works once and lasts one hour. Ask a colleague with access to the server for a new one.",
+    "missingTitle": "Open your link again",
+    "missingBody": "For your security, this page does not keep the link. Open it again from your colleague's message. If it no longer works, ask for a new one.",
+    "toSignIn": "Go to sign-in"
+  },
+  "shell": {
+    "menu": "Open the menu",
+    "navigation": "Navigation",
+    "home": "Home",
+    "signedInAs": "Account: {username}",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…"
+  },
+  "home": {
+    "greeting": "Hello {name}",
+    "account": "Account",
+    "ends": "Session ends",
+    "endsHint": "You will then need to sign in again with your password and a code."
+  },
+  "unreachable": {
+    "title": "Console unreachable"
+  },
+  "failed": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. Reload it to try again.",
+    "reload": "Reload the page"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address does not match any page of the console.",
+    "home": "Go to home"
+  },
+  "errors": {
+    "SIGN_IN_REFUSED": "Sign-in refused. Check your username and password. After several failed tries, an account is locked for a few minutes. If it is still refused, ask a colleague with access to the server for help.",
+    "CODE_REFUSED": "Code refused. Wait for the next code in your app, then try again. If it is still refused, check that your phone sets its time automatically.",
+    "STEP_EXPIRED": "The time to type the code has run out. Start again with your password.",
+    "ACCOUNT_LOCKED": "This account is locked after several failed tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "ACCOUNT_LOCKED_FOR_NOW": "This account is locked after several failed tries. Try again later.",
+    "ACCOUNT_CLOSED": "This account is closed after too many refused codes. A colleague must reset it on the server.",
+    "UNREACHABLE": "The console is not answering. Check your internet connection. If it works, try again in a few minutes."
+  }
+}

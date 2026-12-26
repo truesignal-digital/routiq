@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   # Deliberately one job: branch protection needs a single stable required
@@ -61,6 +62,17 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # Only a release/vX.Y.Z branch with a complete summary goes into main
+      # (docs/howto/releasing.md). Here, not in a job of its own, because `ci`
+      # is the check branch protection requires.
+      - name: Check the release version and its summary
+        if: github.base_ref == 'main'
+        run: node tools/release.ts check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm typecheck
@@ -98,6 +110,8 @@ jobs:
 
       - run: pnpm --filter @routiq/web build
 
+      - run: pnpm --filter @routiq/console build
+
       # First-load size ceilings from tools/metrics; they may only go down
       # unless a raise is recorded with its reason.
       - run: pnpm metrics
@@ -108,8 +122,12 @@ jobs:
         run: docker compose config -q
 
       # The production stack and its box scripts (docs/howto/production-box.md).
-      # The example env file stands in for the box's real one.
+      # The example env files stand in for the box's real ones. The Console is
+      # behind a profile and off by default, so both forms are checked, the
+      # first without its env file, as on a server that has no Console.
       - name: Validate the production stack
         run: |
           ROUTIQ_ENV_FILE=ops/prod/prod.env.example docker compose -f docker-compose.prod.yml config -q
+          ROUTIQ_ENV_FILE=ops/prod/prod.env.example ROUTIQ_CONSOLE_ENV_FILE=ops/prod/console.env.example \
+            docker compose -f docker-compose.prod.yml --profile console config -q
           shellcheck ops/prod/*.sh

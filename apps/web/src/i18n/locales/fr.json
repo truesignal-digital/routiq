@@ -101,6 +101,7 @@
     }
   },
   "errors": {
+    "WARRANTY_NOT_CURRENT": "Cette garantie a déjà été corrigée ou arrêtée. Ouvrez la version la plus récente.",
     "AUTH_INVALID_CREDENTIALS": "Nom d'utilisateur ou code PIN incorrect.",
     "VALIDATION_FAILED": "Veuillez vérifier les champs saisis.",
     "NETWORK_ERROR": "Connexion impossible. Vérifiez votre réseau et réessayez.",
@@ -210,6 +211,43 @@
     "countStoreChanged": "La quantité en magasin a changé pendant que vous comptiez : votre inventaire n'a pas été enregistré. Recomptez l'étagère, vérifiez le nombre, puis enregistrez."
   },
   "assets": {
+    "warranties": {
+      "title": "Garanties",
+      "one": "Garantie",
+      "supplier": "Fournisseur",
+      "startDate": "Début de garantie",
+      "endDate": "Fin de garantie",
+      "kmLimit": "Limite en km",
+      "kmLimitHelp": "Le kilométrage au compteur où la garantie s'arrête. Laissez vide s'il n'y a pas de limite.",
+      "noKmLimit": "Pas de limite",
+      "km": "{km, number} km",
+      "note": "Ce qui est couvert",
+      "noteHelp": "Par exemple : moteur et boîte de vitesses.",
+      "files": "Papiers de la garantie",
+      "filesKept": "Sans nouveau fichier, ceux déjà joints sont gardés.",
+      "noFiles": "Aucun fichier joint.",
+      "endBeforeStart": "La fin ne peut pas être avant le début.",
+      "endReason": "Motif de l'arrêt",
+      "endedDate": "Arrêtée le",
+      "plannedEnd": "Fin prévue",
+      "endHint": "La garantie de {supplier} s'arrête aujourd'hui. Elle reste dans l'historique.",
+      "until": "Jusqu'au {date}",
+      "untilOrKm": "Jusqu'au {date} ou {km, number} km, au premier des deux",
+      "endedOn": "Arrêtée le {date}",
+      "kmUnknown": "Aucun relevé de compteur : seules les dates comptent. Relevez le compteur pour vérifier la limite en km.",
+      "kmUnknownShort": "Aucun relevé de compteur : seules les dates comptent.",
+      "kmPassed": "Le compteur a dépassé {km, number} km : cette garantie ne couvre plus le véhicule.",
+      "replaced": "Remplacée",
+      "replacedNote": "Cette version a été remplacée. Elle est gardée telle quelle.",
+      "loadFailed": "Impossible de charger les garanties.",
+      "state": {
+        "IN_FORCE": "En cours",
+        "NOT_STARTED": "Pas encore commencée",
+        "EXPIRED": "Expirée",
+        "KM_PASSED": "Limite en km dépassée",
+        "ENDED": "Arrêtée"
+      }
+    },
     "lookup": {
       "example": "Ex. : VH003 ou LT 482 AB",
       "label": "Ouvrir un véhicule par son code ou sa plaque",
@@ -239,6 +277,9 @@
     },
     "notify": {
       "success": {
+        "warrantyRecorded": "Garantie enregistrée",
+        "warrantyCorrected": "Garantie corrigée",
+        "warrantyEnded": "Garantie arrêtée",
         "registered": "Actif enregistré",
         "commissioned": "Actif mis en service",
         "assigned": "Actif affecté",
@@ -2708,6 +2749,9 @@
       "unavailable": "Non disponible"
     },
     "event": {
+      "warranty-recorded": "Garantie ajoutée",
+      "warranty-corrected": "Garantie corrigée",
+      "warranty-ended": "Garantie arrêtée",
       "other": "Autre modification",
       "activity-created": "Activité créée",
       "activity-closed": "Activité clôturée",
@@ -2769,6 +2813,10 @@
       "note-acknowledged": "Note marquée comme vue"
     },
     "field": {
+      "startDate": "début",
+      "endDate": "fin",
+      "kmLimit": "limite en km",
+      "supplierName": "fournisseur",
       "status": "statut",
       "completeness": "complétude",
       "completenessCodes": "motifs de complétude",
@@ -3074,6 +3122,23 @@
     }
   },
   "commands": {
+    "record-warranty": {
+      "label": "Ajouter une garantie",
+      "short": "Garantie",
+      "submit": "Enregistrer la garantie",
+      "submitting": "Enregistrement…",
+      "correct": {
+        "label": "Corriger la garantie",
+        "short": "Corriger",
+        "submit": "Enregistrer la correction"
+      }
+    },
+    "end-warranty": {
+      "label": "Mettre fin à la garantie",
+      "short": "Mettre fin",
+      "submit": "Mettre fin à la garantie",
+      "submitting": "Enregistrement…"
+    },
     "register-asset": {
       "label": "Enregistrer un actif",
       "submit": "Enregistrer l'actif",
@@ -4077,6 +4142,9 @@
       "loadMore": "Charger plus",
       "open": "Ouvrir",
       "event": {
+        "warranty-recorded": "Garantie ajoutée",
+        "warranty-corrected": "Garantie corrigée",
+        "warranty-ended": "Garantie arrêtée",
         "asset-registered": "Véhicule enregistré",
         "asset-commissioned": "Mis en service",
         "asset-assigned": "{change, select, branch {Rattaché à l'agence {branch}} custodian {Nouveau chauffeur attitré : {custodian}} cleared {Chauffeur attitré retiré} other {Affectation modifiée}}",
@@ -4126,7 +4194,7 @@
       "notFound": "Indisponible",
       "notFoundHint": "Cet enregistrement n'existe pas, est hors de vos agences ou n'est pas consultable avec votre rôle.",
       "retry": "Réessayer",
-      "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
+      "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} warranty {Retour à la garantie} note {Retour à la note} other {Retour aux relevés}}",
       "workOrderTitle": "Ordre de travail {ref}",
       "workOrderEyebrow": "Ordre de travail {ref}",
       "issueTitle": "Problème {ref}",
@@ -4235,6 +4303,9 @@
       }
     },
     "actions": {
+      "add-warranty": {
+        "description": "Qui couvre le véhicule, et jusqu'à quand."
+      },
       "log-fuel": {
         "description": "Le carburant payé pour ce véhicule, avec le compteur.",
         "descriptionWithoutReading": "Le carburant payé pour ce véhicule."

@@ -1,3 +1,4 @@
+import { consoleBoundaryViolations } from "./console-boundary.js";
 import { migrationIntegrity, migrationsBehindBase } from "./migrations.js";
 import { moduleBoundaryViolations } from "./module-boundaries.js";
 import { isTestFile, matchFile, matchLines, type SourceFile, type Violation } from "./scan.js";
@@ -16,11 +17,13 @@ export interface Rule {
   check(files: readonly SourceFile[]): Violation[];
 }
 
-const SOURCE = /^(apps\/(api|web)\/src|apps\/api\/scripts|packages\/(contracts|domain)\/src)\/.+\.tsx?$/;
+const SOURCE = /^(apps\/(api|web|console)\/src|apps\/api\/scripts|packages\/(contracts|domain)\/src)\/.+\.tsx?$/;
 
 const isSource = (path: string) => SOURCE.test(path);
 const isProductionSource = (path: string) => isSource(path) && !isTestFile(path);
 const isWebProduction = (path: string) => path.startsWith("apps/web/src/") && isProductionSource(path);
+/** Every screen we draw: the company app's and the Console's (ADR-0020). */
+const isUiProduction = (path: string) => /^apps\/(web|console)\/src\//.test(path) && isProductionSource(path);
 const isApiProduction = (path: string) => path.startsWith("apps/api/src/") && isProductionSource(path);
 const isPackageManifest = (path: string) => /(^|\/)package\.json$/.test(path);
 
@@ -54,12 +57,16 @@ const WRITE_OWNERS = [
   "apps/api/src/test/",
   // Sessions and credentials are authentication state, not business records.
   "apps/api/src/auth/local.ts",
+  // Our own staff's accounts belong to no company, so no receipt can hold them (ADR-0006, ADR-0020).
+  "apps/api/src/auth/operators.ts",
+  // The app's own usage and error events, written in batches outside the commands they describe (ADR-0011).
+  "apps/api/src/observability/telemetry.ts",
 ];
 
 function schemaTables(files: readonly SourceFile[]): string[] {
   const schema = files.find((file) => file.path === "apps/api/src/db/schema.ts");
   if (schema === undefined) return [];
-  return [...schema.content.matchAll(/export const (\w+) = pgTable\(/g)].flatMap((match) =>
+  return [...schema.content.matchAll(/export const (\w+) = (?:pgTable|\w+\.table)\(/g)].flatMap((match) =>
     match[1] === undefined ? [] : [match[1]],
   );
 }
@@ -69,7 +76,7 @@ function schemaTableNames(files: readonly SourceFile[]): Map<string, string> {
   const schema = files.find((file) => file.path === "apps/api/src/db/schema.ts");
   if (schema === undefined) return new Map();
   return new Map(
-    [...schema.content.matchAll(/export const (\w+) = pgTable\(\s*"(\w+)"/g)].flatMap((match) =>
+    [...schema.content.matchAll(/export const (\w+) = (?:pgTable|\w+\.table)\(\s*"(\w+)"/g)].flatMap((match) =>
       match[1] === undefined || match[2] === undefined ? [] : [[match[1], match[2]] as const],
     ),
   );
@@ -243,7 +250,7 @@ function appendOnlyWrites(files: readonly SourceFile[]): Violation[] {
 const SMALL_CONTROL =
   /<(?:Button|SelectTrigger|Input|TabsList|AlertDialogAction|AlertDialogCancel|Link|button|a|input|select|summary)\b(?:[^<>]|=>)*?(?:\bsize=["'](?:sm|icon-sm|xs|icon-xs)["']|(?<![\w:/[-])(?:min-h|h|size)-(?:[6-9]|10)(?![\w-]))/;
 
-const CATALOG = /^apps\/web\/src\/i18n\/(locales|presets)\/[^/]+\.json$/;
+const CATALOG = /^apps\/(?:web|console)\/src\/i18n\/(locales|presets)\/[^/]+\.json$/;
 
 /**
  * Where colours are defined (apps/web/DESIGN.md): the tokens in styles.css and
@@ -254,8 +261,8 @@ const TOKEN_FILES = ["apps/web/src/styles.css", "apps/web/src/lib/theme.ts"];
 /** The logo's geometry: mask cut-outs in pure black and white, and the wordmark's capitals. */
 const BRAND = "apps/web/src/components/brand/";
 
-const isWebStyled = (path: string) =>
-  (isWebProduction(path) || /^apps\/web\/src\/.+\.css$/.test(path)) && !path.startsWith(BRAND);
+const isUiStyled = (path: string) =>
+  (isUiProduction(path) || /^apps\/(web|console)\/src\/.+\.css$/.test(path)) && !path.startsWith(BRAND);
 
 /**
  * A hex colour where code writes one (after a quote, a Tailwind `[`, or a CSS
@@ -269,13 +276,16 @@ const RECHARTS_ATTRIBUTE_SELECTOR = /\[(?:stroke|fill)='[^']*'\]/g;
 
 function colourLiterals(files: readonly SourceFile[]): Violation[] {
   return files
-    .filter((file) => isWebStyled(file.path) && !TOKEN_FILES.includes(file.path))
+    .filter((file) => isUiStyled(file.path) && !TOKEN_FILES.includes(file.path))
     .flatMap((file) =>
       matchLines({ ...file, content: file.content.replace(RECHARTS_ATTRIBUTE_SELECTOR, "") }, COLOUR_LITERAL).map(
         (violation) => ({ ...violation, text: (file.content.split("\n")[violation.line - 1] ?? "").trim() }),
       ),
     );
 }
+
+/** Where each app turns a date or an amount into text. */
+const FORMATTERS = ["apps/web/src/lib/format.ts", "apps/console/src/lib/format.ts"];
 
 /**
  * Each catalog key with its line, for the two-space JSON the catalogs are
@@ -347,7 +357,7 @@ export const RULES: readonly Rule[] = [
     fix: "Tailwind 4 is configured in CSS (apps/web/src/styles.css); delete the config file.",
     check: (files) =>
       files
-        .filter((file) => /^apps\/web\/tailwind\.config\./.test(file.path))
+        .filter((file) => /^apps\/(web|console)\/tailwind\.config\./.test(file.path))
         .map((file) => ({ path: file.path, line: 1, text: "tailwind config file" })),
   },
   {
@@ -444,7 +454,7 @@ export const RULES: readonly Rule[] = [
     id: "A38",
     name: "no-sentence-concat",
     fix: "Put the whole sentence in the catalog with ICU arguments: t(\"key\", { name }).",
-    check: linesMatching(/\bt\([^)]*\)\s*\+|\+\s*t\(/, isWebProduction),
+    check: linesMatching(/\bt\([^)]*\)\s*\+|\+\s*t\(/, isUiProduction),
   },
   {
     id: "E1",
@@ -469,7 +479,7 @@ export const RULES: readonly Rule[] = [
     id: "G1",
     name: "no-optimistic-cache",
     fix: "Render server truth plus the command's pending state (ADR-0001); never patch the query cache.",
-    check: linesMatching(/\b(setQueryData|onMutate)\b/, isWebProduction),
+    check: linesMatching(/\b(setQueryData|onMutate)\b/, isUiProduction),
   },
   {
     id: "C1",
@@ -490,7 +500,7 @@ export const RULES: readonly Rule[] = [
     check: linesMatching(
       /from\s+["'][^"']*components\/ui\/toast(\.js)?["']/,
       (path) =>
-        isWebProduction(path) &&
+        isUiProduction(path) &&
         !path.startsWith("apps/web/src/components/ui/") &&
         path !== "apps/web/src/lib/notify.ts" &&
         path !== "apps/web/src/shell/AppShell.tsx",
@@ -502,14 +512,14 @@ export const RULES: readonly Rule[] = [
     fix: "Put the height on TabsList (44 px touch target), never min-h on TabsTrigger.",
     check: (files) =>
       files
-        .filter((file) => isWebProduction(file.path) && file.path.endsWith(".tsx"))
+        .filter((file) => isUiProduction(file.path) && file.path.endsWith(".tsx"))
         .flatMap((file) => matchFile(file, /<TabsTrigger\b[^>]*\bmin-h-/)),
   },
   {
     id: "H9",
     name: "no-native-date-inputs",
     fix: "Use DateField or DateTimeField from components/date-field.tsx (apps/web/AGENTS.md).",
-    check: linesMatching(/\btype\s*=\s*\{?\s*["'`](date|datetime-local)["'`]/, isWebProduction),
+    check: linesMatching(/\btype\s*=\s*\{?\s*["'`](date|datetime-local)["'`]/, isUiProduction),
   },
   {
     id: "H13",
@@ -519,7 +529,7 @@ export const RULES: readonly Rule[] = [
       files
         .filter(
           (file) =>
-            isWebProduction(file.path) &&
+            isUiProduction(file.path) &&
             file.path.endsWith(".tsx") &&
             !file.path.startsWith("apps/web/src/components/ui/"),
         )
@@ -541,7 +551,7 @@ export const RULES: readonly Rule[] = [
     check: linesMatching(
       // A *_TONE(S) constant, a Record from a status type to tones, or an inline tone={status === …}.
       /\b[A-Z][A-Z0-9_]*_TONES?\b|Record<[^,]*[Ss]tatus[^,]*,[^>]*([Tt]one|"(success|warning|info|danger|neutral)")|\btone=\{[^}]*\b(status|state)\s*[!=]==/,
-      (path) => isWebProduction(path) && !/^apps\/web\/src\/[\w-]+\/[A-Z]\w*StatusBadge\.tsx$/.test(path),
+      (path) => isUiProduction(path) && !/^apps\/web\/src\/[\w-]+\/[A-Z]\w*StatusBadge\.tsx$/.test(path),
     ),
   },
   {
@@ -550,7 +560,7 @@ export const RULES: readonly Rule[] = [
     fix: 'A missing value is said in words: notRecorded() from lib/format.ts, or <NotRecorded /> (components/not-recorded.tsx) with onAdd when the viewer may fill it (#306). A value the viewer may not read is left out. Never a bare "—". The one exception is MetricStrip\'s failed-read state.',
     check: (files) => {
       const scoped = files.filter(
-        (file) => isWebProduction(file.path) && file.path !== "apps/web/src/components/metric-strip.tsx",
+        (file) => isUiProduction(file.path) && file.path !== "apps/web/src/components/metric-strip.tsx",
       );
       return [
         // "—" as a whole string literal.
@@ -580,7 +590,7 @@ export const RULES: readonly Rule[] = [
     fix: "Format through lib/format.ts: formatMoney with a sign context (ledger + direction, net, record), not signDisplay or a hand-built Intl.NumberFormat.",
     check: linesMatching(
       /\bnew Intl\.NumberFormat\b|\bsignDisplay\b|\bformatXAF\b/,
-      (path) => isWebProduction(path) && path !== "apps/web/src/lib/format.ts",
+      (path) => isUiProduction(path) && !FORMATTERS.includes(path),
     ),
   },
   {
@@ -590,7 +600,7 @@ export const RULES: readonly Rule[] = [
     check: linesMatching(
       /\bnew Intl\.DateTimeFormat\b|\bIntl\.DateTimeFormat\(|\.toLocale(?:Date|Time)?String\(/,
       // workspace-day.ts reads the workspace's calendar day as numbers (en-CA parts), never shown.
-      (path) => isWebProduction(path) && path !== "apps/web/src/lib/format.ts" && path !== "apps/web/src/lib/workspace-day.ts",
+      (path) => isUiProduction(path) && !FORMATTERS.includes(path) && path !== "apps/web/src/lib/workspace-day.ts",
     ),
   },
   {
@@ -631,7 +641,7 @@ export const RULES: readonly Rule[] = [
     id: "DS-1",
     name: "figures-tabular-sans",
     fix: "Figures (money, counts, record numbers, codes) use `tabular-nums` in the sans face, never `font-mono` or a monospace family (apps/web/DESIGN.md).",
-    check: linesMatching(/\bfont-mono\b|--font-mono\b|\bmonospace\b/, isWebStyled),
+    check: linesMatching(/\bfont-mono\b|--font-mono\b|\bmonospace\b/, isUiStyled),
   },
   {
     id: "DS-2",
@@ -643,7 +653,7 @@ export const RULES: readonly Rule[] = [
     id: "DS-4",
     name: "labels-sentence-case",
     fix: "Write labels, eyebrows and badges in sentence case in the catalog and render them as written; no `uppercase` class or text-transform (apps/web/DESIGN.md). A code the user types in capitals is capitalised in the value, not by CSS.",
-    check: linesMatching(/\buppercase\b|\bsmall-caps\b/, isWebStyled),
+    check: linesMatching(/\buppercase\b|\bsmall-caps\b/, isUiStyled),
   },
   {
     id: "DS-5",
@@ -731,6 +741,12 @@ export const RULES: readonly Rule[] = [
     name: "module-boundaries",
     fix: "Core never imports a module, and a module imports another only when its web manifest lists it in `uses` (AGENTS.md, Core vs modules; #330). Give core a slot the module fills through its manifest (apps/web/src/modules/manifest.ts), move a helper every module shares into core, or wire the module in at the composition entry (apps/web/src/modules/index.ts, router.tsx). Which paths are core, module or composition: tools/guards/module-boundaries.ts.",
     check: moduleBoundaryViolations,
+  },
+  {
+    id: "B2",
+    name: "console-stands-apart",
+    fix: "The Console and the company app are two apps (ADR-0020). The Console takes only the shared primitives from apps/web (SHARED_WITH_CONSOLE in tools/guards/console-boundary.ts); anything that knows a company's session, data or screens stays out. apps/web never imports the Console, and the Console's server opens the database as routiq_console, never through db/client.ts.",
+    check: consoleBoundaryViolations,
   },
   {
     id: "S1",

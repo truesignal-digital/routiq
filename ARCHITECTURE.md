@@ -129,7 +129,7 @@ What differs between the two presets is labels, categories, required fields, and
 Application modules (§2) are also **entitlement units**. One `workspace_modules` table: `(workspace_id, module_code, enabled, enabled_at, enabled_by_command_id)`. Module codes are a fixed registry in code (`ASSETS`, `ACTIVITIES`, `FINANCE`, `MAINTENANCE`, `INVENTORY`, `DOCUMENTS`, `NOTIFICATIONS`, `SCHEDULING` (depends on `ACTIVITIES`, ADR-0012), … future: `TICKETING`, `PAYROLL`, `GPS`), each declaring which commands, reports, and nav sections it owns.
 
 - **Enforcement in one place:** the command pipeline (§5.3) gains one step after authorization — *module enabled for workspace* — and the read API filters reports/nav the same way. No per-feature `if` scattered through handlers.
-- **Enabling is a command** (`EnableModule` / `DisableModule`, platform scope: only our own Vendor Operator runs it, [ADR-0005](docs/adr/0005-module-entitlements-are-platform-scope.md); from the command line today, from the Console once built, [ADR-0020](docs/adr/0020-the-console-reads-setup-only.md); audited) — so "turn ticketing on for this client" is one auditable action, and disabling hides UI without deleting data. `ASSETS` is always on: turning it off, or creating a company without it, is refused (ADR-0020).
+- **Enabling is a command** (`EnableModule` / `DisableModule`, platform scope: only our own Vendor Operator runs it, [ADR-0005](docs/adr/0005-module-entitlements-are-platform-scope.md); from the command line today, from the Console once its screens are built, [ADR-0020](docs/adr/0020-the-console-reads-setup-only.md); audited) — so "turn ticketing on for this client" is one auditable action, and disabling hides UI without deleting data. `ASSETS` is always on: turning it off, or creating a company without it, is refused (ADR-0020).
 - **Flags gate access, never schema.** Every workspace shares one schema; a disabled module's tables are simply empty. Turning a module on later requires no migration or backfill.
 - **Future modules (ticketing, payroll, GPS) plug in as:** new tables + new commands + new module code. The command layer, audit, RBAC, and approval engine are already module-agnostic — this is the modularity the platform sells, and it is why ticketing stays *out of MTP* without being designed out of the product.
 
@@ -397,7 +397,7 @@ AI agent = a **principal with a restricted role**, going through the same comman
 
 | Area | Choice | Why |
 |---|---|---|
-| Repo | pnpm workspace monorepo (`apps/web`, `apps/api`, `packages/contracts`, `packages/domain`) | One dependency graph; shared command schemas |
+| Repo | pnpm workspace monorepo (`apps/web`, `apps/api`, `apps/console`, `packages/contracts`, `packages/domain`) | One dependency graph; shared command schemas |
 | Frontend | Vite + React + TypeScript strict | Owner default; SPA — Next.js adds nothing here |
 | Routing / data | TanStack Router + TanStack Query | Typed routes; Query cache is not offline storage |
 | Forms | React Hook Form + Zod (schemas shared with API) | Long field forms; invariants stay server-side |

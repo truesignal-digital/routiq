@@ -278,6 +278,9 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
       .delete(schema.documents)
       .where(eq(schema.documents.workspaceId, workspace.id));
     await tx
+      .delete(schema.vehicleWarranties)
+      .where(eq(schema.vehicleWarranties.workspaceId, workspace.id));
+    await tx
       .delete(schema.activityAssetSegments)
       .where(eq(schema.activityAssetSegments.workspaceId, workspace.id));
     await tx

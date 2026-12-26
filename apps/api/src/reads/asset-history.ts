@@ -40,6 +40,7 @@ import {
   operationalIssues,
   places,
   principals,
+  vehicleWarranties,
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -188,6 +189,18 @@ const SOURCES: readonly HistorySource[] = [
       from ${documents}
       where ${documents.workspaceId} = ${workspaceId}
         and ${documents.assetId} = ${assetId}`,
+  },
+  {
+    // LIFECYCLE: a warranty is a fact of the vehicle, so it stays with Documents off.
+    entityType: "vehicle_warranty",
+    kind: "LIFECYCLE",
+    kinds: ["LIFECYCLE"],
+    visibleTo: canReadDocuments,
+    subjects: ({ workspaceId, assetId }) => sql`
+      select 'vehicle_warranty'::text, ${vehicleWarranties.id}, 'LIFECYCLE'::text, null::text, null::bigint, null::text
+      from ${vehicleWarranties}
+      where ${vehicleWarranties.workspaceId} = ${workspaceId}
+        and ${vehicleWarranties.assetId} = ${assetId}`,
   },
   {
     entityType: "financial_entry",
@@ -463,6 +476,21 @@ async function pageParams(
         documentNumber: row.documentNumber,
         expiresAt: row.expiresAt,
       });
+    }
+  }
+
+  const warrantyIds = idsOf("vehicle_warranty");
+  if (warrantyIds.length > 0) {
+    for (const row of await tx
+      .select({
+        id: vehicleWarranties.id,
+        supplierName: vehicleWarranties.supplierName,
+        endDate: vehicleWarranties.endDate,
+        kmLimit: vehicleWarranties.kmLimit,
+      })
+      .from(vehicleWarranties)
+      .where(and(eq(vehicleWarranties.workspaceId, workspaceId), inArray(vehicleWarranties.id, warrantyIds)))) {
+      bySubject.set(row.id, { supplierName: row.supplierName, endDate: row.endDate, kmLimit: row.kmLimit });
     }
   }
 

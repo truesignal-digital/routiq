@@ -49,7 +49,8 @@ function currentRoute(): string {
   return routeTemplate(window.location.pathname);
 }
 
-function appVersion(): string {
+/** The release this page came from: "v0.5.0" on a deployed site, a commit in development. */
+export function appVersion(): string {
   return document.querySelector('meta[name="routiq-version"]')?.getAttribute("content")?.slice(0, 40) || "dev";
 }
 
