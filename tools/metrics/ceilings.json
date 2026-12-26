@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 867233,
+    "ceiling": 870744,
     "raises": [
       {
         "date": "2026-10-06",
@@ -421,6 +421,12 @@
         "from": 864273,
         "to": 867233,
         "reason": "Fuel litres (#766): the litres field, the fuel type and tank size on the vehicle form, and litres per 100 km on the Money tab, +2,960 B gzip across all screens. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 867233,
+        "to": 870744,
+        "reason": "The bell (#756): the panel of notices and its fr/en sentences, +3,511 B gzip across all screens. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
@@ -544,7 +550,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 317007,
+    "ceiling": 318249,
     "raises": [
       {
         "date": "2026-10-06",
@@ -911,6 +917,12 @@
         "from": 316267,
         "to": 317007,
         "reason": "Fuel litres (#766): the litres, fuel type and tank size contracts and their fr/en strings load with the first screen, +740 B gzip, about 4 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 317007,
+        "to": 318249,
+        "reason": "The bell (#756): its button, unread count and fr/en sentences load with the first screen, +1,242 B gzip, about 6 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }
