@@ -31,3 +31,9 @@ accounts, sessions and sign-in log of our own staff are authentication state
 too, kept in the `platform` schema. The sign-in change that creates them adds the
 one file that writes them to the allowlist, and teaches `A16` about the
 `platform` schema: today the guard knows only tables defined with `pgTable(`.
+
+**Amended by [ADR-0022](0022-background-work-in-our-own-table.md) (2026-12-25).** Rows
+of `background_jobs` are infrastructure, not business records: they say what the
+server still has to do and hold ids only. The runner takes, renews and finishes
+them without a command. The change that builds the queue adds its one file to the
+allowlist. Whatever a job changes in the business still goes through commands.
