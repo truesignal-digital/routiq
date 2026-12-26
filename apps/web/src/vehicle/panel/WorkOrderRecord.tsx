@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Printer, TriangleAlert } from "lucide-react";
 import type { WorkOrderDetail } from "@routiq/contracts";
+import { StillUnderWarrantyNote } from "@/assets/warranties/StillUnderWarrantyNote.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import { aboutText } from "@/finance/payments/PaymentForm.js";
 import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
@@ -144,6 +145,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
                 )}
           </Note>
         )}
+        <StillUnderWarrantyNote assetId={asset.id} />
 
         <FactList
           rows={[
