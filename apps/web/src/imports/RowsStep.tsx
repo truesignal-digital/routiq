@@ -63,14 +63,17 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
     const matched = new Set(record.sheets.flatMap((sheet) => sheet.columns.flatMap((column) => column.field ?? [])));
     const about = (row: ImportRow) => {
       const main = mainPoint(row);
-      return main === undefined && row.notes.length === 0 ? undefined : [...(main === undefined ? [] : [main]), ...row.notes.map(words.note)].join(". ");
+      const said = [...(main === undefined ? [] : [main]), ...row.notes.map((note) => words.note(note, row.values)), ...(waits(row) ? [t("imports.rows.waits")] : [])];
+      return said.length === 0 ? undefined : said.join(". ");
     };
     const mainPoint = (row: ImportRow) => {
       if (row.failure !== undefined) return errorMessage(i18n, row.failure);
       if (row.issues.length > 0) return row.issues.map(words.issue).join(". ");
       if (row.reason !== undefined) return t(`imports.rows.reasons.${row.reason}`, { line: row.repeats === undefined ? "" : words.line(row.repeats) });
-      return row.waits === true ? t("imports.rows.waits") : undefined;
+      return undefined;
     };
+    // Said last: what is odd about the row is often why it waits.
+    const waits = (row: ImportRow) => row.waits === true && row.failure === undefined && row.issues.length === 0 && row.reason === undefined;
     const cell = (row: ImportRow, code: string) => {
       const value = row.values[code];
       const text = row.original[code];
@@ -111,7 +114,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
         id: "about",
         header: t("imports.rows.note"),
         enableSorting: false,
-        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: 1, phoneWraps: true },
+        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: shown.length + 2, phoneWraps: true },
         cell: ({ row }) => <span className="whitespace-normal">{about(row.original)}</span>,
       },
     ];

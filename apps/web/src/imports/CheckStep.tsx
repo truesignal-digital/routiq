@@ -41,13 +41,14 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
 
   const sheetNames = new Map(record.sheets.map(({ position, name }) => [position, name]));
 
+  const money = new Set(record.fields.filter(({ type }) => type === "amount").map(({ code }) => code));
   const behind = [
     ...(counts.toFix > 0 ? [t("imports.check.toFix", { count: counts.toFix })] : []),
     ...notNeeded(t, counts),
   ];
   const tiles: MetricTile[] = [
     { id: "to-create", label: t(`${own}.toCreate`), value: formatCount(counts.ready) },
-    ...record.totals.map((total) => ({ id: total.field, label: words.field(total.field), ...moneyMetric(total.ready) })),
+    ...record.totals.map((total) => ({ id: total.field, label: words.field(total.field), ...(money.has(total.field) ? moneyMetric(total.ready) : { value: words.value(total.field, total.ready) }) })),
     {
       id: "left-behind",
       label: t("imports.check.leftBehind"),
@@ -103,13 +104,13 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
           <CardContent>
             <ul className="flex list-disc flex-col gap-1.5 ps-5">
               <li>{t("imports.check.noUndo")}</li>
-              {notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-              {counts.waiting > 0 && <li>{t("imports.check.waiting", { count: counts.waiting })}</li>}
               {record.differing > 0 && (
                 <li>{t(i18n.exists(`${own}.differing`) ? `${own}.differing` : "imports.check.differing", { count: record.differing })}</li>
               )}
+              {counts.waiting > 0 && <li>{t("imports.check.waiting", { count: counts.waiting })}</li>}
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
               {record.otherLines > 0 && <li>{t("imports.check.otherLines", { count: record.otherLines })}</li>}
               {sheetsLeft.length > 0 && <li>{t("imports.check.sheetsLeft", { count: sheetsLeft.length, list: sheetsLeft.join(", ") })}</li>}
               {columnsLeft.length > 0 && <li>{t("imports.check.columnsLeft", { count: columnsLeft.length, list: columnsLeft.join(", ") })}</li>}

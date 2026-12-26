@@ -17,10 +17,12 @@ export interface ImportField {
   label?: { labelFr: string; labelEn: string };
   type: "text" | "amount" | "whole" | "year" | "distance" | "decimal" | "date" | "choice";
   required?: true;
+  /** A row can do without it, but a sheet without its column is likely another list. */
+  telling?: true;
   maxLength?: number;
   min?: number;
   max?: number;
-  /** Words a whole number may carry, such as "3 pcs". */
+  /** Words a number may carry, such as "3 pcs" or "45 L". */
   unit?: RegExp;
   /**
    * Worked out by `complete`, never read from a row. Its column only gives the
@@ -29,6 +31,8 @@ export interface ImportField {
   derived?: true;
   /** An amount for one piece: its column has no total. */
   each?: true;
+  /** A quantity whose column is added up like an amount, such as litres. */
+  summed?: true;
   /** An amount that may be below zero: money that came back. */
   signed?: true;
   /** Often written on the first line of a group only. The person says whether the lines below take it. */
@@ -83,7 +87,7 @@ export interface RowIssue {
 export interface ExistingRecord {
   recordId: string;
   /** What the record says where the row says something else. No value: the record has none. An import never changes it. */
-  differs?: readonly { field: string; value?: string | number }[];
+  differs?: readonly { field: string; value?: string | number; day?: string }[];
 }
 
 /** The row still adds something, to a record that says something else and keeps it. */
@@ -202,10 +206,14 @@ export interface RowNote {
     /** The row it repeats differs in a column that is not brought over. */
     | "COLUMN_DIFFERS"
     /** Saved without the vehicle it names, as the person answered. */
-    | "WITHOUT_VEHICLE";
+    | "WITHOUT_VEHICLE"
+    /** More litres than the vehicle's tank holds, so a second person looks at it. */
+    | "ABOVE_TANK";
   field?: string;
   heading?: string;
   value?: string | number;
+  /** The day the record says it. */
+  day?: string;
 }
 
 /**
@@ -253,7 +261,7 @@ export interface ImportKind<Refs = unknown> {
   /** For a row that becomes several records: one group each, in place of `groupBy`. */
   groupsOf?(values: FieldValues, refs: Refs): readonly Record<string, string>[];
   /** Counted from the records themselves, never from what the runner says it did. */
-  saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number> }>;
+  saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number>; waiting?: number }>;
 }
 
 const kinds = new Map<string, ImportKind>();

@@ -91,7 +91,7 @@ function QuestionCard({
           <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
             {about.map((row) => (
               <li key={`${row.sheet}-${row.line}`} className="break-words tabular-nums">
-                {row.cells.length === 0 ? t("imports.rows.dialogTitle", { line: words.line(row) }) : t("imports.columns.line", { line: words.line(row), cells: row.cells.map(({ field, text }) => words.asWritten(field, text)).join(", ") })}
+                {row.cells.length === 0 ? t("imports.rows.dialogTitle", { line: words.line(row) }) : t("imports.columns.line", { line: words.line(row), cells: row.cells.map(({ field, text }) => words.example(field, text)).join(" · ") })}
               </li>
             ))}
             {question.rows > about.length && (

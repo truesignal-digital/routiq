@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Cell, SheetRow } from "./file/cell.js";
 import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, JudgedRow, KindContext, RowGroup, RowInWords, RowIssue, RowNote, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
-import { amountInFile, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
+import { amountInFile, hasTotal, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
 import {
   cellText,
   dateOrder,
@@ -215,8 +215,8 @@ export function evaluateImport<Refs>(input: {
         for (const copy of downwards) copy.last = null;
         for (const { column, field } of known) {
           const cell = row.cells[column.index];
-          if (field.type !== "amount" || cell == null) continue;
-          const amount = amountInFile(cell);
+          if (!hasTotal(field)) continue;
+          const amount = amountInFile(cell, field);
           // The last total of a sheet is its grand total; subtotals come before it.
           if (amount !== undefined) keep(printed, field.code, sheet.position, amount);
         }
@@ -246,7 +246,7 @@ export function evaluateImport<Refs>(input: {
     for (const row of records) {
       const original = originalTexts(row.cells, known);
       for (const { column, field } of known) {
-        const amount = field.type === "amount" && field.each !== true ? amountInFile(row.cells[column.index]) : undefined;
+        const amount = hasTotal(field) ? amountInFile(row.cells[column.index], field) : undefined;
         if (amount !== undefined) keep(inFile, field.code, row.id, amount);
       }
       const read = readRow({ ...row, cells: withCopies(row, copied) }, known, orders, fields, today);
@@ -378,7 +378,7 @@ export function evaluateImport<Refs>(input: {
       saved: count("SAVED"),
     },
     totals: [...fields.values()]
-      .filter((field) => field.type === "amount" && field.each !== true && (field.derived === true || matched.has(field.code)))
+      .filter((field) => hasTotal(field) && (field.derived === true || matched.has(field.code)))
       .map((field) => totalOf(field.code, records, { rows: inFile.get(field.code) ?? new Map(), printed: printed.get(field.code) ?? new Map() })),
     blankLines,
   };
@@ -431,7 +431,7 @@ function notesOn(row: EvaluatedRowInput, known: readonly KnownColumn[], values: 
   // Once the person corrected the row, the file's own calculation is about other numbers.
   if (Object.keys(row.corrections).length === 0) {
     for (const { column, field } of known) {
-      const own = field.derived === true ? amountInFile(row.cells[column.index])?.amount : undefined;
+      const own = field.derived === true ? amountInFile(row.cells[column.index], field)?.amount : undefined;
       if (own !== undefined && values[field.code] !== undefined && own !== values[field.code]) notes.push({ code: "FILE_SAYS", field: field.code, value: own });
     }
   }
@@ -507,7 +507,7 @@ function readCell(field: ImportField, cell: Cell, order: DateOrder | "ASK" | und
     case "year":
       return inRange(parseWhole(cell, field.unit), field);
     case "decimal":
-      return inRange(parseDecimal(cell), field);
+      return inRange(parseDecimal(cell, field.unit), field);
   }
 }
 

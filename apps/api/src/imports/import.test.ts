@@ -591,7 +591,7 @@ describe("importing vehicles", () => {
 
       const again = await start("encore.csv", Buffer.concat([file, Buffer.from("LT 318 EF;04/04/2026;129 000\n")]), director, workspaceId, "READINGS");
       expect((await read(again.importId)).counts).toMatchObject({ ready: 1, existing: 2 });
-      expect((await rows(again.importId)).find((row) => row.line === 4)?.notes).toEqual([{ code: "RECORD_SAYS", field: "value", value: 130360 }]);
+      expect((await rows(again.importId)).find((row) => row.line === 4)?.notes).toEqual([{ code: "RECORD_SAYS", field: "value", value: 130360, day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
     });
 
     it("saves each paper of a vehicle, replaces the older one, and counts the vehicles it was told", async () => {
@@ -1024,6 +1024,61 @@ describe("importing vehicles", () => {
       await ok(send("reopen-period", { periodCode: "2026-03", reason: "Correction" }, { expectedVersion: (await period("2026-03"))?.rowVersion }));
       await ok(reverse());
       expect((await entries()).map(({ month }) => month)).toEqual(["2026-03", "2026-03"]);
+    });
+  });
+
+  describe("fuel with its litres", () => {
+    const HEADING = "Date;Immatriculation;Litres;Montant;Km;Station;Moyen de paiement;Agence";
+    const FILLS = ["12/03/2026;LT 482 KM;150;127 500;84 210;Station Comète;Espèces;Douala", "19/03/2026;LT 482 KM;45,5;38 675;84 960;Station Comète;Espèces;Douala"];
+    async function opened(lines: readonly string[]) {
+      const { importId, response } = await start("carburant.csv", Buffer.from([HEADING, ...lines].join("\n")), director, workspaceId, "FUEL");
+      expect(response.statusCode, response.body).toBe(200);
+      return importId;
+    }
+    /** A vehicle and its tank, from the company's own list. */
+    async function truckWithTank(tank: string) {
+      const file = ["Immatriculation;Type;Agence;Carburant;Réservoir (L)", `LT 482 KM;Camion;Douala;Gasoil;${tank}`];
+      const { importId, response } = await start("parc.csv", Buffer.from(file.join("\n")));
+      expect(response.statusCode, response.body).toBe(200);
+      await answerAll(importId, { "in-service": "NOT_YET" });
+      await ok(confirm(importId));
+      await runAll();
+      expect((await read(importId)).run).toMatchObject({ done: 1, refused: 0 });
+    }
+
+    it("saves the vehicle's tank and fuel type, then each fill with its litres and its odometer", async () => {
+      await truckWithTank("300 L");
+      expect(await vehicles()).toMatchObject([{ fuelTypeCode: "DIESEL", tankLitres: 300 }]);
+
+      const importId = await opened(FILLS);
+      await answerAll(importId);
+      expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 2, waiting: 0 });
+      await ok(confirm(importId));
+      await runAll();
+      const totals = { amountMinor: 166_175, litres: 195.5 };
+      expect((await read(importId)).result).toEqual({ records: 2, agreedRecords: 2, waiting: 0, totals, agreedTotals: totals });
+      const saved = await ctx.db.select().from(financialEntries).where(eq(financialEntries.workspaceId, workspaceId)).orderBy(financialEntries.economicDate);
+      expect(saved.map(({ litres, status }) => [Number(litres), status])).toEqual([[150, "POSTED"], [45.5, "POSTED"]]);
+      const readings = await ctx.db.select().from(meterReadings).where(eq(meterReadings.workspaceId, workspaceId)).orderBy(meterReadings.value);
+      expect(readings.map(({ value }) => Number(value))).toEqual([84_210, 84_960]);
+
+      // The same fills in another file add nothing.
+      const again = await opened([...FILLS, "26/03/2026;LT 482 KM;60;51 000;85 700;Station Comète;Espèces;Douala"]);
+      await answerAll(again);
+      expect((await read(again)).counts).toMatchObject({ total: 3, ready: 1 });
+    });
+
+    it("counts a fill larger than the tank as waiting before the person confirms, and saves it that way", async () => {
+      await truckWithTank("100");
+      const importId = await opened(FILLS);
+      await answerAll(importId);
+      expect((await read(importId)).counts).toMatchObject({ total: 2, ready: 2, waiting: 1, toFix: 0 });
+      expect((await rows(importId)).filter((row) => row.waits === true)).toMatchObject([{ notes: [{ code: "ABOVE_TANK", value: 100 }] }]);
+      await ok(confirm(importId));
+      await runAll();
+      expect(await read(importId)).toMatchObject({ run: { state: "FINISHED", done: 2, refused: 0 }, result: { records: 2, waiting: 1 } });
+      const saved = await ctx.db.select().from(financialEntries).where(eq(financialEntries.workspaceId, workspaceId)).orderBy(financialEntries.economicDate);
+      expect(saved.map(({ litres, status }) => [Number(litres), status])).toEqual([[150, "SUBMITTED"], [45.5, "POSTED"]]);
     });
   });
 });

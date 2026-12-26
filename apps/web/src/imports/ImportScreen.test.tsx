@@ -219,7 +219,7 @@ describe("questions", () => {
   it("names the rows a question is about", async () => {
     const about = [1, 2, 3, 4, 5].map((line) => ({ sheet: 0, line, cells: [{ field: "registrationNumber", text: `CE ${line} AC` }, { field: "acquisitionAmount", text: "4500500" }] }));
     show(openImport({ questions: [{ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 7, about }] }));
-    expect(await screen.findByText("Line 1: CE 1 AC, 4 500 500")).toBeTruthy();
+    expect(await screen.findByText(/^Line 1: CE 1 AC · 4.500.500/)).toBeTruthy();
     expect(screen.getByText("and 2 more rows")).toBeTruthy();
     expect(screen.queryByText("Applies to 7 rows.")).toBeNull();
   });
@@ -235,7 +235,7 @@ describe("questions", () => {
         questions: [{ code: "fuel-twice", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 1, about, suggestion: "LEAVE_OUT", seen: "4f1c0a9be2d37c58" }],
       }),
     );
-    expect(await screen.findByText("Line 8: 28/01/2026, 450 500, Carburant Janv")).toBeTruthy();
+    expect(await screen.findByText(/^Line 8: 28\/01\/2026 · 450.500.FCFA · Carburant Janv$/)).toBeTruthy();
     expect(screen.getByText("1 row seems to repeat fuel already counted fill by fill. Import it?")).toBeTruthy();
     served.after = settled({ rowVersion: 4 });
     await userEvent.click(button("Use No, keep only the fills"));
@@ -394,7 +394,7 @@ describe("check", () => {
     show(settled());
     const card = (await screen.findByText("Price paid: from your total to ours")).closest<HTMLElement>("[data-total]")!;
     expect(amountsIn(card)).toEqual([60_000_000, 10_000_000, 70_000_000, -28_500_000, 41_500_000]);
-    expect(within(card).getByText("1 amount typed as text, which Excel did not add")).toBeTruthy();
+    expect(within(card).getByText("1 figure typed as text, which Excel did not add")).toBeTruthy();
     expect(within(card).getByText("Line 6")).toBeTruthy();
     expect(within(card).getByText("Line 8")).toBeTruthy();
   });
@@ -426,6 +426,73 @@ describe("check", () => {
     expect(amountsIn(second!)).toEqual([18_500_000, 18_500_000]);
   });
 
+  it("adds litres as litres and francs as francs, before and after", async () => {
+    const [parc] = openImport().sheets;
+    const fuel = (over: Partial<ImportResponse>) =>
+      settled({
+        kind: "FUEL",
+        fields: [{ code: "litres", type: "decimal" }, { code: "amountMinor", type: "amount", required: true }],
+        groups: [],
+        sheets: [parc!, { ...parc!, position: 1, name: "Yaoundé" }],
+        totals: [
+          {
+            field: "litres",
+            ready: 6900.3,
+            saved: 0,
+            sheets: [
+              { sheet: 0, toFile: [], file: 0.13, toReady: [{ why: "CHANGED", amount: -0.03, rows: 1, lines: [] }], ready: 0.1 },
+              { sheet: 1, toFile: [], file: 6900.2, toReady: [], ready: 6900.2 },
+            ],
+            unknown: { rows: 0, lines: [] },
+          },
+        ],
+        ...over,
+      });
+    show(fuel({}));
+    const card = (await screen.findByText("Litres: where the total comes from")).closest<HTMLElement>("[data-total]")!;
+    const plain = (some: Iterable<Element>) => [...some].map((one) => one.textContent!.replace(/\s/g, " "));
+    expect(plain(card.querySelector("[data-whole-file]")!.querySelectorAll("dt + dd"))).toEqual(["6,900.33 L", "− 0.03 L", "6,900.3 L"]);
+    expect(plain(document.querySelectorAll('[data-metric="litres"]'))[0]).toContain("6,900.3 L");
+    cleanup();
+
+    const totals = { litres: 6900.3, amountMinor: 5_865_000 };
+    show(fuel({ status: "CONFIRMED", counts: { ...openImport().counts, ready: 0, toFix: 0, saved: 40 }, run: { state: "FINISHED", total: 40, done: 40, refused: 0 }, result: { records: 40, agreedRecords: 40, waiting: 1, totals, agreedTotals: totals } }));
+    expect(await screen.findByText("40 fills saved in Money")).toBeTruthy();
+    expect(screen.getByText("1 of them waits for approval in Money and does not count yet.")).toBeTruthy();
+    expect(screen.getAllByText("6,900.3 L").length).toBeGreaterThan(0);
+  });
+
+  it("says a fill's own km and litres beside what they are compared with", async () => {
+    resetSearch({ step: "rows" });
+    const fields: ImportResponse["fields"] = [{ code: "litres", type: "decimal" }, { code: "odometer", type: "distance" }];
+    const row = importRow({
+      state: "READY",
+      issues: [],
+      original: {},
+      waits: true,
+      values: { litres: 4500, odometer: 121_780 },
+      notes: [{ code: "RECORD_SAYS", field: "odometer", value: 129_100, day: "2026-01-01" }, { code: "ABOVE_TANK", field: "litres", value: 400 }],
+    });
+    show(openImport({ kind: "FUEL", fields, totals: [], questions: [], groups: [], counts: { ...openImport().counts, toFix: 0 } }), { rows: [row] });
+    const said =
+      "Odometer: 121,780 km here, but ROUTIQ already has 129,100 km on 1 January 2026. Check which one is right. 4,500 L, but this vehicle's tank holds 400 L. Check the litres. Will wait for approval";
+    expect((await screen.findAllByText((_, element) => element?.textContent?.replace(/\s/g, " ") === said)).length).toBeGreaterThan(0);
+  });
+
+  it.each(["45,55", "45.55"])("gives the litres of an example row their unit: %s", async (text) => {
+    resetSearch({ step: "questions" });
+    const about = [{ sheet: 0, line: 3, cells: [{ field: "litres", text }, { field: "vehicle", text: "LT 204 CD" }] }];
+    show(openImport({ kind: "FUEL", fields: [{ code: "litres", type: "decimal" }, { code: "vehicle", type: "text" }], questions: [{ code: "litres-decimals", type: "choice", rows: 1, about, options: [{ code: "ROUND" }] }] }));
+    expect(await screen.findByText(/^Line 3: 45.55\sL · LT 204 CD$/)).toBeTruthy();
+  });
+
+  it("says to write the total of two tanks", async () => {
+    resetSearch({ step: "rows" });
+    const problems: ImportResponse["problems"] = [{ field: "tankLitres", code: "UNREADABLE", words: "2 x 300", rows: 5, lines: [{ sheet: 0, line: 9 }] }];
+    show(openImport({ fields: [{ code: "tankLitres", type: "whole" }], problems }));
+    expect(await screen.findByText("write the total in litres. For two 300 L tanks, write 600")).toBeTruthy();
+  });
+
   it("adds the sheets up first, and says which one a gap comes from", async () => {
     const [parc] = openImport().sheets;
     const gap = (amount: number) => ({ why: "FILE_GAP" as const, amount, rows: 0, lines: [] });
@@ -444,7 +511,7 @@ describe("check", () => {
     const card = await whole(sheets);
     expect(amountsIn(card)).toEqual([300_000, 25_000, -50_000, 275_000, 45_000, 320_000]);
     expect(within(card).getByText("Your total is more than your rows. ROUTIQ saves the rows.").closest("dl > div")!.textContent).toContain("Juin");
-    expect(within(card).getByText("3 amounts typed as text, which Excel did not add")).toBeTruthy();
+    expect(within(card).getByText("3 figures typed as text, which Excel did not add")).toBeTruthy();
     cleanup();
 
     // One sheet without a total of its own: the file has none either.
@@ -736,14 +803,14 @@ describe("people, km readings and vehicle documents", () => {
     show(readings, { rows: [row({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: at(4) }], notes: [] })] });
     expect((await screen.findAllByText(/Same vehicle and same day as line 4, with other km/)).length).toBeGreaterThan(0);
     cleanup();
-    show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000 }] })] });
-    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91,000 km that does not fit with this one/)).length).toBeGreaterThan(0);
+    show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000, day: "2026-01-01" }] })] });
+    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91,000 km on 1 January 2026 that does not fit with this one/)).length).toBeGreaterThan(0);
   });
 
   it("says before anything is saved that rows contradict or replace what is there", async () => {
     resetSearch({ step: "check" });
     show(openImport({ kind: "READINGS", totals: [], questions: [], groups: [], differing: 1 }));
-    expect(await screen.findByText("1 reading contradicts a reading already in ROUTIQ. It will be saved: the remark is in Rows.")).toBeTruthy();
+    expect(await screen.findByText(/^1 reading contradicts a reading already in ROUTIQ. If you import without correcting, this vehicle's litres per 100 km and cost per km may stay not known./)).toBeTruthy();
     cleanup();
     show(openImport({ kind: "DOCUMENTS", totals: [], questions: [], groups: [], differing: 2 }));
     expect(await screen.findByText("2 rows replace a document already in ROUTIQ. The old ones stay in the history.")).toBeTruthy();

@@ -124,6 +124,7 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
                 result: {
                   records: counted.records,
                   agreedRecords: agreed.records,
+                  ...(counted.waiting === undefined ? {} : { waiting: counted.waiting }),
                   totals: counted.totals,
                   agreedTotals: agreed.totals,
                 },

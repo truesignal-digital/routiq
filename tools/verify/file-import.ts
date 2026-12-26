@@ -68,7 +68,12 @@ export function fileImport({ page, nav, quiet, shot, t, log, apiGet }: DriveCont
         const card = page.locator(`[data-question="${question.code}"]`);
         const wanted = given[question.code] ?? question.suggestion;
         if (question.type === "date") {
-          await card.getByRole("button").filter({ hasText: /2026/ }).first().click();
+          const day = given[question.code];
+          if (day === undefined) await card.getByRole("button").filter({ hasText: /2026/ }).first().click();
+          else {
+            await card.getByRole("textbox").first().fill(day);
+            await page.keyboard.press("Tab");
+          }
           continue;
         }
         const index = question.options?.findIndex(({ code }) => code === wanted) ?? 0;
@@ -105,7 +110,7 @@ export function fileImport({ page, nav, quiet, shot, t, log, apiGet }: DriveCont
     await shot(`${name}-result`, { caption: "What was saved beside what was confirmed" });
     const { result } = await read();
     log(`result: ${JSON.stringify(result)}`);
-    if (result?.records !== ready || JSON.stringify(result.totals) !== JSON.stringify(result.agreedTotals)) {
+    if (result?.records !== ready || Object.entries(result.agreedTotals).some(([field, agreed]) => result.totals[field] !== agreed)) {
       throw new Error("what was saved is not what was confirmed");
     }
     return result;

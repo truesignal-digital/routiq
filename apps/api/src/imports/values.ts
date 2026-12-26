@@ -107,6 +107,9 @@ export function parseSignedAmount(cell: Cell): Parsed<number> {
   return size.ok ? ok(0 - size.value) : size;
 }
 
+/** The unit behind a quantity of fuel. */
+export const LITRES = /\s*(l|litres?|liters?)\.?\s*$/i;
+
 const TWO_WAYS = /^\d{1,3}[.,]\d{3}$/;
 
 function withoutUnit(cell: Cell, unit: RegExp | undefined): Cell {
@@ -130,12 +133,13 @@ export function parseDistance(cell: Cell): Parsed<number> {
 }
 
 /** A number that may have decimals. "1.500" could be 1.5 or 1 500, so it is asked. */
-export function parseDecimal(cell: Cell): Parsed<number> {
+export function parseDecimal(cell: Cell, unit?: RegExp): Parsed<number> {
   const bad = unusable(cell);
   if (bad) return bad;
-  if (cell.kind === "number") return cell.number < 0 ? no("NEGATIVE") : ok(cell.number);
+  // Excel stores 45.3 as 45.300000000000004.
+  if (cell.kind === "number") return cell.number < 0 ? no("NEGATIVE") : ok(Number(cell.number.toPrecision(12)));
   if (cell.kind !== "text") return no("UNREADABLE");
-  const compact = cell.text.replace(SPACES, "");
+  const compact = cell.text.replace(unit ?? /$^/, "").replace(SPACES, "");
   if (TWO_WAYS.test(compact)) return no("AMBIGUOUS");
   if (!/^\d+([.,]\d+)?$/.test(compact)) return no("UNREADABLE");
   return ok(Number(compact.replace(",", ".")));

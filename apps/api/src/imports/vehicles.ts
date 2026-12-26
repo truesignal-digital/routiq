@@ -5,7 +5,7 @@ import {
   TEMPLATE_FIELDS,
   type TemplateCode,
 } from "@routiq/contracts";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { assets, categories, commands, importRows } from "../db/schema.js";
 import { enabledPresets } from "../templates/registry.js";
 import { dayStart, loadBranches, plateIdentity, text, tidyPlate, type BranchRefs } from "./company.js";
@@ -19,10 +19,11 @@ import {
   type PlannedCommand,
   type RowIssue,
 } from "./kind.js";
-import { plain } from "./values.js";
+import { LITRES, plain } from "./values.js";
 
 export interface VehicleRefs extends BranchRefs {
   assetClasses: readonly ImportChoice[];
+  fuelTypes: readonly ImportChoice[];
   presets: readonly TemplateCode[];
   existing: readonly { id: string; assetCode: string; plate: string | null; chassis: string | null }[];
 }
@@ -62,6 +63,11 @@ const COMMON_CLASS_NAMES: Record<string, readonly string[]> = {
   TRAILER: ["Remorques", "Semi-remorque", "Trailers", "Semi trailer"],
   BUS: ["Autobus", "Autocar", "Car", "Buses", "Coach"],
   VAN: ["Minibus", "Van", "Hiace"],
+};
+
+const FUEL_TYPE_NAMES: Record<string, readonly string[]> = {
+  DIESEL: ["Gas-oil", "Gas oil", "Gazoil", "Gasoil", "Diesel"],
+  PETROL: ["Super", "Super sans plomb", "Gasoline"],
 };
 
 /** On text without accents. ROUTIQ has no way yet to record a sale, so the person decides about these rows. */
@@ -175,6 +181,18 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
       fillsDown: true,
       names: ["Date du relevé", "Date relevé", "Date du kilométrage", "Reading date", "Odometer date"],
     },
+    { code: "fuelTypeCode", type: "choice", choices: refs.fuelTypes, names: ["Carburant", "Type de carburant", "Énergie", "Fuel type", "Fuel"] },
+    {
+      code: "tankLitres",
+      type: "whole",
+      unit: LITRES,
+      min: 1,
+      max: 99_999,
+      names: [
+        "Réservoir", "Réservoir (L)", "Réservoir (litres)", "Capacité réservoir", "Capacité du réservoir", "Capacité réservoir (L)", "Capacité du réservoir (L)", "Volume du réservoir",
+        "Tank", "Tank (L)", "Tank size", "Tank size (L)", "Tank capacity", "Tank capacity (L)", "Fuel tank", "Fuel tank (L)",
+      ],
+    },
     { code: "capacityValue", type: "decimal", min: 0.001, names: ["Capacité", "Charge utile", "Capacity", "Payload"] },
     { code: "capacityUnit", type: "choice", choices: UNITS, names: ["Unité de capacité", "Unité", "Capacity unit", "Unit"] },
     ...custom.map((def): ImportField => ({
@@ -204,18 +222,21 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
   groupBy: ["branch", "assetClass"],
 
   async load(tx, auth) {
-    const classRows = await tx
-      .select({ code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
+    const choices = await tx
+      .select({ kind: categories.kind, code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
       .from(categories)
-      .where(and(eq(categories.workspaceId, auth.workspaceId), eq(categories.kind, "ASSET_CLASS"), eq(categories.active, true)))
+      .where(and(eq(categories.workspaceId, auth.workspaceId), inArray(categories.kind, ["ASSET_CLASS", "FUEL_TYPE"]), eq(categories.active, true)))
       .orderBy(asc(categories.code));
     // Every vehicle of the company, also outside this person's branches: a plate is unique across all of them.
     const existing = await tx
       .select({ id: assets.id, assetCode: assets.assetCode, plate: assets.registrationNumber, chassis: assets.chassisNumber })
       .from(assets)
       .where(eq(assets.workspaceId, auth.workspaceId));
+    const named = (kind: string, names: Record<string, readonly string[]>): ImportChoice[] =>
+      choices.filter((row) => row.kind === kind).map(({ code, labelFr, labelEn }) => ({ code, labelFr, labelEn, names: names[code] ?? [] }));
     return {
-      assetClasses: classRows.map((row) => ({ ...row, names: COMMON_CLASS_NAMES[row.code] ?? [] })),
+      assetClasses: named("ASSET_CLASS", COMMON_CLASS_NAMES),
+      fuelTypes: named("FUEL_TYPE", FUEL_TYPE_NAMES),
       ...(await loadBranches(tx, auth)),
       presets: await enabledPresets(tx, auth.workspaceId),
       existing,
@@ -405,6 +426,15 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
           observedAt: dayStart(readingDate, timezone),
           source: "MANUAL",
         },
+      });
+    }
+    if (values["fuelTypeCode"] !== undefined || values["tankLitres"] !== undefined) {
+      planned.push({
+        name: "update-asset-details",
+        version: 2,
+        payload: { assetId: recordId, ...optional("fuelTypeCode"), ...optional("tankLitres") },
+        // The last command that changed the vehicle: it says which version of it this one changes.
+        after: commissionedOn === undefined ? "register-asset" : "commission-asset",
       });
     }
     return planned;

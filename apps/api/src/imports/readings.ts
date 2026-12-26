@@ -1,14 +1,12 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { commands, importRows, meterReadings } from "../db/schema.js";
-import { currentBusinessDate } from "../reads/business-date.js";
-import { workspaceTimezone } from "../reads/workspace-day.js";
 import { dayStart, loadFleet, settleVehicle, text, vehicleNamed, VEHICLE_NAMES, type FleetVehicle } from "./company.js";
 import { registerImportKind, type FieldValues, type ImportField, type ImportKind } from "./kind.js";
+import { loadOdometers, ODOMETER_NAMES, readingAgainst, type Odometers } from "./odometers.js";
 
 export interface ReadingRefs {
   fleet: readonly FleetVehicle[];
-  /** The odometer readings that count today, by vehicle, oldest first. */
-  readings: ReadonlyMap<string, readonly { id: string; day: string; value: number }[]>;
+  readings: Odometers;
 }
 
 const FIELDS: readonly ImportField[] = [
@@ -27,10 +25,7 @@ const FIELDS: readonly ImportField[] = [
     code: "value",
     type: "distance",
     required: true,
-    names: [
-      "Kilométrage", "Km", "Compteur", "Km compteur", "Kilométrage compteur", "Kilométrage actuel", "Index", "Index km", "Relevé", "Odometer", "Mileage",
-      "Odometer reading", "Reading",
-    ],
+    names: ODOMETER_NAMES,
   },
 ];
 
@@ -45,19 +40,7 @@ export const readingKind: ImportKind<ReadingRefs> = {
   groupBy: [],
 
   async load(tx, auth) {
-    const timezone = await workspaceTimezone(tx, auth.workspaceId);
-    const rows = await tx
-      .select({ id: meterReadings.id, assetId: meterReadings.assetId, value: meterReadings.value, observedAt: meterReadings.observedAt })
-      .from(meterReadings)
-      .where(and(eq(meterReadings.workspaceId, auth.workspaceId), eq(meterReadings.readingType, "ODOMETER"), isNull(meterReadings.supersededById)))
-      .orderBy(asc(meterReadings.observedAt), asc(meterReadings.createdAt));
-    const readings = new Map<string, { id: string; day: string; value: number }[]>();
-    for (const { id, assetId, value, observedAt } of rows) {
-      const own = readings.get(assetId) ?? [];
-      own.push({ id, day: currentBusinessDate(observedAt, timezone), value: Number(value) });
-      readings.set(assetId, own);
-    }
-    return { fleet: await loadFleet(tx, auth), readings };
+    return { fleet: await loadFleet(tx, auth), readings: await loadOdometers(tx, auth) };
   },
 
   fields: () => FIELDS,
@@ -86,10 +69,8 @@ export const readingKind: ImportKind<ReadingRefs> = {
     const known = (refs.readings.get(vehicle.id) ?? []).filter((reading) => reading.id !== ownRecordId);
     const same = known.find((reading) => reading.day === day && reading.value === value);
     if (same !== undefined) return { recordId: same.id };
-    // A distance that goes down makes the kilometres driven unknown. Said here, and never a reason to refuse the reading.
-    // A file has no hour, so nothing says which of two readings of one day came first.
-    const against = known.find((reading) => reading.day === day || (reading.day < day ? reading.value > value : reading.value < value));
-    return { differs: against === undefined ? [] : [{ field: "value", value: against.value }] };
+    const against = readingAgainst(known, day, value);
+    return { differs: against === undefined ? [] : [{ field: "value", value: against.value, day: against.day }] };
   },
 
   plan(values, recordId, { refs, timezone }) {

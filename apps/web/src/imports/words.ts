@@ -1,6 +1,6 @@
 import type { ImportPlace, ImportResponse, ImportRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
-import { formatCount, formatDate, formatDateInput, formatMoney, localizedLabel, moneyFigure } from "../lib/format.js";
+import { formatCount, formatDate, formatDateInput, formatLitres, formatMoney, localizedLabel, moneyFigure } from "../lib/format.js";
 import "./catalog.js";
 import type { ImportField, ImportQuestion } from "./useImports.js";
 
@@ -18,15 +18,25 @@ export interface ImportWords {
   /** Which rows, by the first of their lines. `named` is false where the sheet is already said. */
   lines: (some: { rows: number; lines: readonly ImportPlace[] }, named?: boolean) => string;
   issue: (issue: ImportRow["issues"][number]) => string;
-  note: (note: ImportRow["notes"][number]) => string;
+  note: (note: ImportRow["notes"][number], values: ImportRow["values"]) => string;
   /** A cell as the person sees it in Excel: the day first, francs in groups of three, and a decimal comma in French. */
   asWritten: (code: string, text: string) => string;
+  /** A cell shown without its column's name, so a figure carries its unit. */
+  example: (code: string, text: string) => string;
 }
 
 /** Problems that name another row of the file. */
 const ABOUT_ANOTHER_LINE = new Set(["REPEAT_DIFFERS", "DIFFERS_FROM_LINE"]);
 
 const NUMBERS: ReadonlySet<ImportField["type"]> = new Set(["amount", "whole", "distance", "decimal"]);
+
+const LITRES = "litres";
+
+/** Every decimal the file has, since the second one is what the person is asked about. */
+function exactLitres(litres: number, language: string): string {
+  const [whole = "0", decimals = ""] = String(litres).split(".");
+  return decimals.length <= 1 ? formatLitres(litres, language) : `${formatCount(Number(whole), language)}${language.startsWith("fr") ? "," : "."}${decimals}\u00A0L`;
+}
 
 /** Questions the frame asks about any file. The others belong to the kind of record. */
 const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order", "fill-down"]);
@@ -55,6 +65,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     if (type === "date") return formatDate(String(raw));
     if (type === "amount" && typeof raw === "number") return formatMoney(raw);
     if (type === "whole" && typeof raw === "number") return formatCount(raw);
+    if (code === LITRES && typeof raw === "number") return exactLitres(raw, i18n.language);
     if (type === "distance" && typeof raw === "number") return `${formatCount(raw)} km`;
     return String(raw);
   };
@@ -74,6 +85,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
 
   const problem = (code: string, field?: string) => {
     if (code === "UNREADABLE" && field !== undefined && known.get(field)?.type === "date") return t("imports.problems.UNREADABLE_DATE");
+    if (field !== undefined && i18n.exists(`${own}.problemsOf.${field}.${code}`)) return t(`${own}.problemsOf.${field}.${code}`);
     if (i18n.exists(`${own}.problems.${code}`)) return t(`${own}.problems.${code}`);
     return i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
   };
@@ -97,11 +109,13 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
 
   const recordSays = (about: string, empty: boolean) =>
     [`${own}.saysOf.${about}`, `${own}.${empty ? "saysEmpty" : "says"}`].find((key) => i18n.exists(key)) ?? `imports.notes.${empty ? "RECORD_EMPTY" : "RECORD_SAYS"}`;
-  const note: ImportWords["note"] = ({ code, field: about = "", heading = "", value: other }) =>
+  const note: ImportWords["note"] = ({ code, field: about = "", heading = "", value: other, day }, values) =>
     t(code === "RECORD_SAYS" ? recordSays(about, other === undefined) : `imports.notes.${code}`, {
       field: about === "" ? "" : field(about),
       heading,
       value: other === undefined ? "" : value(about, other),
+      day: day === undefined ? "" : formatDate(day),
+      own: values[about] === undefined ? "" : value(about, values[about]),
     });
 
   // Three decimals could be thousands: those stay as they are in the file.
@@ -112,9 +126,16 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     return NUMBERS.has(type) && i18n.language.startsWith("fr") && /^-?\d+\.\d{1,2}$/.test(text) ? text.replace(".", ",") : text;
   };
 
+  const example: ImportWords["example"] = (code, text) => {
+    const type = known.get(code)?.type;
+    const figure = type === "decimal" ? /^\d+([.,]\d{1,2})?$/ : /^-?\d+$/;
+    return type !== undefined && NUMBERS.has(type) && figure.test(text) ? value(code, Number(text.replace(",", "."))) : asWritten(code, text);
+  };
+
   return {
     note,
     asWritten,
+    example,
     field,
     value,
     heading,

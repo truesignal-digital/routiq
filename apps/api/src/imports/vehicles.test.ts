@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { updateAssetDetailsPayload } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
 import { evaluateImport, type EvaluatedRowInput } from "./evaluate.js";
 import { readImportFile } from "./file/read-file.js";
@@ -11,6 +12,10 @@ const REFS: VehicleRefs = {
   assetClasses: [
     { code: "TRUCK", labelFr: "Camion", labelEn: "Truck" },
     { code: "TRAILER", labelFr: "Remorque", labelEn: "Trailer" },
+  ],
+  fuelTypes: [
+    { code: "DIESEL", labelFr: "Gasoil", labelEn: "Diesel" },
+    { code: "PETROL", labelFr: "Essence", labelEn: "Petrol" },
   ],
   branches: [branch("DLA", "Douala"), branch("YDE", "Yaoundé"), branch("BFS", "Bafoussam")],
   onlyBranch: undefined,
@@ -38,6 +43,11 @@ function run(name: string, { answers = {}, refs = {}, change = () => ({}) }: Set
   return { ...result, sheets, line: (line: number) => result.rows.find((row) => row.line === line) };
 }
 
+const says = (row: EvaluatedRowInput, words: string) => row.cells.some((cell) => cell?.kind === "text" && cell.text === words);
+/** Two tanks written in one cell, as the person puts it right for all of them at once. */
+const oneTank = (row: EvaluatedRowInput) => (says(row, "2 x 300") ? { tankLitres: "600" } : {});
+const tanksFixed = (row: EvaluatedRowInput) => ({ corrections: oneTank(row) });
+
 const amount = (result: ReturnType<typeof run>) => result.totals.find((total) => total.field === "acquisitionAmount");
 
 describe("a fleet list kept by hand", () => {
@@ -57,11 +67,20 @@ describe("a fleet list kept by hand", () => {
   it("asks what the file does not say instead of deciding it", () => {
     const { questions, counts } = run("01-vehicules-flotte.xlsx");
     expect(questions).toMatchSnapshot();
-    expect(counts.toFix).toBe(5);
+    expect(counts.toFix).toBe(10);
+  });
+
+  it("never makes one number of two tanks written in one cell", () => {
+    const result = run("01-vehicules-flotte.xlsx", { answers: answered });
+    const two = result.rows.filter((row) => row.original["tankLitres"] === "2 x 300");
+    expect(two.map((row) => row.issues)).toEqual(Array(5).fill([{ field: "tankLitres", code: "UNREADABLE" }]));
+    expect(two.every((row) => row.values["tankLitres"] === undefined)).toBe(true);
+    const sizes = new Set(run("01-vehicules-flotte.xlsx", { answers: answered, change: tanksFixed }).rows.map((row) => row.values["tankLitres"]));
+    expect(sizes).toEqual(new Set([400, 600, undefined]));
   });
 
   it("counts 22 vehicles, leaves the repeated row out and compares with the printed total", () => {
-    const result = run("01-vehicules-flotte.xlsx", { answers: answered });
+    const result = run("01-vehicules-flotte.xlsx", { answers: answered, change: tanksFixed });
     expect(result.counts).toEqual({ total: 23, ready: 17, toFix: 5, existing: 0, leftOut: 1, saved: 0 });
     expect(result.line(30)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT", repeats: { sheet: 0, line: 8 } });
     expect(result.line(31)).toMatchObject({ state: "LEFT_OUT", reason: "TOTAL" });
@@ -69,7 +88,7 @@ describe("a fleet list kept by hand", () => {
   });
 
   it("walks from the printed total to its own, through amounts typed as text and the rows that stay out", () => {
-    const sheet = amount(run("01-vehicules-flotte.xlsx", { answers: answered }))?.sheets[0];
+    const sheet = amount(run("01-vehicules-flotte.xlsx", { answers: answered, change: tanksFixed }))?.sheets[0];
     expect(sheet?.printed).toBe(482_375_000);
     expect(sheet?.toFile.map((step) => step.why)).toEqual(["AS_TEXT"]);
     expect(sheet?.toReady).toMatchObject([{ why: "TO_FIX", rows: 5 }, { why: "LEFT_OUT", rows: 1, lines: [{ sheet: 0, line: 30 }] }]);
@@ -83,13 +102,13 @@ describe("a fleet list kept by hand", () => {
   });
 
   it("offers Camion for a word that contains it, and waits for a yes", () => {
-    const result = run("01-vehicules-flotte.xlsx", { answers: answered });
+    const result = run("01-vehicules-flotte.xlsx", { answers: answered, change: tanksFixed });
     const open = result.rows.filter((row) => row.state === "TO_FIX");
     expect(open.map((row) => row.original["assetClass"])).toEqual(Array(5).fill("camion benne"));
     expect(open[0]?.issues).toEqual([{ field: "assetClass", code: "UNKNOWN_CHOICE", suggestion: "TRUCK" }]);
     const accepted = run("01-vehicules-flotte.xlsx", {
       answers: answered,
-      change: (row) => (row.cells.some((cell) => cell?.kind === "text" && cell.text === "camion benne") ? { corrections: { assetClass: "TRUCK" } } : {}),
+      change: (row) => ({ corrections: { ...oneTank(row), ...(says(row, "camion benne") ? { assetClass: "TRUCK" } : {}) } }),
     });
     expect(accepted.counts).toMatchObject({ ready: 22, toFix: 0, leftOut: 1 });
     expect(accepted.line(open[0]?.line ?? 0)?.values).toMatchObject({ assetClass: "TRUCK", "custom.bodyType": "benne" });
@@ -108,6 +127,16 @@ describe("a fleet list kept by hand", () => {
       refs: REFS, matched: new Set(), answers: {}, today: "2026-12-25", timezone: "Africa/Douala",
     });
     expect(plan).toMatchSnapshot();
+  });
+
+  it("gives the tank and the fuel type last, to the vehicle as the command before left it", () => {
+    const planned = (values: Record<string, string | number>) =>
+      vehicleKind.plan(values, "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111", { refs: REFS, matched: new Set(), answers: {}, today: "2026-12-25", timezone: "Africa/Douala" }).at(-1);
+    expect(planned({ tankLitres: 400, commissionedOn: "2020-01-01" })).toMatchObject({ name: "update-asset-details", payload: { tankLitres: 400 }, after: "commission-asset" });
+    const noService = planned({ fuelTypeCode: "DIESEL" });
+    expect(noService).toMatchObject({ after: "register-asset", payload: { fuelTypeCode: "DIESEL" } });
+    expect(updateAssetDetailsPayload.safeParse(noService?.payload).success).toBe(true);
+    expect(planned({ odometer: 5, readingDate: "2026-01-01" })?.name).toBe("record-meter-reading");
   });
 });
 

@@ -66,6 +66,7 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p>{t(`imports.kinds.${record.kind}.saved`, { count: result?.records ?? run.done })}</p>
+          {(result?.waiting ?? 0) > 0 && <p>{t("imports.result.waiting", { count: result?.waiting })}</p>}
           {stopped && run.code !== undefined && <p>{t("imports.result.stoppedBody", progress)}</p>}
           {lines.length > 0 && (
             <SideBySide

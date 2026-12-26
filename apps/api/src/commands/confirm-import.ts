@@ -2,6 +2,7 @@ import { COMPANY_SETTINGS_ROLES, confirmImportPayload, type ConfirmImportPayload
 import { changeImport, openImport, refuseWhileRunning, savePlans } from "./import-changes.js";
 import { mayConfirm, type LoadedImport } from "../imports/load.js";
 import { runImport } from "../imports/run-import.js";
+import { tidySum } from "../imports/totals.js";
 import { addJob } from "../jobs/queue.js";
 import { enabledModuleSet } from "../reads/read-gate.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
@@ -46,7 +47,7 @@ const confirmImport: CommandDefinition<ConfirmImportPayload> = {
     );
     const agreed = {
       records: saved + ready,
-      totals: Object.fromEntries(evaluation.totals.map((total) => [total.field, total.saved + total.ready])),
+      totals: Object.fromEntries(evaluation.totals.map((total) => [total.field, tidySum(total.saved + total.ready)])),
     };
     const rowVersion = await changeImport(tx, loaded, {
       status: "CONFIRMED",

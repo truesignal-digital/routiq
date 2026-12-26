@@ -115,8 +115,14 @@ const script: DriveScript = async (ctx) => {
   await shot("import-rows", { caption: "Rows to fix come first, and the same words are fixed once" });
   for (const problem of before.problems.filter(({ rows }) => rows > 1)) {
     const card = page.locator(`[data-problem="${problem.field}:${problem.words}"]`);
-    await card.getByRole("combobox").click();
-    await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+    if (problem.field === "tankLitres") {
+      // "2 x 300": two tanks are for the person to add up.
+      await card.getByRole("textbox").fill("600");
+      await shot("import-tank", { caption: "A tank written as 2 x 300 is asked about, never worked out" });
+    } else {
+      await card.getByRole("combobox").click();
+      await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+    }
     await card.getByRole("button").filter({ hasText: /\d/ }).first().click();
     await card.waitFor({ state: "detached", timeout: 15_000 });
   }

@@ -78,7 +78,8 @@ const stepsOf = (sheet: SheetTotal) => [...sheet.toFile, ...sheet.toReady];
 
 /** Every sheet added up. The file has a total of its own only when each of its sheets has one. */
 function wholeFile({ sheets, ready }: ImportTotal): Figures {
-  const added = (some: readonly number[]) => some.reduce((sum, one) => sum + one, 0);
+  // Tenths of a litre do not add up exactly in binary.
+  const added = (some: readonly number[]) => Number(some.reduce((sum, one) => sum + one, 0).toFixed(3));
   const steps = (some: readonly Step[]) =>
     [...new Set(some.map(({ why }) => why))]
       .map((why): Step => {

@@ -41,8 +41,9 @@ marked **(recommended)**. They are built as written and can change.
   person who confirms, so their role and branches apply. Only Direction confirms
   old money.
 - **An import approves nothing on the side.** Under the default rules, a row
-  Direction confirms needs no second person. When a company's own rule asks for
-  one, some commands store the record as waiting and the others are refused. The
+  Direction confirms needs no second person, with one exception: a fill of more
+  litres than the vehicle's tank holds waits for one, as it does when Direction
+  records it by hand. When a company's own rule asks for a second person, some commands store the record as waiting and the others are refused. The
   check says how many rows will wait and how many will be refused, before the
   person confirms.
 - **Nothing is saved twice.** The same file cannot open a second import of the
@@ -81,6 +82,11 @@ marked **(recommended)**. They are built as written and can change.
   While the import runs, each row is compared with what was recorded after the
   confirmation, so an older expense still waiting for approval that somebody
   changes in those minutes to equal a row is missed.
+- **Litres are never rounded or guessed on their own.** ROUTIQ keeps one decimal,
+  so a file with more is a question. A tank written "2 x 300" is a cell to fix.
+  A list of expenses reads like a list of fills, so a row without litres is
+  asked about before it is saved as fuel. A fill that names its odometer also
+  saves the reading.
 - **An old expense does not count as missing its receipt.** Its evidence state is
   "imported": the paper is in the company's own files.
 - **A refund is income, never an expense below zero.** The person picks the
@@ -97,7 +103,7 @@ marked **(recommended)**. They are built as written and can change.
 | Suppliers, parts and starting stock | Built (#920) |
 | People, odometer readings and vehicle papers | Built (#921) |
 | Old expenses | Built (#922) |
-| Fuel with litres | Planned |
+| Fuel with litres, and each vehicle's fuel type and tank | Built (#923) |
 
 Not in the first version: remembering past column matches, splitting one column
 in two, keeping rows for a module that is off, several kinds in one import, and

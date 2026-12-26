@@ -114,8 +114,8 @@ exports[`a fleet list kept by hand > finds the header under the title and matche
   ],
   [
     "Réservoir (L)",
-    null,
-    false,
+    "tankLitres",
+    true,
   ],
   [
     "Pneus",
@@ -184,6 +184,15 @@ exports[`a fleet list kept by hand > plans the normal commands, with the reading
       "value": 98000,
     },
     "version": 1,
+  },
+  {
+    "after": "commission-asset",
+    "name": "update-asset-details",
+    "payload": {
+      "assetId": "7d1f3a56-3a53-4f0b-a1f6-0ad0f3b3a111",
+      "tankLitres": 400,
+    },
+    "version": 2,
   },
 ]
 `;

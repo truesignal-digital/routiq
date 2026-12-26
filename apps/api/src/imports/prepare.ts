@@ -53,9 +53,9 @@ export function prepareSheets(sheets: readonly Sheet[], fields: readonly ImportF
       return withheld.has(index) && line !== headerLine ? null : cell;
     }
   });
-  // A list of drivers has a name and a phone too. Of several sheets, only those that say the most of what this record needs start chosen.
+  // A list of drivers has a name and a phone too. Of several sheets, only those that say the most of what this record needs or is known by start chosen.
   const missing = ({ columns }: PreparedSheet) =>
-    fields.filter((field) => field.required && !columns.some((column) => column.field === field.code)).length;
+    fields.filter((field) => (field.required || field.telling) && !columns.some((column) => column.field === field.code)).length;
   const readable = prepared.filter((sheet) => sheet.headerLine !== null && !sheet.hidden);
   const least = Math.min(...readable.map(missing));
   return prepared.map((sheet) => ({ ...sheet, included: readable.includes(sheet) && missing(sheet) === least }));

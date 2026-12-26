@@ -18,7 +18,7 @@ export const IMPORT_LEFT_OUT_REASONS = [
 ] as const;
 
 /** `FILE_SAYS`: the file calculated another amount. `RECORD_SAYS`: the record already there has something else. `COLUMN_DIFFERS`: a repeat differs in a column that is not brought over. */
-export const IMPORT_NOTES = ["FILE_SAYS", "RECORD_SAYS", "COLUMN_DIFFERS", "WITHOUT_VEHICLE"] as const;
+export const IMPORT_NOTES = ["FILE_SAYS", "RECORD_SAYS", "COLUMN_DIFFERS", "WITHOUT_VEHICLE", "ABOVE_TANK"] as const;
 
 /** `_OTHER`: the same record, which says something else than the row. */
 export const IMPORT_BEHIND_REASONS = ["TO_FIX", "EXISTING", "EXISTING_OTHER", "REPEAT", "REPEAT_OTHER", "HIDDEN", "BY_CHOICE"] as const;
@@ -46,7 +46,8 @@ const counts = /* @__PURE__ */ (() =>
     leftOut: count,
     saved: count,
   }))();
-const amount = /* @__PURE__ */ (() => z.number().int())();
+/** Whole francs, or litres. */
+const amount = /* @__PURE__ */ (() => z.number().multipleOf(0.001))();
 const totalSteps = /* @__PURE__ */ (() =>
   z.array(
     z.object({
@@ -91,6 +92,8 @@ const row = /* @__PURE__ */ (() =>
         heading: z.string().optional(),
         /** Missing when the record has none. */
         value: z.union([z.string(), z.number()]).optional(),
+        /** The day the record says it. */
+        day: z.string().optional(),
       }),
     ),
     issues: z.array(
@@ -260,8 +263,10 @@ export const importResponse = /* @__PURE__ */ (() =>
       .object({
         records: count,
         agreedRecords: count,
-        totals: z.record(z.string(), z.number().int()),
-        agreedTotals: z.record(z.string(), z.number().int()),
+        /** Of the saved records, those still waiting for someone's approval. */
+        waiting: count.optional(),
+        totals: z.record(z.string(), amount),
+        agreedTotals: z.record(z.string(), amount),
       })
       .optional(),
   }))();

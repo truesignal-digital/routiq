@@ -1,7 +1,7 @@
 import type { Cell } from "./file/cell.js";
 import type { EvaluatedRow } from "./evaluate.js";
-import type { RowPlace } from "./kind.js";
-import { parseSignedAmount } from "./values.js";
+import type { ImportField, RowPlace } from "./kind.js";
+import { parseDecimal, parseSignedAmount } from "./values.js";
 
 /** Why one figure becomes the next. The first four lead from the file's own total to the sum of its rows, the others to what goes in. */
 export type TotalStepReason =
@@ -65,8 +65,17 @@ const LEAVES: readonly [EvaluatedRow["state"], TotalStepReason][] = [
   ["SAVED", "SAVED"],
 ];
 
-export function amountInFile(cell: Cell | null | undefined): CellAmount | undefined {
+export const hasTotal = (field: ImportField): boolean => (field.type === "amount" && field.each !== true) || field.summed === true;
+
+/** Litres have decimals, and adding decimals leaves a trace such as 0.30000000000000004. */
+export const tidySum = (sum: number): number => Math.round(sum * 1000) / 1000;
+
+export function amountInFile(cell: Cell | null | undefined, field: ImportField): CellAmount | undefined {
   if (cell == null) return undefined;
+  if (field.type === "decimal") {
+    const size = parseDecimal(cell, field.unit);
+    return size.ok ? { amount: tidySum(size.value), text: cell.kind === "text" } : undefined;
+  }
   // An amount under zero can be a problem of its row, and is still part of what the file added up.
   const parsed = parseSignedAmount(cell);
   return parsed.ok ? { amount: parsed.value, text: cell.kind === "text" } : undefined;
@@ -90,10 +99,11 @@ export function totalOf(
 
   const step = (why: TotalStepReason, some: readonly Line[], part: (line: Line) => number): TotalStep[] => {
     const parts = some.flatMap((line) => (part(line) === 0 ? [] : [{ sheet: line.row.sheet, line: line.row.line, amount: part(line) }]));
-    const amount = parts.reduce((sum, one) => sum + one.amount, 0);
+    const amount = tidySum(parts.reduce((sum, one) => sum + one.amount, 0));
     return parts.length === 0 ? [] : [{ why, amount, rows: parts.length, lines: parts.slice(0, LINES_NAMED) }];
   };
-  const sum = (some: readonly Line[], part: (line: Line) => number = (line) => line.best) => some.reduce((total, line) => total + part(line), 0);
+  const sum = (some: readonly Line[], part: (line: Line) => number = (line) => line.best) =>
+    tidySum(some.reduce((total, line) => total + part(line), 0));
 
   const sheets = [...new Set(records.map((row) => row.sheet))].map((sheet): SheetTotal => {
     const own = lines.filter((line) => line.row.sheet === sheet);
@@ -116,16 +126,18 @@ export function totalOf(
     const withText = sum(own, written) - printed.amount;
     const withoutText = sum(own.filter((line) => line.own?.text !== true), written) - printed.amount;
     const added = printed.text || Math.abs(withText) <= Math.abs(withoutText);
-    const gap = added ? withText : withoutText;
+    const gap = tidySum(added ? withText : withoutText);
     return [
       ...(added ? [] : step("AS_TEXT", asText, written)),
       ...step("NOT_COUNTED", own.filter((line) => line.own === undefined), (line) => line.best),
-      ...step("CHANGED", own.filter((line) => line.own !== undefined), (line) => line.best - written(line)),
+      ...step("CHANGED", own.filter((line) => line.own !== undefined), (line) => tidySum(line.best - written(line))),
       ...(gap === 0 ? [] : [{ why: "FILE_GAP" as const, amount: gap, rows: 0, lines: [] }]),
     ];
   }
 
-  const unknown = lines.filter(({ known, row }) => known === undefined && row.without?.has(field) !== true).map(({ row }) => ({ sheet: row.sheet, line: row.line }));
+  // Nothing is missing from the total when a row left out had an empty cell.
+  const lacks = (row: EvaluatedRow) => row.without?.has(field) !== true && !(row.state === "LEFT_OUT" && row.original[field] === undefined);
+  const unknown = lines.filter(({ known, row }) => known === undefined && lacks(row)).map(({ row }) => ({ sheet: row.sheet, line: row.line }));
   return {
     field,
     ready: sum(lines.filter((line) => line.row.state === "READY")),
