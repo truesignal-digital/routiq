@@ -57,6 +57,8 @@ const WRITE_OWNERS = [
   "apps/api/src/test/",
   // Sessions and credentials are authentication state, not business records.
   "apps/api/src/auth/local.ts",
+  // Job rows hold ids and run state only; the work itself goes through commands (ADR-0022).
+  "apps/api/src/jobs/queue.ts",
   // Our own staff's accounts belong to no company, so no receipt can hold them (ADR-0006, ADR-0020).
   "apps/api/src/auth/operators.ts",
   // The app's own usage and error events, written in batches outside the commands they describe (ADR-0011).

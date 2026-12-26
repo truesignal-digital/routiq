@@ -1,0 +1,181 @@
+import type { ModuleCode, Role } from "@routiq/contracts";
+import type { AuthContext } from "../auth/types.js";
+import type { TenantTx } from "../db/tenant.js";
+import type { CellProblem } from "./values.js";
+
+export interface ImportChoice {
+  code: string;
+  labelFr: string;
+  labelEn: string;
+  /** Other words the company's file may use for it. */
+  names?: readonly string[];
+}
+
+export interface ImportField {
+  code: string;
+  type: "text" | "amount" | "whole" | "year" | "distance" | "decimal" | "date" | "choice";
+  required?: true;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  /** Words a whole number may carry, such as "3 pcs". */
+  unit?: RegExp;
+  /**
+   * Worked out by `complete`, never read from a row. Its column only gives the
+   * file's own total, to compare.
+   */
+  derived?: true;
+  /** An amount for one piece: its column has no total. */
+  each?: true;
+  /** Often written on the first line of a group only. The person says whether the lines below take it. */
+  fillsDown?: true;
+  /** A date that already happened, such as a purchase. */
+  past?: true;
+  choices?: readonly ImportChoice[];
+  /** Headings that mean this field and nothing else, French and English. */
+  names: readonly string[];
+  /** Headings that probably mean it. The person is asked to confirm. */
+  guesses?: readonly string[];
+}
+
+/** One line of the file. Its number is only unique inside its sheet. */
+export interface RowPlace {
+  sheet: number;
+  line: number;
+}
+
+export type FieldValues = Readonly<Record<string, string | number>>;
+
+export interface ImportQuestion {
+  code: string;
+  type: "choice" | "date";
+  options?: readonly { code: string; labelFr?: string; labelEn?: string }[];
+  /** Read in the file and offered, never applied without an answer. */
+  suggestion?: string;
+  /** How many rows the answer changes. */
+  rows: number;
+  /** For a question about one column: its heading in the file. */
+  heading?: string;
+  /** For a question about a few rows: the first of them, in the file's own words. */
+  about?: readonly (RowPlace & { words: string })[];
+}
+
+export interface RowIssue {
+  /** Absent when the whole row is concerned. */
+  field?: string;
+  code: CellProblem | string;
+  /** A choice that looks right. Offered, never applied. */
+  suggestion?: string;
+  /** The other line, for two rows that disagree. */
+  other?: RowPlace;
+}
+
+export interface ExistingRecord {
+  recordId: string;
+  /** What the record says where the row says something else. No value: the record has none. An import never changes it. */
+  differs?: readonly { field: string; value?: string | number }[];
+}
+
+/** The row still adds something, to a record that says something else and keeps it. */
+export type AddsToRecord = Required<Pick<ExistingRecord, "differs">>;
+
+/** One normal command a row becomes. Frozen when the person confirms. */
+export interface PlannedCommand {
+  name: string;
+  version: number;
+  payload: Record<string, unknown>;
+  /** The command changes the record this earlier command of the row made. */
+  after?: string;
+}
+
+export interface KindContext<Refs> {
+  refs: Refs;
+  /** Fields that have a column. */
+  matched: ReadonlySet<string>;
+  answers: Readonly<Record<string, string>>;
+  /** The company's day, YYYY-MM-DD. */
+  today: string;
+  timezone: string;
+}
+
+export interface QuestionInput<Refs> extends KindContext<Refs> {
+  rows: readonly FieldValues[];
+  /** Dates written above the header, such as "État du parc au 30/11/2026". */
+  titleDates: readonly string[];
+  /** The sheets those rows come from, in order. */
+  sheets: readonly (SheetName & { rows: number })[];
+}
+
+export interface SheetName {
+  position: number;
+  name: string;
+}
+
+/** What a row says, beside the values that could be read. */
+export interface RowInFile {
+  sheet: SheetName;
+  /** The file's own words, by field. */
+  original: Readonly<Record<string, string>>;
+  /** Fields whose value could not be read, already a problem of their own. */
+  unread: ReadonlySet<string>;
+  /** Fields the person typed or chose again, so the file's words no longer count. */
+  corrected: ReadonlySet<string>;
+}
+
+/** A record several rows need, such as the item two stores hold. */
+export interface SharedRecord {
+  key: string;
+  /** What those rows must say alike. */
+  alike: readonly string[];
+  /** This row brings nothing else, so one of them is enough. */
+  only: boolean;
+}
+
+/**
+ * A kind of record a company can bring (ADR-0021). The module that owns the
+ * record registers it, the way it registers its commands; the frame knows
+ * nothing about vehicles or expenses.
+ */
+export interface ImportKind<Refs = unknown> {
+  code: string;
+  module: ModuleCode;
+  roles: readonly Role[];
+  /** What the company already has, read once per evaluation. */
+  load(tx: TenantTx, auth: AuthContext): Promise<Refs>;
+  fields(refs: Refs): readonly ImportField[];
+  questions(input: QuestionInput<Refs>): readonly ImportQuestion[];
+  /** The row says, in any column, that the company no longer has this record: asked about, never decided. */
+  gone?(cells: readonly string[]): boolean;
+  /** Applies the answers given for the whole file, and rules between fields. */
+  complete(values: FieldValues, context: KindContext<Refs>, row: RowInFile): { values: FieldValues; issues: RowIssue[] };
+  /** Two rows with one key in common are the same record. */
+  keys(values: FieldValues): readonly string[];
+  /** The record that is already in ROUTIQ, or what stands in the way of a new one. */
+  existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): ExistingRecord | AddsToRecord | RowIssue | undefined;
+  shared?(values: FieldValues): SharedRecord | undefined;
+  /**
+   * `recordId` stays the same on every attempt, so a retry sends the same
+   * payload. `sharedBy` is the `recordId` of the earlier row that makes the
+   * shared record.
+   */
+  plan(values: FieldValues, recordId: string, context: KindContext<Refs>, sharedBy?: string): readonly PlannedCommand[];
+  /** Fields the check screen counts the new records by. */
+  groupBy: readonly string[];
+  /** Counted from the records themselves, never from what the runner says it did. */
+  saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number> }>;
+}
+
+const kinds = new Map<string, ImportKind>();
+
+export function registerImportKind<Refs>(kind: ImportKind<Refs>): void {
+  if (kinds.has(kind.code)) throw new Error(`import kind registered twice: ${kind.code}`);
+  kinds.set(kind.code, kind as ImportKind);
+}
+
+export function importKind(code: string): ImportKind | undefined {
+  return kinds.get(code);
+}
+
+export function importKinds(): readonly ImportKind[] {
+  return [...kinds.values()];
+}

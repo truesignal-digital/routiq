@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import { UserRound, type LucideIcon } from "lucide-react";
+import { Store, UserRound, type LucideIcon } from "lucide-react";
 import type {
+  ImportKindCode,
   ModuleCode,
   NavCountKey,
   Role,
@@ -180,6 +181,12 @@ export interface WebModuleManifest {
    */
   vehicleForms?: Partial<Record<VehicleActionKey, ComponentType>> | undefined;
   /**
+   * Where the records of an import (ADR-0021) this module owns are read: its
+   * list, and one record's page. Core draws every import screen and knows a
+   * kind only by its code.
+   */
+  importKinds?: Partial<Record<ImportKindCode, ImportKindPages>> | undefined;
+  /**
    * What the module draws under the vehicle's status sentence; it reads the
    * vehicle from the vehicle context. Lazy, like the forms.
    */
@@ -188,6 +195,13 @@ export interface WebModuleManifest {
   recordViews?: Partial<Record<PanelKind, LazyScreen<RecordViewProps>>> | undefined;
   /** A card at the end of the vehicle's Details tab. It reads the vehicle from the vehicle context. */
   vehicleCard?: LazyScreen | undefined;
+}
+
+export interface ImportKindPages {
+  icon: LucideIcon;
+  listPath: string;
+  /** Absent for a record that opens inside its list and has no address. */
+  recordPath?: (recordId: string) => string;
 }
 
 /** The slots a manifest fills by key, as opposed to nav rows, which it defines whole. */
@@ -271,6 +285,20 @@ export function moduleVehicleForm(key: string): ComponentType | undefined {
     if (form !== undefined) return form;
   }
   return undefined;
+}
+
+/** Suppliers belong to core, so no module manifest names their list. */
+const CORE_IMPORT_KINDS: Partial<Record<ImportKindCode, ImportKindPages>> = {
+  SUPPLIERS: { icon: Store, listPath: "/more/suppliers" },
+};
+
+/** Where an imported kind's records are read; undefined when no installed module owns it. */
+export function importKindPages(kind: ImportKindCode): ImportKindPages | undefined {
+  for (const manifest of installed) {
+    const pages = manifest.importKinds?.[kind];
+    if (pages !== undefined) return pages;
+  }
+  return CORE_IMPORT_KINDS[kind];
 }
 
 /** What the modules that are on draw under the vehicle's status sentence. */

@@ -91,14 +91,6 @@
         "IDLE": "No trip for 5+ days"
       }
     },
-    "import": {
-      "title": "Import trucks",
-      "template": {
-        "hint": "Fill in one row per truck. Write dates like 29/07/2026.",
-        "fileName": "trucks-template.csv"
-      },
-      "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
-    },
     "documents": {
       "columns": {
         "asset": "Truck"

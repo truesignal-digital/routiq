@@ -25,7 +25,9 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { commandActors, lastEventActors } from "./actors.js";
 import { readingBranchScope } from "./asset-readings.js";
+import { currentBusinessDate } from "./business-date.js";
 import { serializeMinor } from "./serialize-minor.js";
+import { workspaceTimezone } from "./workspace-day.js";
 
 /**
  * The three header facts the vehicle workspace opens on — who holds the
@@ -248,8 +250,13 @@ export async function loadLastReading(
       source: meterReadings.source,
       activityId: meterReadings.activityId,
       createdByCommandId: meterReadings.createdByCommandId,
+      importRowId: commands.importRowId,
     })
     .from(meterReadings)
+    .innerJoin(
+      commands,
+      and(eq(commands.workspaceId, meterReadings.workspaceId), eq(commands.id, meterReadings.createdByCommandId)),
+    )
     .where(and(...conditions))
     .orderBy(
       sql`(${meterReadings.readingType} = 'ODOMETER') desc`,
@@ -266,6 +273,10 @@ export async function loadLastReading(
     readingType: reading.readingType,
     value: serializeMinor(reading.value),
     observedAt: reading.observedAt.toISOString(),
+    observedOn:
+      reading.importRowId === null
+        ? null
+        : currentBusinessDate(reading.observedAt, await workspaceTimezone(tx, auth.workspaceId)),
     source: reading.source,
     activityId: reading.activityId,
     recordedBy: actors.get(reading.createdByCommandId) ?? UNKNOWN_ACTOR,

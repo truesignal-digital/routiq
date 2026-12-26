@@ -5,7 +5,7 @@ import type {
   FastifyReply,
   FastifyRequest,
 } from "fastify";
-import { and, eq, notExists, sql } from "drizzle-orm";
+import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
@@ -14,6 +14,7 @@ import {
   COMPANY_LOGO_MAX_BYTES,
   COMPANY_LOGO_MIME_TYPES,
   COMPANY_LOGO_PURPOSE,
+  COMPANY_SETTINGS_ROLES,
   DOCUMENT_READER_ROLES,
   HISTORY_ENTITY_MODULE,
   historyEntityType,
@@ -30,10 +31,14 @@ import {
   companySettings,
   documents,
   financialEntries,
+  imports,
   operationalIssues,
   payments,
   sourceArtifacts,
 } from "../db/schema.js";
+import { ImportFileError } from "../imports/file/cell.js";
+import { readImportFile } from "../imports/file/read-file.js";
+import { mayOpenImport } from "../imports/load.js";
 import { requireScopedAsset } from "../reads/asset-scope.js";
 import { entryEvidenceFiles } from "../reads/entry-evidence.js";
 import { canReadHistory } from "../reads/history.js";
@@ -66,8 +71,8 @@ const LOGO_MIME_TYPES = new Set<string>(COMPANY_LOGO_MIME_TYPES);
 const finalizeRequestSchema = z.strictObject({
   artifactId: z.uuid(),
   fileName: z.string().max(200).optional(),
-  /** Absent for evidence. A logo has its own file rules and its own processing (#889). */
-  purpose: z.literal(COMPANY_LOGO_PURPOSE).optional(),
+  /** Absent for evidence. A logo (#889) and a spreadsheet to import (ADR-0021) each have their own file rules. */
+  purpose: z.enum([COMPANY_LOGO_PURPOSE, "IMPORT"]).optional(),
 });
 
 function getStorageKey(workspaceId: string, artifactId: string): string {
@@ -191,7 +196,7 @@ export function registerArtifactRoutes(
       }
 
       const { artifactId, fileName, purpose } = parsed.data;
-      if (purpose === COMPANY_LOGO_PURPOSE && !canManageCompanySettings(auth.role)) {
+      if (purpose !== undefined && !canManageCompanySettings(auth.role)) {
         return reply.status(403).send({ error: { code: "ROLE_FORBIDDEN" } });
       }
       const storageKey = getStorageKey(auth.workspaceId, artifactId);
@@ -206,8 +211,10 @@ export function registerArtifactRoutes(
         }
 
         // Step 2: Sniff MIME type
-        const detectedType = await fileTypeFromBuffer(obj.body);
-        let mimeType = detectedType?.mime;
+        let mimeType =
+          purpose === "IMPORT"
+            ? readImportFile(obj.body, fileName ?? "").mimeType
+            : (await fileTypeFromBuffer(obj.body))?.mime;
 
         if (purpose === COMPANY_LOGO_PURPOSE && obj.body.length > COMPANY_LOGO_MAX_BYTES) {
           return reply.status(422).send({
@@ -215,7 +222,7 @@ export function registerArtifactRoutes(
           });
         }
         const allowed = purpose === COMPANY_LOGO_PURPOSE ? LOGO_MIME_TYPES : ALLOWED_MIME_TYPES;
-        if (!mimeType || !allowed.has(mimeType)) {
+        if (!mimeType || (purpose !== "IMPORT" && !allowed.has(mimeType))) {
           return reply.status(422).send({
             error: {
               code: "UNSUPPORTED_MEDIA_TYPE",
@@ -351,6 +358,9 @@ export function registerArtifactRoutes(
           });
         }
       } catch (error) {
+        if (error instanceof ImportFileError) {
+          return reply.status(422).send({ error: { code: error.code, metadata: error.metadata } });
+        }
         req.log.error({ err: error, event: "finalize.failed", artifactId });
         return reply.status(500).send({ error: { code: "STORAGE_FAILED" } });
       }
@@ -685,6 +695,34 @@ export function registerArtifactRoutes(
           .where(and(eq(payments.workspaceId, auth.workspaceId), eq(payments.id, params.data.paymentId)));
         if (!payment || !(await readableSettlement(tx, auth, payment.settlementId))) throw notFound();
         return linkedArtifact(tx, auth.workspaceId, [payment.commandId], params.data.artifactId);
+      }),
+  );
+
+  /** The file an import was made from, exactly as it was sent, for whoever may open the import. */
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/imports/:id/file", module: "CORE", roles: COMPANY_SETTINGS_ROLES, branchScope: "per-record" },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "import_file_url.failed", async (tx, auth) => {
+        const params = z.object({ id: z.uuid() }).safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const [found] = await tx
+          .select({ artifact: sourceArtifacts, preparedByPrincipalId: imports.preparedByPrincipalId })
+          .from(imports)
+          .innerJoin(
+            sourceArtifacts,
+            and(eq(sourceArtifacts.workspaceId, imports.workspaceId), eq(sourceArtifacts.id, imports.artifactId)),
+          )
+          .where(
+            and(
+              eq(imports.workspaceId, auth.workspaceId),
+              eq(imports.id, params.data.id),
+              ne(imports.status, "DISCARDED"),
+            ),
+          );
+        if (found === undefined || !mayOpenImport(auth, found)) throw notFound();
+        return found.artifact;
       }),
   );
 

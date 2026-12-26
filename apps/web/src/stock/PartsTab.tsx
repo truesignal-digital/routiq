@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
-import { Package, Plus } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { FileUp, Package, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
-import { DataTable, type DataTableFilter } from "@/components/data-table";
+import { DataTable, type DataTableFilter, type DataTableListAction } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { everyPage } from "@/components/table-export";
 import { formatMoney } from "@/lib/format.js";
 import { useUrlFilters } from "@/lib/use-url-filters.js";
+import { canManageCompanySettings } from "@/settings/permissions.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { usePartColumns } from "./columns.js";
 import { ItemPanel } from "./ItemPanel.js";
@@ -23,6 +25,7 @@ const SHOWN = ["active", "low", "negative", "all"] as const satisfies readonly P
 export function PartsTab() {
   const { t } = useTranslation();
   const label = useCommandLabel();
+  const navigate = useNavigate();
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
@@ -31,6 +34,22 @@ export function PartsTab() {
   const [picked, setPicked] = useState<PartChoice | null>(null);
   /** The name the create form starts from; undefined while it is closed. */
   const [creating, setCreating] = useState<string | undefined>(undefined);
+
+  const listActions: DataTableListAction[] = [
+    ...(canCreate
+      ? [{ key: "create", label: label("create-inventory-item"), icon: Plus, onSelect: () => setCreating("") }]
+      : []),
+    ...(me !== undefined && canManageCompanySettings(me.role)
+      ? [
+          {
+            key: "import",
+            label: t("imports.action"),
+            icon: FileUp,
+            onSelect: () => void navigate({ to: "/more/import", search: { kind: "STOCK" } }),
+          },
+        ]
+      : []),
+  ];
 
   const itemsQuery = useStockLevels(stockLevelsParams(shown, typed));
   const items = itemsQuery.data?.pages.flatMap((page) => page.items) ?? [];
@@ -92,16 +111,7 @@ export function PartsTab() {
           filterValues={filterValues}
           onFilterChange={setFilterValues}
           exportAs={{ fileName: t("dataTable.fileNames.parts"), loadAll: () => everyPage(itemsQuery) }}
-          {...(canCreate && {
-            listActions: [
-              {
-                key: "create",
-                label: label("create-inventory-item"),
-                icon: Plus,
-                onSelect: () => setCreating(""),
-              },
-            ],
-          })}
+          {...(listActions.length > 0 && { listActions })}
           loadMore={{
             hasNextPage: itemsQuery.hasNextPage ?? false,
             isFetching: itemsQuery.isFetchingNextPage,

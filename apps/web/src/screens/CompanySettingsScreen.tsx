@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useSearch } from "@tanstack/react-router";
-import { Plus, Settings } from "lucide-react";
+import { Link, useSearch } from "@tanstack/react-router";
+import { FileUp, Plus, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { AddBranchButton } from "@/branches/AddBranchButton.js";
@@ -8,7 +8,7 @@ import { canAdministerBranches } from "@/branches/permissions.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { ModulePage, type ModulePageTab } from "@/components/module-page";
 import { PermissionDenied } from "@/components/permission-denied.js";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ApprovalSettings } from "@/settings/ApprovalSettings.js";
 import { canChangeCategories } from "@/settings/categories.js";
 import { CategoriesSection } from "@/settings/CategoriesSection.js";
@@ -58,7 +58,12 @@ export function CompanySettingsScreen() {
   const active = tabs.find((candidate) => candidate.key === tab)?.key ?? "company";
 
   const action =
-    active === "branches" ? (
+    active === "company" ? (
+      <Link to="/more/import" className={buttonVariants({ variant: "outline" })}>
+        <FileUp className="size-4" aria-hidden />
+        {t("imports.title")}
+      </Link>
+    ) : active === "branches" ? (
       <AddBranchButton />
     ) : active === "categories" && canChangeCategories(me.role) ? (
       <Button type="button" onClick={() => setCreatingCategory(true)}>
