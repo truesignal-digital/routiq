@@ -85,6 +85,7 @@
     "part": "Pièce",
     "costRejected": "Rejeté, pas compté",
     "costWaiting": "À approuver, pas encore compté",
+    "costToApprove": "À approuver",
     "costCancelled": "Annulé"
   },
   "trip": {
@@ -103,7 +104,6 @@
     "receipt": "N° de reçu",
     "remarks": "Observations",
     "km": "Km",
-    "agreedPrice": "Prix convenu",
     "toCollect": "À encaisser à la livraison"
   },
   "money": {

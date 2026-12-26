@@ -12,6 +12,7 @@ export function receiptPaper(receipt: StockMovementDetail, context: PaperContext
   const { unitPriceMinor, valueMinor, opening, entry } = receipt;
   const priced = unitPriceMinor !== null && valueMinor !== null;
   const cancels = receipt.kind === "RECEIPT_REVERSAL";
+  const cancelled = receipt.reversedByMovementId !== null;
   return {
     title: cancels ? t("stock.receipt.reversalTitle") : opening ? t("stock.opening.title") : t("titles.stockReceipt"),
     number: `#${receipt.movementNumber}`,
@@ -61,16 +62,18 @@ export function receiptPaper(receipt: StockMovementDetail, context: PaperContext
           [
             "1",
             receipt.item.name,
-            quantityText(t, receipt.item.unit, Math.abs(receipt.quantity)),
-            ...(priced ? [money(unitPriceMinor), money(Math.abs(valueMinor))] : []),
+            { text: quantityText(t, receipt.item.unit, Math.abs(receipt.quantity)), struck: cancelled },
+            ...(priced ? [money(unitPriceMinor), { text: money(Math.abs(valueMinor)), struck: cancelled }] : []),
           ],
         ],
-        totals: priced ? [{ label: t("stock.receive.total"), value: money(Math.abs(valueMinor)), strong: true }] : undefined,
+        totals: priced ? [{ label: t("stock.receive.total"), value: money(Math.abs(valueMinor)), strong: true, struck: cancelled }] : undefined,
         note: opening ? t("stock.opening.noMoney") : undefined,
       },
       ...warrantyBlock(receipt, context),
     ],
-    signatures: opening
+    signatures: cancelled
+      ? [null, null, null]
+      : opening
       ? [{ label: t("signatures.countedBy") }, null, { label: t("signatures.checkedBy") }]
       : [
           { label: t("signatures.deliveredBy") },

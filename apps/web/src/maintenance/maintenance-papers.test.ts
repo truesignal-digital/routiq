@@ -79,7 +79,7 @@ describe("workOrderPaper", () => {
     expect(tablesOf(paper)).toHaveLength(0);
   });
 
-  it("adds up only what counts, and says why the rest does not", async () => {
+  it("adds up to the actual cost the screen shows, waiting lines included, and leaves out what was refused", async () => {
     const paper = workOrderPaper(
       workOrder({
         costLines: [{ ...cost(50_000, "Plaquettes"), entryStatus: "POSTED" }],
@@ -95,7 +95,7 @@ describe("workOrderPaper", () => {
     const costs = tablesOf(paper).at(-1);
     expect(rowsOf(costs).map((row) => row.at(-1))).toEqual(["50 000 FCFA", "10 000 FCFA", "99 000 FCFA", "5 000 FCFA"]);
     expect(costs?.rows[2]?.[2]).toMatchObject({ struck: true });
-    expect(totalsOf(costs)).toEqual(["Total: 55 000 FCFA"]);
+    expect(totalsOf(costs)).toEqual(["Total: 65 000 FCFA"]);
   });
 
   it.each<[Partial<WorkOrderDetail>, string]>([
@@ -110,7 +110,15 @@ describe("workOrderPaper", () => {
     if (reason != null) {
       expect(paper.notice?.detail).toContain(reason);
       expect(tablesOf(paper)).toHaveLength(0);
+      expect(paper.signatures.map((box) => box?.name ?? null)).toEqual(["Hervé Nkoulou", null, null]);
+      expect(paper.signatures.slice(1)).toEqual([null, null]);
     }
+  });
+
+  it("asks for no approval on a finished repair nobody had to approve", async () => {
+    const paper = workOrderPaper(workOrder({ status: "COMPLETED", completedAt: "2026-12-22T08:00:00.000Z" }), all, await paperIn("fr"));
+    expect(paper.signatures[1]).toBeNull();
+    expect(paper.signatures[2]?.name).toBe("Paul Essomba");
   });
 });
 

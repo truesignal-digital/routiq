@@ -96,6 +96,14 @@ describe("entryPaper", () => {
     expect(notice?.title).toBe(title);
     if (over.rejectedReason != null) expect(notice?.detail).toContain(over.rejectedReason);
   });
+
+  it.each(["REJECTED", "REVERSED"] as const)("strikes the money of a %s entry, and asks nobody to sign for it", async (status) => {
+    const paper = entryPaper(entry({ status }), await paperIn("fr"));
+    const [table] = tablesOf(paper);
+    expect(table?.rows[0]?.at(-1)).toMatchObject({ struck: true });
+    expect(table?.totals?.[0]).toMatchObject({ struck: true });
+    expect(paper.signatures.map((box) => box?.label ?? null)).toEqual(["Enregistré par", null, null]);
+  });
 });
 
 describe("paymentPaper", () => {
@@ -103,7 +111,7 @@ describe("paymentPaper", () => {
 
   it("names who got the money, and leaves the expense's number to write when the page does not know it", async () => {
     const paper = paymentPaper({ ...printed, payment: payment() }, await paperIn("fr"));
-    expect(paper).toMatchObject({ title: "Preuve de paiement", number: null });
+    expect(paper).toMatchObject({ title: "Preuve de paiement", number: undefined });
     expect(factsOf(paper)).toMatchObject({ "Remis à": "Hervé", "N° de la dépense": null });
     expect(rowsOf(tablesOf(paper)[0])).toEqual([["Plein à Edéa", "20 000 FCFA"]]);
     expect(paper.signatures.map((box) => box?.name ?? null)).toEqual([null, "Hervé", "Amina"]);
@@ -122,5 +130,8 @@ describe("paymentPaper", () => {
     expect(paper.notice?.title).toBe("Payment cancelled");
     expect(paper.notice?.detail).toContain("Payé deux fois");
     expect(tablesOf(paper)[0]?.rows[0]?.[1]).toMatchObject({ struck: true });
+    expect(tablesOf(paper)[0]?.totals?.[0]).toMatchObject({ struck: true });
+    expect(paper.signatures.map((box) => box?.name ?? null)).toEqual([null, null, "Amina"]);
+    expect(paper.signatures.slice(0, 2)).toEqual([null, null]);
   });
 });

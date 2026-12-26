@@ -1,9 +1,9 @@
 import { presetVocabularyFor, type ActivityDetail, type MoneyReadScope } from "@routiq/contracts";
 import { contributes } from "@/modules/manifest.js";
 import { foldTripEntries } from "@/finance/EntryCancellation.js";
-import { formatCount, formatDate, formatDateTime, formatMoney, localizedLabel, profitOrLoss } from "@/lib/format.js";
+import { formatCount, formatDate, formatDateTime, formatMoney, localizedLabel } from "@/lib/format.js";
 import { sentences, type Paper, type PaperBlock, type PaperColumn, type PaperContext, type PaperFact, type PaperTotal } from "@/print/paper.js";
-import { anyCounted, postedNetMinor, WAITING_LABEL, waitingMinor } from "./detail/ActivityMoney.js";
+import { anyCounted, WAITING_LABEL, waitingMinor } from "./detail/ActivityMoney.js";
 import { postedTotals, tripReadings } from "./detail/TripPage.js";
 
 /** The trip's money as the page that prints it shows it. */
@@ -16,7 +16,11 @@ export interface TripPaperMoney {
 
 type Reading = NonNullable<ReturnType<typeof tripReadings>["start"]>;
 
-/** The sheet the driver leaves with: what is known is printed, the rest is written on the road. */
+/**
+ * The sheet the driver leaves with: what is known is printed, the rest is
+ * written on the road. Whoever prints it, it carries no price, revenue or
+ * result: a driver reads none of them (ADR-0012 §7), only what to collect.
+ */
 export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: PaperContext): Paper {
   const { t, locale } = context;
   const when = (value: string | null | undefined) => formatDateTime(value, locale, "short") || null;
@@ -36,8 +40,6 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
     .filter((member) => member.displayName !== driver)
     .map((member) => `${member.displayName} (${t(`activities.crewRoles.${member.role}`)})`);
   const leaves = trip.startedAt === null ? trip.plannedStartAt : trip.startedAt;
-  const price = (label: string, minor: number | null | undefined): PaperFact[] =>
-    minor == null ? [] : [{ label, value: formatMoney(minor, { currency: trip.priceCurrency ?? undefined, locale }) }];
   const planned = trip.status === "PLANNED";
   const running = planned || trip.status === "OPEN";
 
@@ -78,8 +80,14 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
           { label: t("activities.detail.type"), value: localizedLabel(trip.activityType, locale) },
           { label: t("activities.detail.customer"), value: trip.customerName },
           { label: t("activities.detail.clientReferenceLabel"), value: trip.clientReference },
-          ...price(t("trip.agreedPrice"), trip.agreedPriceMinor),
-          ...price(t("trip.toCollect"), trip.amountToCollectMinor),
+          ...(trip.amountToCollectMinor == null
+            ? []
+            : [
+                {
+                  label: t("trip.toCollect"),
+                  value: formatMoney(trip.amountToCollectMinor, { currency: trip.priceCurrency ?? undefined, locale }),
+                },
+              ]),
           ...routeFact(trip, context),
         ],
       },
@@ -148,25 +156,17 @@ function legsBlock(trip: ActivityDetail, running: boolean, context: PaperContext
 function moneyBlock(trip: ActivityDetail, money: TripPaperMoney, running: boolean, context: PaperContext): PaperBlock[] {
   const { t, locale, me } = context;
   const handWritten = running && contributes("fields", "trip.money", me.enabledModules) ? [expensesByHand(3, context)] : [];
-  if (money.entries === null || money.entries.length === 0) return handWritten;
-  const entries = money.entries;
+  const entries = (money.entries ?? []).filter((entry) => entry.direction === "EXPENSE");
+  if (entries.length === 0) return handWritten;
   const amount = (minor: number) => formatMoney(minor, { locale });
-  const posted = postedTotals(entries);
-  const waiting = waitingMinor(entries);
-  const result = profitOrLoss(postedNetMinor(entries), { locale });
+  const waiting = waitingMinor(entries).expenses;
   const totals: PaperTotal[] = !money.totals
     ? []
     : [
         ...(anyCounted(entries)
-          ? [
-              { label: t("activities.detail.moneyBox.revenue"), value: amount(posted.revenue) },
-              { label: t("activities.detail.moneyBox.expenses"), value: amount(posted.expenses) },
-              { label: result.label, value: result.amount, strong: true },
-            ]
+          ? [{ label: t("activities.detail.moneyBox.expenses"), value: amount(postedTotals(entries).expenses), strong: true }]
           : []),
-        ...(["revenue", "expenses"] as const)
-          .filter((side) => waiting[side] !== 0)
-          .map((side) => ({ label: t(WAITING_LABEL[side]), value: amount(waiting[side]) })),
+        ...(waiting === 0 ? [] : [{ label: t(WAITING_LABEL.expenses), value: amount(waiting) }]),
       ];
   const part =
     money.scope === "OWN_ENTRIES"
@@ -177,11 +177,10 @@ function moneyBlock(trip: ActivityDetail, money: TripPaperMoney, running: boolea
   return [
     {
       kind: "table",
-      title: t(money.scope === "OWN_ENTRIES" ? "activities.detail.moneyCosts" : "activities.detail.money"),
+      title: t("activities.detail.moneyCosts"),
       columns: [
         { label: t("line"), units: 2 },
-        { label: t("money.for"), units: 5 },
-        { label: t("finance.entries.detail.kind"), units: 2 },
+        { label: t("money.for"), units: 7 },
         { label: t("finance.entries.detail.amount"), units: 3, numeric: true },
       ],
       rows: foldTripEntries(entries).map((entry) => {
@@ -199,7 +198,6 @@ function moneyBlock(trip: ActivityDetail, money: TripPaperMoney, running: boolea
                   ? t("work.costWaiting")
                   : undefined,
           },
-          t(entry.direction === "REVENUE" ? "activities.record.entries.revenue" : "activities.record.entries.expense"),
           {
             text: formatMoney(entry.amountMinor, { locale, sign: { context: "ledger", direction: entry.direction } }),
             struck: cancelled || refused,

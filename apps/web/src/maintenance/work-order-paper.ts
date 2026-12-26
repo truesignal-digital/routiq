@@ -1,7 +1,7 @@
 import type { WorkOrderDetail } from "@routiq/contracts";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { sentences, type Paper, type PaperBlock, type PaperCell, type PaperContext, type PaperNotice } from "@/print/paper.js";
+import { sentences, signedAlready, type Paper, type PaperBlock, type PaperCell, type PaperContext, type PaperNotice } from "@/print/paper.js";
 import { personOnRepair } from "./repair-progress.js";
 
 /** Which costs the reader may see, as the panel that prints it decided. */
@@ -20,6 +20,11 @@ export function workOrderPaper(order: WorkOrderDetail, shown: WorkOrderPaperMone
   const approval = order.chronologie.findLast((event) => event.kind === "work_order.approved");
   const worker = personOnRepair(order);
   const { asset } = order;
+  const signatures: Paper["signatures"] = [
+    { label: t("signatures.plannedBy"), name: order.createdBy.displayName, date: day(order.createdAt) },
+    { label: t("signatures.approvedBy"), name: approval?.actor.displayName, date: day(approval?.occurredAt) },
+    { label: t("signatures.workDoneBy"), name: done ? worker?.displayName : null, date: day(order.completedAt) },
+  ];
   return {
     title: t("titles.workOrder"),
     number: recordNumberText(t, "work_order", order.number),
@@ -80,11 +85,8 @@ export function workOrderPaper(order: WorkOrderDetail, shown: WorkOrderPaperMone
           ]),
       ...costBlock(order, context, money),
     ],
-    signatures: [
-      { label: t("signatures.plannedBy"), name: order.createdBy.displayName, date: day(order.createdAt) },
-      { label: t("signatures.approvedBy"), name: approval?.actor.displayName, date: day(approval?.occurredAt) },
-      { label: t("signatures.workDoneBy"), name: done ? worker?.displayName : null, date: day(order.completedAt) },
-    ],
+    // A finished repair nobody had to approve asks for no approval afterwards.
+    signatures: over || order.status === "COMPLETED" ? signedAlready(signatures) : signatures,
   };
 }
 
@@ -103,12 +105,13 @@ function costBlock(order: WorkOrderDetail, { t, locale }: PaperContext, money: (
   const elsewhere = otherBranchesCostMinor ?? 0;
   const rows = [
     ...costLines.map((cost) => line(cost)),
-    ...(pendingCostLines ?? []).map((cost) => line(cost, { under: t("work.costWaiting"), struck: false })),
+    ...(pendingCostLines ?? []).map((cost) => line(cost, { under: t("work.costToApprove"), struck: false })),
     ...(refusedCostLines ?? []).map((cost) => line(cost, { under: t("work.costRejected"), struck: true })),
     ...(elsewhere === 0 ? [] : [[null, t("maintenance.detail.otherBranchesCost"), money(elsewhere)]]),
   ];
   if (rows.length === 0) return [];
-  const counted = costLines.reduce((sum, cost) => sum + cost.amountMinor, elsewhere);
+  // What waits for approval is in the actual cost too (#81, #612), here as on the screen.
+  const total = [...costLines, ...(pendingCostLines ?? [])].reduce((sum, cost) => sum + cost.amountMinor, elsewhere);
   return [
     {
       kind: "table",
@@ -119,7 +122,7 @@ function costBlock(order: WorkOrderDetail, { t, locale }: PaperContext, money: (
         { label: t("finance.entries.detail.amount"), units: 3, numeric: true },
       ],
       rows,
-      totals: [{ label: t("stock.receive.total"), value: money(counted), strong: true }],
+      totals: [{ label: t("stock.receive.total"), value: money(total), strong: true }],
     },
   ];
 }

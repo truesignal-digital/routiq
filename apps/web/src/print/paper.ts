@@ -38,6 +38,8 @@ export interface PaperTotal {
   label: string;
   value: string;
   strong?: boolean | undefined;
+  /** The paper was refused or cancelled: struck through, as its rows are. */
+  struck?: boolean | undefined;
 }
 
 export type PaperBlock =
@@ -73,8 +75,8 @@ export interface PaperNotice {
 
 export interface Paper {
   title: string;
-  /** Null on a blank form: ROUTIQ gives the number when the form is typed in. */
-  number: string | null;
+  /** Null on a blank form: ROUTIQ gives the number when the form is typed in. Undefined for a document that has none. */
+  number: string | null | undefined;
   date: { label: string; value: string | null };
   /** Null when no branch is chosen: a line to write it on. */
   branch: string | null;
@@ -94,6 +96,12 @@ export interface PaperContext {
   currentBranch: { id: string; code: string; name: string } | null;
   /** A branch's name, or its code when it is outside the person's list. */
   branchName: (branch: { id?: string | null | undefined; code?: string | null | undefined }) => string | null;
+}
+
+/** A paper that counts for nothing is not signed any more: only the boxes that already name someone stay. */
+export function signedAlready([left, middle, right]: Paper["signatures"]): Paper["signatures"] {
+  const kept = (box: PaperSignature | null) => (box?.name == null ? null : box);
+  return [kept(left), kept(middle), kept(right)];
 }
 
 /** Sentences joined with a space, leaving out the ones there is nothing to say for. */

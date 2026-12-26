@@ -1,7 +1,7 @@
 import type { HistoryActor, TransferOrderDetail } from "@routiq/contracts";
 import { formatDate } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { sentences, type Paper, type PaperContext, type PaperNotice } from "@/print/paper.js";
+import { sentences, signedAlready, type Paper, type PaperContext, type PaperNotice } from "@/print/paper.js";
 import { quantityText } from "./quantity-text.js";
 
 /** Travels with the items: the store that receives them writes what it counted. */
@@ -13,6 +13,15 @@ export function transferOrderPaper(transfer: TransferOrderDetail, context: Paper
   const over = transfer.status === "REJECTED" || transfer.status === "CANCELLED";
   const arrived = confirmations.length > 0;
   const received = confirmations[0];
+  const signatures: Paper["signatures"] = [
+    {
+      label: t("signatures.approvedBy"),
+      name: decision?.approved === true ? decision.by.displayName : null,
+      date: decision?.approved === true ? day(decision.at) : null,
+    },
+    { label: t("signatures.dispatchedBy"), name: dispatch?.by.displayName, date: day(dispatch?.economicDate) },
+    { label: t("signatures.receivedBy"), name: received?.by.displayName, date: day(received?.economicDate) },
+  ];
   return {
     title: t("titles.transferOrder"),
     number: recordNumberText(t, "transfer_order", transfer.transferNumber),
@@ -48,7 +57,7 @@ export function transferOrderPaper(transfer: TransferOrderDetail, context: Paper
           return [
             String(line.lineNo),
             line.item.name,
-            quantity(line.requestedQuantity),
+            { text: quantity(line.requestedQuantity), struck: over },
             line.dispatchedQuantity === null ? null : quantity(line.dispatchedQuantity),
             {
               text: arrived ? quantity(line.confirmedQuantity) : null,
@@ -63,15 +72,7 @@ export function transferOrderPaper(transfer: TransferOrderDetail, context: Paper
         }),
       },
     ],
-    signatures: [
-      {
-        label: t("signatures.approvedBy"),
-        name: decision?.approved === true ? decision.by.displayName : null,
-        date: decision?.approved === true ? day(decision.at) : null,
-      },
-      { label: t("signatures.dispatchedBy"), name: dispatch?.by.displayName, date: day(dispatch?.economicDate) },
-      { label: t("signatures.receivedBy"), name: received?.by.displayName, date: day(received?.economicDate) },
-    ],
+    signatures: over ? signedAlready(signatures) : signatures,
   };
 }
 

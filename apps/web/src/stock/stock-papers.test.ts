@@ -85,7 +85,7 @@ describe("transferOrderPaper", () => {
     expect(paper.notice?.title).toBe("Rejected: nothing may leave");
     expect(paper.notice?.detail).toContain("Stock trop bas");
     expect(tablesOf(paper)[0]?.byHand).toBe(false);
-    expect(paper.signatures[0]?.name).toBeNull();
+    expect(paper.signatures).toEqual([null, null, null]);
   });
 });
 
@@ -105,6 +105,8 @@ describe("receiptPaper", () => {
   it("says when the receipt was cancelled", async () => {
     const cancelled = receiptPaper(receipt({ reversedByMovementId: "x" }), await paperIn("fr"));
     expect(cancelled.notice?.title).toBe("Réception annulée : ces articles ne sont plus comptés");
+    expect(tablesOf(cancelled)[0]?.totals?.[0]).toMatchObject({ struck: true });
+    expect(cancelled.signatures).toEqual([null, null, null]);
   });
 });
 
@@ -139,7 +141,7 @@ describe("countSheetPaper", () => {
     expect(paper).toMatchObject({ number: null, branch: "Douala", date: { value: null } });
   });
 
-  it("leaves the branch to write when none is chosen", async () => {
-    expect(countSheetPaper([], await paperIn("en", {}, null)).branch).toBeNull();
+  it("says that it lists every branch when none is chosen", async () => {
+    expect(countSheetPaper([], await paperIn("en", {}, null)).branch).toBe("All my branches");
   });
 });

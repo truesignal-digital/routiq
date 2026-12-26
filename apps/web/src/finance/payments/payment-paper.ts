@@ -21,10 +21,11 @@ export function paymentPaper(printed: PrintedPayment, context: PaperContext): Pa
   const back = payment.direction === "IN";
   const day = (value: string) => formatDate(value, locale);
   const party = partyName(settlement.party);
+  const cancelled = cancellation !== undefined;
   const amount = formatMoney(Math.abs(payment.amountMinor), { currency: settlement.currency, locale });
   return {
     title: t(back ? "titles.paymentBack" : "titles.payment"),
-    number: null,
+    number: undefined,
     date: { label: t("date"), value: day(payment.paidOn) },
     branch: context.branchName({ id: settlement.branchId }),
     notice:
@@ -58,14 +59,14 @@ export function paymentPaper(printed: PrintedPayment, context: PaperContext): Pa
           { label: t("finance.entries.detail.description"), units: 9 },
           { label: t("finance.payments.amount"), units: 3, numeric: true },
         ],
-        rows: [[{ text: about ?? null, under: payment.note }, { text: amount, struck: cancellation !== undefined }]],
-        totals: [{ label: t("stock.receive.total"), value: amount, strong: true }],
+        rows: [[{ text: about ?? null, under: payment.note }, { text: amount, struck: cancelled }]],
+        totals: [{ label: t("stock.receive.total"), value: amount, strong: true, struck: cancelled }],
       },
       { kind: "facts", facts: [{ label: t("amountInWords"), value: null, wide: true }] },
     ],
     signatures: [
-      { label: t("signatures.moneyGivenBy"), name: back ? party : null },
-      { label: t("signatures.moneyReceivedBy"), name: back ? null : party },
+      cancelled ? null : { label: t("signatures.moneyGivenBy"), name: back ? party : null },
+      cancelled ? null : { label: t("signatures.moneyReceivedBy"), name: back ? null : party },
       { label: t("signatures.recordedBy"), name: payment.recordedBy.displayName, date: day(payment.recordedAt) },
     ],
   };

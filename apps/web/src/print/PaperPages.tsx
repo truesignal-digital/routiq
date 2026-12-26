@@ -143,7 +143,9 @@ export function drawPaper(paper: Paper): DrawnPaper {
         node: (
           <div className={total.strong === true ? "paper-total paper-total-strong" : "paper-total"}>
             <span className="paper-total-label">{total.label}</span>
-            <span className="paper-total-value">{total.value}</span>
+            <span className="paper-total-value">
+              {total.struck === true ? <span className="paper-struck">{total.value}</span> : total.value}
+            </span>
           </div>
         ),
         keepWithNext: index < after - 1,
@@ -172,7 +174,11 @@ export function PaperHead({ paper, frame, first }: { paper: Paper; frame: PaperF
         </div>
         <div className="paper-name">
           <h1 className="paper-title">{paper.title}</h1>
-          {written(paper.number) ? <div className="paper-number">{paper.number}</div> : <LineLabel label={labels.number} />}
+          {written(paper.number) ? (
+            <div className="paper-number">{paper.number}</div>
+          ) : (
+            paper.number !== undefined && <LineLabel label={labels.number} />
+          )}
           {written(paper.date.value) ? (
             <div>
               {paper.date.label} {paper.date.value}

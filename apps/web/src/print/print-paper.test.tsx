@@ -86,6 +86,13 @@ describe("printPaper", () => {
     expect(values[1]?.querySelector(".paper-line")).not.toBeNull();
   });
 
+  it("leaves out the number line of a document that has no number", async () => {
+    await run({ build: () => ({ ...paper, number: undefined }) });
+    expect(printed?.querySelector(".paper-name")?.textContent).not.toContain("N°");
+    await run({ build: () => ({ ...paper, number: null }) });
+    expect(printed?.querySelector(".paper-name")?.textContent).toContain("N°");
+  });
+
   it("names the file after the document, and puts all of it away on the next touch", async () => {
     await run();
     expect(document.title).toBe("Bon de commande BC-0042");

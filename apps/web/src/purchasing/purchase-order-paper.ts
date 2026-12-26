@@ -1,7 +1,7 @@
 import type { HistoryActor, PurchaseDeliveryView, PurchaseOrderDetail } from "@routiq/contracts";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { sentences, type Paper, type PaperContext, type PaperNotice } from "@/print/paper.js";
+import { sentences, signedAlready, type Paper, type PaperContext, type PaperNotice } from "@/print/paper.js";
 import { quantityText } from "../stock/quantity-text.js";
 
 /** "BC-0042", and from the second revision on "BC-0042 rév. 2", so two sheets of one order are never mixed up. */
@@ -17,6 +17,12 @@ export function purchaseOrderPaper(order: PurchaseOrderDetail, context: PaperCon
   const money = (minor: number) => formatMoney(minor, { currency: order.currency, locale });
   const current = order.revisions.find((revision) => revision.revisionNo === order.revisionNo);
   const approved = order.status === "APPROVED" ? current : undefined;
+  const over = order.status === "REJECTED" || order.status === "CANCELLED";
+  const signatures: Paper["signatures"] = [
+    { label: t("signatures.requestedBy"), name: order.requester.displayName, date: day(order.createdAt) },
+    { label: t("signatures.approvedBy"), name: approved?.decidedBy?.displayName, date: day(approved?.decidedAt) },
+    { label: t("signatures.supplier") },
+  ];
   return {
     title: t("titles.purchaseOrder"),
     number: orderNumberText(order, t),
@@ -48,16 +54,12 @@ export function purchaseOrderPaper(order: PurchaseOrderDetail, context: PaperCon
           line.item.name,
           quantityText(t, line.item.unit, line.quantity),
           money(line.unitPriceMinor),
-          money(line.totalMinor),
+          { text: money(line.totalMinor), struck: over },
         ]),
-        totals: [{ label: t("stock.orders.form.total"), value: money(order.totalMinor), strong: true }],
+        totals: [{ label: t("stock.orders.form.total"), value: money(order.totalMinor), strong: true, struck: over }],
       },
     ],
-    signatures: [
-      { label: t("signatures.requestedBy"), name: order.requester.displayName, date: day(order.createdAt) },
-      { label: t("signatures.approvedBy"), name: approved?.decidedBy?.displayName, date: day(approved?.decidedAt) },
-      { label: t("signatures.supplier") },
-    ],
+    signatures: over ? signedAlready(signatures) : signatures,
   };
 }
 

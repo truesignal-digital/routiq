@@ -6,20 +6,25 @@ import { notifyPrintFailed } from "../lib/notify.js";
 import { useCurrentBranch } from "../shell/branch-context.js";
 import type { Paper, PaperContext } from "./paper.js";
 
+/** One document at a time: a second tap while the first is being laid out would take its pages away. */
+let printing = false;
+
 /**
  * Prints a document described as a `Paper`. The layout, the words and the
  * document itself load when someone prints, so `build` imports its module's
  * paper: `print(async (paper) => (await import("./x-paper.js")).xPaper(record, paper))`.
+ * Settles once the browser has been asked to print, whether or not it worked.
  */
-export function usePrint(): (build: (context: PaperContext) => Paper | Promise<Paper>) => void {
+export function usePrint(): (build: (context: PaperContext) => Paper | Promise<Paper>) => Promise<void> {
   const me = useMeContext();
   const session = useActiveSession();
   const queryClient = useQueryClient();
   const { currentBranch, options } = useCurrentBranch();
   return useCallback(
-    (build) => {
-      if (me === undefined) return;
-      import("./print-paper.js")
+    async (build) => {
+      if (me === undefined || printing) return;
+      printing = true;
+      await import("./print-paper.js")
         .then(({ printPaper }) =>
           printPaper({
             build,
@@ -30,7 +35,10 @@ export function usePrint(): (build: (context: PaperContext) => Paper | Promise<P
             branches: options,
           }),
         )
-        .catch(notifyPrintFailed);
+        .catch(notifyPrintFailed)
+        .finally(() => {
+          printing = false;
+        });
     },
     [me, session?.workspaceSlug, queryClient, currentBranch, options],
   );

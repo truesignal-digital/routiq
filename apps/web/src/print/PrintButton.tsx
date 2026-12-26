@@ -1,4 +1,5 @@
-import { Printer } from "lucide-react";
+import { useState } from "react";
+import { LoaderCircle, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { Paper, PaperContext } from "./paper.js";
@@ -15,9 +16,15 @@ export function PrintButton({
 }) {
   const { t } = useTranslation();
   const print = usePrint();
+  const [busy, setBusy] = useState(false);
+  const onClick = async () => {
+    setBusy(true);
+    await print(build);
+    setBusy(false);
+  };
   return (
-    <Button type="button" variant="outline" onClick={() => print(build)}>
-      <Printer aria-hidden />
+    <Button type="button" variant="outline" disabled={busy} aria-busy={busy} onClick={() => void onClick()}>
+      {busy ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : <Printer aria-hidden />}
       {label ?? t("common.print")}
     </Button>
   );

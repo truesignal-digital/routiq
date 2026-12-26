@@ -57,10 +57,13 @@ describe("purchaseOrderPaper", () => {
       { status: "CANCELLED", cancellation: { by: awa, at: "2026-12-24T09:00:00.000Z", reason: "Doublon" } },
       { title: "Cancelled: do not deliver", detail: "Awa Ngono, on 24 December 2026. Reason: “Doublon”." },
     ],
-  ])("says so when the order is %s, and names no approver", async (_state, over, notice) => {
-    const paper = purchaseOrderPaper(purchaseOrder(over), await paperIn("en"));
+  ])("says so when the order is %s, and names no approver", async (state, given, notice) => {
+    const paper = purchaseOrderPaper(purchaseOrder(given), await paperIn("en"));
     expect(paper.notice).toEqual(notice);
     expect(paper.signatures[1]?.name).toBeUndefined();
+    const over = state !== "waiting";
+    expect(tablesOf(paper)[0]?.totals?.[0]?.struck).toBe(over);
+    expect(paper.signatures.filter((box) => box !== null)).toHaveLength(over ? 1 : 3);
   });
 });
 

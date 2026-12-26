@@ -46,7 +46,7 @@ export function countSheetPaper(items: readonly Pick<StockLevel, "name" | "unit"
     title: t("titles.countSheet"),
     number: null,
     date: { label: t("count.on"), value: null },
-    branch: currentBranch?.name ?? null,
+    branch: currentBranch?.name ?? t("shell.branch.all"),
     blocks: [
       { kind: "text", title: t("count.how"), text: t("count.blind") },
       {

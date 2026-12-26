@@ -1,7 +1,7 @@
 import type { FinancialEntryDetail } from "@routiq/contracts";
 import { formatDate, formatLitres, formatMoney, formatPaymentMethod, localizedLabel } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
-import { sentences, type Paper, type PaperContext, type PaperFact, type PaperNotice, type PaperTotal } from "@/print/paper.js";
+import { sentences, signedAlready, type Paper, type PaperContext, type PaperFact, type PaperNotice, type PaperTotal } from "@/print/paper.js";
 import { visibleEntryLinks } from "./EntryLinks.js";
 import { amountKind, cancellationReasonWords, entryAssets, isFuelEntry } from "./model.js";
 
@@ -10,12 +10,13 @@ export function entryPaper(entry: FinancialEntryDetail, context: PaperContext): 
   const { t, locale } = context;
   const expense = entry.direction === "EXPENSE";
   const cancels = entry.reversesEntryId !== null;
+  const over = entry.status === "REJECTED" || entry.status === "REVERSED";
   const day = (value: string | null | undefined) => formatDate(value, locale) || null;
   const money = (minor: number) => formatMoney(minor, { currency: entry.currency, locale });
   const vehicle = entryAssets(entry).map(({ code }) => code).join(", ");
   const { settlement } = entry;
   const totals: PaperTotal[] = [
-    { label: t("stock.receive.total"), value: money(entry.amountMinor), strong: true },
+    { label: t("stock.receive.total"), value: money(entry.amountMinor), strong: true, struck: over },
     ...(settlement != null && settlement.paidOutMinor !== 0
       ? [{ label: t("finance.owed.columns.paid"), value: money(settlement.paidOutMinor) }]
       : []),
@@ -23,7 +24,11 @@ export function entryPaper(entry: FinancialEntryDetail, context: PaperContext): 
       ? []
       : [{ label: t(`money.left.${settlement.owed.kind}`), value: money(settlement.owed.amountMinor) }]),
   ];
-  const moneyHandled = t(expense ? "signatures.moneyReceivedBy" : "signatures.moneyGivenBy");
+  const signatures: Paper["signatures"] = [
+    { label: t("signatures.recordedBy"), name: entry.recordedBy.displayName },
+    { label: t("signatures.approvedBy"), name: entry.approval?.by.displayName, date: day(entry.approval?.at) },
+    cancels ? null : { label: t(expense ? "signatures.moneyReceivedBy" : "signatures.moneyGivenBy") },
+  ];
 
   return {
     title: cancels
@@ -60,24 +65,20 @@ export function entryPaper(entry: FinancialEntryDetail, context: PaperContext): 
             ? entry.postings.map((posting) => [
                 entry.description ?? localizedLabel(entry.category, locale),
                 posting.assetCode ?? t("finance.entries.detail.noTruck"),
-                money(posting.amountMinor),
+                { text: money(posting.amountMinor), struck: over },
               ])
             : [
                 [
                   entry.description ?? localizedLabel(entry.category, locale),
                   vehicle === "" ? t("finance.entries.detail.noTruck") : vehicle,
-                  money(entry.amountMinor),
+                  { text: money(entry.amountMinor), struck: over },
                 ],
               ],
         totals,
       },
       { kind: "facts", facts: [{ label: t("amountInWords"), value: null, wide: true }] },
     ],
-    signatures: [
-      { label: t("signatures.recordedBy"), name: entry.recordedBy.displayName },
-      { label: t("signatures.approvedBy"), name: entry.approval?.by.displayName, date: day(entry.approval?.at) },
-      cancels ? null : { label: moneyHandled },
-    ],
+    signatures: over ? signedAlready(signatures) : signatures,
   };
 }
 

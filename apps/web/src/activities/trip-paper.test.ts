@@ -2,7 +2,7 @@ import type { ActivityDetail } from "@routiq/contracts";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { i18n } from "../i18n/index.js";
 import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
-import { DOUALA, factsOf, paperIn, tablesOf, totalsOf, wordsOf } from "../test/paper.js";
+import { DOUALA, factsOf, paperIn, rowsOf, tablesOf, totalsOf, wordsOf } from "../test/paper.js";
 import { blankTripPaper, tripPaper } from "./trip-paper.js";
 
 type Entry = NonNullable<ActivityDetail["financialEntries"]>[number];
@@ -74,12 +74,23 @@ describe("tripPaper", () => {
     expect(wordsOf(tripPaper(trip(), noMoney, await paperIn("fr")))).not.toContain("FCFA");
   });
 
-  it("counts only posted money, and strikes what was refused", async () => {
-    const entries = [entry({}), entry({ direction: "REVENUE", amountMinor: 900_000 }), entry({ status: "REJECTED", amountMinor: 70_000 })];
+  it("tells the driver who carries it what to collect, and never the price, the revenue or the result", async () => {
+    const entries = [entry({}), entry({ direction: "REVENUE", amountMinor: 900_000 }), entry({ direction: "REVENUE", amountMinor: 80_000, status: "SUBMITTED" })];
+    const priced = trip({ status: "CLOSED", agreedPriceMinor: 900_000, amountToCollectMinor: 250_000 });
+    const paper = tripPaper(priced, { entries, totals: true, scope: "LEDGER" }, await paperIn("en"));
+    expect(factsOf(paper)["To collect on delivery"]).toBe("250 000 FCFA");
+    expect(rowsOf(tablesOf(paper).at(-1))).toHaveLength(1);
+    expect(totalsOf(tablesOf(paper).at(-1))).toEqual(["Expenses: 400 000 FCFA"]);
+    expect(wordsOf(paper)).not.toMatch(/900 000|80 000|500 000|Agreed price|Revenue|Profit|Loss/);
+  });
+
+  it("counts only posted expenses, and strikes what was refused", async () => {
+    const entries = [entry({}), entry({ status: "SUBMITTED", amountMinor: 30_000 }), entry({ status: "REJECTED", amountMinor: 70_000 })];
     const paper = tripPaper(trip({ status: "CLOSED" }), { entries, totals: true, scope: undefined }, await paperIn("en"));
     const money = tablesOf(paper).at(-1);
-    expect(totalsOf(money).at(-1)).toContain("500 000 FCFA");
-    expect(money?.rows[2]?.[3]).toMatchObject({ struck: true });
+    expect(totalsOf(money)[0]).toBe("Expenses: 400 000 FCFA");
+    expect(totalsOf(money)[1]).toContain("30 000 FCFA");
+    expect(money?.rows[2]?.[2]).toMatchObject({ struck: true });
   });
 
   it("gives no totals to a reader who sees only part of the money", async () => {
