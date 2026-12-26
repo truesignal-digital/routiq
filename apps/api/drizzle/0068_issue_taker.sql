@@ -13,6 +13,12 @@ ALTER TABLE "operational_issues" ADD CONSTRAINT "operational_issues_taken_ck"
 
 --> statement-breakpoint
 
+-- Composite tenant FK (§4.4 layer 3): whoever takes a problem belongs to its company.
+ALTER TABLE "operational_issues" ADD CONSTRAINT "operational_issues_ws_taken_by_fk"
+  FOREIGN KEY ("workspace_id", "taken_by_principal_id") REFERENCES "memberships"("workspace_id", "principal_id");
+
+--> statement-breakpoint
+
 -- The last time its repair was sent back (#764, #885): the four facts come
 -- together, and name an order and a command of the same workspace.
 ALTER TABLE "operational_issues" ADD CONSTRAINT "operational_issues_sent_back_ck"

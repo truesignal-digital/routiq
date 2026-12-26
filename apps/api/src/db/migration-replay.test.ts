@@ -59,6 +59,8 @@ const MIGRATIONS = [
   "0060_stock_count_bucket_version",
   "0061_stock_value_only_adjustment",
   "0069_supplier_types",
+  "0070_company_logo",
+  "0072_dashboard_layouts",
 ];
 
 function statementsOf(migration: string): string[] {

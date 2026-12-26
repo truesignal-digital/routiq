@@ -49,7 +49,7 @@ const ACTIVITY_ID = "00000000-0000-4000-8000-000000000050";
 const ENTRY_ID = "00000000-0000-4000-8000-000000000060";
 const sessionIdentity = { username: "amina", workspaceSlug: "sotrafret" };
 
-type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number } };
+type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number; sourceArtifactIds?: string[] } };
 
 function recordingClient(result: SubmitResult): CommandClient & { seen: Seen[] } {
   const seen: Seen[] = [];
@@ -1048,6 +1048,38 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect(payload.postings).toEqual([
       expect.objectContaining({ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 40_000 }),
     ]);
+  });
+
+  it("carries the cancelled entry's receipts, except one taken off (#728)", async () => {
+    const client = recordingClient(posted);
+    const file = (artifactId: string, originalFileName: string) => ({
+      artifactId,
+      originalFileName,
+      mimeType: "image/jpeg",
+      sizeBytes: 240_000,
+      sha256: "0".repeat(64),
+      attachedAt: "2026-09-12T08:00:00.000Z",
+      attachedBy: { principalId: null, displayName: null, scope: "WORKSPACE" as const },
+      via: "RECORDED" as const,
+    });
+    const [kept, dropped] = [crypto.randomUUID(), crypto.randomUUID()];
+    const cancelled: FinancialEntryDetail = {
+      ...pending,
+      status: "REVERSED",
+      postedAt: "2026-09-12T08:00:00.000Z",
+      evidenceFiles: [file(kept, "facture.jpg"), file(dropped, "floue.jpg")],
+    };
+    inPanel(
+      <RecordEntryForm surface="panel" recordAgainFrom={cancelled} client={client} onRecorded={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+
+    expect(within(panel).getByText("facture.jpg")).toBeTruthy();
+    await userEvent.click(within(panel).getByRole("button", { name: /floue\.jpg/ }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.envelope.sourceArtifactIds).toEqual([kept]);
   });
 
   it("records again a cost on a completed work order as a late invoice: approval hint, reason required (#613)", async () => {

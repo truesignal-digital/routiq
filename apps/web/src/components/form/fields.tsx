@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { MoneyInput } from "@/components/money-input.js"
 import { SegmentedChoice } from "@/components/segmented-choice.js"
-import { FileUpload } from "@/components/ui/file-upload"
+import { FileUpload, type StoredFile } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
@@ -405,6 +405,8 @@ export interface FileFieldProps extends KitFieldProps {
   /** A photo of a receipt or a meter: the camera opens first on a phone. */
   camera?: boolean | undefined
   accept?: string | undefined
+  /** Files already stored that the form starts with; their ids belong in its defaults too. */
+  initialFiles?: readonly StoredFile[] | undefined
 }
 
 /**
@@ -417,6 +419,7 @@ export const FileField = kitField(function FileField({
   help,
   camera = false,
   accept,
+  initialFiles,
 }: FileFieldProps) {
   const { field, frame } = useKitField(name, help)
   const layout = useFormLayout()
@@ -434,6 +437,7 @@ export const FileField = kitField(function FileField({
       <FileUpload
         camera={camera}
         accept={accept ?? (camera ? "image/*" : undefined)}
+        initialFiles={initialFiles}
         onChange={(ids) => field.onChange(ids)}
         onUploadingChange={(uploading) => setBusy?.(name, uploading)}
         onFailedChange={(failed) => setFailed?.(name, failed)}

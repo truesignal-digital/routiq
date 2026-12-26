@@ -222,6 +222,14 @@ export function RecordEntryForm({
       : recordedBranch?.code);
   const askBranch = editing === undefined && knownBranchCode === undefined;
 
+  // The new entry starts with the cancelled one's receipts; any of them can be taken off (#728).
+  const receipts = (recordAgainFrom?.evidenceFiles ?? []).map(({ artifactId, originalFileName, sizeBytes, mimeType }) => ({
+    artifactId,
+    name: originalFileName ?? mimeType,
+    sizeBytes,
+    mimeType,
+  }));
+
   const [entryId] = useState(() => editing?.id ?? crypto.randomUUID());
   // Created on first submit, not on render: cancelling opens no intent.
   const expenseIntent = useRef<CommandIntent<RecordPayload> | undefined>(undefined);
@@ -297,7 +305,7 @@ export function RecordEntryForm({
         : (["record-revenue", 1] as const);
   const entryForm = useCommandForm(schema, command, version, {
     defaults: () => ({
-      receipt: [],
+      receipt: receipts.map(({ artifactId }) => artifactId),
       ...(prefill === undefined
         ? {
             direction: initialDirection,
@@ -537,7 +545,9 @@ export function RecordEntryForm({
         />
       )}
       {askBranch && branchField}
-      {editing === undefined && <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera />}
+      {editing === undefined && (
+        <FileField name="receipt" label={t("finance.record.receiptLabel", { direction })} camera initialFiles={receipts} />
+      )}
       {waitsForReopen ? (
         <Note tone="warning">{t("finance.record.lockedMonthHint", { month: formatMonth(day.slice(0, 7), i18n.language) })}</Note>
       ) : (
