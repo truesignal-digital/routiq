@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 1080836,
+    "ceiling": 1081880,
     "raises": [
       {
         "date": "2026-10-06",
@@ -449,13 +449,13 @@
       {
         "date": "2026-12-26",
         "from": 1050176,
-        "to": 1080836,
-        "reason": "Vehicle import (#919), supplier and stock import (#920), people, km readings and vehicle documents (#921), old expenses (#922) and fuel (#923): the import pages, their checks and their French and English words, loaded only when someone opens Import"
+        "to": 1081880,
+        "reason": "Import (#917): the import pages, their checks and their French and English words, loaded only when someone opens Import"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 27753,
+    "ceiling": 27845,
     "raises": [
       {
         "date": "2026-10-06",
@@ -582,11 +582,17 @@
         "from": 24866,
         "to": 27753,
         "reason": "Owner agreed 2026-12-26 to about 1,025 kB of code and 27.1 kB of styles for the daily-use round (#945): tables with filters and Excel export, printed copies and the Forms page, the arranged Dashboard, history stories, repair payments, themes. Loaded per page: the first load goes down to 282 kB"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 27753,
+        "to": 27845,
+        "reason": "Import (#917): the layout classes of the import pages, on top of the warranty note of #960"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 289257,
+    "ceiling": 289359,
     "raises": [
       {
         "date": "2026-10-06",
@@ -975,8 +981,8 @@
       {
         "date": "2026-12-26",
         "from": 288752,
-        "to": 289257,
-        "reason": "Vehicle import (#919), supplier and stock import (#920), people, km readings and vehicle documents (#921), old expenses (#922) and fuel (#923): the import error texts, the labels of its six commands and its two routes load with the first screen, about 3 ms on a pilot phone. The words and checks of the import pages load with those pages"
+        "to": 289359,
+        "reason": "Import (#917): the import error texts, the labels of its six commands and its two routes load with the first screen, about 3 ms on a pilot phone. The words and checks of the import pages load with those pages"
       }
     ]
   }
