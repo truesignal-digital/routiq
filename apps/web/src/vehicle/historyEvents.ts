@@ -122,6 +122,28 @@ export function describeEvent(
         detail: text(p["documentNumber"]),
         record: gates.documents ? { kind: "document", id: subject.id } : null,
       };
+    case "vehicle_warranty":
+      return {
+        icon: ShieldCheck,
+        tone: "neutral",
+        title: title(),
+        titleNumber: null,
+        detail:
+          [
+            text(p["supplierName"]),
+            // One that was stopped is not "until" its planned end.
+            item.eventType === "warranty.ended" || text(p["endDate"]) === null
+              ? null
+              : t(typeof p["kmLimit"] === "number" ? "assets.warranties.untilOrKm" : "assets.warranties.until", {
+                  date: formatDate(String(p["endDate"]), locale),
+                  km: p["kmLimit"],
+                }),
+          ]
+            .filter((part): part is string => part !== null)
+            .join(" · ") || null,
+        // The server sends these only to the roles that read warranties.
+        record: { kind: "warranty", id: subject.id },
+      };
     case "activity":
       return {
         icon: Route,

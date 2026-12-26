@@ -28,6 +28,8 @@ export interface SupplierPickerProps {
   triggerRef?: Ref<HTMLButtonElement> | undefined;
   /** The picked supplier's id, or undefined for none. */
   value: string | undefined;
+  /** The supplier the form opened with, whose name no search has brought yet. */
+  selected?: PickedSupplier | undefined;
   onChange: (supplier: PickedSupplier | undefined) => void;
   onBlur?: (() => void) | undefined;
   /** The kind a supplier created from here starts with: a fuel station on the fuel form. */
@@ -55,6 +57,7 @@ export function SupplierPicker({
   id,
   triggerRef,
   value,
+  selected,
   onChange,
   onBlur,
   defaultKind = "GARAGE",
@@ -78,13 +81,11 @@ export function SupplierPicker({
   const suppliers = useSuppliers(q === "" ? {} : { q }, open);
   const matches = useMemo(() => suppliers.data?.pages[0]?.items ?? [], [suppliers.data]);
 
-  // The name on the trigger: the one picked here, or the row the search holds.
+  // The name on the trigger: the one picked here or opened with, or the row the search holds.
   const selectedName =
     value === undefined
       ? undefined
-      : picked?.id === value
-        ? picked.displayName
-        : matches.find((supplier) => supplier.id === value)?.displayName;
+      : [picked, selected, ...matches].find((supplier) => supplier?.id === value)?.displayName;
 
   function pick(supplier: PickedSupplier) {
     setPicked(supplier);

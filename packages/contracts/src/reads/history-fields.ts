@@ -290,6 +290,15 @@ export const HISTORY_FIELD_SHAPES: FieldShapes = {
     lockedAt: "VALUE",
     reason: "VALUE",
   },
+  vehicle_warranty: {
+    startDate: "VALUE",
+    endDate: "VALUE",
+    kmLimit: "VALUE",
+    supplierName: "VALUE",
+    note: "VALUE",
+    reason: "VALUE",
+    assetId: { name: "asset" },
+  },
   work_order: {
     status: { code: "workOrderStatus" },
     description: "VALUE",

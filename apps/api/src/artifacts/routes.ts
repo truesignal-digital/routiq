@@ -29,6 +29,7 @@ import { ANY_ROLE, defineRead, type ReadTx } from "../reads/define-read.js";
 import { invalidRequest, notFound, ReadRefusal } from "../reads/read-gate.js";
 import { linkedArtifact } from "../reads/record-artifacts.js";
 import { STOCK_READER_ROLES } from "../reads/inventory-items.js";
+import { warrantyFiles, warrantyVersions } from "../reads/warranties.js";
 import { scopedMovementCommand } from "../reads/stock-movements.js";
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -419,6 +420,31 @@ export function registerArtifactRoutes(
           .limit(1);
         if (!document) throw notFound();
         return linkedArtifact(tx, auth.workspaceId, document.createdByCommandId, artifactId);
+      }),
+  );
+
+  /** The paper of a vehicle warranty, for a caller who may read that warranty (#767). */
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/assets/:assetId/warranties/:warrantyId/artifacts/:artifactId/download-url",
+      module: "ASSETS",
+      roles: DOCUMENT_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, reply, auth, read }) =>
+      sendDownloadUrl(req, reply, auth, read, "warranty_download_url.failed", async (tx, auth) => {
+        const params = z
+          .object({ assetId: z.uuid(), warrantyId: z.uuid(), artifactId: z.uuid() })
+          .safeParse(req.params);
+        if (!params.success) throw invalidRequest();
+        const { assetId, warrantyId, artifactId } = params.data;
+        await requireScopedAsset(tx, auth, assetId);
+        const versions = await warrantyVersions(tx, auth.workspaceId, assetId);
+        const source = warrantyFiles(versions.rows, versions.files, warrantyId);
+        if (!source) throw notFound();
+        return linkedArtifact(tx, auth.workspaceId, source.commandId, artifactId);
       }),
   );
 
