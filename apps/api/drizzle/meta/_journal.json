@@ -477,6 +477,13 @@
       "when": 1798216356830,
       "tag": "0067_fuel_litres",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798246031151,
+      "tag": "0068_console_sign_in",
+      "breakpoints": true
     }
   ]
 }

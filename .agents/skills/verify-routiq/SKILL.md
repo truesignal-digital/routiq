@@ -23,10 +23,11 @@ pnpm verify up                       # slot 1; pick another with --slot N (0-99)
 3. runs `apps/api/scripts/seed-demo.ts`;
 4. starts Vite with a generated config that spreads `apps/web/vite.config.ts` and points the dev server and the `/v1` proxy at the slot.
 
-Slot N owns ports 24000+10N: Postgres +0, storage +1, API +2, web +3. Slot 1 is web `http://127.0.0.1:24013`, API `http://127.0.0.1:24012`. Ready means `up` printed `web up, proxying /v1 to the slot API`; it takes about 15 s warm. PIDs, ports and log paths are in `.verify/slots/N/state.json`.
+Slot N owns ports 24000+10N: Postgres +0, storage +1, API +2, web +3, the Console's server +4, the Console +5. Slot 1 is web `http://127.0.0.1:24013`, API `http://127.0.0.1:24012`. Ready means `up` printed `web up, proxying /v1 to the slot API`; it takes about 15 s warm. PIDs, ports and log paths are in `.verify/slots/N/state.json`.
 
 - `pnpm verify up --built` builds the web app and serves the build with `vite preview` (same port, same `/v1` proxy), so load times match a deployed app. `pnpm perf` needs it; the dev server's unbundled cold load says nothing about users. Rebuild by `down` then `up --built` after web changes.
-- Already up: `up` says so and does nothing. `pnpm verify up --reseed` resets both demo workspaces (`seed-demo --reset`) on a running slot; do this between runs that mutate data.
+- `pnpm verify up --console` also starts our own Console (`apps/console`) and its server, on `http://localhost:24000+10N+5`: `localhost`, not `127.0.0.1`, because its server accepts one address only. On a slot that is already up it adds just the Console. `flow:console-sign-in` creates the staff account it needs.
+- Already up: `up` says so and does nothing else. `pnpm verify up --reseed` resets both demo workspaces (`seed-demo --reset`) on a running slot; do this between runs that mutate data.
 - A port in use means another checkout holds that slot. Pick another `--slot`; never kill its processes.
 - Two checkouts can run at once on different slots. Code changes in this checkout reload in the web app (Vite HMR); API changes need `down` then `up`.
 
@@ -38,7 +39,7 @@ Teardown is `pnpm verify down` (see Cleanup).
 pnpm verify doctor [--slot N]
 ```
 
-Read-only. One PASS/FAIL line per check, exit 1 on any failure: containers healthy, database reachable, migrations applied (rows in `drizzle.__drizzle_migrations` = entries in `apps/api/drizzle/meta/_journal.json`), API `/health` with the port held by this slot's own process group, storage live, web serves the app, web proxies `/v1` to this slot (`GET /v1/me` → 401), and every seeded account logs in. Run it before the first drive and again after anything surprising. `pnpm verify status` lists slots that are up; `pnpm verify logs [api|web|seed]` tails their logs.
+Read-only. One PASS/FAIL line per check, exit 1 on any failure: containers healthy, database reachable, migrations applied (rows in `drizzle.__drizzle_migrations` = entries in `apps/api/drizzle/meta/_journal.json`), API `/health` with the port held by this slot's own process group, storage live, web serves the app, web proxies `/v1` to this slot (`GET /v1/me` → 401), and every seeded account logs in. Run it before the first drive and again after anything surprising. `pnpm verify status` lists slots that are up; `pnpm verify logs [api|web|seed|consoleApi|console]` tails their logs.
 
 ## Drive
 
@@ -87,6 +88,7 @@ Role codes and usernames work too (`--role FINANCE`, `--role boris`); a bare rol
 | Flow | Proves | Mutates |
 |---|---|---|
 | `dashboard` | Home for Direction, Finance and the Administrator: the result over 12 months = `GET /v1/finance/overview`, its categories add up to the expenses and its trucks and company costs to the profit; "See how we got this" goes down to one entry, each level adding up to the one above; "Not counted in this result yet" opens exactly the entries it sums; To do lists `GET /v1/todo?oneRowPerVehicle=true`; Profit has a page. A branch with no revenue gets the costs view (`--role admin-yde`); the cashier and the driver get their own work, and no company result. Desktop or `--viewport 390x844` | no |
+| `console-sign-in` | Our own Console (`up --console` first): the real `operator create` prints a link → password, authenticator key, codes computed from it → Home, which names no company; the cookie is HttpOnly, Secure and SameSite=Strict; a wrong password, a password alone, a used code and a used link are refused; `operator disable` ends the open session (#364). Desktop or `--viewport 390x844`. It closes its account at the end, so it can run again | staff account only |
 | `switch-user` | sign out, sign in as the cashier, role from `GET /v1/me` | no |
 | `vehicle-workspace` | trucks list → VH003 → every tab the role sees | no |
 | `edit-details` | Details → Edit details → make and model saved | yes |
