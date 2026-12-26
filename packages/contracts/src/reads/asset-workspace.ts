@@ -313,6 +313,7 @@ export const VEHICLE_HISTORY_PARAMS = {
   movement_leg: ["originName", "destinationName", "distanceKm"],
   meter_reading: ["readingType", "value", "source"],
   document: ["documentTypeLabelFr", "documentTypeLabelEn", "documentNumber", "expiresAt"],
+  vehicle_warranty: ["supplierName", "endDate", "kmLimit"],
   financial_entry: [
     "entryNumber",
     "direction",

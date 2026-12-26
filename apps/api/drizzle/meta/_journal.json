@@ -477,6 +477,13 @@
       "when": 1798216356830,
       "tag": "0067_fuel_litres",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798247313461,
+      "tag": "0068_vehicle_warranties",
+      "breakpoints": true
     }
   ]
 }
