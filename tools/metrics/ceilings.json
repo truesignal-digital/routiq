@@ -586,7 +586,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 289651,
+    "ceiling": 289784,
     "raises": [
       {
         "date": "2026-10-06",
@@ -977,6 +977,12 @@
         "from": 288752,
         "to": 289651,
         "reason": "The bell (#756): its button, its panel and the fr/en sentences for each notice load with the first screen, about +0.9 kB gzip. The owner agreed on 2026-12-25 to raise the limit for the bell. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 289651,
+        "to": 289784,
+        "reason": "The daily check (#756): fr/en sentences for papers that expire and receipts that are missing load with the first screen, +133 B gzip. The owner agreed on 2026-12-25 to raise the limit for the daily check. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }
