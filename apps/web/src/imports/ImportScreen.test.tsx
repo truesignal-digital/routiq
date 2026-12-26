@@ -301,21 +301,55 @@ describe("rows", () => {
   });
 });
 
+/** The figures of the walk, without the smaller ones that name each line. */
+const amountsIn = (card: HTMLElement) =>
+  [...card.querySelectorAll("dt + dd")].map((amount) => Number(amount.textContent!.replace(/[^\d−]/g, "").replace("−", "-")));
+
 describe("check", () => {
   beforeEach(() => resetSearch({ step: "check" }));
 
   it("walks from the total written in the file to the total that will be saved", async () => {
     show(settled());
     const card = (await screen.findByText("Price paid: from your total to ours")).closest<HTMLElement>("[data-total]")!;
-    const amounts = [...card.querySelectorAll("dd")].map((amount) => Number(amount.textContent!.replace(/[^\d−]/g, "").replace("−", "-")));
-    expect(amounts).toEqual([60_000_000, 10_000_000, 70_000_000, -28_500_000, 41_500_000]);
+    expect(amountsIn(card)).toEqual([60_000_000, 10_000_000, 70_000_000, -28_500_000, 41_500_000]);
+    expect(within(card).getByText("1 amount typed as text, which Excel did not add")).toBeTruthy();
+    expect(within(card).getByText("Line 6")).toBeTruthy();
     expect(within(card).getByText("Line 8")).toBeTruthy();
-    expect(within(card).getByText("Amounts that total does not count")).toBeTruthy();
   });
 
-  it("says when the gap is made of amounts typed as text", async () => {
-    show(settled({ totals: [{ ...openImport().totals[0]!, asText: 2 }] }));
-    expect(await screen.findByText("2 amounts typed as text, which Excel did not add")).toBeTruthy();
+  it("walks each sheet on its own, and names the amount of each line, when a file has several totals", async () => {
+    const [total] = openImport().totals;
+    const line = (sheet: number, at: number, amount: number) => ({ sheet, line: at, amount });
+    const [parc] = openImport().sheets;
+    show(
+      settled({
+        sheets: [parc!, { ...parc!, position: 1, name: "Yaoundé" }],
+        totals: [
+          {
+            ...total!,
+            ready: 41_500_000,
+            sheets: [
+              { sheet: 0, printed: 20_000_000, toFile: [{ why: "NOT_COUNTED", amount: 3_000_000, rows: 2, lines: [line(0, 5, 1_000_000), line(0, 9, 2_000_000)] }], file: 23_000_000, toReady: [], ready: 23_000_000 },
+              { sheet: 1, printed: 18_500_000, toFile: [], file: 18_500_000, toReady: [], ready: 18_500_000 },
+            ],
+          },
+        ],
+      }),
+    );
+    const card = (await screen.findByText("Price paid: from your total to ours")).closest<HTMLElement>("[data-total]")!;
+    const [first, second] = [...card.querySelectorAll<HTMLElement>("[data-sheet]")];
+    expect(amountsIn(first!)).toEqual([20_000_000, 3_000_000, 23_000_000]);
+    expect(within(first!).getByText("Line 9").parentElement!.textContent!.replace(/\s/g, " ")).toContain("2 000 000");
+    expect(within(second!).getByRole("heading", { name: "Yaoundé" })).toBeTruthy();
+    expect(amountsIn(second!)).toEqual([18_500_000, 18_500_000]);
+  });
+
+  it("names every row that stays out, by why, with its line", async () => {
+    show(settled({ behind: [{ why: "TO_FIX", rows: 1, lines: [{ sheet: 0, line: 8 }] }, { why: "REPEAT_OTHER", rows: 1, lines: [{ sheet: 0, line: 14 }] }] }));
+    const card = (await screen.findByText("Why some rows are not imported")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(within(card).getByText("Line 8")).toBeTruthy();
+    expect(within(card).getByText("Line 14")).toBeTruthy();
+    expect(within(card).getByText(/different in a column that is not imported/)).toBeTruthy();
   });
 
   it("names the columns that stay behind", async () => {
@@ -323,11 +357,21 @@ describe("check", () => {
     expect(await screen.findByText("1 column of your file is not imported: Chauffeur.")).toBeTruthy();
   });
 
-  it("compares the corrected lines first", async () => {
-    const ready = (line: number, corrected = {}) => importRow({ id: `r${line}`, line, state: "READY", issues: [], corrected });
-    show(settled(), { rows: [ready(5), ready(6), ready(7), ready(20, { assetClass: "TRUCK" })] });
-    await screen.findByText("Compare a few rows with your file");
-    expect(screen.getAllByRole("table").map((table) => table.getAttribute("aria-label"))).toEqual(["Line 20", "Line 5", "Line 6"]);
+  it("says where a value comes from when the file's cell is empty", async () => {
+    const corrected = importRow({ line: 20, state: "READY", issues: [], original: {}, values: { assetClass: "TRUCK" }, corrected: { assetClass: "TRUCK" } });
+    show(settled({ compared: [corrected] }));
+    const table = await screen.findByRole("table", { name: "Line 20" });
+    expect(within(table).getByText("Your correction")).toBeTruthy();
+  });
+
+  it("asks for the comparison before the tick, and says why the button waits", async () => {
+    show(settled({ compared: [importRow({ line: 20, state: "READY", issues: [] })] }));
+    const table = await screen.findByRole("table", { name: "Line 20" });
+    const box = screen.getByRole("checkbox", { name: /I compared this with my file/ });
+    expect(table.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Compare, then tick the box at the bottom of the page.")).toBeTruthy();
+    await userEvent.click(box);
+    expect(screen.queryByText("Compare, then tick the box at the bottom of the page.")).toBeNull();
   });
 
   it("says that a whole import cannot be taken back before the person confirms", async () => {
@@ -369,7 +413,8 @@ describe("result", () => {
   it("puts what was saved beside what was confirmed", async () => {
     show(finished(41_500_000));
     expect(await screen.findByText("What ROUTIQ saved is what you confirmed.")).toBeTruthy();
-    expect(screen.getByText("1 row is still to import.")).toBeTruthy();
+    expect(screen.getByText("Import done, 1 row left to come back to")).toBeTruthy();
+    expect(screen.getByText("Why some rows are not imported")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Continue the import" })).toBeTruthy();
   });
 
@@ -382,7 +427,7 @@ describe("result", () => {
     };
     const done = before();
     show(finished(41_500_000), { cache: done });
-    await screen.findByText("Import finished");
+    await screen.findByText(/^Import done/);
     await waitFor(() => expect(lists(done)).toBe(true));
     cleanup();
 
@@ -399,9 +444,15 @@ describe("result", () => {
     expect(screen.getByText("Saved so far")).toBeTruthy();
   });
 
+  it("calls it finished only when no row is left", async () => {
+    show({ ...finished(41_500_000), counts: { ...finished(41_500_000).counts, toFix: 0 }, behind: [] });
+    expect(await screen.findByText("Import finished")).toBeTruthy();
+    expect(screen.queryByText("Why some rows are not imported")).toBeNull();
+  });
+
   it("never calls it the same when the amounts differ", async () => {
     show(finished(13_000_000));
-    await screen.findByText("Import finished");
+    await screen.findByText(/^Import done/);
     expect(screen.queryByText("What ROUTIQ saved is what you confirmed.")).toBeNull();
     expect(screen.getByText(i18n.t("imports.result.differ"))).toBeTruthy();
   });
@@ -451,10 +502,31 @@ describe("a stock list of two stores", () => {
     resetSearch({ step: "check" });
     const left = { index: 2, heading: "Réf.", field: null, sure: true, examples: ["FH-01"] };
     const sheets = stock().sheets.map((sheet) => ({ ...sheet, columns: [...sheet.columns, left] }));
-    show(stock({ sheets: [...sheets, { ...store(2, "Chauffeurs"), included: false }] }), { rows: [row()] });
+    show(stock({ sheets: [...sheets, { ...store(2, "Chauffeurs"), included: false }], compared: [row()] }));
     expect(await screen.findByText("1 sheet of your file is not imported: Chauffeurs.")).toBeTruthy();
     expect(await screen.findByText("1 column of your file is not imported: Réf.")).toBeTruthy();
     expect(await screen.findByText("5 000 FCFA", { normalizer: (text) => text.replace(/\s/g, " ") })).toBeTruthy();
+  });
+
+  it("says what the file has and what ROUTIQ keeps beside a row", async () => {
+    resetSearch({ step: "rows" });
+    const noted = row({
+      state: "TO_FIX",
+      notes: [
+        { code: "FILE_SAYS", field: "value", value: 9000 },
+        { code: "RECORD_SAYS", field: "quantity", value: 800 },
+        { code: "COLUMN_DIFFERS", heading: "Ville", value: "Douala" },
+      ],
+    });
+    show(stock(), { rows: [noted] });
+    const text = await screen.findAllByText(/your file says/);
+    expect(text[0]!.textContent!.replace(/\s/g, " ")).toBe("Value: your file says 9 000 FCFA. Quantity: ROUTIQ keeps 800. But the Ville column, not imported, says “Douala”");
+  });
+
+  it("says why stock cannot be a fraction, in the words of stock", async () => {
+    resetSearch({ step: "rows" });
+    show(stock(), { rows: [row({ state: "TO_FIX", issues: [{ field: "quantity", code: "NOT_WHOLE" }] })] });
+    expect((await screen.findAllByText(/ROUTIQ counts stock in whole units/)).length).toBeGreaterThan(0);
   });
 
   it("never lets a worked-out value be typed", async () => {
@@ -479,7 +551,7 @@ describe("a stock list of two stores", () => {
 
   it("says on which day the stock enters, and that Money stays as it is", async () => {
     resetSearch({ step: "check" });
-    show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 } }), { rows: [row()] });
+    show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 }, compared: [row()] }));
     expect(await screen.findByText(/^The stock enters on .*2026\. Nothing is recorded in Money/)).toBeTruthy();
     expect(await screen.findByText("1,200")).toBeTruthy();
   });

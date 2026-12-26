@@ -1,5 +1,5 @@
 import { answerImportQuestionsPayload, COMPANY_SETTINGS_ROLES, type AnswerImportQuestionsPayload } from "@routiq/contracts";
-import { changeImport, openImport, refuseWhileRunning, unknownReference } from "./import-changes.js";
+import { changeImport, countRowsLeft, openImport, refuseWhileRunning, unknownReference } from "./import-changes.js";
 import { loadImport } from "../imports/load.js";
 import { appendAuditEvent, registerCommand, type CommandDefinition } from "./dispatcher.js";
 
@@ -24,6 +24,8 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
         throw unknownReference("importQuestion", code);
       }
     }
+
+    await countRowsLeft(tx, loaded, after);
 
     await appendAuditEvent(tx, ctx, envelope, {
       eventType: "import.questions-answered",

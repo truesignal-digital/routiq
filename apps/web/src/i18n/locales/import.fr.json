@@ -30,7 +30,8 @@
       "RUNNING": "En cours",
       "FINISHED": "Terminée",
       "REFUSED": "{count, plural, one {# ligne refusée} other {# lignes refusées}}",
-      "STOPPED": "Arrêtée"
+      "STOPPED": "Arrêtée",
+      "LEFT": "{count, plural, one {# ligne à reprendre} other {# lignes à reprendre}}"
     },
     "steps": {
       "label": "Étapes de l'importation",
@@ -161,14 +162,7 @@
       "different": "{field} : de votre total au nôtre",
       "comes": "{field} : d'où vient le total",
       "printed": "Total écrit dans votre fichier",
-      "notAdded": "Montants que ce total ne compte pas",
-      "asText": "{count, plural, one {# montant écrit en texte, qu'Excel n'a pas additionné} other {# montants écrits en texte, qu'Excel n'a pas additionnés}}",
-      "tooMuch": "Montants que ce total compte en trop",
       "sum": "Somme de toutes les lignes lues",
-      "minusToFix": "Lignes à corriger",
-      "minusExisting": "Lignes déjà dans ROUTIQ",
-      "minusLeftOut": "Lignes laissées de côté",
-      "minusSaved": "Déjà enregistré par cette importation",
       "total": "Total que ROUTIQ va enregistrer",
       "unknown": "{count, plural, one {# ligne n'a pas de montant lisible} other {# lignes n'ont pas de montant lisible}}. ROUTIQ n'en invente pas.",
       "before": "Avant d'importer",
@@ -183,7 +177,25 @@
       "blocked": "Terminez d'abord les colonnes et les questions, avec leur bouton Continuer.",
       "agree": "J'ai comparé avec mon fichier. Je sais que l'importation ne s'annule pas.",
       "sheetsLeft": "{count, plural, one {# feuille de votre fichier n'est pas importée} other {# feuilles de votre fichier ne sont pas importées}} : {list}.",
-      "columnsLeft": "{count, plural, one {# colonne de votre fichier n'est pas importée} other {# colonnes de votre fichier ne sont pas importées}} : {list}."
+      "columnsLeft": "{count, plural, one {# colonne de votre fichier n'est pas importée} other {# colonnes de votre fichier ne sont pas importées}} : {list}.",
+      "sheetTotal": "Total de cette feuille",
+      "agreeFirst": "Comparez, puis cochez la case en bas de la page.",
+      "steps": {
+        "AS_TEXT": "{count, plural, one {# montant écrit en texte, qu'Excel n'a pas additionné} other {# montants écrits en texte, qu'Excel n'a pas additionnés}}",
+        "NOT_COUNTED": "{count, plural, one {# montant absent de votre fichier, trouvé par ROUTIQ} other {# montants absents de votre fichier, trouvés par ROUTIQ}}",
+        "CHANGED": "{count, plural, one {# montant corrigé ou recalculé} other {# montants corrigés ou recalculés}}",
+        "FILE_GAP": "Écart entre ce total et les lignes de votre fichier",
+        "TO_FIX": "Lignes à corriger",
+        "EXISTING": "Lignes déjà dans ROUTIQ",
+        "LEFT_OUT": "Lignes laissées de côté",
+        "SAVED": "Déjà enregistré par cette importation"
+      },
+      "from": {
+        "correction": "Votre correction",
+        "calculation": "Calculé",
+        "answer": "Votre réponse",
+        "file": "Déduit du fichier"
+      }
     },
     "result": {
       "running": "Importation en cours",
@@ -196,14 +208,13 @@
       "compared": "Résultat",
       "agreed": "Vous avez confirmé",
       "saved": "Enregistré dans ROUTIQ",
-      "records": "Fiches",
       "match": "Ce que ROUTIQ a enregistré correspond à ce que vous avez confirmé.",
       "differ": "ROUTIQ a enregistré moins que ce que vous avez confirmé. Les lignes refusées sont dans l'onglet Lignes.",
       "refused": "{count, plural, one {# ligne a été refusée} other {# lignes ont été refusées}}. Corrigez puis importez de nouveau : rien n'est enregistré deux fois.",
       "remaining": "{count, plural, one {# ligne reste à importer} other {# lignes restent à importer}}.",
-      "others": "Lignes non importées : {list}.",
       "resume": "Reprendre l'importation",
-      "again": "Importer un autre fichier"
+      "again": "Importer un autre fichier",
+      "finishedWithRest": "Importation faite, {count, plural, one {# ligne reste à reprendre} other {# lignes restent à reprendre}}"
     },
     "originalFile": "Télécharger le fichier d'origine",
     "notify": {
@@ -322,7 +333,8 @@
             "SINCE_DATE": "Tous les véhicules seront en service depuis le {date}.",
             "NOT_YET": "Les véhicules ne seront pas encore en service."
           }
-        }
+        },
+        "records": "Véhicules"
       },
       "SUPPLIERS": {
         "title": "Fournisseurs",
@@ -353,7 +365,8 @@
           "phone-in-name": {
             "SPLIT": "Les numéros écrits dans les noms iront dans Téléphone."
           }
-        }
+        },
+        "records": "Fournisseurs"
       },
       "STOCK": {
         "title": "Articles et stock d'ouverture",
@@ -387,9 +400,29 @@
           }
         },
         "notes": {
-          "stock-date": "Le stock entre au {date}. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ."
+          "stock-date": "Le stock entre au {date}. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ. ROUTIQ ne déduit pas les pièces utilisées depuis cette date : enregistrez-les ensuite."
+        },
+        "records": "Lignes de stock",
+        "problems": {
+          "NOT_WHOLE": "ROUTIQ compte le stock en unités entières. Saisissez un nombre entier, ou laissez la ligne de côté"
         }
       }
+    },
+    "behind": {
+      "title": "Pourquoi des lignes ne sont pas importées",
+      "TO_FIX": "À corriger",
+      "EXISTING": "Déjà dans ROUTIQ",
+      "EXISTING_OTHER": "Déjà dans ROUTIQ, avec d'autres informations. ROUTIQ garde les siennes.",
+      "REPEAT": "Répètent une autre ligne",
+      "REPEAT_OTHER": "Même nom et mêmes informations qu'une autre ligne, mais différentes dans une colonne non importée. Vérifiez que c'est bien la même fiche.",
+      "HIDDEN": "Masquées dans Excel",
+      "BY_CHOICE": "Laissées de côté par vous"
+    },
+    "notes": {
+      "FILE_SAYS": "{field} : votre fichier dit {value}",
+      "RECORD_SAYS": "{field} : ROUTIQ garde {value}",
+      "RECORD_EMPTY": "{field} : reste vide dans ROUTIQ",
+      "COLUMN_DIFFERS": "Mais la colonne {heading}, non importée, dit « {value} »"
     }
   }
 }

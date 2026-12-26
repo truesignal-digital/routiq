@@ -1,7 +1,7 @@
 import { COMPANY_SETTINGS_ROLES, correctImportRowsPayload, type CorrectImportRowsPayload } from "@routiq/contracts";
-import { changeImport, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "./import-changes.js";
+import { changeImport, countRowsLeft, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "./import-changes.js";
 import { isRecord } from "../imports/evaluate.js";
-import type { LoadedImport } from "../imports/load.js";
+import { loadImport, type LoadedImport } from "../imports/load.js";
 import { plain } from "../imports/values.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
 
@@ -59,6 +59,7 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
 
     await saveDecisions(tx, loaded, [...changed.values()]);
     const rowVersion = await changeImport(tx, loaded);
+    if (loaded.record.confirmedCounts !== null) await countRowsLeft(tx, loaded, await loadImport(tx, ctx, payload.importId));
     await appendAuditEvent(tx, ctx, envelope, {
       eventType: "import.rows-corrected",
       entityType: "import",

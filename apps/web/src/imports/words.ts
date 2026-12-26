@@ -13,13 +13,18 @@ export interface ImportWords {
   problem: (code: string, field?: string) => string;
   /** Where one row is: its line, and its sheet as soon as the import reads two. */
   line: (place: ImportPlace) => string;
-  /** Which rows, by the first of their lines. */
-  lines: (some: { rows: number; lines: readonly ImportPlace[] }) => string;
+  /** Which rows, by the first of their lines. `named` is false where the sheet is already said. */
+  lines: (some: { rows: number; lines: readonly ImportPlace[] }, named?: boolean) => string;
   issue: (issue: ImportRow["issues"][number]) => string;
+  note: (note: ImportRow["notes"][number]) => string;
+  /** A cell as the person sees it in Excel: a decimal has a comma there in French. */
+  asWritten: (code: string, text: string) => string;
 }
 
 /** Problems that name another row of the file. */
 const ABOUT_ANOTHER_LINE = new Set(["REPEAT_DIFFERS", "DIFFERS_FROM_LINE"]);
+
+const NUMBERS: ReadonlySet<ImportField["type"]> = new Set(["amount", "whole", "distance", "decimal"]);
 
 /** Questions the frame asks about any file. The others belong to the kind of record. */
 const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order", "fill-down"]);
@@ -56,6 +61,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
 
   const problem = (code: string, field?: string) => {
     if (code === "UNREADABLE" && field !== undefined && known.get(field)?.type === "date") return t("imports.problems.UNREADABLE_DATE");
+    if (i18n.exists(`${own}.problems.${code}`)) return t(`${own}.problems.${code}`);
     return i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
   };
 
@@ -65,14 +71,27 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
   };
   const line: ImportWords["line"] = (place) => withSheet(String(place.line), place.sheet);
 
-  const lines: ImportWords["lines"] = (some) => {
+  const lines: ImportWords["lines"] = (some, named = true) => {
     const bySheet = new Map<number, number[]>();
     for (const { sheet, line: number } of some.lines) bySheet.set(sheet, [...(bySheet.get(sheet) ?? []), number]);
-    const first = [...bySheet].map(([sheet, numbers]) => withSheet(numbers.join(", "), sheet)).join(", ");
+    const first = [...bySheet].map(([sheet, numbers]) => (named ? withSheet(numbers.join(", "), sheet) : numbers.join(", "))).join(", ");
     return t("imports.rows.lines", { rows: some.rows, lines: some.rows > some.lines.length ? t("imports.rows.more", { lines: first }) : first });
   };
 
+  const note: ImportWords["note"] = ({ code, field: about = "", heading = "", value: other }) =>
+    t(`imports.notes.${code === "RECORD_SAYS" && other === undefined ? "RECORD_EMPTY" : code}`, {
+      field: about === "" ? "" : field(about),
+      heading,
+      value: other === undefined ? "" : value(about, other),
+    });
+
+  // Three decimals could be thousands: those stay as they are in the file.
+  const asWritten: ImportWords["asWritten"] = (code, text) =>
+    NUMBERS.has(known.get(code)?.type ?? "text") && i18n.language.startsWith("fr") && /^-?\d+\.\d{1,2}$/.test(text) ? text.replace(".", ",") : text;
+
   return {
+    note,
+    asWritten,
     field,
     value,
     question: (question) => {

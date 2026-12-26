@@ -30,7 +30,7 @@ async function closedForRole({ page, nav, quiet, shot, t, log, account }: DriveC
   await nav("/assets/list");
   await quiet();
   if ((await page.locator("[data-slot='list-actions']").count()) !== 0) throw new Error(`${account.role} has list actions on /assets/list`);
-  await nav("/more/import");
+  await nav("/more/import?kind=VEHICLES");
   await quiet();
   const closed = page.getByText(t("Votre rôle ne permet pas cette action.", "Your role does not allow this action."), { exact: true });
   await closed.waitFor({ state: "visible", timeout: 10_000 });
@@ -143,7 +143,7 @@ const script: DriveScript = async (ctx) => {
   if (JSON.stringify(done.result.totals) !== JSON.stringify(done.result.agreedTotals)) throw new Error("the saved total is not the confirmed total");
 
   // 3. The same file again leads to the import it already has.
-  await nav("/more/import");
+  await nav("/more/import?kind=VEHICLES");
   await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
   await choose(FLEET);
   const existing = page.getByRole("link", { name: t("Ouvrir cette importation", "Open that import") });

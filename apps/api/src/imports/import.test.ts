@@ -528,7 +528,7 @@ describe("importing vehicles", () => {
       expect((await read(importId)).counts).toMatchObject({ total: 15, ready: 12, toFix: 1, leftOut: 2 });
       await ok(confirm(importId));
       await runAll();
-      expect((await read(importId)).result).toMatchObject({ records: 12, agreedRecords: 12 });
+      expect(await read(importId)).toMatchObject({ result: { records: 12, agreedRecords: 12 }, counts: { saved: 12, toFix: 1 }, left: 1 });
       expect(await ctx.db.select().from(parties).where(eq(parties.workspaceId, workspaceId))).toHaveLength(12);
 
       const again = Buffer.concat([sample(SUPPLIERS), Buffer.from("\r\n", "utf16le")]);
@@ -536,6 +536,11 @@ describe("importing vehicles", () => {
       expect(second.response.statusCode, second.response.body).toBe(200);
       await answerAll(second.importId);
       expect((await read(second.importId)).counts).toMatchObject({ ready: 0 });
+
+      // What is left of an import is counted again as its rows are settled.
+      const open = (await rows(importId)).find((row) => row.state === "TO_FIX");
+      await ok(change("correct-import-rows", importId, { changes: [{ type: "DECISION", rowIds: [open?.id], decision: "SKIP" }] }));
+      expect(await read(importId)).toMatchObject({ left: 0 });
     });
 
     it("takes the suppliers of a workbook that holds everything, and counts the rows of every sheet it leaves", async () => {
@@ -549,7 +554,10 @@ describe("importing vehicles", () => {
     it("puts each quantity in its store, equal to what was confirmed, and writes nothing in Money", async () => {
       await setModule(ctx.db, workspaceId, "INVENTORY", true);
       const importId = await opened("STOCK", STOCK, COUNTED);
-      expect((await read(importId)).counts).toMatchObject({ total: 19, ready: 15, toFix: 4 });
+      const before = await read(importId);
+      expect(before.counts).toMatchObject({ total: 19, ready: 15, toFix: 4 });
+      expect(before.behind).toMatchObject([{ why: "TO_FIX", rows: 4 }]);
+      expect(new Set(before.compared.map((row) => row.sheet)).size).toBe(2);
       await ok(confirm(importId));
       await runAll();
       const { run, result } = await read(importId);

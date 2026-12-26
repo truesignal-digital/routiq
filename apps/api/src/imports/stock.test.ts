@@ -1,5 +1,6 @@
 import { createInventoryItemCommand, recordOpeningStockCommand } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
+import { rowsToCompare } from "./check.js";
 import type { PlannedCommand } from "./kind.js";
 import { runSample, type SampleSetup } from "./samples/run.js";
 import { stockKind, type StockRefs } from "./stock.js";
@@ -16,7 +17,7 @@ const refs: StockRefs = {
   onlyBranch: undefined,
   categories: [],
   items: [],
-  held: new Set(),
+  held: new Map(),
 };
 
 const run = (name: string, { known = {}, ...setup }: SampleSetup & { known?: Partial<StockRefs> } = {}) =>
@@ -43,7 +44,51 @@ describe("a stock list of two stores", () => {
     expect(counts).toEqual({ total: 19, ready: 15, toFix: 4, existing: 0, leftOut: 0, saved: 0 });
     const ready = rows.filter((row) => row.state === "READY");
     expect(ready.reduce((sum, row) => sum + Number(row.values["quantity"]), 0)).toBe(164);
-    expect(totals).toMatchObject([{ field: "value", ready: 4_872_900, printed: 4_726_600 }]);
+    expect(totals).toMatchObject([{ field: "value", ready: 4_872_900 }]);
+  });
+
+  it("walks each store's own total to what goes in, and names the line behind every step", () => {
+    const [value] = run(FILE, { answers: ANSWERS }).totals;
+    expect(value?.sheets).toEqual([
+      {
+        sheet: DOUALA,
+        printed: 3_523_300,
+        toFile: [{ why: "NOT_COUNTED", amount: 25_500, rows: 1, lines: [{ sheet: DOUALA, line: 5, amount: 25_500 }] }],
+        file: 3_548_800,
+        toReady: [
+          { why: "TO_FIX", amount: 10_400, rows: 2, lines: [{ sheet: DOUALA, line: 11, amount: 23_000 }, { sheet: DOUALA, line: 14, amount: -12_600 }] },
+        ],
+        ready: 3_559_200,
+      },
+      {
+        sheet: YAOUNDE,
+        printed: 1_203_300,
+        toFile: [{ why: "NOT_COUNTED", amount: 110_400, rows: 1, lines: [{ sheet: YAOUNDE, line: 4, amount: 110_400 }] }],
+        file: 1_313_700,
+        toReady: [],
+        ready: 1_313_700,
+      },
+    ]);
+  });
+
+  it("says when the file's own value is not the quantity times the price", () => {
+    const { line, totals } = run(FILE, {
+      answers: ANSWERS,
+      change: ({ sheet, line, cells }) =>
+        sheet === DOUALA && line === 6 ? { cells: cells.map((cell, index) => (index === cells.length - 1 && cell?.kind === "number" ? { ...cell, number: cell.number + 1000 } : cell)) } : {},
+    });
+    const value = Number(line(6, DOUALA)?.values["value"]);
+    expect(line(6, DOUALA)).toMatchObject({ state: "READY", notes: [{ code: "FILE_SAYS", field: "value", value: value + 1000 }] });
+    expect(totals[0]?.sheets[0]?.toFile).toMatchObject([{ why: "NOT_COUNTED" }, { why: "CHANGED", amount: -1000, lines: [{ line: 6 }] }, { why: "FILE_GAP", amount: 1000 }]);
+    expect(totals[0]?.ready).toBe(4_872_900);
+  });
+
+  it("chooses rows of both stores to compare, the corrected one first", () => {
+    const result = run(FILE, { answers: ANSWERS, change: ({ sheet, line }) => (sheet === YAOUNDE && line === 12 ? { corrections: { quantity: "6" } } : {}) });
+    const compared = rowsToCompare(result);
+    expect(compared[0]).toMatchObject({ sheet: YAOUNDE, line: 12 });
+    expect(new Set(compared.map((row) => row.sheet))).toEqual(new Set([DOUALA, YAOUNDE]));
+    expect(compared).toHaveLength(3);
   });
 
   it("names what is wrong with the four others", () => {
@@ -94,8 +139,8 @@ describe("stock that is already in ROUTIQ", () => {
   const items = [{ id: "a", name: "Filtre à huile", unit: "PIECE" }, { id: "b", name: "Graisse", unit: "LITRE" }];
 
   it("leaves out a line whose store already holds the item, and keeps the other store's", () => {
-    const { line } = run(FILE, { answers: ANSWERS, known: { items, held: new Set(["a|DLA"]) } });
-    expect(line(5, DOUALA)).toMatchObject({ state: "EXISTING", existingId: "a" });
+    const { line } = run(FILE, { answers: ANSWERS, known: { items, held: new Map([["a|DLA", 40]]) } });
+    expect(line(5, DOUALA)).toMatchObject({ state: "EXISTING", existingId: "a", notes: [{ code: "RECORD_SAYS", field: "quantity", value: 40 }] });
     expect(line(3, YAOUNDE)?.state).toBe("READY");
   });
 

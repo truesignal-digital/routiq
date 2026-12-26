@@ -5,8 +5,8 @@ import { registerImportKind, type FieldValues, type ImportChoice, type ImportFie
 import { plain } from "./values.js";
 
 export interface SupplierRefs {
-  /** Every active party: a name is used once, whether or not it is a supplier's. */
-  existing: readonly { id: string; name: string; supplier: boolean }[];
+  /** Every active party: a name is used once, whether or not it is a supplier's. Only a supplier has a kind. */
+  existing: readonly { id: string; name: string; supplierKind: string | null; phone: string | null }[];
 }
 
 const PHONE_MAX_LENGTH = 40;
@@ -89,10 +89,10 @@ export const supplierKind: ImportKind<SupplierRefs> = {
 
   async load(tx, auth) {
     const rows = await tx
-      .select({ id: parties.id, name: parties.displayName, supplierKind: parties.supplierKind })
+      .select({ id: parties.id, name: parties.displayName, supplierKind: parties.supplierKind, phone: parties.phone })
       .from(parties)
       .where(and(eq(parties.workspaceId, auth.workspaceId), eq(parties.active, true)));
-    return { existing: rows.map(({ id, name, supplierKind: kind }) => ({ id, name, supplier: kind !== null })) };
+    return { existing: rows };
   },
 
   fields: () => FIELDS,
@@ -136,7 +136,15 @@ export const supplierKind: ImportKind<SupplierRefs> = {
     const name = plain(nameOf(values) ?? "");
     const same = name === "" ? undefined : existing.find((party) => plain(party.name) === name);
     if (same === undefined) return undefined;
-    return same.supplier ? { recordId: same.id } : { field: "displayName", code: "TAKEN" };
+    if (same.supplierKind === null) return { field: "displayName", code: "TAKEN" };
+    const phone = same.phone === null ? undefined : tidyPhone(same.phone);
+    return {
+      recordId: same.id,
+      differs: [
+        ...(values["phone"] === undefined || values["phone"] === phone ? [] : [{ field: "phone", ...(phone === undefined ? {} : { value: phone }) }]),
+        ...(values["supplierKind"] === undefined || values["supplierKind"] === same.supplierKind ? [] : [{ field: "supplierKind", value: same.supplierKind }]),
+      ],
+    };
   },
 
   plan(values, recordId) {

@@ -32,7 +32,7 @@ const isKinds: Guard<ImportKindsResponse> = (body): body is ImportKindsResponse 
 const isImports: Guard<ImportsResponse> = (body): body is ImportsResponse => has(body, ["imports"]);
 const isRows: Guard<ImportRowsResponse> = (body): body is ImportRowsResponse => has(body, ["rows"]);
 const isImport: Guard<ImportResponse> = (body): body is ImportResponse =>
-  has(body, ["sheets", "fields", "questions", "totals", "problems", "groups"]) &&
+  has(body, ["sheets", "fields", "questions", "totals", "problems", "groups", "behind", "compared"]) &&
   typeof (body as { rowVersion?: unknown }).rowVersion === "number" &&
   typeof (body as { counts?: unknown }).counts === "object";
 

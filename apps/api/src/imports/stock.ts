@@ -1,4 +1,4 @@
-import { inventoryItemNameKey, INVENTORY_UNITS, STOCK_QUANTITY_MAX, type InventoryUnit } from "@routiq/contracts";
+import { inventoryItemNameKey, INVENTORY_UNITS, OPENING_STOCK_REASON, STOCK_QUANTITY_MAX, type InventoryUnit } from "@routiq/contracts";
 import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { branches, categories, commands, importRows, inventoryItems, stockLocations, stockMovements } from "../db/schema.js";
 import {
@@ -19,8 +19,8 @@ export interface StockRefs {
   onlyBranch: string | undefined;
   categories: readonly ImportChoice[];
   items: readonly { id: string; name: string; unit: string }[];
-  /** `item id|branch code` of every store that already had something of the item. */
-  held: ReadonlySet<string>;
+  /** By `item id|branch code`, every store that already had something of the item, and the quantity it opened with, if it did. */
+  held: ReadonlyMap<string, number | null>;
 }
 
 const UNIT_WORDS: Record<InventoryUnit, Omit<ImportChoice, "code">> = {
@@ -149,7 +149,11 @@ export const stockKind: ImportKind<StockRefs> = {
       .where(eq(inventoryItems.workspaceId, auth.workspaceId));
     // A receipt taken back leaves the store as if it never came.
     const held = await tx
-      .selectDistinct({ itemId: stockMovements.itemId, branch: branches.code })
+      .select({
+        itemId: stockMovements.itemId,
+        branch: branches.code,
+        opened: sql<number | null>`(sum(${stockMovements.quantity}) filter (where ${stockMovements.reasonCode} = ${OPENING_STOCK_REASON}))::int`,
+      })
       .from(stockMovements)
       .innerJoin(stockLocations, and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)))
       .innerJoin(branches, and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)))
@@ -159,13 +163,14 @@ export const stockKind: ImportKind<StockRefs> = {
           sql`${stockMovements.reversesMovementId} is null`,
           sql`not exists (select 1 from ${stockMovements} back where back.workspace_id = ${stockMovements.workspaceId} and back.reverses_movement_id = ${stockMovements.id})`,
         ),
-      );
+      )
+      .groupBy(stockMovements.itemId, branches.code);
     return {
       branches: allowed.map((branch) => ({ code: branch.code, labelFr: branch.name, labelEn: branch.name })),
       onlyBranch: branchRows.length === 1 ? allowed[0]?.code : undefined,
       categories: categoryRows,
       items,
-      held: new Set(held.map(({ itemId, branch }) => `${itemId}|${branch}`)),
+      held: new Map(held.map(({ itemId, branch, opened }) => [`${itemId}|${branch}`, opened])),
     };
   },
 
@@ -232,7 +237,12 @@ export const stockKind: ImportKind<StockRefs> = {
   existing(values, refs) {
     const item = itemNamed(refs, itemKey(values));
     if (item === undefined) return undefined;
-    if (values["quantity"] === 0 || refs.held.has(`${item.id}|${values["branch"]}`)) return { recordId: item.id };
+    const opened = refs.held.get(`${item.id}|${values["branch"]}`);
+    if (values["quantity"] === 0 || opened !== undefined) {
+      const quantity = values["quantity"];
+      const differs = typeof opened === "number" && quantity !== undefined && opened !== quantity;
+      return { recordId: item.id, ...(differs ? { differs: [{ field: "quantity", value: opened }] } : {}) };
+    }
     return values["unit"] !== undefined && values["unit"] !== item.unit ? { field: "unit", code: "DIFFERS_FROM_RECORD" } : undefined;
   },
 

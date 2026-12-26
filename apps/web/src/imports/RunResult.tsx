@@ -6,8 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCount } from "@/lib/format.js";
 import { importKindPages } from "@/modules/manifest.js";
+import { RowsBehind } from "./RowsBehind.js";
 import { SideBySide } from "./SideBySide.js";
-import { notNeeded } from "./steps.js";
 import type { ImportWords } from "./words.js";
 
 /** What the server is doing, then what it did, counted from the records themselves beside what was agreed. */
@@ -45,12 +45,11 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
   const stopped = run.state === "STOPPED";
   const pages = importKindPages(record.kind);
   const left = counts.ready + counts.toFix;
-  const others = notNeeded(t, counts);
   const lines =
     result === undefined
       ? []
       : [
-          { key: "records", label: t("imports.result.records"), left: formatCount(result.agreedRecords), right: formatCount(result.records), wrong: result.agreedRecords !== result.records },
+          { key: "records", label: t(`imports.kinds.${record.kind}.records`), left: formatCount(result.agreedRecords), right: formatCount(result.records), wrong: result.agreedRecords !== result.records },
           ...Object.entries(result.agreedTotals).map(([field, agreed]) => {
             const saved = result.totals[field] ?? 0;
             return { key: field, label: words.field(field), left: words.value(field, agreed), right: words.value(field, saved), wrong: agreed !== saved };
@@ -63,7 +62,7 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
       {stopped && <ErrorBanner title={t("imports.result.stopped")} {...(run.code === undefined ? { message: t("imports.result.stoppedBody", progress) } : { code: run.code })} />}
       <Card>
         <CardHeader>
-          <CardTitle>{t(stopped ? "imports.result.soFar" : "imports.result.finished")}</CardTitle>
+          <CardTitle>{stopped ? t("imports.result.soFar") : left > 0 ? t("imports.result.finishedWithRest", { count: left }) : t("imports.result.finished")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p>{t(`imports.kinds.${record.kind}.saved`, { count: result?.records ?? run.done })}</p>
@@ -79,10 +78,19 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
           )}
           {lines.length > 0 && !stopped && <p>{t(lines.some((line) => line.wrong) ? "imports.result.differ" : "imports.result.match")}</p>}
           {run.refused > 0 && <p>{t("imports.result.refused", { count: run.refused })}</p>}
-          {left > 0 && <p>{t("imports.result.remaining", { count: left })}</p>}
-          {others.length > 0 && <p>{t("imports.result.others", { list: others.join(", ") })}</p>}
+          {stopped && left > 0 && <p>{t("imports.result.remaining", { count: left })}</p>}
         </CardContent>
       </Card>
+      {record.behind.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("imports.behind.title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RowsBehind behind={record.behind} words={words} />
+          </CardContent>
+        </Card>
+      )}
       <div className="flex flex-wrap gap-2">
         {left > 0 ? (
           <Link {...step(counts.toFix > 0 || run.refused > 0 ? "rows" : "check")} className={buttonVariants()}>

@@ -70,6 +70,12 @@ export interface RowIssue {
   other?: RowPlace;
 }
 
+export interface ExistingRecord {
+  recordId: string;
+  /** What the record says where the row says something else. No value: the record has none. An import never changes it. */
+  differs?: readonly { field: string; value?: string | number }[];
+}
+
 /** One normal command a row becomes. Frozen when the person confirms. */
 export interface PlannedCommand {
   name: string;
@@ -142,7 +148,7 @@ export interface ImportKind<Refs = unknown> {
   /** Two rows with one key in common are the same record. */
   keys(values: FieldValues): readonly string[];
   /** The record that is already in ROUTIQ, or what stands in the way of a new one. */
-  existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): { recordId: string } | RowIssue | undefined;
+  existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): ExistingRecord | RowIssue | undefined;
   shared?(values: FieldValues): SharedRecord | undefined;
   /**
    * `recordId` stays the same on every attempt, so a retry sends the same

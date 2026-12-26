@@ -61,6 +61,10 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
   const columns = useMemo<DataTableColumn<ImportRow>[]>(() => {
     const matched = new Set(record.sheets.flatMap((sheet) => sheet.columns.flatMap((column) => column.field ?? [])));
     const about = (row: ImportRow) => {
+      const main = mainPoint(row);
+      return main === undefined && row.notes.length === 0 ? undefined : [...(main === undefined ? [] : [main]), ...row.notes.map(words.note)].join(". ");
+    };
+    const mainPoint = (row: ImportRow) => {
       if (row.failure !== undefined) return errorMessage(i18n, row.failure);
       if (row.issues.length > 0) return row.issues.map(words.issue).join(". ");
       if (row.reason !== undefined) return t(`imports.rows.reasons.${row.reason}`, { line: row.repeats === undefined ? "" : words.line(row.repeats) });
@@ -68,7 +72,8 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
     };
     const cell = (row: ImportRow, code: string) => {
       const value = row.values[code];
-      return value === undefined ? row.original[code] : words.value(code, value);
+      const text = row.original[code];
+      return value !== undefined ? words.value(code, value) : text === undefined ? undefined : words.asWritten(code, text);
     };
     const shown = record.fields.filter(({ code }) => matched.has(code)).slice(0, FIELDS_SHOWN);
     return [

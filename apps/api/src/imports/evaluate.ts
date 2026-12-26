@@ -1,6 +1,7 @@
 import type { Cell, SheetRow } from "./file/cell.js";
-import type { FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
+import type { ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
+import { amountInFile, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
 import {
   cellText,
   dateOrder,
@@ -60,6 +61,21 @@ export interface EvaluatedRow {
   values: FieldValues;
   corrected: readonly string[];
   issues: readonly RowIssue[];
+  /** What the person may want to know about the row. It stops nothing. */
+  notes: readonly RowNote[];
+}
+
+export interface RowNote {
+  code:
+    /** The file worked this amount out itself, and got something else. */
+    | "FILE_SAYS"
+    /** The record that is already there says something else, or nothing. */
+    | "RECORD_SAYS"
+    /** The row it repeats differs in a column that is not brought over. */
+    | "COLUMN_DIFFERS";
+  field?: string;
+  heading?: string;
+  value?: string | number;
 }
 
 export interface Evaluation {
@@ -71,34 +87,6 @@ export interface Evaluation {
   blankLines: number;
 }
 
-/** How many rows, and the first of them. */
-export interface NamedRows {
-  rows: number;
-  lines: RowPlace[];
-}
-
-export interface FieldTotal {
-  field: string;
-  /** Every record row of the file, whatever becomes of it. */
-  file: number;
-  ready: number;
-  toFix: number;
-  existing: number;
-  leftOut: number;
-  saved: number;
-  /** Written in the file's own TOTAL row. A check, never a record. */
-  printed?: number;
-  /** The rows whose amounts are not in the total, by what became of them. */
-  outside: { toFix: NamedRows; existing: NamedRows; leftOut: NamedRows };
-  /**
-   * How many amounts are typed as text, which a sum in Excel passes over. Only
-   * set when they make up the whole gap between `printed` and `file`.
-   */
-  asText?: number;
-  /** Rows whose amount is missing or unreadable. */
-  unknown: number;
-}
-
 /** A row its own commands would refuse, found by asking them before the person confirms. */
 export type Refusal = "APPROVAL_RULE" | "NOT_ACCEPTED";
 
@@ -108,12 +96,12 @@ interface Draft {
   values: FieldValues;
   issues: RowIssue[];
   /** The record that is already there, or what stands in the way of a new one. */
-  existing: { recordId: string } | RowIssue | undefined;
+  existing: ExistingRecord | RowIssue | undefined;
+  notes: RowNote[];
   row?: EvaluatedRow;
 }
 
 const TO_LEAVE_OUT = "LEAVE_OUT";
-const LINES_NAMED = 5;
 const WORDS_NAMED = 3;
 const TO_COPY = "COPY";
 
@@ -158,10 +146,10 @@ export function evaluateImport<Refs>(input: {
   const questions: ImportQuestion[] = [];
   const drafts: Draft[] = [];
   const evaluated: EvaluatedRow[] = [];
-  const printed = new Map<string, number>();
+  const printed = new Map<string, Map<number, CellAmount>>();
+  const inFile = new Map<string, Map<string, CellAmount>>();
   const titleDates: string[] = [];
   let blankLines = 0;
-  const typedAsText = new Set<string>();
   const hiddenRows: (RowPlace & { words: string })[] = [];
   const goneRows: (RowPlace & { words: string })[] = [];
   const named = (row: EvaluatedRowInput, original: Readonly<Record<string, string>>) => ({
@@ -199,9 +187,9 @@ export function evaluateImport<Refs>(input: {
         for (const { column, field } of known) {
           const cell = row.cells[column.index];
           if (field.type !== "amount" || cell == null) continue;
-          const amount = parseAmount(cell);
+          const amount = amountInFile(cell);
           // The last total of a sheet is its grand total; subtotals come before it.
-          if (amount.ok) printed.set(`${sheet.position}.${field.code}`, amount.value);
+          if (amount !== undefined) keep(printed, field.code, sheet.position, amount);
         }
       }
       evaluated.push(leftOut(row, reason, originalTexts(row.cells, known)));
@@ -226,9 +214,8 @@ export function evaluateImport<Refs>(input: {
     for (const row of records) {
       const original = originalTexts(row.cells, known);
       for (const { column, field } of known) {
-        if (field.type === "amount" && field.derived !== true && row.cells[column.index]?.kind === "text" && row.corrections[field.code] === undefined) {
-          typedAsText.add(`${row.id}.${field.code}`);
-        }
+        const amount = field.type === "amount" && field.each !== true ? amountInFile(row.cells[column.index]) : undefined;
+        if (amount !== undefined) keep(inFile, field.code, row.id, amount);
       }
       if (row.decision === "SKIP") {
         evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
@@ -244,7 +231,7 @@ export function evaluateImport<Refs>(input: {
       });
       const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
       const existing = row.saved === true ? undefined : kind.existing(completed.values, refs, row.recordId);
-      const draft: Draft = { input: row, original, values: completed.values, issues, existing };
+      const draft: Draft = { input: row, original, values: completed.values, issues, existing, notes: notesOn(row, known, completed.values, existing) };
       // Nothing is asked about a record that is already in ROUTIQ: no answer would change it.
       if (isExisting(existing)) {
         drafts.push(draft);
@@ -310,7 +297,7 @@ export function evaluateImport<Refs>(input: {
   const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
-  settleRepeats(drafts, kind);
+  settleRepeats(drafts, kind, sheets);
   settleShared(drafts, kind);
   for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, refused?.get(draft.input.id)));
   evaluated.sort((left, right) => left.sheet - right.sheet || left.line - right.line);
@@ -334,7 +321,7 @@ export function evaluateImport<Refs>(input: {
     },
     totals: [...fields.values()]
       .filter((field) => field.type === "amount" && field.each !== true && (field.derived === true || matched.has(field.code)))
-      .map((field) => totalOf(field.code, records, printed, typedAsText)),
+      .map((field) => totalOf(field.code, records, { rows: inFile.get(field.code) ?? new Map(), printed: printed.get(field.code) ?? new Map() })),
     blankLines,
   };
 }
@@ -364,9 +351,28 @@ function leftOut(row: EvaluatedRowInput, reason: EvaluatedRow["reason"], origina
     ...(reason === undefined ? {} : { reason }),
     original,
     values: {},
-    corrected: [],
+    corrected: Object.keys(row.corrections),
     issues: [],
+    notes: [],
   };
+}
+
+function keep<Key>(amounts: Map<string, Map<Key, CellAmount>>, field: string, key: Key, amount: CellAmount): void {
+  const own = amounts.get(field) ?? new Map<Key, CellAmount>();
+  amounts.set(field, own.set(key, amount));
+}
+
+function notesOn(row: EvaluatedRowInput, known: readonly KnownColumn[], values: FieldValues, existing: Draft["existing"]): RowNote[] {
+  const notes: RowNote[] = [];
+  // Once the person corrected the row, the file's own calculation is about other numbers.
+  if (Object.keys(row.corrections).length === 0) {
+    for (const { column, field } of known) {
+      const own = field.derived === true ? amountInFile(row.cells[column.index])?.amount : undefined;
+      if (own !== undefined && values[field.code] !== undefined && own !== values[field.code]) notes.push({ code: "FILE_SAYS", field: field.code, value: own });
+    }
+  }
+  if (isExisting(existing)) notes.push(...(existing.differs ?? []).map((differs) => ({ code: "RECORD_SAYS" as const, ...differs })));
+  return notes;
 }
 
 type KnownColumn = { column: SheetColumn; field: ImportField };
@@ -480,7 +486,7 @@ function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readon
  * The first of two equal rows stands for both. Two rows for one record that
  * say different things are a question on the later one.
  */
-function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): void {
+function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>, sheets: readonly EvaluatedSheetInput[]): void {
   const firsts = new Map<string, Draft>();
   for (const draft of drafts) {
     const keys = kind.keys(draft.values);
@@ -491,8 +497,10 @@ function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): 
     }
     if (draft.input.saved === true) continue;
     if (sameRecord(first, draft)) {
-      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: placeOf(first.input), values: draft.values };
+      draft.row = { ...repeatOf(first, draft), notes: columnsApart(first, draft, sheets) };
     } else {
+      // Its record is the first row's own, made by this import: the disagreement is still to settle.
+      if (first.input.saved === true) draft.existing = undefined;
       draft.issues.push({ code: "REPEAT_DIFFERS", other: placeOf(first.input) });
     }
   }
@@ -516,9 +524,26 @@ function settleShared<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): v
     });
     for (const field of differs) draft.issues.push({ field, code: "DIFFERS_FROM_LINE", other: placeOf(first.input) });
     if (shared.only && draft.issues.length === 0) {
-      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: placeOf(first.input), values: draft.values };
+      draft.row = repeatOf(first, draft);
     }
   }
+}
+
+function repeatOf(first: Draft, draft: Draft): EvaluatedRow {
+  return { ...leftOut(draft.input, "REPEAT", draft.original), repeats: placeOf(first.input), values: draft.values };
+}
+
+/** Two shops of one name in two towns look like one supplier when the town is not brought over. */
+function columnsApart(first: Draft, draft: Draft, sheets: readonly EvaluatedSheetInput[]): RowNote[] {
+  if (first.input.sheet !== draft.input.sheet) return [];
+  const columns = sheets.find((sheet) => sheet.position === draft.input.sheet)?.columns ?? [];
+  return columns.flatMap((column) => {
+    const [before, own] = [first.input, draft.input].map((row) => row.cells[column.index]).map((cell) => (cell == null ? "" : cellText(cell).trim()));
+    // A row number differs on every line, and a missing word contradicts nothing.
+    const says = (text: string | undefined): text is string => text !== undefined && text !== "" && !/^\d+$/.test(text);
+    if (column.field !== null || column.withheld === true || column.heading === "" || !says(before) || !says(own) || plain(before) === plain(own)) return [];
+    return [{ code: "COLUMN_DIFFERS" as const, heading: column.heading, value: own }];
+  });
 }
 
 /** Two rows that ask the same question about the same words are as equal as two that ask none. */
@@ -533,7 +558,7 @@ function sameRecord(first: Draft, second: Draft): boolean {
   });
 }
 
-function isExisting(existing: Draft["existing"]): existing is { recordId: string } {
+function isExisting(existing: Draft["existing"]): existing is ExistingRecord {
   return existing !== undefined && "recordId" in existing;
 }
 
@@ -547,47 +572,14 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
     original: draft.original,
     values: draft.values,
     corrected: Object.keys(input.corrections),
+    notes: draft.notes,
   };
-  if (input.saved === true) return { ...base, state: "SAVED", issues: [] };
+  // Its record is there because this import made it.
+  if (input.saved === true) return { ...base, state: "SAVED", issues: [], notes: draft.notes.filter((note) => note.code !== "RECORD_SAYS") };
   if (isExisting(existing)) {
     return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
   }
   const issues = existing === undefined ? [...draft.issues] : [...draft.issues, existing];
   if (issues.length === 0 && refusal !== undefined) issues.push({ code: refusal });
   return { ...base, state: issues.length > 0 ? "TO_FIX" : "READY", issues };
-}
-
-function totalOf(
-  field: string,
-  records: readonly EvaluatedRow[],
-  printed: ReadonlyMap<string, number>,
-  typedAsText: ReadonlySet<string>,
-): FieldTotal {
-  const sum = (state?: RowState) =>
-    records.reduce((total, row) => {
-      const value = row.values[field];
-      return typeof value === "number" && (state === undefined || row.state === state) ? total + value : total;
-    }, 0);
-  const printedValues = [...printed].filter(([key]) => key.endsWith(`.${field}`)).map(([, value]) => value);
-  const rowsOf = (state: RowState): NamedRows => {
-    const own = records.filter((row) => row.state === state && Boolean(row.values[field]));
-    return { rows: own.length, lines: own.slice(0, LINES_NAMED).map(placeOf) };
-  };
-  const file = sum();
-  const printedTotal = printedValues.length === 0 ? undefined : printedValues.reduce((total, value) => total + value, 0);
-  const asText = records.filter((row) => typeof row.values[field] === "number" && typedAsText.has(`${row.id}.${field}`));
-  const textAmount = asText.reduce((total, row) => total + Number(row.values[field]), 0);
-  return {
-    field,
-    file,
-    ready: sum("READY"),
-    toFix: sum("TO_FIX"),
-    existing: sum("EXISTING"),
-    leftOut: sum("LEFT_OUT"),
-    saved: sum("SAVED"),
-    ...(printedTotal === undefined ? {} : { printed: printedTotal }),
-    outside: { toFix: rowsOf("TO_FIX"), existing: rowsOf("EXISTING"), leftOut: rowsOf("LEFT_OUT") },
-    ...(printedTotal !== undefined && textAmount > 0 && textAmount === file - printedTotal ? { asText: asText.length } : {}),
-    unknown: records.filter((row) => row.values[field] === undefined).length,
-  };
 }

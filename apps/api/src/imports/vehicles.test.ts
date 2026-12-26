@@ -65,22 +65,20 @@ describe("a fleet list kept by hand", () => {
     expect(result.line(30)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT", repeats: { sheet: 0, line: 8 } });
     expect(result.line(31)).toMatchObject({ state: "LEFT_OUT", reason: "TOTAL" });
     expect(result.line(33)).toMatchObject({ state: "LEFT_OUT", reason: "NOTE" });
-    const total = amount(result);
-    expect(total?.printed).toBe(482_375_000);
-    expect((total?.ready ?? 0) + (total?.toFix ?? 0)).toBe(724_625_000);
-    expect(total?.file).toBe((total?.ready ?? 0) + (total?.toFix ?? 0) + (total?.leftOut ?? 0));
   });
 
-  it("says which rows are outside the total, and that the gap is amounts typed as text", () => {
-    const total = amount(run("01-vehicules-flotte.xlsx", { answers: answered }));
-    expect(total?.outside).toMatchObject({ toFix: { rows: 5 }, existing: { rows: 0, lines: [] }, leftOut: { rows: 1, lines: [{ sheet: 0, line: 30 }] } });
-    expect(total?.outside.toFix.lines).toHaveLength(5);
-    expect(total?.asText).toBeGreaterThan(0);
+  it("walks from the printed total to its own, through amounts typed as text and the rows that stay out", () => {
+    const sheet = amount(run("01-vehicules-flotte.xlsx", { answers: answered }))?.sheets[0];
+    expect(sheet?.printed).toBe(482_375_000);
+    expect(sheet?.toFile.map((step) => step.why)).toEqual(["AS_TEXT"]);
+    expect(sheet?.toReady).toMatchObject([{ why: "TO_FIX", rows: 5 }, { why: "LEFT_OUT", rows: 1, lines: [{ sheet: 0, line: 30 }] }]);
+    expect(sheet?.toReady[0]?.lines).toHaveLength(5);
+    expect((sheet?.ready ?? 0) - (sheet?.toReady[0]?.amount ?? 0)).toBe(724_625_000);
     const corrected = run("01-vehicules-flotte.xlsx", {
       answers: answered,
       change: (row) => (row.line === 8 ? { corrections: { acquisitionAmount: "1" } } : {}),
     });
-    expect(amount(corrected)?.asText).toBeUndefined();
+    expect(amount(corrected)?.sheets[0]?.toFile).toMatchObject([{ why: "AS_TEXT" }, { why: "CHANGED", rows: 1, lines: [{ line: 8 }] }]);
   });
 
   it("offers Camion for a word that contains it, and waits for a yes", () => {
@@ -123,7 +121,7 @@ describe("a CSV exported from Excel", () => {
       [9, [{ field: "odometer", code: "UNREADABLE" }]],
       [14, [{ field: "acquisitionDate", code: "UNREADABLE" }]],
     ]);
-    expect(amount(result)?.file).toBe(351_450_000);
+    expect(amount(result)?.sheets[0]?.file).toBe(351_450_000);
     expect(result.rows.reduce((sum, row) => sum + Number(row.values["odometer"] ?? 0), 0)).toBe(2_867_610);
   });
 

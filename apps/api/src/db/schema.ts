@@ -2265,8 +2265,8 @@ export const imports = pgTable(
     /** The rows run with this member's rights, checked again on every row. */
     confirmedByPrincipalId: uuid("confirmed_by_principal_id").references(() => principals.id),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
-    /** The numbers the person agreed to, compared with the records after the run. */
-    confirmedCounts: jsonb("confirmed_counts").$type<{ records: number; totals: Record<string, number> }>(),
+    /** The numbers the person agreed to, compared with the records after the run, and the rows they still have to come back for. */
+    confirmedCounts: jsonb("confirmed_counts").$type<{ records: number; totals: Record<string, number>; left?: number }>(),
     createdByCommandId: uuid("created_by_command_id")
       .notNull()
       .references(() => commands.id),

@@ -51,7 +51,7 @@ const confirmImport: CommandDefinition<ConfirmImportPayload> = {
     const rowVersion = await changeImport(tx, loaded, {
       status: "CONFIRMED",
       confirmedByPrincipalId: ctx.principalId,
-      confirmedCounts: agreed,
+      confirmedCounts: { ...agreed, left: toFix },
       confirmedNow: true,
     });
     const job = await addJob(tx, runImport, {

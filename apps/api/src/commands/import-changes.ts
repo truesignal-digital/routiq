@@ -36,6 +36,16 @@ export async function changeImport(
   return rowVersion;
 }
 
+/** The list names the rows left of an import without reading its file again, so each change to a confirmed one counts them. */
+export async function countRowsLeft(tx: Tx, { record }: LoadedImport, after: LoadedImport | undefined): Promise<void> {
+  if (record.confirmedCounts === null || after === undefined) return;
+  const { ready, toFix } = after.evaluation.counts;
+  await tx
+    .update(imports)
+    .set({ confirmedCounts: { ...record.confirmedCounts, left: ready + toFix } })
+    .where(and(eq(imports.workspaceId, record.workspaceId), eq(imports.id, record.id)));
+}
+
 export async function saveDecisions(
   tx: Tx,
   { record }: LoadedImport,

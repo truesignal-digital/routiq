@@ -124,7 +124,7 @@ export function RowDialog({
               />
               {matched.has(field.code) && (
                 <p className="text-xs text-muted-foreground">
-                  {text === undefined || text === "" ? t("imports.rows.inFileEmpty") : t("imports.rows.inFile", { text })}
+                  {text === undefined || text === "" ? t("imports.rows.inFileEmpty") : t("imports.rows.inFile", { text: words.asWritten(field.code, text) })}
                 </p>
               )}
               {issue !== undefined && typed[field.code] === undefined && <p className="text-xs text-destructive">{asSentence(words.problem(issue.code, field.code))}</p>}

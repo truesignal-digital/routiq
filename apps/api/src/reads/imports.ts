@@ -16,10 +16,12 @@ import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import { imports, principals } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { isRecord } from "../imports/evaluate.js";
+import { rowsBehind, rowsToCompare } from "../imports/check.js";
+import { isRecord, type EvaluatedRow } from "../imports/evaluate.js";
 import { importKinds } from "../imports/kind.js";
 import { loadImport, type LoadedImport } from "../imports/load.js";
 import { importRuns, type ImportRun } from "../imports/run-state.js";
+import { LINES_NAMED } from "../imports/totals.js";
 import { cellText, plain } from "../imports/values.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
@@ -28,7 +30,6 @@ const IMPORTS_SHOWN = 50;
 const ROWS_PER_PAGE = 50;
 const FIRST_LINES = 12;
 const EXAMPLES = 3;
-const LINES_NAMED = 5;
 
 /** The import screens (ADR-0021). Everything on them is worked out again on each read. */
 export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
@@ -110,6 +111,8 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
           blankLines: evaluation.blankLines,
           otherLines: evaluation.rows.filter((row) => !isRecord(row)).length,
           totals: [...evaluation.totals],
+          behind: rowsBehind(evaluation),
+          compared: rowViews(loaded, rowsToCompare(evaluation)),
           problems: problems(loaded),
           groups: groups(loaded),
           ...(agreed === null || counted === undefined
@@ -142,30 +145,8 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
         );
         const page = after.slice(0, ROWS_PER_PAGE);
         const last = page.at(-1);
-        const stored = new Map(loaded.rows.map((row) => [row.id, row]));
         return {
-          rows: page.map((row): ImportRow => {
-            const own = stored.get(row.id);
-            const recordId = row.existingId ?? (row.state === "SAVED" ? own?.recordId : undefined);
-            const failure = loaded.failures.get(row.id);
-            const unsaved = row.state !== "SAVED" || loaded.unfinished.has(row.id);
-            return {
-              id: row.id,
-              sheet: row.sheet,
-              line: row.line,
-              hidden: row.hidden,
-              state: row.state,
-              ...(row.reason === undefined ? {} : { reason: row.reason }),
-              ...(row.repeats === undefined ? {} : { repeats: row.repeats }),
-              ...(recordId == null ? {} : { recordId }),
-              ...(loaded.waiting.has(row.id) ? { waits: true as const } : {}),
-              ...(failure === undefined || !unsaved ? {} : { failure }),
-              original: { ...row.original },
-              values: { ...row.values },
-              corrected: { ...own?.corrections },
-              issues: [...row.issues],
-            };
-          }),
+          rows: rowViews(loaded, page),
           ...(last !== undefined && after.length > page.length ? { nextCursor: `${last.sheet}.${last.line}` } : {}),
         };
       }),
@@ -190,7 +171,35 @@ function summary(record: LoadedImport["record"], preparedBy: string, run: Import
     createdAt: record.createdAt.toISOString(),
     ...(record.confirmedAt === null ? {} : { confirmedAt: record.confirmedAt.toISOString() }),
     ...(run === undefined ? {} : { run }),
+    ...(record.confirmedCounts?.left === undefined ? {} : { left: record.confirmedCounts.left }),
   };
+}
+
+function rowViews(loaded: LoadedImport, rows: readonly EvaluatedRow[]): ImportRow[] {
+  const stored = new Map(loaded.rows.map((row) => [row.id, row]));
+  return rows.map((row) => {
+    const own = stored.get(row.id);
+    const recordId = row.existingId ?? (row.state === "SAVED" ? own?.recordId : undefined);
+    const failure = loaded.failures.get(row.id);
+    const unsaved = row.state !== "SAVED" || loaded.unfinished.has(row.id);
+    return {
+      id: row.id,
+      sheet: row.sheet,
+      line: row.line,
+      hidden: row.hidden,
+      state: row.state,
+      ...(row.reason === undefined ? {} : { reason: row.reason }),
+      ...(row.repeats === undefined ? {} : { repeats: row.repeats }),
+      ...(recordId == null ? {} : { recordId }),
+      ...(loaded.waiting.has(row.id) ? { waits: true as const } : {}),
+      ...(failure === undefined || !unsaved ? {} : { failure }),
+      original: { ...row.original },
+      values: { ...row.values },
+      corrected: { ...own?.corrections },
+      issues: [...row.issues],
+      notes: [...row.notes],
+    };
+  });
 }
 
 function sheetView({ rows }: LoadedImport, sheet: LoadedImport["sheets"][number]): ImportResponse["sheets"][number] {

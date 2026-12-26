@@ -1,5 +1,6 @@
 import { registerSupplierCommand } from "@routiq/contracts";
 import { describe, expect, it } from "vitest";
+import { rowsBehind } from "./check.js";
 import type { EvaluatedRowInput } from "./evaluate.js";
 import { runSample, type SampleSetup } from "./samples/run.js";
 import { supplierKind, tidyPhone, type SupplierRefs } from "./suppliers.js";
@@ -45,10 +46,34 @@ describe("a supplier list", () => {
   it("knows a supplier that is already in ROUTIQ by its name, and a name someone else has", () => {
     const { line } = run(FILE, {
       answers: split,
-      existing: [{ id: "a", name: "Atelier libellule", supplier: true }, { id: "b", name: "Garage du Perroquet", supplier: false }],
+      existing: [{ id: "a", name: "Atelier libellule", supplierKind: "GARAGE", phone: null }, { id: "b", name: "Garage du Perroquet", supplierKind: null, phone: null }],
     });
     expect(line(6)).toMatchObject({ state: "EXISTING", existingId: "a" });
     expect(line(2)?.issues).toEqual([{ field: "displayName", code: "TAKEN" }]);
+  });
+
+  it("says what the supplier already in ROUTIQ has instead", () => {
+    const known = (phone: string | null) => run(FILE, { answers: split, existing: [{ id: "a", name: "Station Étoile Filante", supplierKind: "OTHER", phone }] }).line(3);
+    expect(known("+237 600 00 01 02")?.notes).toEqual([{ code: "RECORD_SAYS", field: "supplierKind", value: "OTHER" }]);
+    expect(known(null)?.notes).toContainEqual({ code: "RECORD_SAYS", field: "phone" });
+    expect(known("600 00 99 99")?.notes).toContainEqual({ code: "RECORD_SAYS", field: "phone", value: "600 00 99 99" });
+  });
+
+  it("names the town that sets a repeat apart, since towns are not brought over", () => {
+    const result = run(FILE, { answers: split, change: chosen });
+    expect(result.line(14)).toMatchObject({ reason: "REPEAT", notes: [{ code: "COLUMN_DIFFERS", heading: "Ville", value: "Douala" }] });
+    expect(result.line(15)?.notes).toEqual([]);
+    expect(rowsBehind(result)).toMatchObject([{ why: "TO_FIX", rows: 1 }, { why: "REPEAT_OTHER", lines: [{ line: 14 }] }, { why: "REPEAT", lines: [{ line: 15 }] }]);
+  });
+
+  it("keeps two rows that disagree to fix after the first of them was saved", () => {
+    const { line } = run(FILE, {
+      answers: split,
+      change: (row) => ({ ...chosen(row), ...(row.line === 2 ? { saved: true, recordId: "a" } : {}) }),
+      existing: [{ id: "a", name: "Garage du Perroquet", supplierKind: "GARAGE", phone: "600 00 01 01" }],
+    });
+    expect(line(2)).toMatchObject({ state: "SAVED", notes: [] });
+    expect(line(16)).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: { line: 2 } }] });
   });
 
   it("reads the phone from its own column when there is one", () => {

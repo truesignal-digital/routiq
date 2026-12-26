@@ -8,14 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatCount, formatDate } from "@/lib/format.js";
-import { cn } from "@/lib/utils";
+import { RowsBehind } from "./RowsBehind.js";
 import { SideBySide } from "./SideBySide.js";
 import { StepFooter } from "./StepFooter.js";
 import { notNeeded, openQuestions, unsureColumns, type StepProps } from "./steps.js";
-import { useImportRows, type ImportTotal } from "./useImports.js";
+import { TotalCard } from "./TotalCard.js";
 import type { ImportWords } from "./words.js";
-
-const ROWS_COMPARED = 3;
 
 /** The last look before anything is saved: how many, how much, and why it is not the file's own total. */
 export function CheckStep({ record, words, write, onNext }: StepProps) {
@@ -40,6 +38,8 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   ];
 
   const sheetsLeft = record.sheets.filter((sheet) => !sheet.included && sheet.rows > 0).map(({ name }) => name);
+
+  const sheetNames = new Map(record.sheets.map(({ position, name }) => [position, name]));
 
   const behind = [
     ...(counts.toFix > 0 ? [t("imports.check.toFix", { count: counts.toFix })] : []),
@@ -82,8 +82,18 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {record.totals.map((total) => (
-          <TotalCard key={total.field} total={total} words={words} />
+          <TotalCard key={total.field} total={total} sheets={sheetNames} words={words} />
         ))}
+        {record.behind.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("imports.behind.title")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RowsBehind behind={record.behind} words={words} />
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>{t("imports.check.before")}</CardTitle>
@@ -105,24 +115,28 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
         <Groups record={record} words={words} />
       </div>
 
-      <Compare record={record} words={words} />
+      {record.compared.length > 0 && <Compare record={record} words={words} />}
+
+      {!blocked && counts.ready > 0 && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <Checkbox
+            checked={agreed}
+            disabled={write.busy}
+            onCheckedChange={(checked) => setAgreedVersion(checked ? record.rowVersion : undefined)}
+          />
+          {t("imports.check.agree")}
+        </label>
+      )}
 
       <StepFooter
         hint={
-          blocked ? (
-            t("imports.check.blocked")
-          ) : counts.ready === 0 ? (
-            t("imports.check.nothingReady")
-          ) : (
-            <label className="flex min-h-11 items-center gap-3 text-foreground desktop:min-h-8">
-              <Checkbox
-                checked={agreed}
-                disabled={write.busy}
-                onCheckedChange={(checked) => setAgreedVersion(checked ? record.rowVersion : undefined)}
-              />
-              {t("imports.check.agree")}
-            </label>
-          )
+          blocked
+            ? t("imports.check.blocked")
+            : counts.ready === 0
+              ? t("imports.check.nothingReady")
+              : agreed
+                ? null
+                : t("imports.check.agreeFirst")
         }
       >
         <Button type="button" disabled={write.busy || blocked || counts.ready === 0 || !agreed} onClick={() => void confirm()}>
@@ -130,48 +144,6 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
         </Button>
       </StepFooter>
     </div>
-  );
-}
-
-/** The file's total walked down to ours, one reason a line, so both ends can be checked. */
-function TotalCard({ total, words }: { total: ImportTotal; words: ImportWords }) {
-  const { t } = useTranslation();
-  const field = words.field(total.field);
-  const money = (amount: number) => words.value(total.field, amount);
-  const less = (amount: number) => `− ${money(amount)}`;
-  const missed = total.printed === undefined ? 0 : total.file - total.printed;
-  const steps: { key: string; amount: string; strong?: boolean; rows?: ImportTotal["outside"]["toFix"] }[] = [
-    ...(total.printed === undefined ? [] : [{ key: "printed", amount: money(total.printed) }]),
-    ...(missed > 0 ? [{ key: total.asText === undefined ? "notAdded" : "asText", amount: `+ ${money(missed)}` }] : []),
-    ...(missed < 0 ? [{ key: "tooMuch", amount: less(-missed) }] : []),
-    { key: "sum", amount: money(total.file), strong: total.printed !== undefined },
-    ...(total.toFix === 0 ? [] : [{ key: "minusToFix", amount: less(total.toFix), rows: total.outside.toFix }]),
-    ...(total.existing === 0 ? [] : [{ key: "minusExisting", amount: less(total.existing), rows: total.outside.existing }]),
-    ...(total.leftOut === 0 ? [] : [{ key: "minusLeftOut", amount: less(total.leftOut), rows: total.outside.leftOut }]),
-    ...(total.saved === 0 ? [] : [{ key: "minusSaved", amount: less(total.saved) }]),
-    { key: "total", amount: money(total.ready), strong: true },
-  ];
-  const title = total.printed === undefined ? "comes" : total.printed === total.ready ? "same" : "different";
-  return (
-    <Card data-total={total.field}>
-      <CardHeader>
-        <CardTitle>{t(`imports.check.${title}`, { field })}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <dl className="flex flex-col gap-1.5">
-          {steps.map(({ key, amount, strong, rows }) => (
-            <div key={key} className={cn("flex items-baseline justify-between gap-4", strong === true && "border-t border-border pt-2 font-semibold")}>
-              <dt>
-                {t(`imports.check.${key}`, { count: total.asText ?? 0 })}
-                {rows !== undefined && <span className="block text-xs text-muted-foreground tabular-nums">{words.lines(rows)}</span>}
-              </dt>
-              <dd className="whitespace-nowrap tabular-nums">{amount}</dd>
-            </div>
-          ))}
-        </dl>
-        {total.unknown > 0 && <p className="text-muted-foreground">{t("imports.check.unknown", { count: total.unknown })}</p>}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -207,22 +179,26 @@ function Groups({ record, words }: { record: ImportResponse; words: ImportWords 
   );
 }
 
-/** A few lines side by side, to hold against the file: a column matched wrongly shows here first. Corrected lines come first. */
+/** A few lines side by side, to hold against the file: a column matched wrongly shows here first. */
 function Compare({ record, words }: { record: ImportResponse; words: ImportWords }) {
   const { t } = useTranslation();
-  const isCorrected = (row: ImportRow) => Object.keys(row.corrected).length > 0;
-  const rows = [...(useImportRows(record.id, "READY").data?.pages[0]?.rows ?? [])]
-    .sort((left, right) => Number(isCorrected(right)) - Number(isCorrected(left)))
-    .slice(0, ROWS_COMPARED);
-  if (rows.length === 0) return null;
-  // Also what an answer added: a number taken out of a name, the store of a whole sheet.
+  const derived = new Set(record.fields.flatMap(({ code, derived: isDerived }) => (isDerived === true ? [code] : [])));
+  const answers = new Set(record.questions.map(({ answer }) => answer));
+  // Also what is not in the cell: a number taken out of a name, the store of a whole sheet.
   const codes = (row: ImportRow) =>
     record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "" || row.values[code] !== undefined);
+  const inFile = (row: ImportRow, code: string) => {
+    const text = row.original[code] ?? "";
+    if (text !== "") return words.asWritten(code, text);
+    if (row.corrected[code] !== undefined) return t("imports.check.from.correction");
+    if (derived.has(code)) return t("imports.check.from.calculation");
+    return t(answers.has(String(row.values[code])) ? "imports.check.from.answer" : "imports.check.from.file");
+  };
   return (
     <section>
       <h2 className="mb-3 text-base font-semibold">{t("imports.check.compare")}</h2>
       <ul className="flex flex-col gap-3">
-        {rows.map((row) => (
+        {record.compared.map((row) => (
           <li key={row.id}>
             <SideBySide
               title={t("imports.rows.dialogTitle", { line: words.line(row) })}
@@ -230,7 +206,7 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
               right={t("imports.check.inRoutiq")}
               rows={codes(row).map((code) => {
                 const value = row.values[code];
-                return { key: code, label: words.field(code), left: row.original[code] || t("imports.columns.empty"), right: value === undefined ? null : words.value(code, value) };
+                return { key: code, label: words.field(code), left: inFile(row, code), right: value === undefined ? null : words.value(code, value) };
               })}
             />
           </li>

@@ -53,10 +53,27 @@ export function openImport(overrides: Partial<ImportResponse> = {}): ImportRespo
     blankLines: 0,
     otherLines: 1,
     totals: [
-      { field: "acquisitionAmount", file: 70_000_000, ready: 41_500_000, toFix: 28_500_000, existing: 0, leftOut: 0, saved: 0, printed: 60_000_000, outside: { toFix: { rows: 1, lines: [{ sheet: 0, line: 8 }] }, existing: { rows: 0, lines: [] }, leftOut: { rows: 0, lines: [] } }, unknown: 0 },
+      {
+        field: "acquisitionAmount",
+        ready: 41_500_000,
+        saved: 0,
+        sheets: [
+          {
+            sheet: 0,
+            printed: 60_000_000,
+            toFile: [{ why: "AS_TEXT", amount: 10_000_000, rows: 1, lines: [{ sheet: 0, line: 6, amount: 10_000_000 }] }],
+            file: 70_000_000,
+            toReady: [{ why: "TO_FIX", amount: -28_500_000, rows: 1, lines: [{ sheet: 0, line: 8, amount: -28_500_000 }] }],
+            ready: 41_500_000,
+          },
+        ],
+        unknown: { rows: 0, lines: [] },
+      },
     ],
     problems: [],
     groups: [{ values: { assetClass: "BUS" }, rows: 2 }],
+    behind: [{ why: "TO_FIX", rows: 1, lines: [{ sheet: 0, line: 8 }] }],
+    compared: [],
     ...overrides,
   };
 }
@@ -73,6 +90,7 @@ export function importRow(overrides: Partial<ImportRow> = {}): ImportRow {
     values: { registrationNumber: "LT 482 KB", acquisitionAmount: 28_500_000 },
     corrected: {},
     issues: [{ field: "assetClass", code: "UNKNOWN_CHOICE" }],
+    notes: [],
     ...overrides,
   };
 }

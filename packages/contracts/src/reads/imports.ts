@@ -17,6 +17,17 @@ export const IMPORT_LEFT_OUT_REASONS = [
   "BY_CHOICE",
 ] as const;
 
+/** `FILE_SAYS`: the file calculated another amount. `RECORD_SAYS`: the record already there has something else. `COLUMN_DIFFERS`: a repeat differs in a column that is not brought over. */
+export const IMPORT_NOTES = ["FILE_SAYS", "RECORD_SAYS", "COLUMN_DIFFERS"] as const;
+
+/** `_OTHER`: the same record, which says something else than the row. */
+export const IMPORT_BEHIND_REASONS = ["TO_FIX", "EXISTING", "EXISTING_OTHER", "REPEAT", "REPEAT_OTHER", "HIDDEN", "BY_CHOICE"] as const;
+
+export type ImportBehindReason = (typeof IMPORT_BEHIND_REASONS)[number];
+
+/** Why one figure of a total becomes the next: from the file's own total to the sum of its rows, then to what goes in. */
+export const IMPORT_TOTAL_STEPS = ["AS_TEXT", "NOT_COUNTED", "CHANGED", "FILE_GAP", "TO_FIX", "EXISTING", "LEFT_OUT", "SAVED"] as const;
+
 /** `STOPPED` needs a person; `RUNNING` carries on by itself, also after a restart. */
 export const IMPORT_RUN_STATES = ["RUNNING", "FINISHED", "STOPPED"] as const;
 
@@ -35,7 +46,61 @@ const counts = /* @__PURE__ */ (() =>
     leftOut: count,
     saved: count,
   }))();
+const amount = /* @__PURE__ */ (() => z.number().int())();
+const totalSteps = /* @__PURE__ */ (() =>
+  z.array(
+    z.object({
+      why: z.enum(IMPORT_TOTAL_STEPS),
+      /** Signed: added to the figure above it. */
+      amount,
+      rows: count,
+      /** The first of those rows, each with its part of the amount. */
+      lines: z.array(place.extend({ amount })),
+    }),
+  ))();
 const choice = /* @__PURE__ */ (() => z.object({ code: z.string(), labelFr: z.string().optional(), labelEn: z.string().optional() }))();
+
+/** A row of the file, and what becomes of it. */
+const row = /* @__PURE__ */ (() =>
+  z.object({
+    id: z.uuid(),
+    sheet: count,
+    line: z.number().int().positive(),
+    hidden: z.boolean(),
+    state: z.enum(IMPORT_ROW_STATES),
+    reason: z.enum(IMPORT_LEFT_OUT_REASONS).optional(),
+    repeats: place.optional(),
+    /** The record it made, or the one already there. */
+    recordId: z.uuid().optional(),
+    /** Saving it needs someone's approval. */
+    waits: z.literal(true).optional(),
+    /** What the server answered when it last tried to save the row. */
+    failure: z.string().optional(),
+    original: z.record(z.string(), z.string()),
+    values: z.record(z.string(), z.union([z.string(), z.number()])),
+    /** What the person typed instead, also when it cannot be read either. Null is an emptied cell. */
+    corrected: z.record(z.string(), z.string().nullable()),
+    /** What the person may want to know about the row. It stops nothing. */
+    notes: z.array(
+      z.object({
+        code: z.enum(IMPORT_NOTES),
+        field: z.string().optional(),
+        /** The column's own name, when it is not brought over. */
+        heading: z.string().optional(),
+        /** Missing when the record has none. */
+        value: z.union([z.string(), z.number()]).optional(),
+      }),
+    ),
+    issues: z.array(
+      z.object({
+        field: z.string().optional(),
+        code: z.string(),
+        suggestion: z.string().optional(),
+        /** The other line, for two rows that disagree. */
+        other: place.optional(),
+      }),
+    ),
+  }))();
 
 /** `GET /v1/import-kinds`: what this member can bring, and why not. */
 export const importKindsResponse = /* @__PURE__ */ (() =>
@@ -72,6 +137,8 @@ const importSummary = /* @__PURE__ */ (() =>
     createdAt: z.string(),
     confirmedAt: z.string().optional(),
     run: run.optional(),
+    /** Rows still to fix or to bring over since it was last confirmed. */
+    left: count.optional(),
   }))();
 
 /** `GET /v1/imports`: the last fifty, newest first. */
@@ -137,19 +204,24 @@ export const importResponse = /* @__PURE__ */ (() =>
     totals: z.array(
       z.object({
         field: z.string(),
-        file: z.number().int(),
-        ready: z.number().int(),
-        toFix: z.number().int(),
-        existing: z.number().int(),
-        leftOut: z.number().int(),
-        saved: z.number().int(),
-        /** The file's own TOTAL row. A check, never a record. */
-        printed: z.number().int().optional(),
-        /** The rows whose amounts stay out, by what became of them. */
-        outside: z.object({ toFix: namedRows, existing: namedRows, leftOut: namedRows }),
-        /** Amounts typed as text, which Excel does not add. Only set when they are the whole gap between `printed` and `file`. */
-        asText: count.optional(),
-        unknown: count,
+        ready: amount,
+        saved: amount,
+        /** Each sheet walked from its own TOTAL row down to what goes in. */
+        sheets: z.array(
+          z.object({
+            sheet: count,
+            /** The file's own TOTAL row. A check, never a record. */
+            printed: amount.optional(),
+            /** From `printed` to `file`. Empty when the sheet has no total. */
+            toFile: totalSteps,
+            /** Every record row, whatever becomes of it. */
+            file: amount,
+            toReady: totalSteps,
+            ready: amount,
+          }),
+        ),
+        /** Rows without an amount we can read. */
+        unknown: namedRows,
       }),
     ),
     /** The same words with the same problem, once, so one answer can settle all their rows. */
@@ -167,6 +239,10 @@ export const importResponse = /* @__PURE__ */ (() =>
     ),
     /** The ready rows counted by what they become, such as the branch and the vehicle type. */
     groups: z.array(z.object({ values: z.record(z.string(), z.string()), rows: count })),
+    /** The rows that stay out, by why. */
+    behind: z.array(namedRows.extend({ why: z.enum(IMPORT_BEHIND_REASONS) })),
+    /** The ready rows to hold against the file before agreeing, some of every sheet. */
+    compared: z.array(row),
     /** Counted from the records themselves after a run, beside the numbers agreed to. */
     result: z
       .object({
@@ -187,36 +263,7 @@ export const importRowsQuery = /* @__PURE__ */ (() =>
 /** `GET /v1/imports/:id/rows`: fifty rows in file order. */
 export const importRowsResponse = /* @__PURE__ */ (() =>
   z.object({
-    rows: z.array(
-      z.object({
-        id: z.uuid(),
-        sheet: count,
-        line: z.number().int().positive(),
-        hidden: z.boolean(),
-        state: z.enum(IMPORT_ROW_STATES),
-        reason: z.enum(IMPORT_LEFT_OUT_REASONS).optional(),
-        repeats: place.optional(),
-        /** The record it made, or the one already there. */
-        recordId: z.uuid().optional(),
-        /** Saving it needs someone's approval. */
-        waits: z.literal(true).optional(),
-        /** What the server answered when it last tried to save the row. */
-        failure: z.string().optional(),
-        original: z.record(z.string(), z.string()),
-        values: z.record(z.string(), z.union([z.string(), z.number()])),
-        /** What the person typed instead, also when it cannot be read either. Null is an emptied cell. */
-        corrected: z.record(z.string(), z.string().nullable()),
-        issues: z.array(
-          z.object({
-            field: z.string().optional(),
-            code: z.string(),
-            suggestion: z.string().optional(),
-            /** The other line, for two rows that disagree. */
-            other: place.optional(),
-          }),
-        ),
-      }),
-    ),
+    rows: z.array(row),
     nextCursor: z.string().optional(),
   }))();
 
