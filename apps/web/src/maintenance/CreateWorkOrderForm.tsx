@@ -9,6 +9,7 @@ import { FormLayout, FormOptional } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { PinnedAssetField } from "../assets/PinnedAssetField.js";
+import { StillUnderWarrantyNote } from "../assets/warranties/StillUnderWarrantyNote.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
@@ -156,6 +157,7 @@ export function CreateWorkOrderForm({
         <VehicleField name="assetId" label={t("maintenance.fields.asset")} />
       )}
       {assetId !== undefined && <OpenOrdersNote assetId={assetId} message="maintenance.create.alreadyOpen" />}
+      {assetId !== undefined && <StillUnderWarrantyNote assetId={assetId} />}
       <NoteField name="description" label={t("maintenance.create.what")} maxLength={500} />
       <MoneyField
         name="expectedCostMinor"
