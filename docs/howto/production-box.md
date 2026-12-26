@@ -170,6 +170,11 @@ The deploy never overwrites the three secrets. It stops before building anything
 if one of them is missing or still an example value. To change the address, edit
 `CONSOLE_URL` in `prod.env` and deploy; the copy in `console.env` follows.
 
+A `console.env` written before the Console could switch modules has no
+`COMMAND_PAYLOAD_HMAC_KEY`, and the deploy stops with that name. Add the line with
+a fresh value from `openssl rand -hex 32`, never the one in `prod.env`, copy the
+file into the password manager again, and deploy.
+
 ### Accounts
 
 Each person has a named account. Create, reset and disable them on the server,

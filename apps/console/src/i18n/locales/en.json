@@ -140,9 +140,9 @@
   },
   "switch": {
     "reason": "Reason",
-    "reasonHint": "The company can read this reason in its own history.",
-    "unanswered": "No answer: the change may already be recorded. Try again, it will not be recorded twice.",
-    "failed": "The console ran into an error: the change may already be recorded. Try again, it will not be recorded twice.",
+    "reasonHint": "This reason is kept in the company's own history. Write only what the company may read.",
+    "unanswered": "No answer: the change may already be recorded. Try again with the same reason, it will not be recorded twice.",
+    "failed": "The console ran into an error: the change may already be recorded. Try again with the same reason, it will not be recorded twice.",
     "leave": {
       "title": "Discard what you wrote?",
       "body": "The reason you wrote will be lost.",

@@ -57,7 +57,7 @@ const consoleCompanies: DriveScript = async (ctx) => {
   const confirm = dialog.getByRole("button", { name: t("Activer Stock", "Turn on Stock"), exact: true });
   await confirm.click();
   await dialog.getByText(t("Ce champ est obligatoire.", "This field is required.")).waitFor();
-  await shot("reason asked", { caption: "Every switch needs a reason, and the company can read it", highlight: dialog });
+  await shot("reason asked", { caption: "Every switch needs a reason, kept in the company's own history", highlight: dialog });
   await dialog.getByRole("textbox").fill(t("Demande du directeur, pour suivre les pièces", "Their director asked, to follow parts"));
   await confirm.click();
   await dialog.waitFor({ state: "hidden" });

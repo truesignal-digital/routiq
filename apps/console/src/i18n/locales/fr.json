@@ -140,9 +140,9 @@
   },
   "switch": {
     "reason": "Motif",
-    "reasonHint": "L'entreprise peut lire ce motif dans son propre historique.",
-    "unanswered": "Pas de réponse : le changement est peut-être déjà enregistré. Réessayez, il ne sera pas enregistré deux fois.",
-    "failed": "La console a rencontré une erreur : le changement est peut-être déjà enregistré. Réessayez, il ne sera pas enregistré deux fois.",
+    "reasonHint": "Ce motif est conservé dans l'historique de l'entreprise. N'écrivez que ce qu'elle peut lire.",
+    "unanswered": "Pas de réponse : le changement est peut-être déjà enregistré. Réessayez avec le même motif, il ne sera pas enregistré deux fois.",
+    "failed": "La console a rencontré une erreur : le changement est peut-être déjà enregistré. Réessayez avec le même motif, il ne sera pas enregistré deux fois.",
     "leave": {
       "title": "Abandonner la saisie ?",
       "body": "Le motif que vous avez écrit sera perdu.",

@@ -28,7 +28,7 @@ export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace
             slug={company.slug}
             module={module}
             accepted={accepted?.code === module.code ? accepted : undefined}
-            change={changes.find(({ commandId }) => commandId === accepted?.commandId)}
+            changes={changes.filter(({ change }) => change.kind === "module" && change.code === module.code)}
             onAsk={() => {
               setAsk((before) => ({ code: module.code, enabled: !module.enabled, turn: (before?.turn ?? 0) + 1 }));
               setOpen(true);
@@ -57,20 +57,25 @@ function Module({
   slug,
   module,
   accepted,
-  change,
+  changes,
   onAsk,
 }: {
   slug: string;
   module: ConsoleModule;
   accepted: Accepted | undefined;
-  change: ConsoleChange | undefined;
+  /** This module's own changes, newest first. */
+  changes: ConsoleChange[];
   onAsk: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [name, about] = [`${id}-name`, `${id}-about`];
   const alwaysOn = module.lock?.code === "MODULE_ALWAYS_ON";
-  const readBack = accepted !== undefined && module.enabled === accepted.enabled ? change : undefined;
+  const recorded = changes.find(({ commandId }) => commandId === accepted?.commandId);
+  // Somebody changed the module again since: the switch and the history tell the rest.
+  const outdated = recorded !== undefined && recorded !== changes[0];
+  const confirming = accepted !== undefined && !outdated;
+  const readBack = module.enabled === accepted?.enabled ? recorded : undefined;
   return (
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-center gap-4">
@@ -109,7 +114,7 @@ function Module({
         )}
       </div>
       <div role="status">
-        {accepted !== undefined && (
+        {confirming && (
           <p className="mt-2 rounded-lg bg-muted px-3 py-2">
             {readBack === undefined
               ? t("company.modules.notReadBack")
@@ -121,7 +126,7 @@ function Module({
           </p>
         )}
       </div>
-      {accepted !== undefined && readBack === undefined && <ReadAgain slug={slug} />}
+      {confirming && readBack === undefined && <ReadAgain slug={slug} />}
     </li>
   );
 }
