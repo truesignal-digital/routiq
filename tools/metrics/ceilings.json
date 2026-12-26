@@ -427,6 +427,12 @@
         "from": 864965,
         "to": 874500,
         "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 864273,
+        "to": 874500,
+        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
       }
     ]
   },
@@ -929,6 +935,12 @@
         "from": 316669,
         "to": 317572,
         "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 316267,
+        "to": 317572,
+        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
       }
     ]
   }
