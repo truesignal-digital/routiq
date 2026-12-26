@@ -29,8 +29,10 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
         Object.entries(given).map(([code, answer]): [string, GivenAnswer] => {
           const rows = asked.get(code);
           if (rows === undefined) return [code, answer];
-          const broughtBack = before[code];
-          return [code, { answer, rows: answer !== TO_LEAVE_OUT ? [...rows.values()].flat() : typeof broughtBack === "object" ? broughtBack.rows : [] }];
+          if (answer !== TO_LEAVE_OUT) return [code, { answer, rows: [...rows.values()].flat() }];
+          // Leaving out again keeps the rows brought back one by one, never those an earlier answer let in.
+          const earlier = before[code];
+          return [code, { answer, rows: typeof earlier === "object" && earlier.answer === TO_LEAVE_OUT ? earlier.rows : [] }];
         }),
       ),
     };

@@ -42,6 +42,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
   const correct = (changes: readonly Record<string, unknown>[]) =>
     void write.submit("correct-import-rows", { importId: record.id, changes });
   const decide = (row: ImportRow, decision: "IMPORT" | "SKIP") => correct([{ type: "DECISION", rowIds: [row.id], decision }]);
+  const takeBack = (row: ImportRow) => (row.seen === undefined ? decide(row, "IMPORT") : correct([{ type: "BRING_BACK", rowId: row.id, seen: row.seen }]));
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
@@ -120,11 +121,11 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
 
   const rowActions = (row: ImportRow): DataTableRowAction<ImportRow>[] => {
     const path = row.recordId === undefined ? undefined : pages?.recordPath?.(row.recordId);
-    const take: DataTableRowAction<ImportRow> = { key: "take", label: t("imports.rows.take"), icon: Undo2, onSelect: () => decide(row, "IMPORT") };
+    const take: DataTableRowAction<ImportRow> = { key: "take", label: t("imports.rows.take"), icon: Undo2, onSelect: () => takeBack(row) };
     if (row.state === "SAVED" || row.state === "EXISTING") {
       return [
         ...(path === undefined ? [] : [{ key: "open", label: t("imports.rows.open"), icon: Maximize2, onSelect: () => void navigate({ to: path }) }]),
-        ...(row.byAnswer === true && !running ? [take] : []),
+        ...(row.seen !== undefined && !running ? [take] : []),
       ];
     }
     if (running) return [];

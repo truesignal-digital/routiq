@@ -59,7 +59,7 @@ export interface EvaluatedRow {
   /** The vehicle, supplier… that is already there. */
   existingId?: string;
   /** Out only because of an answer, so the person can bring it back by itself. */
-  byAnswer?: true;
+  leftOutBy?: LeftOutBy;
   /** What the file said, corrections aside. */
   original: Readonly<Record<string, string>>;
   values: FieldValues;
@@ -97,7 +97,7 @@ interface Draft {
   existing: ExistingRecord | AddsToRecord | RowIssue | undefined;
   notes: RowNote[];
   notNeeded: ReadonlySet<string>;
-  byAnswer?: true;
+  leftOutBy?: LeftOutBy;
   row?: EvaluatedRow;
 }
 
@@ -105,17 +105,18 @@ interface Draft {
  * `rows` is what the person decided about: each row as "sheet.line", and what
  * it was compared with as "sheet.line=…". A row that joins later, or that is
  * compared with one more expense somebody recorded since, was never decided on.
- * Without `answer`, the person only brought back some rows by themselves.
+ * Beside an answer that leaves out, they are the rows brought back one by one.
  */
-export type GivenAnswer = string | { answer?: string; rows: readonly string[] };
+export type GivenAnswer = string | { answer: string; rows: readonly string[] };
+
+/** The question whose answer keeps a row out, and what the row was compared with: sent back to bring in this row alone. */
+interface LeftOutBy {
+  question: string;
+  seen: string;
+}
 
 export function plainAnswers(given: Readonly<Record<string, GivenAnswer>>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(given).flatMap(([code, one]) => {
-      const answer = typeof one === "string" ? one : one.answer;
-      return answer === undefined ? [] : [[code, answer]];
-    }),
-  );
+  return Object.fromEntries(Object.entries(given).map(([code, one]) => [code, typeof one === "string" ? one : one.answer]));
 }
 
 export const TO_LEAVE_OUT = "LEAVE_OUT";
@@ -539,6 +540,10 @@ function isLacking({ input, original, notNeeded }: Draft, field: string): boolea
   return typed === null || (typed === undefined && (original[field] ?? "").trim() === "");
 }
 
+function fingerprint(shown: unknown): string {
+  return createHash("sha256").update(JSON.stringify(shown)).digest("hex").slice(0, 16);
+}
+
 /** Asks the kind's own questions about several rows, and takes out what the person left out. */
 function settleSets<Refs>(
   drafts: readonly Draft[],
@@ -591,7 +596,7 @@ function settleSets<Refs>(
       type: "choice",
       options,
       ...(changed.length === 0 ? {} : { changed: changed.length }),
-      seen: createHash("sha256").update(JSON.stringify([...covers.values()])).digest("hex").slice(0, 16),
+      seen: fingerprint([...covers.values()]),
       ...(suggestion === undefined ? {} : { suggestion }),
       rows: found.length,
       about: [...changed, ...members.filter((draft) => !changed.includes(draft))].slice(0, LINES_NAMED).map(named),
@@ -599,14 +604,16 @@ function settleSets<Refs>(
     if (answer !== TO_LEAVE_OUT) continue;
     for (const { id, is } of found) {
       const draft = left.get(id);
-      if (draft === undefined || (draft.input.decision === "IMPORT" && isDecided(draft))) continue;
+      if (draft === undefined || (draft.input.decision === "IMPORT" && decided !== undefined && isDecided(draft))) continue;
+      const leftOutBy = { question: code, seen: fingerprint([code, covers.get(id)]) };
       if (is !== undefined && "existing" in is) {
         draft.existing = is.existing;
-        draft.byAnswer = true;
+        draft.leftOutBy = leftOutBy;
       } else {
         draft.row = {
           ...leftOut(draft.input, is === undefined ? "BY_CHOICE" : "REPEAT", draft.original),
           ...(is === undefined ? {} : { repeats: is.repeats }),
+          leftOutBy,
           values: draft.values,
           without: draft.notNeeded,
         };
@@ -725,7 +732,7 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
   // Its record is there because this import made it.
   if (input.saved === true) return { ...base, state: "SAVED", issues: [], notes: draft.notes.filter((note) => note.code !== "RECORD_SAYS") };
   if (isExisting(existing)) {
-    return { ...base, state: "EXISTING", existingId: existing.recordId, ...(draft.byAnswer === undefined ? {} : { byAnswer: true }), issues: [] };
+    return { ...base, state: "EXISTING", existingId: existing.recordId, ...(draft.leftOutBy === undefined ? {} : { leftOutBy: draft.leftOutBy }), issues: [] };
   }
   const issues = existing !== undefined && "code" in existing ? [...draft.issues, existing] : [...draft.issues];
   if (issues.length === 0 && refusal !== undefined) issues.push({ code: refusal });

@@ -72,8 +72,8 @@ const row = /* @__PURE__ */ (() =>
     repeats: place.optional(),
     /** The record it made, or the one already there. */
     recordId: z.uuid().optional(),
-    /** Out only because of an answer: the person can bring it back by itself. */
-    byAnswer: z.literal(true).optional(),
+    /** Out only because of an answer. Sent back to bring in this row alone, so it is about what the person was shown. */
+    seen: z.string().optional(),
     /** Saving it needs someone's approval. */
     waits: z.literal(true).optional(),
     /** What the server answered when it last tried to save the row. */

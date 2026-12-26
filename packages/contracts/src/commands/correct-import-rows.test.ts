@@ -14,10 +14,12 @@ const accepted = [
   { importId: id, changes: [{ type: "SAME_WORDS", field: "branch", from: "", to: "DLA" }] },
   { importId: id, changes: [{ type: "CELL", rowId: id, field: "odometer", value: null }] },
   { importId: id, changes: [{ type: "DECISION", rowIds: [id], decision: null }] },
+  { importId: id, changes: [{ type: "BRING_BACK", rowId: id, seen: "9f2c" }] },
 ];
 const refused = [
   { importId: id, changes: [{ type: "CELL", rowId: id, field: "odometer", value: "  " }] },
   { importId: id, changes: [{ type: "DECISION", rowIds: [id], decision: "DELETE" }] },
+  { importId: id, changes: [{ type: "BRING_BACK", rowId: id }] },
   { importId: id, changes: [{ type: "SAME_WORDS", field: "branch", from: "x", to: "DLA", rowId: id }] },
 ];
 

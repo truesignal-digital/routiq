@@ -24,6 +24,8 @@ export const correctImportRowsPayload = /* @__PURE__ */ (() =>
             rowIds: z.array(z.uuid()).min(1).max(2000),
             decision: z.enum(["IMPORT", "SKIP"]).nullable(),
           }),
+          /** One row that an answer leaves out. When what it was compared with changed since `seen` was read, the command answers IMPORT_CHANGED. */
+          z.strictObject({ type: z.literal("BRING_BACK"), rowId: z.uuid(), seen: z.string().min(1).max(80) }),
         ]),
       )
       .min(1)

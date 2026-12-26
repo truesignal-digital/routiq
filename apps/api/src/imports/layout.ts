@@ -100,12 +100,21 @@ export function findHeader(rows: readonly SheetRow[], fields: readonly ImportFie
   return best?.line;
 }
 
-/** Column positions whose heading names pay or a secret, also when it stands on another line than the one found. */
-export function withheldColumns(rows: readonly SheetRow[], headerLine: number | null): Set<number> {
+/**
+ * Column positions whose heading names pay or a secret, also when it stands on
+ * another line than the one found. A column whose own heading is one of ours
+ * stays: a line "Salaires" above some expenses is a title, not its heading.
+ * Except an amount, since "Salaires" above "Montant" does say what it is.
+ */
+export function withheldColumns(rows: readonly SheetRow[], headerLine: number | null, fields: readonly ImportField[]): Set<number> {
   const found = new Set<number>();
+  const header = rows.find((row) => row.line === headerLine)?.cells ?? [];
+  const amounts = new Set(fields.filter((field) => field.type === "amount").map((field) => field.code));
+  const known = new Set(matchColumns(header, fields).flatMap(({ index, field }) => (field === null || amounts.has(field) ? [] : [index])));
   for (const row of rows.slice(0, HEADER_SEARCH_ROWS)) {
     if (row.line !== headerLine && row.cells.some((cell) => cell !== null && isFigure(cell))) continue;
     row.cells.forEach((cell, index) => {
+      if (row.line !== headerLine && known.has(index)) return;
       // A long cell is a sentence, not a heading.
       if (cell?.kind === "text" && cell.text.length <= 40 && namesPayOrSecret(cell.text)) found.add(index);
     });

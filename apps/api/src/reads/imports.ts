@@ -194,7 +194,7 @@ function rowViews(loaded: LoadedImport, rows: readonly EvaluatedRow[]): ImportRo
       ...(row.reason === undefined ? {} : { reason: row.reason }),
       ...(row.repeats === undefined ? {} : { repeats: row.repeats }),
       ...(recordId == null ? {} : { recordId }),
-      ...(row.byAnswer === undefined ? {} : { byAnswer: row.byAnswer }),
+      ...(row.leftOutBy === undefined ? {} : { seen: row.leftOutBy.seen }),
       ...(loaded.waiting.has(row.id) ? { waits: true as const } : {}),
       ...(failure === undefined || !unsaved ? {} : { failure }),
       original: { ...row.original },

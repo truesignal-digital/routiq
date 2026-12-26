@@ -135,10 +135,12 @@ describe("two equal lines", () => {
   });
 
   it("can be left out while one of them is brought back", () => {
-    const { line, counts } = run(SOFTWARE, {
-      answers: { ...ANSWERS, repeats: "LEAVE_OUT" },
-      change: (row) => ({ ...matchCategories(row), ...(row.line === 23 ? { decision: "IMPORT" as const } : {}) }),
-    });
+    const change = (row: EvaluatedRowInput) => ({ ...matchCategories(row), ...(row.line === 23 ? { decision: "IMPORT" as const } : {}) });
+    const { asked, line: asFirst } = run(SOFTWARE, { answers: { ...ANSWERS, repeats: "LEAVE_OUT" }, change });
+    expect(asFirst(23)?.state).toBe("LEFT_OUT");
+
+    const rows = asked.get("repeats")?.get(asFirst(23)?.id ?? "") ?? [];
+    const { line, counts } = run(SOFTWARE, { answers: { ...ANSWERS, repeats: { answer: "LEAVE_OUT", rows } }, change });
     expect(line(23)?.state).toBe("READY");
     expect(line(45)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT" });
     expect(counts.leftOut).toBe(1);

@@ -860,8 +860,11 @@ describe("importing vehicles", () => {
     });
 
     const stateOf = async (importId: string, line: number) => (await rows(importId)).find((row) => row.line === line)?.state;
-    const bringBack = async (importId: string, line: number) =>
-      ok(change("correct-import-rows", importId, { changes: [{ type: "DECISION", rowIds: [(await rows(importId)).find((row) => row.line === line)?.id], decision: "IMPORT" }] }));
+    const shownAt = async (importId: string, line: number) => {
+      const row = (await rows(importId)).find((one) => one.line === line);
+      return { type: "BRING_BACK", rowId: row?.id, seen: row?.seen };
+    };
+    const bringBack = async (importId: string, line: number) => ok(change("correct-import-rows", importId, { changes: [await shownAt(importId, line)] }));
 
     it("asks again when one more expense like a row is recorded, before the confirmation or after it", async () => {
       await ok(byHand(45_000, "2026-03-14"));
@@ -894,7 +897,7 @@ describe("importing vehicles", () => {
       await ok(byHand(2_500, "2026-03-14"));
       const importId = await openedLines(MARCH);
       await answerAll(importId, { "already-recorded": "LEAVE_OUT" });
-      expect((await rows(importId)).filter((row) => row.byAnswer === true).map(({ line, state }) => [line, state])).toEqual([[3, "EXISTING"], [4, "EXISTING"]]);
+      expect((await rows(importId)).filter((row) => row.seen !== undefined).map(({ line, state }) => [line, state])).toEqual([[3, "EXISTING"], [4, "EXISTING"]]);
       await bringBack(importId, 4);
       expect([await stateOf(importId, 3), await stateOf(importId, 4)]).toEqual(["EXISTING", "READY"]);
 
@@ -904,6 +907,30 @@ describe("importing vehicles", () => {
       await ok(confirm(importId));
       await runAll();
       expect(await entries()).toHaveLength(5);
+    });
+
+    it("does not bring a row back against an expense the person was not shown", async () => {
+      await ok(byHand(45_000, "2026-03-14"));
+      const importId = await openedLines(["14/03/2026;45 000;;Carburant;Espèces;;Douala"]);
+      await answerAll(importId, { "already-recorded": "LEAVE_OUT" });
+      const shown = await shownAt(importId, 2);
+      await ok(byHand(45_000, "2026-03-14"));
+      const response = await change("correct-import-rows", importId, { changes: [shown] });
+      expect([response.statusCode, response.json()]).toMatchObject([409, { error: { code: "IMPORT_CHANGED" } }]);
+      // Without saying what was shown, the row stays out.
+      await ok(change("correct-import-rows", importId, { changes: [{ type: "DECISION", rowIds: [shown.rowId], decision: "IMPORT" }] }));
+      expect(await stateOf(importId, 2)).toBe("EXISTING");
+    });
+
+    it("leaves out every row when the answer changes from importing them", async () => {
+      await ok(byHand(45_000, "2026-03-14"));
+      const importId = await openedLines(["14/03/2026;45 000;;Carburant;Espèces;;Douala"]);
+      const rowIds = [(await rows(importId))[0]?.id];
+      for (const decision of ["SKIP", "IMPORT"]) await ok(change("correct-import-rows", importId, { changes: [{ type: "DECISION", rowIds, decision }] }));
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      expect(await stateOf(importId, 2)).toBe("READY");
+      await ok(change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "LEAVE_OUT" }] }));
+      expect(await stateOf(importId, 2)).toBe("EXISTING");
     });
 
     it("leaves a repeat out after the row it repeats is saved", async () => {

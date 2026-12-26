@@ -74,7 +74,8 @@ marked **(recommended)**. They are built as written and can change.
   decides. A decision to import covers the rows the person was shown and what
   they were compared with. When another row joins them, or an equal expense is
   recorded since, the question opens again. A decision to leave out also covers
-  the rows that join later, and one row can be brought back by itself.
+  the rows that join later. One row can be brought back by itself, and that
+  decision covers only what the person saw the row compared with.
 - **Two gaps in that check are accepted.** An equal expense saved in the same
   instant as an imported row can pass both checks, since neither sees the other.
   While the import runs, each row is compared with what was recorded after the

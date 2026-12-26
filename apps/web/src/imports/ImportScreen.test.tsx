@@ -363,14 +363,21 @@ describe("rows", () => {
   it("brings back a row that an answer left out, also when ROUTIQ already has one like it", async () => {
     show(settled({ counts: { ...openImport().counts, toFix: 0 } }), {
       rows: [
-        importRow({ state: "LEFT_OUT", reason: "BY_CHOICE", issues: [] }),
-        importRow({ id: "known", line: 9, state: "EXISTING", byAnswer: true, issues: [] }),
+        importRow({ state: "LEFT_OUT", reason: "REPEAT", repeats: { sheet: 0, line: 4 }, seen: "as-shown", issues: [] }),
+        importRow({ id: "known", line: 9, state: "EXISTING", seen: "also-shown", issues: [] }),
         importRow({ id: "same", line: 10, state: "EXISTING", issues: [] }),
       ],
     });
     const menus = await screen.findAllByRole("button", { name: "Actions" });
     expect(menus).toHaveLength(2);
     await userEvent.click(menus[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import anyway" }));
+    expect(sent().payload).toEqual({ importId: IMPORT_ID, changes: [{ type: "BRING_BACK", rowId: ROW_ID, seen: "as-shown" }] });
+  });
+
+  it("brings back a row the person left out", async () => {
+    show(settled({ counts: { ...openImport().counts, toFix: 0 } }), { rows: [importRow({ state: "LEFT_OUT", reason: "BY_CHOICE", issues: [] })] });
+    await userEvent.click(await screen.findByRole("button", { name: "Actions" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Import anyway" }));
     expect(sent().payload).toEqual({ importId: IMPORT_ID, changes: [{ type: "DECISION", rowIds: [ROW_ID], decision: "IMPORT" }] });
   });

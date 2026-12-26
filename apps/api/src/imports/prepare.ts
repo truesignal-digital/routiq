@@ -38,7 +38,7 @@ export function sheetColumns(
 export function prepareSheets(sheets: readonly Sheet[], fields: readonly ImportField[]): PreparedSheet[] {
   const prepared = sheets.map((sheet, position): PreparedSheet => {
     const headerLine = findHeader(sheet.rows, fields) ?? null;
-    const withheld = withheldColumns(sheet.rows, headerLine);
+    const withheld = withheldColumns(sheet.rows, headerLine, fields);
     return {
       position,
       name: sheet.name,

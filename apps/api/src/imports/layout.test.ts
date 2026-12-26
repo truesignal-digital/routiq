@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Cell, SheetRow } from "./file/cell.js";
+import type { ImportField } from "./kind.js";
 import { withheldColumns } from "./layout.js";
 
 const cell = (value: string | number): Cell => (typeof value === "number" ? { kind: "number", number: value } : { kind: "text", text: value });
 const sheet = (...lines: (string | number)[][]): SheetRow[] => lines.map((cells, index) => ({ line: index + 1, hidden: false, cells: cells.map(cell) }));
-const withheld = (...lines: (string | number)[][]) => [...withheldColumns(sheet(...lines), 1)];
+const FIELDS: ImportField[] = [
+  { code: "day", type: "date", names: ["Date"] },
+  { code: "amount", type: "amount", names: ["Montant"] },
+];
+const withheld = (...lines: (string | number)[][]) => [...withheldColumns(sheet(...lines), 1, FIELDS)];
 
 describe("columns that name pay or a secret", () => {
   it.each(["Salaire", "Salaire net (FCFA)", "Paie", "Paye", "PAYE", "Rémunération", "Salary", "Code PIN", "Mot de passe"])("keeps %s out", (heading) => {
@@ -21,6 +26,14 @@ describe("columns that name pay or a secret", () => {
 
   it("finds a heading beside a year", () => {
     expect(withheld(["Personnel"], ["Nom", "Salaire", 2026], ["Baobab", 95_000, 95_000])).toEqual([1]);
+  });
+
+  it("reads the dates of expenses that stand under a title of their own", () => {
+    expect(withheld(["Date", "Montant"], ["Salaires"], ["12/03/2026", 95_000])).toEqual([]);
+  });
+
+  it("keeps an amount out when a line beside its heading says it is pay", () => {
+    expect(withheld(["Date", "Montant"], ["", "Salaires"], ["12/03/2026", 95_000])).toEqual([1]);
   });
 
   it("finds a heading that stands on another line than the one the person chose", () => {

@@ -1,6 +1,6 @@
 import { COMPANY_SETTINGS_ROLES, correctImportRowsPayload, type CorrectImportRowsPayload } from "@routiq/contracts";
 import { changeImport, countRowsLeft, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "./import-changes.js";
-import { isRecord, type GivenAnswer } from "../imports/evaluate.js";
+import { isRecord, TO_LEAVE_OUT, type GivenAnswer } from "../imports/evaluate.js";
 import { loadImport, type LoadedImport } from "../imports/load.js";
 import { plain } from "../imports/values.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
@@ -40,7 +40,7 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
     };
 
     for (const change of payload.changes) {
-      if (change.type !== "DECISION" && !loaded.fields.some((field) => field.code === change.field)) {
+      if ("field" in change && !loaded.fields.some((field) => field.code === change.field)) {
         throw unknownReference("importField", change.field);
       }
       switch (change.type) {
@@ -56,11 +56,15 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
         case "DECISION":
           for (const id of change.rowIds) draft(id).decision = change.decision;
           break;
+        case "BRING_BACK":
+          draft(change.rowId).decision = "IMPORT";
+          if (evaluated.get(change.rowId)?.leftOutBy?.seen !== change.seen) throw new CommandError(409, "IMPORT_CHANGED", { rowId: change.rowId });
+          break;
       }
     }
 
     await saveDecisions(tx, loaded, [...changed.values()]);
-    const answers = withBroughtBack(loaded, new Set(payload.changes.flatMap((change) => (change.type === "DECISION" && change.decision === "IMPORT" ? change.rowIds : []))));
+    const answers = withBroughtBack(loaded, payload.changes.flatMap((change) => (change.type === "BRING_BACK" ? (evaluated.get(change.rowId) ?? []) : [])));
     const rowVersion = await changeImport(tx, loaded, answers === undefined ? {} : { answers });
     if (loaded.record.confirmedCounts !== null) await countRowsLeft(tx, loaded, await loadImport(tx, ctx, payload.importId));
     await appendAuditEvent(tx, ctx, envelope, {
@@ -74,16 +78,17 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
   },
 };
 
-/** A row brought back by itself was decided on against what it is compared with now, and nothing that comes later. */
-function withBroughtBack({ record, evaluation }: LoadedImport, ids: ReadonlySet<string>): Record<string, GivenAnswer> | undefined {
-  const added = [...evaluation.asked].flatMap(([code, rows]): [string, GivenAnswer][] => {
-    const own = [...ids].flatMap((id) => rows.get(id) ?? []);
-    if (own.length === 0) return [];
-    const given = record.answers[code];
-    const before = typeof given === "string" ? { answer: given, rows: [] } : given;
-    return [[code, { ...before, rows: [...new Set([...(before?.rows ?? []), ...own])] }]];
-  });
-  return added.length === 0 ? undefined : { ...record.answers, ...Object.fromEntries(added) };
+/** A row brought back by itself was decided on against what the person saw it compared with, and nothing that comes later. */
+function withBroughtBack({ record, evaluation }: LoadedImport, rows: readonly Row[]): Record<string, GivenAnswer> | undefined {
+  if (rows.length === 0) return undefined;
+  const answers = { ...record.answers };
+  for (const { id, leftOutBy } of rows) {
+    if (leftOutBy === undefined) continue;
+    const given = answers[leftOutBy.question];
+    const earlier = typeof given === "object" ? given.rows : [];
+    answers[leftOutBy.question] = { answer: TO_LEAVE_OUT, rows: [...new Set([...earlier, ...(evaluation.asked.get(leftOutBy.question)?.get(id) ?? [])])] };
+  }
+  return answers;
 }
 
 /** Also in the rows left out: a repeat that kept the old words would no longer equal the row it repeats. */
