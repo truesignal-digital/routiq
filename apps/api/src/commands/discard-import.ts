@@ -1,5 +1,5 @@
 import { COMPANY_SETTINGS_ROLES, discardImportPayload, type DiscardImportPayload } from "@routiq/contracts";
-import { changeImport, openImport } from "../imports/change.js";
+import { changeImport, openImport } from "./import-changes.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
 
 /** Puts a draft away, so its file can be used again. The file and its rows stay in the history. */

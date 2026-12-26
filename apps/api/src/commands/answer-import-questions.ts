@@ -1,5 +1,5 @@
 import { answerImportQuestionsPayload, COMPANY_SETTINGS_ROLES, type AnswerImportQuestionsPayload } from "@routiq/contracts";
-import { changeImport, openImport, refuseWhileRunning, unknownReference } from "../imports/change.js";
+import { changeImport, openImport, refuseWhileRunning, unknownReference } from "./import-changes.js";
 import { loadImport } from "../imports/load.js";
 import { appendAuditEvent, registerCommand, type CommandDefinition } from "./dispatcher.js";
 

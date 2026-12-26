@@ -139,10 +139,11 @@ function numericParts(text: string, today: string): DateParts | undefined {
   return { first: Number(match[1]), second: Number(match[2]), year: fullYear(match[3] ?? "", today) };
 }
 
-function isoDate(year: number, month: number, day: number): string | undefined {
+/** The day as written in the file, or nothing when the calendar has no such day (31/02). */
+export function isoDate(year: number, month: number, day: number): string | undefined {
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return undefined;
-  return date.toISOString().slice(0, 10);
+  return [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
 }
 
 const MONTHS = [

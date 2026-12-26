@@ -1,6 +1,6 @@
 import type { Cell, SheetRow } from "./file/cell.js";
 import type { ImportField } from "./kind.js";
-import { cellText, plain } from "./values.js";
+import { cellText, isoDate, plain } from "./values.js";
 
 export interface SheetColumn {
   index: number;
@@ -132,8 +132,8 @@ export function datesAbove(rows: readonly SheetRow[], headerLine: number): strin
       if (cell?.kind === "date") found.add(cell.date);
       if (cell?.kind !== "text") continue;
       for (const [, day, month, year] of cell.text.matchAll(DATE_IN_TEXT)) {
-        const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-        if (date.getUTCMonth() === Number(month) - 1) found.add(date.toISOString().slice(0, 10));
+        const date = isoDate(Number(year), Number(month), Number(day));
+        if (date !== undefined) found.add(date);
       }
     }
   }

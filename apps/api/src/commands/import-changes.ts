@@ -1,8 +1,8 @@
 import type { CommandEnvelope } from "@routiq/contracts";
 import { and, eq, sql } from "drizzle-orm";
-import { checkOptimisticVersion, CommandError, type CommandContext, type Tx } from "../commands/dispatcher.js";
+import { checkOptimisticVersion, CommandError, type CommandContext, type Tx } from "./dispatcher.js";
 import { importRows, imports } from "../db/schema.js";
-import { loadImport, type LoadedImport } from "./load.js";
+import { loadImport, type LoadedImport } from "../imports/load.js";
 
 /** What every command on an existing import starts with: locked, visible to this member, and the version they read. */
 export async function openImport(tx: Tx, ctx: CommandContext, envelope: CommandEnvelope, importId: string): Promise<LoadedImport> {

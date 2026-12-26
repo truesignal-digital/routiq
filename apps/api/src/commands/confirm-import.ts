@@ -1,5 +1,5 @@
 import { COMPANY_SETTINGS_ROLES, confirmImportPayload, type ConfirmImportPayload } from "@routiq/contracts";
-import { changeImport, openImport, refuseWhileRunning, savePlans } from "../imports/change.js";
+import { changeImport, openImport, refuseWhileRunning, savePlans } from "./import-changes.js";
 import { mayImport, type LoadedImport } from "../imports/load.js";
 import { runImport } from "../imports/run-import.js";
 import { addJob } from "../jobs/queue.js";

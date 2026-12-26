@@ -5,7 +5,7 @@ import { imports, importRows, importSheets, sourceArtifacts } from "../db/schema
 import { inWorkspace } from "../db/tenant.js";
 import { ImportFileError, type Sheet } from "../imports/file/cell.js";
 import { CSV_MIME, readImportFile, XLSX_MIME } from "../imports/file/read-file.js";
-import { unknownReference } from "../imports/change.js";
+import { unknownReference } from "./import-changes.js";
 import { importKind } from "../imports/kind.js";
 import { mayImport, mayOpenImport } from "../imports/load.js";
 import { prepareSheets } from "../imports/prepare.js";

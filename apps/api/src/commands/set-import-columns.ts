@@ -1,7 +1,7 @@
 import { COMPANY_SETTINGS_ROLES, setImportColumnsPayload, type SetImportColumnsPayload } from "@routiq/contracts";
 import { and, eq, sql } from "drizzle-orm";
 import { importSheets } from "../db/schema.js";
-import { changeImport, openImport, unknownReference } from "../imports/change.js";
+import { changeImport, openImport, unknownReference } from "./import-changes.js";
 import type { SheetColumn } from "../imports/layout.js";
 import type { LoadedImport } from "../imports/load.js";
 import { sheetColumns } from "../imports/prepare.js";

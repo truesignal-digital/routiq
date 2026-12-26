@@ -1,5 +1,5 @@
 import { COMPANY_SETTINGS_ROLES, correctImportRowsPayload, type CorrectImportRowsPayload } from "@routiq/contracts";
-import { changeImport, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "../imports/change.js";
+import { changeImport, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "./import-changes.js";
 import { isRecord } from "../imports/evaluate.js";
 import type { LoadedImport } from "../imports/load.js";
 import { plain } from "../imports/values.js";
