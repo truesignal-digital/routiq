@@ -411,6 +411,13 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.sessions)
       .where(eq(schema.sessions.workspaceId, workspace.id));
+    // After the sessions opened on them, before the members they belong to.
+    await tx
+      .delete(schema.signInDevices)
+      .where(eq(schema.signInDevices.workspaceId, workspace.id));
+    await tx
+      .delete(schema.signInFailures)
+      .where(eq(schema.signInFailures.workspaceId, workspace.id));
     await tx
       .delete(schema.branches)
       .where(eq(schema.branches.workspaceId, workspace.id));
