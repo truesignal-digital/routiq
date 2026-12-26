@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator } from "playwright-core";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
 import { leaveSentForm } from "../report-problem.js";
+import { openItem as openListedItem } from "../stock-items.js";
 
 type Level = { id: string; quantity: number; valueMinor: number | null };
 type Movement = {
@@ -58,10 +59,7 @@ const flow: DriveScript = async (ctx) => {
       await panel.waitFor({ state: "detached" });
     }
     await nav("/stock/parts");
-    const find = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
-    await find.click();
-    await find.fill(name);
-    await page.getByRole("option", { name: new RegExp(`^${name}(?! \\d)`) }).first().click();
+    await openListedItem(page, t, name, name);
     await panel.locator("[data-slot='item-history'] li").first().waitFor();
     await quiet();
   };
