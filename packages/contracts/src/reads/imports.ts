@@ -137,6 +137,19 @@ export const importResponse = /* @__PURE__ */ (() =>
         unknown: count,
       }),
     ),
+    /** The same words with the same problem, once, so one answer can settle all their rows. */
+    problems: z.array(
+      z.object({
+        field: z.string(),
+        code: z.string(),
+        /** What the cells say. Empty for empty cells. */
+        words: z.string(),
+        suggestion: z.string().optional(),
+        rows: count,
+        /** The first few, to find them in the file. */
+        lines: z.array(z.number().int().positive()),
+      }),
+    ),
     /** The ready rows counted by what they become, such as the branch and the vehicle type. */
     groups: z.array(z.object({ values: z.record(z.string(), z.string()), rows: count })),
     /** Counted from the records themselves after a run, beside the numbers agreed to. */

@@ -20,7 +20,7 @@ import { isRecord } from "../imports/evaluate.js";
 import { importKinds } from "../imports/kind.js";
 import { loadImport, type LoadedImport } from "../imports/load.js";
 import { importRuns, type ImportRun } from "../imports/run-state.js";
-import { cellText } from "../imports/values.js";
+import { cellText, plain } from "../imports/values.js";
 import { defineRead } from "./define-read.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 
@@ -28,6 +28,7 @@ const IMPORTS_SHOWN = 50;
 const ROWS_PER_PAGE = 50;
 const FIRST_LINES = 12;
 const EXAMPLES = 3;
+const LINES_NAMED = 5;
 
 /** The import screens (ADR-0021). Everything on them is worked out again on each read. */
 export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
@@ -107,6 +108,7 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
           blankLines: evaluation.blankLines,
           otherLines: evaluation.rows.filter((row) => !isRecord(row)).length,
           totals: [...evaluation.totals],
+          problems: problems(loaded),
           groups: groups(loaded),
           ...(agreed === null || counted === undefined
             ? {}
@@ -220,6 +222,25 @@ function examplesOf(rows: LoadedImport["rows"], index: number): string[] {
     if (examples.size === EXAMPLES) break;
   }
   return [...examples];
+}
+
+/** Only what one answer can settle: a plate, a code or a name is each row's own. */
+function problems({ evaluation, fields }: LoadedImport): ImportResponse["problems"] {
+  const shared = new Set(fields.filter((field) => field.type !== "text").map((field) => field.code));
+  const found = new Map<string, ImportResponse["problems"][number]>();
+  for (const row of evaluation.rows) {
+    if (row.state !== "TO_FIX") continue;
+    for (const { field, code, suggestion } of row.issues) {
+      if (field === undefined || !shared.has(field)) continue;
+      const words = row.original[field] ?? "";
+      const key = JSON.stringify([field, code, plain(words)]);
+      const problem = found.get(key) ?? { field, code, words, ...(suggestion === undefined ? {} : { suggestion }), rows: 0, lines: [] };
+      problem.rows += 1;
+      if (problem.lines.length < LINES_NAMED) problem.lines.push(row.line);
+      found.set(key, problem);
+    }
+  }
+  return [...found.values()].sort((left, right) => right.rows - left.rows);
 }
 
 function groups({ evaluation, kind }: LoadedImport): ImportResponse["groups"] {

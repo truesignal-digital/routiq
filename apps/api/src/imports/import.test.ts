@@ -210,6 +210,28 @@ describe("importing vehicles", () => {
     expect((await read(importId)).run).toMatchObject({ state: "FINISHED", done: 12, refused: 0 });
   });
 
+  it("names the same problem once, and settles it in all its rows with one answer or by emptying them", async () => {
+    const file = ["Immatriculation;Type;Agence;Km;Date du relevé", "LT 101 AA;camion benne;Yaoundé;HS;", "LT 102 AA;Camion Benne;Yaoundé;hs;", "LT 103 AA;Camion;Yaoundé;12 000;01/12/2026"];
+    const { importId, response } = await start("parc.csv", Buffer.from(file.join("\n")));
+    expect(response.statusCode, response.body).toBe(200);
+    await answerAll(importId, { "in-service": "NOT_YET" });
+    expect((await read(importId)).problems).toEqual([
+      { field: "assetClass", code: "UNKNOWN_CHOICE", words: "camion benne", suggestion: "TRUCK", rows: 2, lines: [2, 3] },
+      { field: "odometer", code: "UNREADABLE", words: "HS", rows: 2, lines: [2, 3] },
+    ]);
+    await ok(
+      change("correct-import-rows", importId, {
+        changes: [
+          { type: "SAME_WORDS", field: "assetClass", from: "camion benne", to: "TRUCK" },
+          { type: "SAME_WORDS", field: "odometer", from: "HS", to: null },
+        ],
+      }),
+    );
+    const settled = await read(importId);
+    expect(settled.problems).toEqual([]);
+    expect(settled.counts).toMatchObject({ total: 3, ready: 3, toFix: 0 });
+  });
+
   it("puts a vehicle in service and keeps its odometer when the person says so", async () => {
     const { importId } = await start(BY_HAND);
     await agreeToColumns(importId);

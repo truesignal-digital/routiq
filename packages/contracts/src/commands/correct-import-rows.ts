@@ -13,8 +13,8 @@ export const correctImportRowsPayload = z.strictObject({
   changes: z
     .array(
       z.discriminatedUnion("type", [
-        /** Every row that says `from` there and cannot be used as it stands. An empty `from` means an empty cell. */
-        z.strictObject({ type: z.literal("SAME_WORDS"), field, from: z.string().max(5000), to: value }),
+        /** Every row that says `from` there and cannot be used as it stands. An empty `from` means an empty cell, a null `to` empties the cells. */
+        z.strictObject({ type: z.literal("SAME_WORDS"), field, from: z.string().max(5000), to: value.nullable() }),
         /** One row. Null empties the cell. */
         z.strictObject({ type: z.literal("CELL"), rowId: z.uuid(), field, value: value.nullable() }),
         /** Null gives the row back to the normal rules. */
