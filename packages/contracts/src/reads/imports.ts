@@ -72,6 +72,8 @@ const row = /* @__PURE__ */ (() =>
     repeats: place.optional(),
     /** The record it made, or the one already there. */
     recordId: z.uuid().optional(),
+    /** Out only because of an answer: the person can bring it back by itself. */
+    byAnswer: z.literal(true).optional(),
     /** Saving it needs someone's approval. */
     waits: z.literal(true).optional(),
     /** What the server answered when it last tried to save the row. */
@@ -195,8 +197,10 @@ export const importResponse = /* @__PURE__ */ (() =>
         /** Read in the file. Offered, never applied without an answer. */
         suggestion: z.string().optional(),
         rows: count,
-        /** Rows that joined since the answer was given, first in `about`. The question is open again. */
-        added: count.optional(),
+        /** Rows the answer given does not cover, first in `about`: they joined since, or are compared with something new. The question is open again. */
+        changed: count.optional(),
+        /** Sent back with the answer, so it is about what the person was shown. */
+        seen: z.string().optional(),
         heading: z.string().optional(),
         /** The first rows it is about, in the file's own words, when it is about a few. */
         about: z.array(place.extend({ cells: z.array(z.object({ field: z.string(), text: z.string() })) })).optional(),

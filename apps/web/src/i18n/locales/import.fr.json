@@ -72,7 +72,7 @@
       "none": "Votre fichier ne laisse aucune question ouverte.",
       "todo": "{count, plural, =0 {Toutes les réponses sont données} one {# question sans réponse} other {# questions sans réponse}}",
       "rows": "Concerne {rows, plural, one {# ligne} other {# lignes}}.",
-      "added": "{count, plural, one {# ligne s'est ajoutée} other {# lignes se sont ajoutées}} depuis votre réponse. Répondez à nouveau.",
+      "changed": "Depuis votre réponse, {count, plural, one {# ligne est à revoir} other {# lignes sont à revoir}}. Répondez à nouveau.",
       "others": "{count, plural, one {et # autre ligne} other {et # autres lignes}}",
       "suggestion": "Le fichier indique le {date}. Utiliser cette date",
       "hidden-rows": {

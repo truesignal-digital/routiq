@@ -72,7 +72,7 @@
       "none": "Your file leaves no question open.",
       "todo": "{count, plural, =0 {Every question is answered} one {# question to answer} other {# questions to answer}}",
       "rows": "Applies to {rows, plural, one {# row} other {# rows}}.",
-      "added": "{count, plural, one {# row was} other {# rows were}} added since your answer. Please answer again.",
+      "changed": "{count, plural, one {# row needs} other {# rows need}} another look since your answer. Please answer again.",
       "others": "{count, plural, one {and # more row} other {and # more rows}}",
       "suggestion": "The file says {date}. Use this date",
       "hidden-rows": {

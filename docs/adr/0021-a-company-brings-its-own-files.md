@@ -71,8 +71,15 @@ marked **(recommended)**. They are built as written and can change.
 - **The same expense is not saved twice.** The check against what ROUTIQ already
   has runs again on each row as it is saved. Equal expenses can be real, so they
   are compared by count and by the company's own reference, and the person
-  decides. That decision covers the rows the person was shown. When another row
-  joins them, because of what somebody recorded since, the question opens again.
+  decides. A decision to import covers the rows the person was shown and what
+  they were compared with. When another row joins them, or an equal expense is
+  recorded since, the question opens again. A decision to leave out also covers
+  the rows that join later, and one row can be brought back by itself.
+- **Two gaps in that check are accepted.** An equal expense saved in the same
+  instant as an imported row can pass both checks, since neither sees the other.
+  While the import runs, each row is compared with what was recorded after the
+  confirmation, so an older expense still waiting for approval that somebody
+  changes in those minutes to equal a row is missed.
 - **An old expense does not count as missing its receipt.** Its evidence state is
   "imported": the paper is in the company's own files.
 - **A refund is income, never an expense below zero.** The person picks the

@@ -1,6 +1,6 @@
 import { answerImportQuestionsPayload, COMPANY_SETTINGS_ROLES, type AnswerImportQuestionsPayload } from "@routiq/contracts";
 import { changeImport, countRowsLeft, openImport, refuseWhileRunning, unknownReference } from "./import-changes.js";
-import { TO_LEAVE_OUT, type GivenAnswer } from "../imports/evaluate.js";
+import { plainAnswers, TO_LEAVE_OUT, type GivenAnswer } from "../imports/evaluate.js";
 import { loadImport } from "../imports/load.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
 
@@ -16,17 +16,21 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
     const loaded = await openImport(tx, ctx, envelope, payload.importId);
     refuseWhileRunning(loaded);
     const given = Object.fromEntries(payload.answers.map(({ question, answer }) => [question, answer]));
-    for (const { question: code, rows } of payload.answers) {
-      const asked = loaded.evaluation.questions.find((question) => question.code === code);
-      if (rows !== undefined && asked !== undefined && asked.rows !== rows) throw new CommandError(409, "IMPORT_CHANGED", { question: code, rows: asked.rows });
+    const { asked, questions } = loaded.evaluation;
+    for (const { question: code, answer, seen } of payload.answers) {
+      const shown = questions.find((question) => question.code === code)?.seen;
+      // To let rows in, the person must have seen which rows, and what they were compared with.
+      if (shown !== undefined && seen !== shown && (seen !== undefined || answer !== TO_LEAVE_OUT)) throw new CommandError(409, "IMPORT_CHANGED", { question: code });
     }
-    const { rowsAsked } = loaded.evaluation;
+    const before = loaded.record.answers;
     const answers = {
-      ...loaded.record.answers,
+      ...before,
       ...Object.fromEntries(
         Object.entries(given).map(([code, answer]): [string, GivenAnswer] => {
-          const rows = rowsAsked.get(code);
-          return [code, rows === undefined || answer === TO_LEAVE_OUT ? answer : { answer, rows }];
+          const rows = asked.get(code);
+          if (rows === undefined) return [code, answer];
+          const broughtBack = before[code];
+          return [code, { answer, rows: answer !== TO_LEAVE_OUT ? [...rows.values()].flat() : typeof broughtBack === "object" ? broughtBack.rows : [] }];
         }),
       ),
     };
@@ -35,22 +39,18 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
     // One answer can open the next question, so they are checked against the import as it is with all of them.
     const after = await loadImport(tx, ctx, payload.importId);
     const settled: string[] = [];
-    const opened: Record<string, GivenAnswer> = {};
     for (const [code, answer] of Object.entries(given)) {
-      const question = after?.evaluation.questions.find((asked) => asked.code === code);
+      const question = after?.evaluation.questions.find((one) => one.code === code);
+      const wasAsked = questions.some((one) => one.code === code);
+      if (question?.seen !== undefined && !wasAsked && answer !== TO_LEAVE_OUT) throw new CommandError(409, "IMPORT_CHANGED", { question: code });
       // Answered with other questions that brought more rows into this one: it is asked again.
-      if (question?.answer === answer || question?.added !== undefined) {
-        const rows = after?.evaluation.rowsAsked.get(code);
-        if (rows !== undefined && !rowsAsked.has(code) && answer !== TO_LEAVE_OUT) opened[code] = { answer, rows };
-        continue;
-      }
+      if (question?.answer === answer || question?.changed !== undefined) continue;
       // One answer can also settle another question sent with it: rows left out are no longer asked about.
-      const wasAsked = loaded.evaluation.questions.some((asked) => asked.code === code);
       if (question !== undefined || !wasAsked) throw unknownReference("importQuestion", code);
       settled.push(code);
     }
-    if (settled.length > 0 || Object.keys(opened).length > 0) {
-      const kept = Object.fromEntries(Object.entries({ ...answers, ...opened }).filter(([code]) => !settled.includes(code)));
+    if (settled.length > 0) {
+      const kept = Object.fromEntries(Object.entries(answers).filter(([code]) => !settled.includes(code)));
       await changeImport(tx, loaded, { answers: kept });
     }
 
@@ -60,7 +60,7 @@ const answerImportQuestions: CommandDefinition<AnswerImportQuestionsPayload> = {
       eventType: "import.questions-answered",
       entityType: "import",
       entityId: payload.importId,
-      beforeState: { answers: loaded.record.answers },
+      beforeState: { answers: plainAnswers(before) },
       afterState: { answers: given },
       changedFields: ["answers"],
     });

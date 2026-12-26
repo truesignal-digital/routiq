@@ -41,7 +41,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
 
   const correct = (changes: readonly Record<string, unknown>[]) =>
     void write.submit("correct-import-rows", { importId: record.id, changes });
-  const decide = (row: ImportRow, decision: "IMPORT" | "SKIP" | null) => correct([{ type: "DECISION", rowIds: [row.id], decision }]);
+  const decide = (row: ImportRow, decision: "IMPORT" | "SKIP") => correct([{ type: "DECISION", rowIds: [row.id], decision }]);
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
@@ -120,13 +120,15 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
 
   const rowActions = (row: ImportRow): DataTableRowAction<ImportRow>[] => {
     const path = row.recordId === undefined ? undefined : pages?.recordPath?.(row.recordId);
-    if (path !== undefined && (row.state === "SAVED" || row.state === "EXISTING")) {
-      return [{ key: "open", label: t("imports.rows.open"), icon: Maximize2, onSelect: () => void navigate({ to: path }) }];
+    const take: DataTableRowAction<ImportRow> = { key: "take", label: t("imports.rows.take"), icon: Undo2, onSelect: () => decide(row, "IMPORT") };
+    if (row.state === "SAVED" || row.state === "EXISTING") {
+      return [
+        ...(path === undefined ? [] : [{ key: "open", label: t("imports.rows.open"), icon: Maximize2, onSelect: () => void navigate({ to: path }) }]),
+        ...(row.byAnswer === true && !running ? [take] : []),
+      ];
     }
-    if (running || row.state === "SAVED" || row.state === "EXISTING") return [];
-    if (row.state === "LEFT_OUT") {
-      return [{ key: "take", label: t("imports.rows.take"), icon: Undo2, onSelect: () => decide(row, row.reason === "BY_CHOICE" && !row.hidden ? null : "IMPORT") }];
-    }
+    if (running) return [];
+    if (row.state === "LEFT_OUT") return [take];
     return [
       { key: "correct", label: t("imports.rows.correct"), icon: Pencil, onSelect: setOpened },
       { key: "skip", label: t("imports.rows.skip"), icon: X, onSelect: () => decide(row, "SKIP") },

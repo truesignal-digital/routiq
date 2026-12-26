@@ -159,7 +159,7 @@ function fuelTwice(rows: readonly JudgedRow[], { refs, ownRecordIds }: JudgeCont
   const same = (own: string) => months.get(own) === fills.get(own);
   const found = unnamed.filter((line) => same(line.month) || holds(wordsOf(line.row), POINTS_ELSEWHERE));
   if (found.length === 0) return undefined;
-  return { code: "fuel-twice", rows: found.map(({ row }) => ({ id: row.id })), ...(found.every((line) => same(line.month)) ? { suggestion: LEAVE_OUT.code } : {}) };
+  return { code: "fuel-twice", rows: found.map(({ row, month: own }) => ({ id: row.id, against: same(own) ? [`${own}=${fills.get(own)}`] : [] })), ...(found.every((line) => same(line.month)) ? { suggestion: LEAVE_OUT.code } : {}) };
 }
 
 function vehicleSaid({ values }: JudgedRow): boolean {
@@ -173,19 +173,26 @@ function refunds(rows: readonly JudgedRow[], { refs }: JudgeContext<ExpenseRefs>
     : { code: "refunds", rows: found.map(({ id }) => ({ id })), options: [...refs.incomeCategories.map(({ code, labelFr, labelEn }) => ({ code, labelFr, labelEn })), LEAVE_OUT] };
 }
 
-/** Two amounts of one day are often two real tolls, so rows are matched one to one with what ROUTIQ holds, never all with the first. */
+/**
+ * Two amounts of one day are often two real tolls, so rows are matched one to
+ * one with what ROUTIQ holds, never all with the first. The decision covers
+ * every entry like the row, so one more of them is asked about.
+ */
 function alreadyRecorded(rows: readonly JudgedRow[], { refs, ownRecordIds }: JudgeContext<ExpenseRefs>): RowSet | undefined {
-  const open = new Map<string, RecordedEntry[]>();
+  const recorded = new Map<string, RecordedEntry[]>();
   for (const entry of refs.entries) {
     if (ownRecordIds.has(entry.id)) continue;
     const key = `${entry.direction}|${entry.day}|${entry.amount}`;
-    open.set(key, [...(open.get(key) ?? []), entry]);
+    recorded.set(key, [...(recorded.get(key) ?? []), entry]);
   }
-  const found: { id: string; entry: RecordedEntry }[] = [];
-  for (const { id, values } of rows) {
+  const taken = new Set<string>();
+  const found: { id: string; entry: RecordedEntry; against: string[] }[] = [];
+  for (const { id, saved, values } of rows) {
+    // A saved row takes no entry: one typed in since would then pass for it, and the row still waiting would go in unasked.
+    if (saved) continue;
     const [day, amount] = [text(values, "economicDate"), amountOf(values)];
     if (day === undefined || amount === undefined) continue;
-    const candidates = open.get(`${cameBack(values) === undefined ? "EXPENSE" : "REVENUE"}|${day}|${amount}`) ?? [];
+    const candidates = recorded.get(`${cameBack(values) === undefined ? "EXPENSE" : "REVENUE"}|${day}|${amount}`) ?? [];
     const vehicle = vehicleNamed(refs.fleet, text(values, "vehicle"))?.id;
     const reference = text(values, "sourceReference");
     const ranked = candidates
@@ -195,30 +202,31 @@ function alreadyRecorded(rows: readonly JudgedRow[], { refs, ownRecordIds }: Jud
       .filter((one) => one.reference || reference === undefined || one.entry.reference === null)
       .map((one) => ({ ...one, close: Number(one.reference) * 4 + Number(vehicle !== undefined && one.entry.vehicles.includes(vehicle)) * 2 + Number(one.entry.category === values["categoryCode"]) }))
       .sort((left, right) => right.close - left.close);
-    const best = ranked[0];
+    const best = ranked.find((one) => !taken.has(one.entry.id));
     if (best === undefined) continue;
-    candidates.splice(candidates.indexOf(best.entry), 1);
-    found.push({ id, entry: best.entry });
+    taken.add(best.entry.id);
+    found.push({ id, entry: best.entry, against: ranked.map((one) => one.entry.id) });
   }
   return found.length === 0
     ? undefined
-    : { code: "already-recorded", rows: found.map(({ id, entry }) => ({ id, is: { existing: { recordId: entry.id } } })), suggestion: LEAVE_OUT.code };
+    : { code: "already-recorded", rows: found.map(({ id, entry, against }) => ({ id, against, is: { existing: { recordId: entry.id } } })), suggestion: LEAVE_OUT.code };
 }
 
 /** A real second expense and a line pasted twice look the same. Only the company's own receipt number tells them apart. */
 function repeats(rows: readonly JudgedRow[]): RowSet | undefined {
   const firsts = new Map<string, RowPlace>();
-  const again: { id: string; is: { repeats: RowPlace }; numbered: boolean }[] = [];
+  const again: { id: string; against: string[]; is: { repeats: RowPlace }; numbered: boolean }[] = [];
   for (const { id, place, values, original } of rows) {
     if (values["economicDate"] === undefined || amountOf(values) === undefined) continue;
     const said = ["categoryCode", "description", "vehicle", "supplier"].map((field) => plain(text(original, field) ?? text(values, field) ?? ""));
     const key = JSON.stringify([values["economicDate"], amountOf(values), cameBack(values) !== undefined, values["vehicle"] ?? "", plain(text(values, "sourceReference") ?? ""), ...said]);
     const first = firsts.get(key);
     if (first === undefined) firsts.set(key, place);
-    else again.push({ id, is: { repeats: first }, numbered: values["sourceReference"] !== undefined });
+    // Not the words: other answers of the same screen can fill those in.
+    else again.push({ id, against: [`${first.sheet}.${first.line}|${values["economicDate"]}|${amountOf(values)}`], is: { repeats: first }, numbered: values["sourceReference"] !== undefined });
   }
   if (again.length === 0) return undefined;
-  return { code: "repeats", rows: again.map(({ id, is }) => ({ id, is })), ...(again.every((row) => row.numbered) ? { suggestion: LEAVE_OUT.code } : {}) };
+  return { code: "repeats", rows: again.map(({ id, against, is }) => ({ id, against, is })), ...(again.every((row) => row.numbered) ? { suggestion: LEAVE_OUT.code } : {}) };
 }
 
 const WITHOUT_VEHICLE = "WITHOUT_VEHICLE";

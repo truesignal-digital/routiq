@@ -23,8 +23,9 @@ function namesPayOrSecret(text: string): boolean {
   return WITHHELD.test(plain(text.normalize("NFC").replace(/pay(é|É)e?s?(?!\p{L})/giu, " ")));
 }
 
-/** A number, an amount or a date: a line that holds one is a line of the list, such as an expense called "Salaire". */
+/** A number, an amount or a date: a line that holds one is a line of the list, such as an expense called "Salaire". A year can be a heading. */
 function isFigure(cell: Cell): boolean {
+  if (/^(19|20)\d\d$/.test(cellText(cell).trim())) return false;
   return cell.kind !== "text" || /^[\d\s.,/:+-]*\d[\d\s.,/:+-]*(f|fcfa|f cfa|xaf|cfa)?$/i.test(cell.text.trim());
 }
 

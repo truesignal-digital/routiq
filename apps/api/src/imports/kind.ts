@@ -60,8 +60,10 @@ export interface ImportQuestion {
   suggestion?: string;
   /** How many rows the answer changes. */
   rows: number;
-  /** Rows that joined since the person answered: the answer does not cover them, so the question is open again. */
-  added?: number;
+  /** Rows the answer given does not cover: they joined since, or are now compared with something else. The question is open again. */
+  changed?: number;
+  /** For a question a kind asks about a set of rows: what the person is shown. The answer names it. */
+  seen?: string;
   /** For a question about one column: its heading in the file. */
   heading?: string;
   /** For a question about a few rows: the first of them, in the file's own words. */
@@ -150,6 +152,8 @@ export interface RowInFile {
 /** A row beside the others, for a question no row can settle alone. */
 export interface JudgedRow {
   id: string;
+  /** This import made its record. Others are still judged beside it; nothing is asked about the row itself. */
+  saved: boolean;
   place: RowPlace;
   sheet: SheetName;
   values: FieldValues;
@@ -165,6 +169,8 @@ export interface RowSet {
   code: string;
   rows: readonly {
     id: string;
+    /** What it was compared with. When something is added here, whatever was decided about the row no longer counts. */
+    against?: readonly string[];
     /** What the row is when it stays out. Without it: left out by choice. */
     is?: { repeats: RowPlace } | { existing: ExistingRecord };
   }[];

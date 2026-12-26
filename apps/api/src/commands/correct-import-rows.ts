@@ -1,6 +1,6 @@
 import { COMPANY_SETTINGS_ROLES, correctImportRowsPayload, type CorrectImportRowsPayload } from "@routiq/contracts";
 import { changeImport, countRowsLeft, openImport, refuseWhileRunning, saveDecisions, unknownReference } from "./import-changes.js";
-import { isRecord } from "../imports/evaluate.js";
+import { isRecord, type GivenAnswer } from "../imports/evaluate.js";
 import { loadImport, type LoadedImport } from "../imports/load.js";
 import { plain } from "../imports/values.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
@@ -60,7 +60,8 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
     }
 
     await saveDecisions(tx, loaded, [...changed.values()]);
-    const rowVersion = await changeImport(tx, loaded);
+    const answers = withBroughtBack(loaded, new Set(payload.changes.flatMap((change) => (change.type === "DECISION" && change.decision === "IMPORT" ? change.rowIds : []))));
+    const rowVersion = await changeImport(tx, loaded, answers === undefined ? {} : { answers });
     if (loaded.record.confirmedCounts !== null) await countRowsLeft(tx, loaded, await loadImport(tx, ctx, payload.importId));
     await appendAuditEvent(tx, ctx, envelope, {
       eventType: "import.rows-corrected",
@@ -72,6 +73,18 @@ const correctImportRows: CommandDefinition<CorrectImportRowsPayload> = {
     return { recordId: payload.importId, rowVersion };
   },
 };
+
+/** A row brought back by itself was decided on against what it is compared with now, and nothing that comes later. */
+function withBroughtBack({ record, evaluation }: LoadedImport, ids: ReadonlySet<string>): Record<string, GivenAnswer> | undefined {
+  const added = [...evaluation.asked].flatMap(([code, rows]): [string, GivenAnswer][] => {
+    const own = [...ids].flatMap((id) => rows.get(id) ?? []);
+    if (own.length === 0) return [];
+    const given = record.answers[code];
+    const before = typeof given === "string" ? { answer: given, rows: [] } : given;
+    return [[code, { ...before, rows: [...new Set([...(before?.rows ?? []), ...own])] }]];
+  });
+  return added.length === 0 ? undefined : { ...record.answers, ...Object.fromEntries(added) };
+}
 
 /** Also in the rows left out: a repeat that kept the old words would no longer equal the row it repeats. */
 function saysTheSame(row: Row, { field, from }: Extract<Change, { type: "SAME_WORDS" }>): boolean {

@@ -19,6 +19,10 @@ describe("columns that name pay or a secret", () => {
     expect(withheld(["Date", "Libellé", "Montant"], ["12/03/2026", "Salaire", 95_000])).toEqual([]);
   });
 
+  it("finds a heading beside a year", () => {
+    expect(withheld(["Personnel"], ["Nom", "Salaire", 2026], ["Baobab", 95_000, 95_000])).toEqual([1]);
+  });
+
   it("finds a heading that stands on another line than the one the person chose", () => {
     expect(withheld(["Personnel", "Mars"], ["Nom", "Salaire"], ["Baobab", 95_000])).toEqual([1]);
   });

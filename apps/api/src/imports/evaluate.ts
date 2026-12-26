@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Cell, SheetRow } from "./file/cell.js";
 import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, JudgedRow, KindContext, RowGroup, RowInWords, RowIssue, RowNote, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
@@ -57,6 +58,8 @@ export interface EvaluatedRow {
   repeats?: RowPlace;
   /** The vehicle, supplier… that is already there. */
   existingId?: string;
+  /** Out only because of an answer, so the person can bring it back by itself. */
+  byAnswer?: true;
   /** What the file said, corrections aside. */
   original: Readonly<Record<string, string>>;
   values: FieldValues;
@@ -73,8 +76,8 @@ export interface Evaluation {
   /** The fields that take the value above their empty cell, by row. */
   copied: ReadonlyMap<string, ReadonlySet<string>>;
   questions: readonly (ImportQuestion & { answer?: string })[];
-  /** Which rows a question about some rows names, as "sheet.line". */
-  rowsAsked: ReadonlyMap<string, readonly string[]>;
+  /** For each question about a set of rows: those rows by id, each with what a decision about it covers. */
+  asked: ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
   counts: { total: number; ready: number; toFix: number; existing: number; leftOut: number; saved: number };
   totals: readonly FieldTotal[];
   /** Blank lines between the header and the last row, by the file's own numbering. */
@@ -94,15 +97,26 @@ interface Draft {
   existing: ExistingRecord | AddsToRecord | RowIssue | undefined;
   notes: RowNote[];
   notNeeded: ReadonlySet<string>;
+  byAnswer?: true;
   row?: EvaluatedRow;
 }
 
 /**
- * An answer about rows the person was shown keeps which ones, as "sheet.line".
- * A row that joins them later, because of what somebody recorded since, was
- * never decided on, so the question opens again.
+ * `rows` is what the person decided about: each row as "sheet.line", and what
+ * it was compared with as "sheet.line=…". A row that joins later, or that is
+ * compared with one more expense somebody recorded since, was never decided on.
+ * Without `answer`, the person only brought back some rows by themselves.
  */
-export type GivenAnswer = string | { answer: string; rows: readonly string[] };
+export type GivenAnswer = string | { answer?: string; rows: readonly string[] };
+
+export function plainAnswers(given: Readonly<Record<string, GivenAnswer>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(given).flatMap(([code, one]) => {
+      const answer = typeof one === "string" ? one : one.answer;
+      return answer === undefined ? [] : [[code, answer]];
+    }),
+  );
+}
 
 export const TO_LEAVE_OUT = "LEAVE_OUT";
 const CELLS_NAMED = 3;
@@ -141,7 +155,7 @@ export function evaluateImport<Refs>(input: {
   refused?: ReadonlyMap<string, Refusal>;
 }): Evaluation & { context: KindContext<Refs> } {
   const { kind, refs, today, timezone, refused } = input;
-  const answers = Object.fromEntries(Object.entries(input.answers).map(([code, given]) => [code, typeof given === "string" ? given : given.answer]));
+  const answers = plainAnswers(input.answers);
   const fields = new Map(kind.fields(refs).map((field) => [field.code, field]));
   const sheets = input.sheets.filter((sheet) => sheet.included && sheet.headerLine !== null);
   const matched = new Set(sheets.flatMap((sheet) => sheet.columns.flatMap((column) => (column.field === null ? [] : [column.field]))));
@@ -313,7 +327,7 @@ export function evaluateImport<Refs>(input: {
       about: about.slice(0, LINES_NAMED),
     });
   }
-  const { questions: inSets, rowsAsked } = settleSets(drafts, kind, context, input.answers, sheets, ({ input: row, original }) => named(row, original, CELLS_NAMED + 1));
+  const { questions: inSets, asked: askedInSets } = settleSets(drafts, kind, context, input.answers, sheets, ({ input: row, original }) => named(row, original, CELLS_NAMED + 1));
   const asked = drafts.filter((draft) => !isExisting(draft.existing) && draft.row === undefined);
   if (asked.length > 0) {
     const from = sheets.map(({ position, name }) => ({ position, name, rows: asked.filter((draft) => draft.input.sheet === position).length }));
@@ -334,7 +348,7 @@ export function evaluateImport<Refs>(input: {
     );
   }
   questions.push(...inSets);
-  const isSettled = (question: ImportQuestion) => question.added === undefined && isAnswer(question, answers[question.code], today);
+  const isSettled = (question: ImportQuestion) => question.changed === undefined && isAnswer(question, answers[question.code], today);
   const open = questions.filter((question) => !isSettled(question));
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
@@ -349,7 +363,7 @@ export function evaluateImport<Refs>(input: {
     context,
     rows: evaluated,
     copied: copies,
-    rowsAsked,
+    asked: askedInSets,
     questions: questions.map((question) => {
       const answer = answers[question.code];
       return isSettled(question) && answer !== undefined ? { ...question, answer } : question;
@@ -533,48 +547,63 @@ function settleSets<Refs>(
   given: Readonly<Record<string, GivenAnswer>>,
   sheets: readonly EvaluatedSheetInput[],
   named: (draft: Draft) => RowInWords,
-): { questions: ImportQuestion[]; rowsAsked: Map<string, string[]> } {
+): { questions: ImportQuestion[]; asked: Map<string, ReadonlyMap<string, readonly string[]>> } {
   const ownRecordIds = new Set(drafts.flatMap(({ input }) => (input.saved === true && input.recordId !== undefined ? [input.recordId] : [])));
   const names = new Map(sheets.map(({ position, name }) => [position, { position, name }]));
   const questions: ImportQuestion[] = [];
-  const rowsAsked = new Map<string, string[]>();
+  const asked = new Map<string, ReadonlyMap<string, readonly string[]>>();
   for (const find of kind.sets ?? []) {
     const left = new Map(
       drafts
-        .filter((draft) => draft.row === undefined && draft.input.saved !== true && !isExisting(draft.existing))
+        .filter((draft) => draft.row === undefined && !isExisting(draft.existing))
         .map((draft) => [draft.input.id, draft]),
     );
     const judged = [...left.values()].map(({ input, original, values }): JudgedRow => ({
       id: input.id,
+      saved: input.saved === true,
       place: placeOf(input),
       sheet: names.get(input.sheet) ?? { position: input.sheet, name: "" },
       values,
       original,
     }));
     const set = find(judged, { ...context, ownRecordIds });
-    if (set === undefined || set.rows.length === 0) continue;
+    const found = set?.rows.filter(({ id }) => left.get(id)?.input.saved !== true) ?? [];
+    if (set === undefined || found.length === 0) continue;
     const { code, options = [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], suggestion } = set;
-    const members = set.rows.flatMap(({ id }) => left.get(id) ?? []);
-    rowsAsked.set(code, members.map(({ input }) => rowKey(input)));
+    const members = found.flatMap(({ id }) => left.get(id) ?? []);
+    const covers = new Map(
+      found.flatMap(({ id, against = [] }) => {
+        const draft = left.get(id);
+        if (draft === undefined) return [];
+        const row = `${draft.input.sheet}.${draft.input.line}`;
+        return [[id, [row, ...against.map((other) => `${row}=${other}`)]] as const];
+      }),
+    );
+    asked.set(code, covers);
     const before = given[code];
-    const decided = before === undefined || typeof before === "string" || before.answer === TO_LEAVE_OUT ? undefined : new Set(before.rows);
-    // A row the person brought in by itself was decided on.
-    const added = decided === undefined ? [] : members.filter(({ input }) => input.decision !== "IMPORT" && !decided.has(rowKey(input)));
+    const decided = before === undefined || typeof before === "string" ? undefined : new Set(before.rows);
+    const isDecided = ({ input }: Draft) => decided === undefined || covers.get(input.id)?.every((one) => decided.has(one)) === true;
+    const answer = context.answers[code];
+    // What is left out stays out, also a row that joins: nothing goes in without a decision.
+    const changed = answer === undefined || answer === TO_LEAVE_OUT ? [] : members.filter((draft) => !isDecided(draft));
     questions.push({
       code,
       type: "choice",
       options,
-      ...(added.length === 0 ? {} : { added: added.length }),
+      ...(changed.length === 0 ? {} : { changed: changed.length }),
+      seen: createHash("sha256").update(JSON.stringify([...covers.values()])).digest("hex").slice(0, 16),
       ...(suggestion === undefined ? {} : { suggestion }),
-      rows: set.rows.length,
-      about: [...added, ...members.filter((draft) => !added.includes(draft))].slice(0, LINES_NAMED).map(named),
+      rows: found.length,
+      about: [...changed, ...members.filter((draft) => !changed.includes(draft))].slice(0, LINES_NAMED).map(named),
     });
-    if (context.answers[code] !== TO_LEAVE_OUT) continue;
-    for (const { id, is } of set.rows) {
+    if (answer !== TO_LEAVE_OUT) continue;
+    for (const { id, is } of found) {
       const draft = left.get(id);
-      if (draft === undefined || draft.input.decision === "IMPORT") continue;
-      if (is !== undefined && "existing" in is) draft.existing = is.existing;
-      else {
+      if (draft === undefined || (draft.input.decision === "IMPORT" && isDecided(draft))) continue;
+      if (is !== undefined && "existing" in is) {
+        draft.existing = is.existing;
+        draft.byAnswer = true;
+      } else {
         draft.row = {
           ...leftOut(draft.input, is === undefined ? "BY_CHOICE" : "REPEAT", draft.original),
           ...(is === undefined ? {} : { repeats: is.repeats }),
@@ -584,11 +613,7 @@ function settleSets<Refs>(
       }
     }
   }
-  return { questions, rowsAsked };
-}
-
-function rowKey({ sheet, line }: RowPlace): string {
-  return `${sheet}.${line}`;
+  return { questions, asked };
 }
 
 /** A missing value the person has yet to answer for the whole file is one question, not one per row. */
@@ -700,7 +725,7 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
   // Its record is there because this import made it.
   if (input.saved === true) return { ...base, state: "SAVED", issues: [], notes: draft.notes.filter((note) => note.code !== "RECORD_SAYS") };
   if (isExisting(existing)) {
-    return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
+    return { ...base, state: "EXISTING", existingId: existing.recordId, ...(draft.byAnswer === undefined ? {} : { byAnswer: true }), issues: [] };
   }
   const issues = existing !== undefined && "code" in existing ? [...draft.issues, existing] : [...draft.issues];
   if (issues.length === 0 && refusal !== undefined) issues.push({ code: refusal });

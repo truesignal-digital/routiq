@@ -133,6 +133,7 @@ describe("importing vehicles", () => {
       const answers = open.map((question) => ({
         question: question.code,
         answer: given[question.code] ?? question.suggestion ?? question.options?.[0]?.code ?? "",
+        ...(question.seen === undefined ? {} : { seen: question.seen }),
       }));
       await ok(change("answer-import-questions", importId, { answers }, token));
     }
@@ -826,20 +827,21 @@ describe("importing vehicles", () => {
       const importId = await openedLines(MARCH.slice(0, 2));
       await answerAll(importId, { "already-recorded": "INCLUDE" });
       const known = async () => (await read(importId)).questions.find(({ code }) => code === "already-recorded");
-      expect(await known()).toMatchObject({ rows: 1, answer: "INCLUDE" });
+      const shown = await known();
+      expect(shown).toMatchObject({ rows: 1, answer: "INCLUDE" });
 
       await ok(byHand(2_500, "2026-03-14"));
       const asked = await known();
-      expect(asked).toMatchObject({ rows: 2, added: 1 });
+      expect(asked).toMatchObject({ rows: 2, changed: 1 });
       expect(asked?.answer).toBeUndefined();
       expect(asked?.about?.map(({ line }) => line)).toEqual([3, 2]);
       const refused = await confirm(importId);
       expect(refused.statusCode).toBe(422);
       expect(refused.json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
 
-      const late = await change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "INCLUDE", rows: 1 }] });
-      expect(late.json()).toMatchObject({ error: { code: "IMPORT_CHANGED" } });
-      await ok(change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "INCLUDE", rows: 2 }] }));
+      const again = (seen?: string) => change("answer-import-questions", importId, { answers: [{ question: "already-recorded", answer: "INCLUDE", ...(seen === undefined ? {} : { seen }) }] });
+      for (const seen of [shown?.seen, undefined]) expect((await again(seen)).json()).toMatchObject({ error: { code: "IMPORT_CHANGED" } });
+      await ok(again(asked?.seen));
       await ok(confirm(importId));
       await runAll();
       expect(await entries()).toHaveLength(4);
@@ -855,6 +857,82 @@ describe("importing vehicles", () => {
       expect((await rows(importId)).find((row) => row.line === 3)?.failure).toBe("ENTRY_RECORDED_SINCE");
       expect((await confirm(importId)).json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
       expect(await entries()).toHaveLength(3);
+    });
+
+    const stateOf = async (importId: string, line: number) => (await rows(importId)).find((row) => row.line === line)?.state;
+    const bringBack = async (importId: string, line: number) =>
+      ok(change("correct-import-rows", importId, { changes: [{ type: "DECISION", rowIds: [(await rows(importId)).find((row) => row.line === line)?.id], decision: "IMPORT" }] }));
+
+    it("asks again when one more expense like a row is recorded, before the confirmation or after it", async () => {
+      await ok(byHand(45_000, "2026-03-14"));
+      const importId = await openedLines(["14/03/2026;45 000;;Carburant;Espèces;;Douala"]);
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      await ok(byHand(45_000, "2026-03-14"));
+      expect((await read(importId)).questions).toMatchObject([{ code: "already-recorded", rows: 1, changed: 1 }]);
+      expect((await confirm(importId)).json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
+
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      await ok(confirm(importId));
+      await ok(byHand(45_000, "2026-03-14"));
+      await runAll();
+      expect((await rows(importId))[0]?.failure).toBe("ENTRY_RECORDED_SINCE");
+      expect((await confirm(importId)).json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
+      expect(await entries()).toHaveLength(3);
+    });
+
+    it("asks again when a corrected amount makes a row equal to another expense", async () => {
+      await ok(byHand(45_000, "2026-03-14"));
+      await ok(byHand(54_000, "2026-03-14"));
+      const importId = await openedLines(["14/03/2026;45 000;;Carburant;Espèces;;Douala"]);
+      await answerAll(importId, { "already-recorded": "INCLUDE" });
+      await ok(change("correct-import-rows", importId, { changes: [{ type: "CELL", rowId: (await rows(importId))[0]?.id, field: "amountMinor", value: "54 000" }] }));
+      expect((await read(importId)).questions).toMatchObject([{ code: "already-recorded", rows: 1, changed: 1 }]);
+    });
+
+    it("brings one row back by itself, until one more expense like it is recorded", async () => {
+      await ok(byHand(2_500, "2026-03-14"));
+      await ok(byHand(2_500, "2026-03-14"));
+      const importId = await openedLines(MARCH);
+      await answerAll(importId, { "already-recorded": "LEAVE_OUT" });
+      expect((await rows(importId)).filter((row) => row.byAnswer === true).map(({ line, state }) => [line, state])).toEqual([[3, "EXISTING"], [4, "EXISTING"]]);
+      await bringBack(importId, 4);
+      expect([await stateOf(importId, 3), await stateOf(importId, 4)]).toEqual(["EXISTING", "READY"]);
+
+      await ok(byHand(2_500, "2026-03-14"));
+      expect(await stateOf(importId, 4)).toBe("EXISTING");
+      await bringBack(importId, 4);
+      await ok(confirm(importId));
+      await runAll();
+      expect(await entries()).toHaveLength(5);
+    });
+
+    it("leaves a repeat out after the row it repeats is saved", async () => {
+      const importId = await openedLines(MARCH);
+      await answerAll(importId, { repeats: "LEAVE_OUT" });
+      await ok(confirm(importId));
+      await runAll();
+      expect((await read(importId)).counts).toMatchObject({ saved: 2, ready: 0, leftOut: 1 });
+    });
+
+    it("leaves the monthly fuel lines out after the fills they add up are saved", async () => {
+      const importId = await openedLines(["14/03/2026;45 000;LT 482 KM;Carburant;Espèces;;Douala", "31/03/2026;45 000;;Carburant;Espèces;;Douala"]);
+      await truck();
+      await answerAll(importId, { "fuel-twice": "LEAVE_OUT" });
+      await ok(confirm(importId));
+      await runAll();
+      expect((await read(importId)).counts).toMatchObject({ saved: 1, ready: 0, leftOut: 1 });
+    });
+
+    it("asks about a row still waiting when an equal one is saved and another was typed in", async () => {
+      const importId = await openedLines(MARCH.slice(1));
+      await answerAll(importId, { repeats: "INCLUDE" });
+      await ok(confirm(importId));
+      while ((await entries()).length === 0) await step();
+      await ok(byHand(2_500, "2026-03-14"));
+      await runAll();
+      expect((await read(importId)).run).toMatchObject({ done: 1, refused: 1 });
+      expect((await read(importId)).questions.find(({ code }) => code === "already-recorded")).toMatchObject({ rows: 1 });
+      expect((await confirm(importId)).json()).toMatchObject({ error: { code: "IMPORT_NOT_READY" } });
     });
 
     it("lets an Administrateur prepare the file, and only Direction confirm it", async () => {

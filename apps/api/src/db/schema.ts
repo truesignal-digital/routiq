@@ -2258,7 +2258,7 @@ export const imports = pgTable(
       .notNull()
       .default("DRAFT"),
     /** Answers given once for the whole file, by question code. */
-    answers: jsonb("answers").$type<Record<string, string | { answer: string; rows: readonly string[] }>>().notNull().default({}),
+    answers: jsonb("answers").$type<Record<string, string | { answer?: string; rows: readonly string[] }>>().notNull().default({}),
     preparedByPrincipalId: uuid("prepared_by_principal_id")
       .notNull()
       .references(() => principals.id),

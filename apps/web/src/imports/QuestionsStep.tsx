@@ -22,9 +22,9 @@ export function QuestionsStep({ record, words, write, onNext, drafts, onDrafts }
 
   async function next() {
     const answers = record.questions
-      .map((question) => ({ question: question.code, answer: answerTo(question, drafts), rows: question.rows, saved: question.answer }))
+      .map((question) => ({ question: question.code, answer: answerTo(question, drafts), saved: question.answer, ...(question.seen === undefined ? {} : { seen: question.seen }) }))
       .filter(({ answer, saved }) => answer !== saved)
-      .map(({ question, answer, rows }) => ({ question, answer, rows }));
+      .map(({ saved: _, ...given }) => given);
     if (answers.length === 0) {
       onNext(record);
       return;
@@ -73,7 +73,7 @@ function QuestionCard({
   const { title, help } = words.question(question);
   const id = `question-${question.code.replaceAll(".", "-")}`;
   const options = question.options ?? [];
-  const { suggestion, about, added } = question;
+  const { suggestion, about, changed } = question;
   return (
     <Card data-question={question.code} className="max-w-2xl">
       <CardHeader>
@@ -86,7 +86,7 @@ function QuestionCard({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        {added !== undefined && <p className="font-medium">{t("imports.questions.added", { count: added })}</p>}
+        {changed !== undefined && <p className="font-medium">{t("imports.questions.changed", { count: changed })}</p>}
         {about !== undefined && (
           <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
             {about.map((row) => (

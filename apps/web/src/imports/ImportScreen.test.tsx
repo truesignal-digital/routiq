@@ -232,7 +232,7 @@ describe("questions", () => {
       openImport({
         kind: "EXPENSES",
         fields: [date, amount, { code: "description", type: "text" }],
-        questions: [{ code: "fuel-twice", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 1, about, suggestion: "LEAVE_OUT" }],
+        questions: [{ code: "fuel-twice", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 1, about, suggestion: "LEAVE_OUT", seen: "4f1c0a9be2d37c58" }],
       }),
     );
     expect(await screen.findByText("Line 8: 28/01/2026, 450 500, Carburant Janv")).toBeTruthy();
@@ -240,13 +240,13 @@ describe("questions", () => {
     served.after = settled({ rowVersion: 4 });
     await userEvent.click(button("Use No, keep only the fills"));
     await userEvent.click(button("Continue"));
-    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fuel-twice", answer: "LEAVE_OUT", rows: 1 }] } });
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fuel-twice", answer: "LEAVE_OUT", seen: "4f1c0a9be2d37c58" }] } });
   });
 
   it("asks again when rows joined a question the person had answered", async () => {
     const about = [{ sheet: 0, line: 9, cells: [{ field: "assetCode", text: "V-09" }] }];
-    show(openImport({ questions: [{ code: "repeats", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 3, added: 1, about }] }));
-    expect(await screen.findByText("1 row was added since your answer. Please answer again.")).toBeTruthy();
+    show(openImport({ questions: [{ code: "repeats", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 3, changed: 1, about }] }));
+    expect(await screen.findByText("1 row needs another look since your answer. Please answer again.")).toBeTruthy();
     expect(button("Continue").disabled).toBe(true);
   });
 
@@ -256,7 +256,7 @@ describe("questions", () => {
     expect(await screen.findByText("In the column “Date achat”, 3 cells are empty below a value. Fill in the value above?")).toBeTruthy();
     await userEvent.click(screen.getByText("Yes, use the value above"));
     await userEvent.click(button("Continue"));
-    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY", rows: 3 }] } });
+    expect(sent()).toMatchObject({ payload: { answers: [{ question: "fill-down.0.8", answer: "COPY" }] } });
   });
 
   it("asks about rows without a date in those words, since the date cannot stay empty", async () => {
@@ -295,7 +295,7 @@ describe("questions", () => {
     expect(sent()).toEqual({
       name: "answer-import-questions",
       expectedVersion: 3,
-      payload: { importId: IMPORT_ID, answers: [{ question: "branch", answer: "DLA", rows: 3 }] },
+      payload: { importId: IMPORT_ID, answers: [{ question: "branch", answer: "DLA" }] },
     });
     expect(currentSearch()).toEqual({ step: "rows" });
   });
@@ -358,6 +358,21 @@ describe("rows", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Actions" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Leave out" }));
     expect(sent().payload).toEqual({ importId: IMPORT_ID, changes: [{ type: "DECISION", rowIds: [ROW_ID], decision: "SKIP" }] });
+  });
+
+  it("brings back a row that an answer left out, also when ROUTIQ already has one like it", async () => {
+    show(settled({ counts: { ...openImport().counts, toFix: 0 } }), {
+      rows: [
+        importRow({ state: "LEFT_OUT", reason: "BY_CHOICE", issues: [] }),
+        importRow({ id: "known", line: 9, state: "EXISTING", byAnswer: true, issues: [] }),
+        importRow({ id: "same", line: 10, state: "EXISTING", issues: [] }),
+      ],
+    });
+    const menus = await screen.findAllByRole("button", { name: "Actions" });
+    expect(menus).toHaveLength(2);
+    await userEvent.click(menus[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import anyway" }));
+    expect(sent().payload).toEqual({ importId: IMPORT_ID, changes: [{ type: "DECISION", rowIds: [ROW_ID], decision: "IMPORT" }] });
   });
 });
 
