@@ -72,6 +72,7 @@ export const HISTORY_EVENT_TYPES = [
   "movement_leg.recorded",
   "note.acknowledged",
   "note.added",
+  "notification.read",
   "operational_issue.dismissed",
   "operational_issue.let_go",
   "operational_issue.reported",

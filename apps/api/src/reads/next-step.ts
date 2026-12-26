@@ -7,17 +7,18 @@ import {
   type NextStepResponse,
   type Role,
 } from "@routiq/contracts";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import { loadApprovalRules, matchApproval } from "../commands/approvals.js";
-import { listCommandDefinitions } from "../commands/dispatcher.js";
+import { tenantCommand } from "../commands/dispatcher.js";
 import type { Db } from "../db/client.js";
-import { branches, memberships, principals } from "../db/schema.js";
+import { branches } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { requireScopedAsset } from "./asset-scope.js";
 import { ANY_ROLE, defineRead } from "./define-read.js";
+import { activeMembers, coversBranch, type Member } from "./active-members.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 
 interface StepRule {
@@ -88,48 +89,12 @@ const FOLLOWS: Readonly<Record<NextStepCommand, { decision?: NextStepKind; then?
 
 const MAX_NAMED = 3;
 
-interface Member {
-  principalId: string;
-  displayName: string;
-  role: Role;
-  allBranches: boolean;
-  branchIds: string[];
-}
-
 /** "Nadège Biloa Etoundi" is "Nadège E.": enough to find a colleague, no more. */
 export function shortName(displayName: string): string {
   const words = displayName.trim().split(/\s+/);
   const first = words[0] ?? displayName;
   const last = words.length > 1 ? words.at(-1) : undefined;
   return last === undefined ? first : `${first} ${[...last][0]?.toLocaleUpperCase("fr")}.`;
-}
-
-function tenantDefinition(name: string) {
-  const definition = listCommandDefinitions().find((candidate) => candidate.name === name && candidate.scope !== "platform");
-  if (definition === undefined || !("allowedRoles" in definition)) throw new Error(`no tenant command ${name}`);
-  return definition;
-}
-
-function activeMembers(tx: TenantTx, workspaceId: string): Promise<Member[]> {
-  return tx
-    .select({
-      principalId: memberships.principalId,
-      displayName: principals.displayName,
-      role: memberships.role,
-      allBranches: memberships.allBranches,
-      branchIds: memberships.branchIds,
-    })
-    .from(memberships)
-    .innerJoin(principals, eq(principals.id, memberships.principalId))
-    .where(
-      and(
-        eq(memberships.workspaceId, workspaceId),
-        eq(principals.principalType, "HUMAN"),
-        isNull(memberships.deactivatedAt),
-        isNull(principals.disabledAt),
-      ),
-    )
-    .orderBy(asc(principals.displayName), asc(memberships.id));
 }
 
 async function branchOf(tx: TenantTx, auth: AuthContext, query: NextStepQuery): Promise<string | undefined> {
@@ -158,7 +123,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
       const parsed = nextStepQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
       const query = parsed.data;
-      if (!modules.has(tenantDefinition(query.after).module)) return { steps: [] };
+      if (!modules.has(tenantCommand(query.after).module)) return { steps: [] };
 
       return read(async (tx) => {
         const branchId = await branchOf(tx, auth, query);
@@ -174,7 +139,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
         const makerRole = members.find((member) => member.principalId === makerId)?.role;
 
         const mayRun = async (command: string, role: Role) =>
-          tenantDefinition(command).allowedRoles.includes(role) &&
+          tenantCommand(command).allowedRoles.includes(role) &&
           matchApproval(await loadApprovalRules(tx, auth.workspaceId, command), role, context).outcome ===
             "AUTO_APPROVED";
 
@@ -218,7 +183,7 @@ export function registerNextStepReadRoutes(app: FastifyInstance, db: Db, require
           query.after === "complete-work-order" &&
           query.waiting !== true &&
           query.costLineMinor !== undefined &&
-          modules.has(tenantDefinition("record-expense").module) &&
+          modules.has(tenantCommand("record-expense").module) &&
           matchApproval(await loadApprovalRules(tx, auth.workspaceId, "record-expense"), auth.role, {
             ...context,
             amountMinor: query.costLineMinor,
@@ -249,7 +214,7 @@ function ableMembers(
       (member) =>
         member.role === role &&
         !excludedIds.includes(member.principalId) &&
-        (branchId === undefined || member.allBranches || member.branchIds.includes(branchId)),
+        (branchId === undefined || coversBranch(member, branchId)),
     )
     .sort((left, right) => Number(left.allBranches) - Number(right.allBranches));
 }
@@ -283,7 +248,7 @@ export async function stepsFor(
 ): Promise<NextStep[]> {
   if (records.length === 0) return [];
   const { command, roles } = STEP_RULES[kind];
-  const { allowedRoles } = tenantDefinition(command);
+  const { allowedRoles } = tenantCommand(command);
   const members = await activeMembers(tx, auth.workspaceId);
   const rules = await loadApprovalRules(tx, auth.workspaceId, command);
   return records.map(({ branchId, amountMinor = 0n, makerIds = [] }) => {

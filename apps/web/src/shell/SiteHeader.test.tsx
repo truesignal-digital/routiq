@@ -13,6 +13,11 @@ vi.mock("react-i18next", () => ({
 // The branch switcher's toast reads the real catalog; this test keeps i18n mocked.
 vi.mock("@/lib/notify.js", () => ({ notifyInfo: vi.fn() }));
 
+// Its reads have their own test (NotificationBell.test.tsx).
+vi.mock("../notifications/NotificationBell.js", () => ({
+  NotificationBell: () => <button type="button" aria-label="notifications.title" />,
+}));
+
 let pathname = "/";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -300,6 +305,11 @@ describe("SiteHeader with a branch in force (#57)", () => {
     expect(classes).toContain("bg-background");
     expect(classes).not.toContain("border-b-primary");
   });
+});
+
+it("carries the notification bell on every page", () => {
+  render(<SiteHeader />);
+  expect(screen.getByRole("button", { name: "notifications.title" })).toBeTruthy();
 });
 
 describe("SiteHeader's Action button", () => {

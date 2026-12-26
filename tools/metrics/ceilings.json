@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 1050176,
+    "ceiling": 1054515,
     "raises": [
       {
         "date": "2026-10-06",
@@ -445,6 +445,12 @@
         "from": 887521,
         "to": 1050176,
         "reason": "Owner agreed 2026-12-26 to about 1,025 kB of code and 27.1 kB of styles for the daily-use round (#945): tables with filters and Excel export, printed copies and the Forms page, the arranged Dashboard, history stories, repair payments, themes. Loaded per page: the first load goes down to 282 kB"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 1050176,
+        "to": 1054515,
+        "reason": "The bell (#756): the notifications list, the words for each notice and the links to the record it names, about +4.3 kB gzip over the whole app. The owner agreed on 2026-12-25 to raise the limit for the bell"
       }
     ]
   },
@@ -580,7 +586,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 288752,
+    "ceiling": 289651,
     "raises": [
       {
         "date": "2026-10-06",
@@ -965,6 +971,12 @@
         "from": 320367,
         "to": 320878,
         "reason": "Stock value corrections (#946, #947, #948): the French and English sentences that explain a value correction, a refused count and a cancelled receipt load with the first screen, +511 B gzip, about 3 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 288752,
+        "to": 289651,
+        "reason": "The bell (#756): its button, its panel and the fr/en sentences for each notice load with the first screen, about +0.9 kB gzip. The owner agreed on 2026-12-25 to raise the limit for the bell. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

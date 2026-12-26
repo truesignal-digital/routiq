@@ -122,16 +122,16 @@ export async function requireAsset(
   return asset;
 }
 
-/** Who last acted on this entity with one of these event types, if anyone. */
-export async function lastActorForEvents(
+/** The last event of one of these types on this entity: who acted, and by which command. */
+export async function lastEventOf(
   tx: Tx,
   ctx: CommandContext,
   entityId: string,
   eventTypes: readonly string[],
   entityType: "work_order" | "operational_issue" = "work_order",
-): Promise<string | undefined> {
+): Promise<{ actorPrincipalId: string; commandId: string } | undefined> {
   const [event] = await tx
-    .select({ actorPrincipalId: auditEvents.actorPrincipalId })
+    .select({ actorPrincipalId: auditEvents.actorPrincipalId, commandId: auditEvents.commandId })
     .from(auditEvents)
     .where(
       and(
@@ -143,7 +143,14 @@ export async function lastActorForEvents(
     )
     .orderBy(desc(auditEvents.occurredAt), desc(auditEvents.id))
     .limit(1);
-  return event?.actorPrincipalId;
+  return event;
+}
+
+/** Who last acted on this entity with one of these event types, if anyone. */
+export async function lastActorForEvents(
+  ...lookup: Parameters<typeof lastEventOf>
+): Promise<string | undefined> {
+  return (await lastEventOf(...lookup))?.actorPrincipalId;
 }
 
 /** Everyone who ever acted on these entities with one of these event types. */

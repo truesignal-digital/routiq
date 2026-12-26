@@ -69,6 +69,8 @@ describe("reads with one module off", () => {
     "/v1/assets/usage",
     "/v1/dashboard",
     "/v1/nav-counts",
+    "/v1/notifications",
+    "/v1/notifications/count",
     `/v1/work-orders?assetId=${truck}`,
     `/v1/work-orders/${workOrderId}`,
     `/v1/history/work_order/${workOrderId}`,

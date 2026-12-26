@@ -103,6 +103,7 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "remove-company-logo":                 [x, x, _, _, _, _],
   "set-company-theme":                   [x, x, _, _, _, _],
   "acknowledge-approval-rules":          [x, x, x, x, x, x], // each member their own notice (#422)
+  "mark-notifications-read":             [x, x, x, x, x, x], // each member their own bell (#756)
   // Stock (docs/specs/stock.md, #753)
   "create-inventory-item":               [x, x, _, _, x, _],
   "update-inventory-item":               [x, x, _, _, _, _],

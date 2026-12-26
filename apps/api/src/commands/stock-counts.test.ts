@@ -615,5 +615,12 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
     const page2 = second.body as StockCountListResponse;
     expect(page2.items.map((row) => row.id)).toEqual([ids[0]]);
     expect(page2.nextCursor).toBeNull();
+
+    // A link names one count: it is found however far down the list it is, and nowhere the reader may not look.
+    const named = (token: string) => api.get(token, `/v1/stock/counts?countId=${ids[0]}&limit=1`);
+    expect(((await named(admin.token)).body as StockCountListResponse).items.map((row) => row.id)).toEqual([ids[0]]);
+    const elsewhere = await seedActor(ctx.db, { workspaceId, role: "TECHNICIAN", branchIds: [randomUUID()] });
+    expect(((await named(elsewhere.token)).body as StockCountListResponse).items).toEqual([]);
+    expect((await api.get(admin.token, "/v1/stock/counts?countId=first")).status).toBe(400);
   });
 });

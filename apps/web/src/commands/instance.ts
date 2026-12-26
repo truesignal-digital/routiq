@@ -17,8 +17,13 @@ export const commandClient: CommandClient = {
   async submit(submission) {
     const result = await httpClient.submit(submission);
     if (!result.ok) endSessionIfSignedOut(queryClient, result.code);
-    // Any write can add or finish work in the To do, whichever module it belongs to.
-    else void queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes("todo") });
+    // Any write can add or finish work in the To do, whichever module it belongs
+    // to, and so settle one of the bell's notices.
+    else if (submission.name !== "mark-notifications-read") {
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => queryKey.includes("todo") || queryKey.includes("notifications"),
+      });
+    }
     return result;
   },
 };

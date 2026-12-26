@@ -238,6 +238,21 @@ describe("Stock counts (#759)", () => {
     await waitFor(() => expect(onDecided).toHaveBeenCalledOnce());
   });
 
+  it("opens the count a link asked for when the list on screen does not hold it", async () => {
+    const newer = count({ id: "77777777-7777-4777-8777-777777777778" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const asked = new URL(String(input), "http://x").searchParams;
+        const body =
+          asked.get("countId") === COUNT_ID ? { items: [count()], nextCursor: null } : { items: [newer], nextCursor: "older" };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    renderWith(me(ADMIN, "ADMIN"), <CountsList decide={COUNT_ID} />);
+    expect(await screen.findByRole("dialog", { name: "Approve count" })).toBeTruthy();
+  });
+
   it("opens nothing for a linked count the reader cannot decide", async () => {
     respond({ items: [count()], nextCursor: null });
     renderWith(me(TECH, "TECHNICIAN"), <CountsList decide={COUNT_ID} />);

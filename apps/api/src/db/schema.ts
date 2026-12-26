@@ -1608,6 +1608,59 @@ export const approvalRuleAcknowledgements = pgTable(
 );
 
 /**
+ * What the bell tells one person (#756): one row per member, event, record and
+ * moment, written in the transaction of the command that caused it
+ * (commands/notices/). `moment` is that command's id, so a second refusal of
+ * the same repair is a new row and a replay is none. `facts` holds the words'
+ * values as they stood (NOTIFICATION_FACTS). `settled_at` is set when the
+ * record moves on and nothing is asked of the reader any more. `branch_id`
+ * follows a record that moves. The runtime role updates those three only.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    membershipId: uuid("membership_id")
+      .notNull()
+      .references(() => memberships.id),
+    /** A NotificationEvent. No CHECK: a new kind of notice needs no migration. */
+    event: text("event").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityId: uuid("entity_id").notNull(),
+    /** Whose branch scope decides that the reader still sees it. */
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id),
+    moment: text("moment").notNull(),
+    facts: jsonb("facts").notNull(),
+    /** Whose act the reader is told about. Null on a notice ROUTIQ writes itself, from no command. */
+    createdByCommandId: uuid("created_by_command_id").references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("notifications_ws_member_event_entity_moment_uq").on(
+      t.workspaceId,
+      t.membershipId,
+      t.event,
+      t.entityId,
+      t.moment,
+    ),
+    index("notifications_ws_member_created_idx").on(t.workspaceId, t.membershipId, t.createdAt, t.id),
+    index("notifications_ws_member_unread_idx")
+      .on(t.workspaceId, t.membershipId)
+      .where(sql`${t.readAt} is null and ${t.settledAt} is null`),
+    index("notifications_ws_entity_open_idx")
+      .on(t.workspaceId, t.entityId)
+      .where(sql`${t.settledAt} is null`),
+  ],
+);
+
+/**
  * Company-wide settings that belong to no module (#669), one row per
  * workspace, written by `set-summary-schedule` and the company's name,
  * logo and theme commands (#889). No row means every default:

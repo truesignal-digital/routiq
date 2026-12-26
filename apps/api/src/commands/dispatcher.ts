@@ -38,6 +38,7 @@ import {
   type ApprovalDecision,
 } from "./approvals.js";
 import { canonicalJson } from "./canonical-json.js";
+import { writeNotices, type RecordedEvent } from "./notices/registry.js";
 import { fingerprintCanonical } from "./payload-fingerprint.js";
 import { redactSecrets } from "./redaction.js";
 
@@ -329,6 +330,15 @@ export function listCommands(): string[] {
 /** Registered definitions, for convention guards that need more than the name. */
 export function listCommandDefinitions(): AnyCommandDefinition[] {
   return [...registry.values()];
+}
+
+/** The latest version of a tenant command, for reads and notices that name who may run it. */
+export function tenantCommand(name: string): Extract<AnyCommandDefinition, { allowedRoles: readonly Role[] }> {
+  const [definition] = listCommandDefinitions()
+    .filter((candidate) => candidate.name === name && candidate.scope !== "platform")
+    .sort((a, b) => b.version - a.version);
+  if (definition === undefined || !("allowedRoles" in definition)) throw new Error(`no tenant command ${name}`);
+  return definition;
 }
 
 function claimCommandKey(name: string, version: number): string {
@@ -645,7 +655,8 @@ export async function dispatchCommand(
           parsedPayload.data,
           approval,
         );
-        await requireAuditEvent(tx, "WORKSPACE", ctx.workspaceId, outer.data.envelope.commandId);
+        const events = await requireAuditEvents(tx, "WORKSPACE", ctx.workspaceId, outer.data.envelope.commandId);
+        await writeNotices(tx, ctx, outer.data.envelope, events);
         const outcome: CommandOutcome = {
           commandId: outer.data.envelope.commandId,
           recordId: result.recordId,
@@ -854,7 +865,7 @@ async function dispatchPlatform(
         parsedPayload.data,
         workspaceId,
       );
-      await requireAuditEvent(tx, "PLATFORM", workspaceId, request.envelope.commandId);
+      await requireAuditEvents(tx, "PLATFORM", workspaceId, request.envelope.commandId);
       const outcome: CommandOutcome = {
         commandId: request.envelope.commandId,
         recordId: result.recordId,
@@ -897,16 +908,23 @@ async function dispatchPlatform(
  * after `execute`, inside its transaction: a success that left no event for
  * this command id, in this workspace and on this trail, throws, and the throw
  * rolls back the receipt and everything `execute` wrote (#153). An event filed
- * by another command, or on the other scope's trail, does not count.
+ * by another command, or on the other scope's trail, does not count. Returns
+ * the events, which the notices are written from (commands/notices/).
  */
-async function requireAuditEvent(
+async function requireAuditEvents(
   tx: Tx,
   scope: "WORKSPACE" | "PLATFORM",
   workspaceId: string,
   commandId: string,
-): Promise<void> {
-  const [event] = await tx
-    .select({ id: auditEvents.id })
+): Promise<RecordedEvent[]> {
+  const events = await tx
+    .select({
+      eventType: auditEvents.eventType,
+      entityType: auditEvents.entityType,
+      entityId: auditEvents.entityId,
+      afterState: auditEvents.afterState,
+      changedFields: auditEvents.changedFields,
+    })
     .from(auditEvents)
     .where(
       and(
@@ -914,9 +932,9 @@ async function requireAuditEvent(
         eq(auditEvents.commandId, commandId),
         eq(auditEvents.scope, scope),
       ),
-    )
-    .limit(1);
-  if (event === undefined) throw new CommandError(500, "AUDIT_EVENT_MISSING");
+    );
+  if (events.length === 0) throw new CommandError(500, "AUDIT_EVENT_MISSING");
+  return events;
 }
 
 function isPlatformDb(db: Db | PlatformDb): db is PlatformDb {

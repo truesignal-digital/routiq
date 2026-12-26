@@ -33,7 +33,7 @@ import { ItemPanel } from "./ItemPanel.js";
 import type { PartChoice } from "./PartForms.js";
 import { canCountStock, canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
-import { useStockCounts } from "./useStockCounts.js";
+import { useStockCount, useStockCounts } from "./useStockCounts.js";
 import { unitWord } from "./unit-word.js";
 import { countSheetPapers } from "./papers.js";
 
@@ -161,7 +161,7 @@ export function CountsTab() {
 export interface CountsListProps {
   /** Opens the item a count is about, for a reader who has nothing to decide on it. */
   onOpenItem?: (item: StockCountListItem["item"]) => void;
-  /** The waiting count a link asked to decide: its form opens as soon as the list holds it. */
+  /** The waiting count a link asked to decide: its form opens wherever the count stands in the list. */
   decide?: string | undefined;
   /** That form closed. */
   onDecided?: (() => void) | undefined;
@@ -198,6 +198,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
     },
   ];
   const counts = useStockCounts({ standing: shown });
+  const linked = useStockCount(decide);
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
   const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
@@ -207,8 +208,8 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
     ({ count, decision: countStanding(count) === "RECOUNT" ? "reject" : "approve" }) as const;
   // Kept once found: a count refused as outdated leaves the list of those to approve while its form still says why.
   const [asked, setAsked] = useState<StockCountListItem | undefined>(undefined);
-  const found = decide === undefined || asked?.id === decide ? undefined : rows.find((row) => row.id === decide && canDecide(row));
-  if (found !== undefined) setAsked(found);
+  const found = linked.data ?? undefined;
+  if (found !== undefined && asked?.id !== found.id && canDecide(found)) setAsked(found);
   const deciding = picked ?? (asked === undefined || asked.id !== decide ? undefined : decisionOn(asked));
 
   return (
@@ -218,11 +219,14 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
         count={counts.isPending ? undefined : rows.length}
         hasMore={counts.hasNextPage}
       />
-      {counts.isError ? (
+      {counts.isError || linked.isError ? (
         <ErrorState
           message={t("stock.counts.loadFailed")}
           retryLabel={t("stock.parts.retry")}
-          onRetry={() => void counts.refetch()}
+          onRetry={() => {
+            if (counts.isError) void counts.refetch();
+            if (linked.isError) void linked.refetch();
+          }}
         />
       ) : (
         <DataTable

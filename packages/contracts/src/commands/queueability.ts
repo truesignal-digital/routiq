@@ -276,6 +276,8 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /* The bell is a server read too: offline there is nothing new to mark. */
+  "mark-notifications-read": false,
   /*
    * Ends the version on screen. Replayed later it could end one that was
    * corrected in between, with nobody there to read the conflict.

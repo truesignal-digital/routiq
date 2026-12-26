@@ -254,9 +254,9 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
 
     // Reading a notice is no decision: every member acknowledges their own
     // (#422), and anyone who sees a vehicle may say they saw Direction's note
-    // on it (#98).
+    // on it (#98). The bell is each member's own (#756).
     ...wildcard(
-      ["acknowledge-approval-rules", "acknowledge-note"],
+      ["acknowledge-approval-rules", "acknowledge-note", "mark-notifications-read"],
       ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
     ),
   ];
