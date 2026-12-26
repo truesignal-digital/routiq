@@ -31,8 +31,8 @@ company's records and writes the notices the bell shows. (Technical decision
   what came up in the last seven days; the To do list holds the rest.
 - **A missing receipt is told once,** from the day after, to the person who
   recorded the entry and to nobody else. A technician may add a receipt only to
-  a repair's costs, so a store receipt they recorded tells nobody; the finance
-  dashboard counts it as missing.
+  a repair's costs, so a store receipt they recorded tells nobody. It still
+  counts among the receipts missing before the month can close.
 - **Imported records tell nobody,** as with every other notice.
 
 ## When a notice closes

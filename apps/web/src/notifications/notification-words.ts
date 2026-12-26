@@ -34,14 +34,13 @@ export function notificationTarget(item: NotificationItem, role: Role | undefine
     case "TRANSFER_WAITING":
     case "TRANSFER_REFUSED":
       return { to: `/stock/transfers/${item.entityId}` };
-    // A count has no page: the list shows waiting ones unless told otherwise, and `decide` opens one of them.
+    // A count has no page: `decide` opens a waiting one over the list of counts.
     case "COUNT_WAITING":
-      return {
-        to: "/stock/counts",
-        search: { branch: "all", ...(item.status === "SETTLED" ? {} : { decide: item.entityId }) },
-      };
+      return item.status === "SETTLED"
+        ? { to: "/stock/counts" }
+        : { to: "/stock/counts", search: { decide: item.entityId } };
     case "COUNT_REFUSED":
-      return { to: "/stock/counts", search: { branch: "all", status: "REJECTED" } };
+      return { to: "/stock/counts", search: { status: "REJECTED" } };
     case "DOCUMENT_EXPIRING":
     case "DOCUMENT_LAST_DAY":
       return { to: `/assets/${item.facts.assetId}/documents`, search: { panel: `document:${item.entityId}` } };

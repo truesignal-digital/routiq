@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 1053754,
+    "ceiling": 1054515,
     "raises": [
       {
         "date": "2026-10-06",
@@ -451,6 +451,12 @@
         "from": 1050176,
         "to": 1053754,
         "reason": "The bell (#756): the panel of notices and its fr/en sentences, +3,578 B gzip across all screens. Owner agreed to raise the limit for the bell 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 1053754,
+        "to": 1054515,
+        "reason": "The bell (#756) measured with the warranty note (#973) that develop gained since, and the Counts page asking for the one count a notice names: +761 B gzip across all screens, within the owner's agreement of 2026-12-25 to raise the limit for the bell"
       }
     ]
   },
@@ -586,7 +592,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 289669,
+    "ceiling": 289651,
     "raises": [
       {
         "date": "2026-10-06",
@@ -981,8 +987,8 @@
       {
         "date": "2026-12-26",
         "from": 289547,
-        "to": 289669,
-        "reason": "The daily check (#756): fr/en sentences for papers that expire and receipts that are missing load with the first screen, +122 B gzip. Owner agreed to raise the limit for the daily check 2026-12-25. Loading one language at a time (#602) is the planned saving"
+        "to": 289651,
+        "reason": "The bell (#756) measured with the warranty note (#973) that develop gained since: +104 B gzip on the first load, within the owner's agreement of 2026-12-25 to raise the limit for the bell"
       }
     ]
   }
