@@ -267,9 +267,9 @@ describe("NotificationBell (#756)", () => {
     const panel = await openBell("Notifications, 2 unread");
     const links = await within(panel).findAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      `/stock/counts?branch=all&decide=${id(101)}`,
-      "/stock/counts?branch=all&status=REJECTED",
-      "/stock/counts?branch=all",
+      `/stock/counts?decide=${id(101)}`,
+      "/stock/counts?status=REJECTED",
+      "/stock/counts",
     ]);
   });
 

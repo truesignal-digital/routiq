@@ -51,7 +51,7 @@ function actor(principalId: string | null, displayName: string | null): HistoryA
 const NEWEST_FIRST: ListSort<"countedAt"> = { field: "countedAt", direction: "desc" };
 
 /**
- * `GET /v1/stock/counts?status=&stale=&itemId=&branchId=` (#759): the counts of the stores in
+ * `GET /v1/stock/counts?status=&stale=&itemId=&countId=&branchId=` (#759): the counts of the stores in
  * the caller's branches, newest first. "Counts waiting" is `status=SUBMITTED`;
  * each row carries the store's quantity now beside the one at count time, and
  * (#843, owner decision 2026-12-17) a `stale` flag that says whether approval would be refused
@@ -65,7 +65,7 @@ export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requi
     async ({ req, auth, read }) => {
       const parsed = stockCountListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, status, stale, itemId, branchId } = parsed.data;
+      const { cursor, limit, status, stale, itemId, countId, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
 
@@ -74,6 +74,7 @@ export function registerStockCountReadRoutes(app: FastifyInstance, db: Db, requi
         if (status !== undefined) conditions.push(eq(stockCounts.status, status));
         if (stale !== undefined) conditions.push(stale === "true" ? staleCountSql : not(staleCountSql));
         if (itemId !== undefined) conditions.push(eq(stockCounts.itemId, itemId));
+        if (countId !== undefined) conditions.push(eq(stockCounts.id, countId));
         if (decoded !== undefined) {
           conditions.push(
             sql`(${stockCounts.createdAt}, ${stockCounts.id}) < (${decoded.value}::timestamptz, ${decoded.id}::uuid)`,
