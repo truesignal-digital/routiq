@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSelectedTabInView } from "@/lib/useSelectedTabInView.js";
 
 /** One tab of a module page: its own address, so a link or Back lands on it. */
 export interface ModulePageTab<K extends string = string> {
@@ -44,15 +45,8 @@ export function ModulePage<K extends string>({
   tabsLabel: string;
   children: ReactNode;
 }) {
-  // On a phone the open tab can sit past the edge of the bar: bring it in, without moving the page.
   const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const open = bar.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (bar.current === null || open === null || open === undefined) return;
-    const { left, width } = open.getBoundingClientRect();
-    const box = bar.current.getBoundingClientRect();
-    bar.current.scrollLeft += left - box.left - (box.width - width) / 2;
-  }, [active, tabs.length]);
+  useSelectedTabInView(bar, `${active}:${tabs.length}`);
 
   return (
     <PageContainer>
@@ -65,7 +59,8 @@ export function ModulePage<K extends string>({
           // Scrolls sideways on a phone rather than wrapping (dashboards.html, phone rules).
           className="-mx-4 mt-4 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] sm:mx-0 sm:px-0"
         >
-          <Tabs value={active}>
+          {/* As wide as its tabs, so the bar's end padding follows the last one. */}
+          <Tabs value={active} className="w-max">
             <TabsList variant="line" className="w-max gap-6 p-0">
               {tabs.map((tab) => (
                 <TabsTrigger

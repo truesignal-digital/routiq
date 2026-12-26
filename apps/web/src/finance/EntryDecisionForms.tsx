@@ -24,10 +24,12 @@ import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { RecordText } from "@/components/record-number.js";
-import { formatMoney, localizedLabel } from "../lib/format.js";
+import { formatMoney, formatMonth, localizedLabel } from "../lib/format.js";
 import { notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
+import { Note } from "../vehicle/parts.js";
 import { cancellationPayload, validateRejectionReason } from "./model.js";
+import { latePostingPeriod, postingWaitsForReopen, usePeriods } from "./usePeriods.js";
 
 type ApprovePayload = z.infer<typeof approveEntryPayload>;
 type RejectPayload = z.infer<typeof rejectEntryPayload>;
@@ -304,7 +306,9 @@ export function ReverseEntryForm({
   onRecordAgain,
   onOpenWorkOrder,
   ...host
-}: EntryDecisionHost & {
+}: Omit<EntryDecisionHost, "entry"> & {
+  /** With the day it counts for: a closed month sends the cancellation to another one. */
+  entry: EntryRef & { economicDate: string };
   /** The cancellation entry just created, for a host that wants to show it. */
   onReversed?: ((reversalEntryId: string, reasonCode: CancellationReasonCode) => void) | undefined;
   /**
@@ -319,11 +323,15 @@ export function ReverseEntryForm({
    */
   onOpenWorkOrder?: (() => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const refresh = useMoneyRefresh();
   const chrome = useDecisionChrome(host, refresh);
   const submission = useCommandSubmission();
+  const periods = usePeriods().data;
+  const { economicDate } = host.entry;
+  const month = formatMonth(economicDate.slice(0, 7), i18n.language);
+  const lateMonth = latePostingPeriod(periods, economicDate);
   const [reversalEntryId] = useState(() => crypto.randomUUID());
   const [reasonCode, setReasonCode] = useState<CancellationReasonCode>();
   const [reasonText, setReasonText] = useState("");
@@ -387,6 +395,14 @@ export function ReverseEntryForm({
               : undefined
       }
     >
+      {postingWaitsForReopen(periods, economicDate) && (
+        <Note tone="warning">{t("finance.entries.reversal.lockedMonthHint", { month })}</Note>
+      )}
+      {lateMonth !== undefined && (
+        <Note tone="warning">
+          {t("finance.entries.reversal.lateMonthHint", { month, postedIn: formatMonth(lateMonth, i18n.language) })}
+        </Note>
+      )}
       <fieldset className="flex flex-col gap-3">
         <legend id="cancel-reason-label" className="mb-3 text-sm font-medium">
           {t("finance.entries.reversal.reasonLabel")}

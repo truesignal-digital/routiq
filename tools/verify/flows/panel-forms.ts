@@ -49,7 +49,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await settle();
   await shot("closed-lands-on-entries", { caption: "Closing the form lands on Entries" });
 
-  await nav("/more/branches");
+  await nav("/more/company?tab=branches");
   await page.getByRole("button", { name: t("Créer une agence", "Create a branch") }).first().click();
   await panel().waitFor();
   await settle();
@@ -60,7 +60,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await page.keyboard.press("Escape");
   await panel().waitFor({ state: "detached" });
 
-  await nav("/more/users");
+  await nav("/more/people/access");
   await page.getByRole("button", { name: t("Ajouter un utilisateur", "Add a user") }).first().click();
   await panel().waitFor();
   await settle();
@@ -68,7 +68,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet }) => {
   await page.keyboard.press("Escape");
   await panel().waitFor({ state: "detached" });
 
-  await nav("/more/persons");
+  await nav("/more/people/staff");
   await page.getByRole("button", { name: t("Ajouter une personne", "Add a person") }).first().click();
   await panel().waitFor();
   await settle();

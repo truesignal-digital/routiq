@@ -8,7 +8,7 @@ import { parseMoneyXaf } from "../lib/format.js";
 /**
  * The money half of closing a work order (#81), as pure functions over the
  * form's state: what is already in the books, which choice the form opens on,
- * and the v2 payload a choice becomes.
+ * and the payload a choice becomes. Who paid is asked beside it (ADR-0019).
  */
 
 /**
@@ -83,7 +83,7 @@ export interface CompletionCost {
   sourceArtifactIds: string[];
 }
 
-/** The v2 cost half of the payload, or null while the choice is incomplete. */
+/** The cost half of the payload, or null while the choice is incomplete. */
 export function toCompletionCost(
   choice: CostChoice | null,
   lines: readonly CostLineDraft[],

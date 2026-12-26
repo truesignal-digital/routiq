@@ -198,7 +198,7 @@ describe("fuel litres", () => {
       });
       const history = vehicleHistoryResponse.parse((await api.get(director.token, `/v1/assets/${truck}/history`)).body);
       expect(history.items.find((item) => item.eventType === "asset.details_updated")?.changes).toEqual([
-        { field: "fuelTypeCode", kind: "VALUE", before: null, after: { labelFr: "Gasoil", labelEn: "Diesel" } },
+        { field: "fuelTypeCode", kind: "NAME", before: null, after: { fr: "Gasoil", en: "Diesel" } },
         { field: "tankLitres", kind: "VALUE", before: null, after: 400 },
       ]);
     });

@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
   navigate: vi.fn(),
   language: "en",
+  tabStatus: "success",
 }));
 
 /** The address the screen draws its tab from; a tab link or a navigate moves it. */
@@ -62,8 +63,8 @@ vi.mock("@tanstack/react-router", async () => {
     useSearch: () => useTestSearch(),
     useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) =>
       select({ location: { pathname: useSyncExternalStore(path.subscribe, path.get) } }),
-    useMatches: ({ select }: { select: (matches: Array<{ routeId: string }>) => unknown }) =>
-      select([{ routeId: `/app${useSyncExternalStore(path.subscribe, path.get)}` }]),
+    useMatches: ({ select }: { select: (matches: Array<{ routeId: string; status: string }>) => unknown }) =>
+      select([{ routeId: `/app${useSyncExternalStore(path.subscribe, path.get)}`, status: mocks.tabStatus }]),
     Link: ({
       to,
       search: _search,
@@ -103,7 +104,8 @@ vi.mock("react-i18next", async () => {
     ...actual,
     useTranslation: () => ({
       // Command labels pass fallback keys; every key "exists" here, so the first wins.
-      t: (key: string | string[]) => (Array.isArray(key) ? key[0] : key),
+      t: (key: string | string[], values?: Record<string, unknown>) =>
+        Array.isArray(key) ? key[0] : key === "dataTable.filterIs" ? `${String(values?.["name"])}: ${String(values?.["value"])}` : key,
       i18n: {
         language: mocks.language,
         resolvedLanguage: mocks.language,
@@ -194,6 +196,12 @@ vi.mock("../maintenance/useMaintenance.js", () => ({
       refetch: vi.fn(),
     };
   },
+  useMaintenanceInbox: () => ({
+    data: { sections: [], doneWindowDays: 7 },
+    isError: false,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
   useWorkOrder: () => ({
     data: detail,
     isError: false,
@@ -201,6 +209,9 @@ vi.mock("../maintenance/useMaintenance.js", () => ({
     refetch: vi.fn(),
   }),
 }));
+
+/** The panel over the list has its own test on the real page: maintenance/MaintenanceRecordPanel.test.tsx. */
+vi.mock("../maintenance/MaintenanceRecordPanel.js", () => ({ MaintenanceRecordPanel: () => null }));
 
 const { MaintenanceScreen } = await import("./MaintenanceScreen.js");
 
@@ -227,7 +238,7 @@ function makeWorkOrder(status: WorkOrderStatus): WorkOrderListItem {
     costOutcome: status === "COMPLETED" || status === "COMPLETION_SUBMITTED" ? "LINES" : null,
     costToCome: null,
     currency: "XAF",
-    issue: { id: ISSUE_ID, number: 3, safetyCritical: true },
+    issue: { id: ISSUE_ID, number: 3, safetyCritical: true, offRoad: { since: "2026-07-31T16:30:00.000Z", until: null }, taken: true },
     createdAt: "2026-08-01T08:00:00.000Z",
     completedAt: null,
     cancelledAt: null,
@@ -237,6 +248,9 @@ function makeWorkOrder(status: WorkOrderStatus): WorkOrderListItem {
       status === "REJECTED"
         ? { principalId: "bbbb0002-0000-4000-8000-000000000002", displayName: "Paul Etoga", scope: "WORKSPACE" }
         : null,
+    completionRejectReason: null,
+    sentBack: null,
+    takenBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
     rowVersion: 3,
     createdBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
     completedBy: null,
@@ -248,7 +262,6 @@ function makeDetail(row: WorkOrderListItem): WorkOrderDetail {
     ...row,
     summary: null,
     cancelReason: null,
-    completionRejectReason: null,
     resolveLinkedIssue: false,
     createdByCommandId: "7777aaaa-0000-4000-8000-000000000007",
     chronologie: [
@@ -296,12 +309,18 @@ const issue: IssueListItem = {
   safetyCritical: true,
   category: "BRAKES",
   reportedAt: "2026-07-31T16:30:00.000Z",
+  reportedBy: { principalId: "bbbb0003-0000-4000-8000-000000000003", displayName: "Émilienne", scope: "WORKSPACE" },
+  takenBy: null,
+  takenAt: null,
+  offRoad: { since: "2026-07-31T16:30:00.000Z", until: null },
+  sentBack: null,
+  closedBy: null,
   status: "OPEN",
   resolvedAt: null,
   resolutionNote: null,
   dismissedAt: null,
   dismissReason: null,
-  workOrders: [{ id: WORK_ORDER_ID, number: 7, status: "APPROVED" }],
+  workOrders: [{ id: WORK_ORDER_ID, number: 7, status: "APPROVED", sentBack: false, completedBy: null }],
   assetUnavailable: true,
   rowVersion: 2,
 };
@@ -347,6 +366,12 @@ async function openSheet(user: ReturnType<typeof userEvent.setup>) {
   return await screen.findByRole("dialog");
 }
 
+/** Picks a value in one of the toolbar's filters. */
+async function filterBy(user: ReturnType<typeof userEvent.setup>, filter: string, option: string) {
+  await openSelect(user, await screen.findByRole("combobox", { name: filter }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
 function submittedPayload(): Record<string, unknown> {
   return mocks.submit.mock.calls[0]?.[0].payload as Record<string, unknown>;
 }
@@ -363,6 +388,7 @@ beforeEach(() => {
   issuedIssueQueries.length = 0;
   me = admin;
   mocks.language = "en";
+  mocks.tabStatus = "success";
   workOrderRow = makeWorkOrder("APPROVED");
   detail = makeDetail(workOrderRow);
   issueRows = [issue];
@@ -386,6 +412,24 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+describe("MaintenanceScreen — a tab whose reads are still on the way", () => {
+  it("holds the Overview's place until they are in, so nothing on it moves", async () => {
+    path.set("/maintenance");
+    mocks.tabStatus = "pending";
+    renderScreen();
+    expect(await screen.findByText("shell.pageLoading")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("keeps a list and its search box on screen while a filter loads", async () => {
+    mocks.tabStatus = "pending";
+    renderScreen();
+    expect(await screen.findByText("Remplacement des plaquettes de frein")).toBeTruthy();
+    expect(screen.queryByText("shell.pageLoading")).toBeNull();
+  });
+});
+
 describe("MaintenanceScreen — work order queue", () => {
   it("lists the work orders the read returned", async () => {
     renderScreen();
@@ -404,9 +448,7 @@ describe("MaintenanceScreen — work order queue", () => {
 
     expect(issuedQueries[0]).toEqual({});
 
-    await user.click(
-      screen.getByRole("radio", { name: "maintenance.workOrders.status.COMPLETED" }),
-    );
+    await filterBy(user, "maintenance.workOrders.filters.status", "maintenance.workOrders.status.COMPLETED");
 
     // Filtering client-side would describe the loaded page, not the workshop.
     await waitFor(() => {
@@ -414,40 +456,50 @@ describe("MaintenanceScreen — work order queue", () => {
     });
   });
 
-  const chips = () =>
-    screen.getAllByRole("radio").map((chip) => [chip.textContent, chip.getAttribute("aria-checked")]);
+  const status = () => screen.getByRole("combobox", { name: "maintenance.workOrders.filters.status" }).textContent;
 
-  it("offers four views, and lists what waits for a yes before or after the work", async () => {
+  it("lists what waits for a yes before or after the work, and what is under way", async () => {
     const user = userEvent.setup();
     renderScreen();
     await screen.findByText(WORK_ORDER_REFERENCE);
-    expect(chips()).toEqual([
-      ["maintenance.filters.all", "true"],
-      ["maintenance.workOrders.filters.open", "false"],
-      ["maintenance.workOrders.filters.toApprove", "false"],
-      ["maintenance.workOrders.status.COMPLETED", "false"],
-    ]);
-    await user.click(screen.getByRole("radio", { name: "maintenance.workOrders.filters.toApprove" }));
+    await filterBy(user, "maintenance.workOrders.filters.status", "maintenance.workOrders.filters.toApprove");
     await waitFor(() => expect(issuedQueries.at(-1)).toEqual({ toApprove: true }));
-    await user.click(screen.getByRole("radio", { name: "maintenance.workOrders.filters.open" }));
+    await filterBy(user, "maintenance.workOrders.filters.status", "maintenance.workOrders.filters.open");
     await waitFor(() => expect(issuedQueries.at(-1)).toEqual({ open: true }));
   });
 
-  it("opens a link to refused work orders filtered by the server, with a chip that says so (#746)", async () => {
+  it("opens a link to rejected repairs filtered by the server, and says so in the filter (#746, #732)", async () => {
     resetSearch({ status: "REJECTED" });
     renderScreen();
     await screen.findByText(WORK_ORDER_REFERENCE);
     expect(issuedQueries.at(-1)).toEqual({ status: "REJECTED" });
-    expect(chips().at(-1)).toEqual(["maintenance.workOrders.status.REJECTED", "true"]);
-    expect(chips()).toHaveLength(5);
+    expect(status()).toContain("maintenance.workOrders.status.REJECTED");
   });
 
-  it("opens an older link to submitted orders on the orders to approve", async () => {
+  it("opens an older link to submitted orders on the ones that wait for a yes", async () => {
     resetSearch({ status: "SUBMITTED" });
     renderScreen();
     await screen.findByText(WORK_ORDER_REFERENCE);
     expect(issuedQueries.at(-1)).toEqual({ toApprove: true });
-    expect(chips()).toHaveLength(4);
+    expect(status()).toContain("maintenance.workOrders.filters.toApprove");
+  });
+
+  it("offers the row's next step first and what takes it back last", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    await user.click(screen.getByRole("button", { name: "dataTable.actions" }));
+    const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    expect(items[0]).toBe("commands.complete-work-order.label");
+    expect(items.at(-1)).toBe("commands.cancel-work-order.label");
+  });
+
+  it("puts the list in a file, in the words on screen", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await screen.findByText(WORK_ORDER_REFERENCE);
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    expect(await screen.findByRole("menuitem", { name: /dataTable\.export/ })).toBeTruthy();
   });
 
   it("owns no branch filter: the shell's switcher is the only branch state", async () => {
@@ -500,7 +552,8 @@ describe("MaintenanceScreen — row sheet", () => {
 
     const sheet = await openSheet(user);
 
-    expect(within(sheet).getByText("Amina Njoya")).toBeTruthy();
+    // The key stands in for "{who} opened a repair": the name is in the sentence.
+    expect(within(sheet).getByText("AN")).toBeTruthy();
     expect(
       within(sheet).getByText("history.event.work_order-created"),
     ).toBeTruthy();
@@ -751,9 +804,9 @@ describe("MaintenanceScreen — state-driven actions", () => {
     expect(within(refusal).getByText("Paul Etoga")).toBeTruthy();
     expect(within(refusal).getByText("maintenance.refusal.at")).toBeTruthy();
     expect(within(refusal).getByText(formatDateTime("2026-08-01T10:00:00.000Z", "en"))).toBeTruthy();
-    // At the top: before the status, the asset and the description.
-    const status = within(sheet).getByText("maintenance.workOrders.columns.status");
-    expect(refusal.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // At the top: before the asset and the description.
+    const asset = within(sheet).getByText("maintenance.workOrders.columns.asset");
+    expect(refusal.compareDocumentPosition(asset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows the Refused status and the start of the reason on the list row (#746)", async () => {
@@ -763,7 +816,7 @@ describe("MaintenanceScreen — state-driven actions", () => {
 
     const row = (await screen.findByText(WORK_ORDER_REFERENCE)).closest("tr");
     if (row === null) throw new Error("no row for the work order");
-    expect(within(row).getByText("maintenance.workOrders.status.REJECTED")).toBeTruthy();
+    expect(within(row).getByText("maintenance.steps.refused")).toBeTruthy();
     expect(within(row).getByText("Devis trop élevé, demander un second garage")).toBeTruthy();
   });
 
@@ -774,19 +827,25 @@ describe("MaintenanceScreen — state-driven actions", () => {
     expect(within(sheet).queryByRole("region", { name: "maintenance.refusal.title" })).toBeNull();
   });
 
-  it("shows why a completion was sent back on the reopened work order", async () => {
+  it("shows why a finished repair was sent back, by whom, and its photo (#764)", async () => {
     const user = userEvent.setup();
-    detail = {
-      ...makeDetail(workOrderRow),
-      completionRejectReason: "Facture des disques manquante",
+    const sentBack = {
+      reason: "Facture des disques manquante",
+      by: { principalId: "bbbb0002-0000-4000-8000-000000000002", displayName: "Paul Etoga", scope: "WORKSPACE" as const },
+      at: "2026-08-03T10:00:00.000Z",
+      artifacts: [
+        { artifactId: "eeee0001-0000-4000-8000-000000000001", originalFileName: "disques.jpg", mimeType: "image/jpeg", sizeBytes: 120_000 },
+      ],
+      open: true,
     };
+    detail = { ...makeDetail(workOrderRow), sentBack };
     renderScreen();
 
     const sheet = await openSheet(user);
-    expect(within(sheet).getByText("Facture des disques manquante")).toBeTruthy();
-    expect(
-      within(sheet).getByText("maintenance.fields.completionRejectReason"),
-    ).toBeTruthy();
+    const note = within(sheet).getByRole("region", { name: "maintenance.sentBack.title" });
+    expect(within(note).getByText("Facture des disques manquante")).toBeTruthy();
+    expect(within(note).getByText("maintenance.sentBack.by")).toBeTruthy();
+    expect(within(note).getByText("disques.jpg")).toBeTruthy();
   });
 
   it("shows the counter no action anywhere, whatever the status", async () => {
@@ -944,7 +1003,7 @@ describe("MaintenanceScreen — commands", () => {
     await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
     expect(mocks.submit.mock.calls[0]?.[0]).toMatchObject({
       name: "complete-work-order",
-      version: 2,
+      version: 4,
     });
     expect(submittedPayload()).toMatchObject({
       workOrderId: WORK_ORDER_ID,
@@ -1055,9 +1114,10 @@ describe("MaintenanceScreen — commands", () => {
       within(sheet).getByRole("button", { name: "commands.reject-work-order-completion.label" }),
     );
     await user.type(
-      await screen.findByRole("textbox", { name: "maintenance.fields.reason" }),
+      await screen.findByRole("textbox", { name: "maintenance.sentBack.reason" }),
       "Facture manquante",
     );
+    await user.click(await screen.findByRole("radio", { name: "maintenance.report.no" }));
     await user.click(
       screen.getByRole("button", { name: "commands.reject-work-order-completion.submit" }),
     );
@@ -1067,7 +1127,10 @@ describe("MaintenanceScreen — commands", () => {
     expect(submittedPayload()).toEqual({
       workOrderId: WORK_ORDER_ID,
       reason: "Facture manquante",
+      safetyCritical: true,
+      newIssueId: expect.any(String),
     });
+    expect(mocks.submit.mock.calls[0]?.[0].version).toBe(2);
     expect(submittedEnvelope()["expectedVersion"]).toBe(3);
   });
 
@@ -1141,9 +1204,8 @@ describe("MaintenanceScreen — commands", () => {
 
     renderScreen();
     const sheet = await openSheet(user);
-    expect(
-      within(sheet).getByText("maintenance.workOrders.status.APPROVED"),
-    ).toBeTruthy();
+    const currentStep = (panel: HTMLElement) => panel.querySelector("[data-slot=repair-steps] [aria-current=step]")?.textContent;
+    expect(currentStep(sheet)).toContain("maintenance.steps.repairing");
 
     await user.click(
       within(sheet).getByRole("button", { name: "commands.complete-work-order.label" }),
@@ -1157,15 +1219,8 @@ describe("MaintenanceScreen — commands", () => {
     await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
 
     // The form closes once the server answered; the sheet is the dialog left.
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("dialog")).getByText("maintenance.workOrders.status.COMPLETED"),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(currentStep(screen.getByRole("dialog"))).toContain("maintenance.steps.repaired"));
     const reopened = screen.getByRole("dialog");
-    expect(
-      within(reopened).queryByText("maintenance.workOrders.status.APPROVED"),
-    ).toBeNull();
 
     const digits = (reopened.textContent ?? "").replace(/[\s  ,]/g, "");
     expect(digits).toContain("485000");
@@ -1224,27 +1279,69 @@ describe("MaintenanceScreen — commands", () => {
 });
 
 describe("MaintenanceScreen — signalements tab", () => {
-  it("opens a problem on its vehicle", async () => {
+  it("opens a problem over the list it was opened from", async () => {
     const user = userEvent.setup();
     path.set("/maintenance/problems");
     renderScreen();
     await user.click(await screen.findByRole("button", { name: /^Freins qui sifflent en descente/ }));
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: "/assets/$assetId/maintenance",
-      params: { assetId: ASSET_ID },
-      search: { panel: `issue:${ISSUE_ID}` },
-    });
+    const going = mocks.navigate.mock.calls.at(-1)?.[0] as { to: string; search: (previous: object) => object };
+    expect(going.to).toBe(".");
+    expect(going.search({ status: "OPEN" })).toEqual({ status: "OPEN", panel: `issue:${ISSUE_ID}` });
   });
 
-  it("marks an open problem that stops the vehicle beside its description, in no column of its own", async () => {
+  it("says in its own column which problem stops the vehicle", async () => {
     path.set("/maintenance/problems");
     renderScreen();
 
-    const cell = (await screen.findByText("Freins qui sifflent en descente")).closest("td")!;
-    expect(screen.getByText("Brakes")).toBeTruthy();
-    expect(within(cell).getByText("maintenance.issues.safetyCritical")).toBeTruthy();
-    expect(within(cell).getByText("maintenance.issues.unavailable")).toBeTruthy();
-    expect(screen.queryByRole("columnheader", { name: "maintenance.issues.columns.safety" })).toBeNull();
+    const row = (await screen.findByText("Freins qui sifflent en descente")).closest("tr")!;
+    expect(screen.getByRole("columnheader", { name: "maintenance.issues.columns.safety" })).toBeTruthy();
+    expect(within(row).getAllByText("maintenance.issues.safetyCritical").length).toBeGreaterThan(0);
+  });
+
+  it("says a problem is safe to drive with when the truck is stopped for another one, and that the truck is stopped", async () => {
+    path.set("/maintenance/problems");
+    issueRows = [{ ...issue, safetyCritical: false, offRoad: null, assetUnavailable: true }];
+    renderScreen();
+
+    const row = (await screen.findByText("Freins qui sifflent en descente")).closest("tr")!;
+    const cells = within(row).getAllByRole("cell");
+    const under = (name: string) =>
+      cells[screen.getAllByRole("columnheader").findIndex((header) => header.textContent?.includes(name))]!;
+    expect(under("maintenance.issues.columns.safety").textContent).toBe("maintenance.issues.canDrive");
+    expect(under("maintenance.issues.columns.asset").textContent).toContain("maintenance.issues.unavailable");
+    expect(within(row).queryByText("maintenance.issues.safetyCritical")).toBeNull();
+  });
+
+  it("asks the server for the problems nobody is on, and keeps the choice in the filter", async () => {
+    const user = userEvent.setup();
+    path.set("/maintenance/problems");
+    renderScreen();
+    await screen.findByText("Freins qui sifflent en descente");
+    await filterBy(user, "maintenance.issues.filters.taker", "maintenance.issues.filters.nobody");
+    await waitFor(() => expect(issuedIssueQueries.at(-1)).toEqual({ taker: "NOBODY" }));
+  });
+
+  it("searches on the server, not in the rows already loaded", async () => {
+    const user = userEvent.setup();
+    path.set("/maintenance/problems");
+    renderScreen();
+    await screen.findByText("Freins qui sifflent en descente");
+    await user.type(screen.getByRole("searchbox", { name: "maintenance.issues.filters.search" }), "freins");
+    await waitFor(() => expect(issuedIssueQueries.at(-1)).toEqual({ search: "freins" }));
+  });
+
+  it("takes a problem from its row in one tap", async () => {
+    const user = userEvent.setup();
+    issueRows = [{ ...issue, workOrders: [] }];
+    me = as("TECHNICIAN");
+    path.set("/maintenance/problems");
+    renderScreen();
+    await screen.findByText("Freins qui sifflent en descente");
+    await user.click(screen.getByRole("button", { name: "dataTable.actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "commands.take-issue.label" }));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
+    expect(mocks.submit.mock.calls[0]?.[0].name).toBe("take-issue");
+    expect(submittedPayload()).toEqual({ issueId: ISSUE_ID, action: "TAKE" });
   });
 
   it("drops both marks once the problem is resolved, even while the vehicle is off the road", async () => {
@@ -1268,12 +1365,18 @@ describe("MaintenanceScreen — signalements tab", () => {
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
 
+    // Off until asked for: how serious it is matters more on the row.
+    await screen.findByText("Freins qui sifflent en descente");
+    await user.click(screen.getByRole("button", { name: "dataTable.listActions" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "maintenance.issues.columns.category" }));
+
     expect(await screen.findByText(label)).toBeTruthy();
     expect(screen.queryByText("BODYWORK")).toBeNull();
   });
 
   it("opens the work-order form prefilled from a signalement row", async () => {
     const user = userEvent.setup();
+    issueRows = [{ ...issue, workOrders: [] }];
     renderScreen();
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
@@ -1323,7 +1426,7 @@ describe("MaintenanceScreen — signalements tab", () => {
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
     await screen.findByText("Freins qui sifflent en descente");
-    expect(screen.getAllByText("maintenance.issues.status.DISMISSED").length).toBeGreaterThan(1);
+    expect(screen.getByText("maintenance.steps.dismissed")).toBeTruthy();
     expect(screen.getByText("Doublon du signalement de lundi")).toBeTruthy();
     // A closed signalement has nothing left to decide.
     expect(screen.queryByRole("button", { name: "dataTable.actions" })).toBeNull();
@@ -1334,9 +1437,7 @@ describe("MaintenanceScreen — signalements tab", () => {
     renderScreen();
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
-    await user.click(
-      await screen.findByRole("radio", { name: "maintenance.issues.status.OPEN" }),
-    );
+    await filterBy(user, "maintenance.issues.filters.status", "maintenance.issues.status.OPEN");
 
     await waitFor(() => {
       expect(issuedIssueQueries.some((query) => query.status === "OPEN")).toBe(true);
@@ -1345,12 +1446,12 @@ describe("MaintenanceScreen — signalements tab", () => {
     expect(issuedIssueQueries.some((query) => query.status === undefined)).toBe(true);
   });
 
-  it("lists the problems no work order has taken yet behind one chip", async () => {
+  it("lists the problems whose repair nobody has planned", async () => {
     const user = userEvent.setup();
     renderScreen();
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
-    await user.click(await screen.findByRole("radio", { name: "maintenance.issues.filters.toPlan" }));
+    await filterBy(user, "maintenance.issues.filters.status", "maintenance.issues.filters.toPlan");
 
     await waitFor(() => expect(issuedIssueQueries.at(-1)).toEqual({ unplanned: true }));
   });
@@ -1361,9 +1462,7 @@ describe("MaintenanceScreen — signalements tab", () => {
     renderScreen();
 
     await user.click(screen.getByRole("tab", { name: /^maintenance\.page\.tabs\.problems/ }));
-    await user.click(
-      await screen.findByRole("radio", { name: "maintenance.issues.status.DISMISSED" }),
-    );
+    await filterBy(user, "maintenance.issues.filters.status", "maintenance.issues.status.DISMISSED");
 
     expect(await screen.findByText("maintenance.issues.filteredEmpty")).toBeTruthy();
     expect(screen.queryByText("maintenance.issues.emptyHint")).toBeNull();

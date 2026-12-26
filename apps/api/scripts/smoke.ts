@@ -157,7 +157,7 @@ try {
   );
   check("same key + new payload → 409", r3.status === 409, await r3.json());
 
-  const r4 = await send(command("disable-module", { moduleCode: "ASSETS" }, `smoke-${randomUUID()}`),
+  const r4 = await send(command("disable-module", { moduleCode: "MAINTENANCE" }, `smoke-${randomUUID()}`),
   );
   const r4b = (await r4.json()) as { error?: { code: string } };
   check(
@@ -165,20 +165,32 @@ try {
     r4.status === 403 && r4b.error?.code === "COMMAND_SCOPE_FORBIDDEN",
     r4b,
   );
-  await changeEntitlement(slug, { kind: "module", code: "ASSETS", enabled: false }, () => {});
-  check("vendor disable-module ASSETS", true);
-
-  const r5 = await send(command("register-asset", assetPayload(randomUUID(), "SMOKE-003"), `smoke-${randomUUID()}`),
+  const vehiclesOff = await changeEntitlement(slug, { kind: "module", code: "ASSETS", enabled: false }, () => {}).then(
+    () => "turned off",
+    (error: unknown) => String(error),
   );
+  check("vendor disable-module ASSETS → MODULE_ALWAYS_ON", vehiclesOff.includes("MODULE_ALWAYS_ON"), vehiclesOff);
+
+  const reportIssue = () =>
+    send(
+      command(
+        "report-issue",
+        { issueId: randomUUID(), assetId, description: "Phare cassé", safetyCritical: false },
+        `smoke-${randomUUID()}`,
+      ),
+    );
+  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: false }, () => {});
+  check("vendor disable-module MAINTENANCE", true);
+
+  const r5 = await reportIssue();
   const r5b = (await r5.json()) as { error?: { code: string } };
-  check("register while disabled → MODULE_DISABLED", r5.status === 403 && r5b.error?.code === "MODULE_DISABLED", r5b);
+  check("report a problem while disabled → MODULE_DISABLED", r5.status === 403 && r5b.error?.code === "MODULE_DISABLED", r5b);
 
-  await changeEntitlement(slug, { kind: "module", code: "ASSETS", enabled: true }, () => {});
-  check("vendor enable-module ASSETS", true);
+  await changeEntitlement(slug, { kind: "module", code: "MAINTENANCE", enabled: true }, () => {});
+  check("vendor enable-module MAINTENANCE", true);
 
-  const r7 = await send(command("register-asset", assetPayload(randomUUID(), "SMOKE-004"), `smoke-${randomUUID()}`),
-  );
-  check("register works again", r7.status === 200, await r7.json());
+  const r7 = await reportIssue();
+  check("reporting works again", r7.status === 200, await r7.json());
 
   const currentPeriod = periodCodeFor(new Date());
   const currentEconomicDate = `${currentPeriod}-15`;

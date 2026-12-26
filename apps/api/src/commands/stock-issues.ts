@@ -28,9 +28,11 @@ import {
   bucketState,
   lockBucket,
   movementState,
+  postValueCorrection,
   saveBucket,
   STOCK_PURCHASE_CATEGORY,
   valuate,
+  writeValueCorrection,
 } from "./stock-receipts.js";
 
 /** Where an issued part's cost lands on the vehicle (docs/specs/stock.md, "How money moves"). */
@@ -176,6 +178,19 @@ const issueStockCommand: CommandDefinition<IssueStockPayload> = {
     }
     const flags: StockMovementFlag[] = issued.negativeBalance ? ["NEGATIVE_BALANCE"] : [];
     if (issued.negativeBalance) warnings.add("STOCK_NEGATIVE_BALANCE");
+    const correction = await postValueCorrection(
+      tx,
+      ctx,
+      envelope,
+      {
+        itemId: item.id,
+        locationId: location.id,
+        economicDate: payload.economicDate,
+        correctionMinor: issued.correctionMinor,
+      },
+      { warnings, children },
+    );
+    await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: payload.movementId });
 
     const [movement] = await tx
       .insert(stockMovements)
@@ -336,6 +351,18 @@ const returnStockCommand: CommandDefinition<ReturnStockPayload> = {
       for (const warning of entry.warnings) warnings.add(warning);
       children.push({ entityType: "financial_entry", id: entry.entryId, status: "POSTED", warnings: entry.warnings });
     }
+    const correction = await postValueCorrection(
+      tx,
+      ctx,
+      envelope,
+      {
+        itemId: issue.itemId,
+        locationId: issue.locationId,
+        economicDate: payload.economicDate,
+        correctionMinor: back.correctionMinor,
+      },
+      { warnings, children },
+    );
 
     const [movement] = await tx
       .insert(stockMovements)
@@ -373,6 +400,7 @@ const returnStockCommand: CommandDefinition<ReturnStockPayload> = {
       },
       changedFields: ["kind", "quantity", "valueMinor", "reversesMovementId", "bucket"],
     });
+    await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movement.id });
 
     return {
       recordId: movement.id,

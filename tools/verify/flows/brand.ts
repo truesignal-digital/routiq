@@ -25,7 +25,7 @@ const flow: DriveScript = async ({ page, shot, quiet, t, log }) => {
   await showSidebar();
   const header = page.locator("[data-sidebar=header]").filter({ visible: true }).first();
   expect(await header.locator("[data-slot=routiq-logo]").isVisible(), "sidebar header shows the ROUTIQ logo");
-  expect(await page.locator("[data-slot=powered-by-routiq]").count() === 0, "no powered-by while ROUTIQ fills the header");
+  expect(await page.locator("[data-slot=by-routiq]").count() === 0, 'no "by ROUTIQ" while ROUTIQ fills the header');
   await shot("sidebar-logo", {
     caption: "The sidebar header now shows the ROUTIQ logo instead of a truck icon",
   });
@@ -57,7 +57,7 @@ const flow: DriveScript = async ({ page, shot, quiet, t, log }) => {
   await page.evaluate(() => localStorage.setItem("routiq-theme", "light"));
   await page.reload();
   await login.waitFor();
-  expect(await page.locator("[data-slot=powered-by-routiq]").count() === 0, "sign-in footer shows no powered-by yet");
+  expect(await page.locator("[data-slot=by-routiq]").count() === 0, 'the sign-in page shows no "by ROUTIQ"');
   await shot("sign-in-light", { caption: "The sign-in page in the light theme" });
 
   if (failures.length > 0) throw new Error(`brand checks failed:\n  ${failures.join("\n  ")}`);

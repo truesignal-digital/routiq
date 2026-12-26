@@ -489,8 +489,8 @@ describe("the trip's Overview (#662)", () => {
 
     expect(sectionTitles()).toEqual(["Vehicle and crew", "Job", "Planned vs actual"]);
     expect(screen.getByText("Amadou Bello")).toBeTruthy();
-    expect(screen.getByText("Km at departure").nextElementSibling?.textContent).toMatch(/^128,400 km$/);
-    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toMatch(/^128,880 km$/);
+    expect(screen.getByText("Km at departure").nextElementSibling?.textContent).toMatch(/^128\s400 km$/);
+    expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toMatch(/^128\s880 km$/);
     expect(screen.getByText("Ciment en sacs, chargement à l'usine.")).toBeTruthy();
     expect(screen.getByText("Customer reference").nextElementSibling?.textContent).toBe("BC-8842");
   });
@@ -510,7 +510,7 @@ describe("the trip's Overview (#662)", () => {
     ];
     showing({ ...fullHaulage(), readings: [departure!, ...onTheWay] });
     const view = renderScreen();
-    expect(screen.getByText("Last km reading").nextElementSibling?.textContent).toMatch(/^128,700 km · 18 July 2026/);
+    expect(screen.getByText("Last km reading").nextElementSibling?.textContent).toMatch(/^128\s700 km · 18 July 2026/);
     expect(screen.getByText("Km at arrival").nextElementSibling?.textContent).toBe("Not recorded");
 
     view.unmount();

@@ -98,6 +98,18 @@ _Avoid_: verified, receipt status
 A per-workspace sequence the server gives a work order or a problem when the command creating it commits, shown with a prefix from the language ("OT-0007" / "WO-0007", "PB-0003" / "PRB-0003"). The uuid stays the key; the number never changes. A record not yet on the server shows "number pending".
 _Avoid_: id fragment, reference code
 
+**Repair** (fr: **Réparation**):
+The process that puts a problem right, from the report to the road, or a service done with no problem behind it. Steps, actions and headings use this word: "Plan the repair", "Finish the repair". The problem is what is wrong; the repair is the work; the **Work order** is its paper.
+_Avoid_: job, intervention, work order (for the process or its steps)
+
+**Work order** (fr: **Ordre de travail**):
+The numbered office record of one repair: one vehicle, what has to be done, the expected cost, who approved it, then what was done and what it cost. Used where people name, search, print or export the record: "Work order WO-0003" / "Ordre de travail OT-0003".
+_Avoid_: repair order, job card, bon de travail
+
+**Is on it** (fr: **S'en occupe**; the problem's taker):
+The person who said they are dealing with a problem. It tells the others and reserves nothing: anyone who may repair can take over, and planning a repair takes the problem for whoever plans it.
+_Avoid_: assignee, owner, assigned to
+
 **Actual Cost (of a work order)**:
 The sum of the work order's non-rejected cost lines, pending ones included and reversals netted. Derived on read once the work is declared complete, never typed. An amount typed by an old client at close is kept apart as the **declared cost**.
 _Avoid_: final cost, invoiced amount, typed cost
@@ -144,7 +156,7 @@ A company or individual outside the fleet's staff that the fleet pays or that pa
 _Avoid_: contact, account (alone), counterparty (alone)
 
 **Supplier** (fr: **Fournisseur**):
-A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Its **type** (fr: **Type**; Garage, Fuel station, Parts seller, …) comes from a list the company extends itself while adding a supplier. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Part** (fr: **Article**):
@@ -180,7 +192,7 @@ An instruction to move parts between two **Stores** of the same company. Dispatc
 _Avoid_: purchase order, vehicle transfer
 
 **Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
-The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the correction: of the quantity after an approved count, or of the store's value alone, which no count made. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
 _Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
 
 **Count** (fr: **Inventaire**):
@@ -195,6 +207,14 @@ _Avoid_: money in, entrées, income, sales
 Money spent to run the company, recorded as an expense entry, on a vehicle or not.
 _Avoid_: money out, sorties, cost entry
 
+**Settlement** (fr: **Règlement**; on screen **To settle** / **À régler**):
+The answer to "Who paid?" for one repair, covering all its cost lines: **The cash desk** / **La caisse**, with the cash it gave; **Me** / **Moi**, or another person, with their own money; or **Not paid yet** / **Pas encore payé**. It says what is still **to give** / **à remettre**, **to take back** / **à récupérer** or **to pay** / **à payer**. "Our store" / "Notre magasin" is a stock **Issue**, never a settlement (ADR-0019).
+_Avoid_: debt, advance, reimbursement (in the UI), balance
+
+**Payment** (fr: **Paiement**):
+Money that moved against a **Settlement**: when, how much, by which method, recorded by somebody other than the person concerned. It may be a part of what is owed, is cancelled and never edited, and is never an **Expense**: the cost was counted once, when the repair was recorded. ROUTIQ says how it was paid, not what is left in the cash box.
+_Avoid_: expense, second expense, disbursement, décaissement
+
 **Profit** (fr: **Bénéfice**; below zero **Loss** / **Perte**):
 Revenue minus expenses recorded in ROUTIQ for the period and scope on screen. Not the accountant's profit: taxes, loan repayments and depreciation are not in it. A negative profit is shown as a Loss, never as a negative profit. Shown only when the company records revenue; an Internal Fleet sees expenses and cost per km instead.
 _Avoid_: contribution, margin, marge, net income, gross profit
@@ -208,8 +228,12 @@ Expenses not recorded on any vehicle: office rent, office staff, phones. Company
 _Avoid_: overheads, shared costs, indirect costs (in the UI)
 
 **Dashboard** (fr: **Tableau de bord**) and **Overview** (fr: **Vue d'ensemble**):
-The Dashboard is Home. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
+The Dashboard is Home. It is made of **cards** (fr: **cartes**): each role starts with its default (fr: **tableau standard**), and each person arranges their own copy. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
 _Avoid_: driver, pilotage, cockpit
+
+**Theme** (fr: **Thème**):
+One of the four ready-made looks of the app that a company picks for everyone: ROUTIQ, Océan, Forêt, Prune. Null means nobody has chosen, and the app looks like ROUTIQ. Light or dark is not a theme; it is each person's own Appearance.
+_Avoid_: company colour, accent colour, skin
 
 **Template Preset**:
 A named bundle of terminology, categories, required fields, and custom-field definitions that shapes ROUTIQ for one kind of asset-operating business (e.g. TRUCKING, PASSENGER_TRANSPORT).
@@ -264,11 +288,11 @@ The vendor-only act of creating a Workspace: workspace + its branches (one or ma
 _Avoid_: signup, self-service onboarding
 
 **Vendor Operator**:
-The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and through the **Console** once it is built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account, and the CLI then gets an identity of its own. Never a tenant user; never used for tenant business commands.
+The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and from the **Console** once its module screens are built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account; the CLI has an identity of its own. Never a tenant user; never used for tenant business commands.
 _Avoid_: super admin (implies an in-app tenant role), root user
 
 **Console**:
-The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Decided, not built.
+The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Only its sign-in is built.
 _Avoid_: admin panel, back office, super admin console
 
 **Branch**:

@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { Truck } from "lucide-react";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
@@ -17,10 +18,21 @@ export const assetsManifest: WebModuleManifest = {
   navCounts: [],
   homeCards: ["assets"],
   vehicleTabs: [],
-  vehicleActions: ["change-custodian", "transfer-branch", "commission", "record-reading"],
-  recordPanels: ["readings"],
+  vehicleActions: ["change-custodian", "transfer-branch", "commission", "record-reading", "add-warranty"],
+  recordPanels: ["readings", "warranty"],
   historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
+  // Every role reads the vehicles of its branches, and the codes are on their pages.
+  printForms: { "vehicle-codes": { page: { offered: () => true, to: "/assets/codes" } } },
+  recordViews: {
+    warranty: lazyScreen(() => import("../../assets/warranties/WarrantyRecord.js"), "WarrantyRecord"),
+  },
+  vehicleForms: {
+    "add-warranty": lazy(() =>
+      import("../../assets/warranties/VehicleAddWarranty.js").then((module) => ({ default: module.VehicleAddWarranty })),
+    ),
+  },
+  vehicleCard: lazyScreen(() => import("../../assets/VehicleCards.js"), "VehicleCards"),
   actions: { reading: { form: lazyScreen(() => import("../../assets/ReadingForm.js"), "ReadingForm") } },
 };

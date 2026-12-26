@@ -1,5 +1,6 @@
 import type { CommandEnvelope } from "@routiq/contracts";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   assetAvailabilityIntervals,
   assets,
@@ -173,6 +174,23 @@ export async function actorsForEvents(
       ),
     );
   return new Set(rows.map((row) => row.actorPrincipalId));
+}
+
+/**
+ * Whether a finished repair still answers its problem. One finished before the
+ * problem's repair was last sent back (#764, #885) does not: the fault was
+ * found again after it.
+ */
+export function completionStands(
+  order: Pick<WorkOrderRow, "completedAt">,
+  issue: Pick<IssueRow, "sentBackAt">,
+): boolean {
+  return issue.sentBackAt === null || (order.completedAt !== null && order.completedAt > issue.sentBackAt);
+}
+
+/** `completionStands` on rows of a query: an order, and the problem behind it. */
+export function completionStandsSql(completedAt: SQL | AnyPgColumn): SQL<boolean> {
+  return sql<boolean>`(${operationalIssues.sentBackAt} is null or ${completedAt} > ${operationalIssues.sentBackAt})`;
 }
 
 /** The signalement a command names, locked so a resolve and a dismiss serialize. */

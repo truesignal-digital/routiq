@@ -6,28 +6,35 @@ import type {
   ActivityDetail,
   ActivityListItem,
   AssetAttentionItem,
+  AssetCode,
   AssetDetail,
   AssetDocumentRead,
   AssetFinanceResponse,
+  AssetLookup,
+  AssetWarrantyRead,
   FinancialEntryDetail,
   FinancialEntryListItem,
   FleetUsageResponse,
   IssueDetail,
   IssueListItem,
+  MaintenanceInbox,
   ModuleCode,
   NextStep,
   NoteDetail,
   PrincipalType,
   Role,
   StockIssueListItem,
+  SupplierListItem,
   VehicleHistoryItem,
+  VehicleStory,
+  HistoryPerson,
   WorkOrderDetail,
   WorkOrderListItem,
 } from "@routiq/contracts";
 import { sessionStore } from "../../auth/store.js";
 import { i18n } from "../../i18n/index.js";
 import { router as applicationRouter } from "../../router.js";
-import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me } from "./fixtures.js";
+import { ALL_MODULES, ASSET_ID, BRANCH_ID, asset as assetFixture, finance as financeFixture, me, vehicleStory } from "./fixtures.js";
 import { QUERY_DEFAULTS } from "../../lib/query-defaults.js";
 
 export const identity = { username: "vehicle-test", workspaceSlug: "vehicle-test" };
@@ -40,6 +47,10 @@ export interface VehicleScenario {
    * bearer token (`role` for the session the harness opens with).
    */
   members?: Record<string, Role>;
+  /** Open with nobody signed in, as a code scanned with the phone's camera does. */
+  signedOut?: boolean;
+  /** Someone else set the member's PIN: sign-in and `/v1/me` ask for a new one until `change-my-pin`. */
+  pinChangeRequired?: boolean;
   modules?: ModuleCode[];
   principalType?: PrincipalType;
   /** The workspace's time zone `/v1/me` names; the fixture's Douala otherwise. */
@@ -68,22 +79,36 @@ export interface VehicleScenario {
   candidatesStatus?: number;
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
+  /** `/v1/assets/codes`; null is a server without a public address. */
+  codes?: AssetCode[] | null;
+  /** What `/v1/assets/lookup` answers for a typed number; a number is an HTTP status. */
+  lookup?: (number: string | null) => AssetLookup["vehicles"] | number;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   /** The fleet's month; unanswered, the page leaves out what it would say. */
   usage?: FleetUsageResponse;
+  /** The vehicle's stories; left out, each line of `history` is its own. */
+  stories?: VehicleStory[];
+  storiesNextCursor?: string | null;
+  /** The lines an opened story answers with, newest first. */
   history?: VehicleHistoryItem[];
   historyNextCursor?: string | null;
+  /** Who the history can be narrowed to. */
+  historyPeople?: HistoryPerson[];
   workOrders?: WorkOrderListItem[];
   workOrderDetails?: WorkOrderDetail[];
   /** The parts the store gave to any work order. */
   storeParts?: StockIssueListItem[];
   issues?: IssueListItem[];
+  /** Maintenance's first page. */
+  inbox?: MaintenanceInbox;
   issueDetails?: IssueDetail[];
   entries?: FinancialEntryListItem[];
   entryDetails?: FinancialEntryDetail[];
   trips?: ActivityListItem[];
   tripDetails?: ActivityDetail[];
   documents?: AssetDocumentRead[];
+  warranties?: AssetWarrantyRead[];
+  suppliers?: SupplierListItem[];
   notes?: NoteDetail[];
   /** Who acts next on whatever is asked about; unanswered, the page names the job instead. */
   nextSteps?: NextStep[];
@@ -98,8 +123,13 @@ export interface CommandBody {
 }
 
 export interface Recorded {
-  requests: Array<{ url: URL; method: string }>;
+  requests: Array<{ url: URL; method: string; bearer: string | undefined }>;
   commands: Array<{ name: string; body: CommandBody }>;
+}
+
+/** A vehicle's code as the server answers it, on an address the browser is not on. */
+export function printedCode({ id, assetCode, registrationNumber }: Omit<AssetCode, "address">): AssetCode {
+  return { id, assetCode, registrationNumber, address: `https://fleet.example.test/assets/${id}?company=vehicle-test` };
 }
 
 function json(body: unknown, status = 200): Response {
@@ -127,17 +157,20 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   }));
   const vehicle = scenario.asset ?? assetFixture();
   let assetReadCount = 0;
+  let pinChangeRequired = scenario.pinChangeRequired === true;
 
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     const method = init?.method ?? "GET";
-    recorded.requests.push({ url, method });
+    const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
+    recorded.requests.push({ url, method, bearer });
     const p = url.pathname;
 
     if (method === "POST" && p.startsWith("/v1/commands/")) {
       const name = decodeURIComponent(p.slice("/v1/commands/".length));
       const body = JSON.parse(String(init?.body)) as CommandBody;
       recorded.commands.push({ name, body });
+      if (name === "change-my-pin") pinChangeRequired = false;
       const answer = scenario.command?.(name, body) ?? {
         status: 200,
         body: {
@@ -162,14 +195,18 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       if (scenario.members?.[username] === undefined) {
         return json({ error: { code: "INVALID_CREDENTIALS" } }, 401);
       }
-      return json({ token: `token-${username}`, expiresAt: "2099-01-01T00:00:00.000Z" });
+      return json({
+        token: `token-${username}`,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
+      });
     }
     if (p === "/v1/me") {
-      const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
       const member = bearer?.startsWith("token-") ? scenario.members?.[bearer.slice("token-".length)] : undefined;
       return json({
         ...me(member ?? scenario.role, scenario.modules ?? ALL_MODULES),
         principalType: scenario.principalType ?? "HUMAN",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
         ...(scenario.timezone === undefined ? {} : { timezone: scenario.timezone }),
       });
     }
@@ -188,6 +225,13 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
         ? json(read)
         : json({ error: { code: "REFERENCE_NOT_FOUND" } }, scenario.assetStatus);
     }
+    if (p === "/v1/assets/codes") {
+      return json({ codes: scenario.codes === undefined ? [printedCode(vehicle)] : scenario.codes });
+    }
+    if (p === "/v1/assets/lookup") {
+      const found = scenario.lookup?.(url.searchParams.get("number")) ?? [];
+      return typeof found === "number" ? json({}, found) : json({ vehicles: found });
+    }
     if (p === `/v1/assets/${ASSET_ID}/attention`) {
       await scenario.attentionHeld;
       if (scenario.attentionStatus !== undefined) {
@@ -200,6 +244,15 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return json((scenario.finance ?? ((code) => financeFixture(code ?? "2026-09")))(period));
     }
     if (p === "/v1/assets/usage" && scenario.usage !== undefined) return json(scenario.usage);
+    if (p === `/v1/assets/${ASSET_ID}/stories`) {
+      const stories = scenario.stories ?? (scenario.history ?? []).map((line) => vehicleStory(line));
+      const later = url.searchParams.has("cursor");
+      return json({
+        items: later ? [] : stories,
+        nextCursor: later ? null : (scenario.storiesNextCursor ?? null),
+        people: later ? [] : (scenario.historyPeople ?? []),
+      });
+    }
     if (p === `/v1/assets/${ASSET_ID}/history`) {
       const items = scenario.history ?? [];
       return json({
@@ -216,11 +269,18 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
     if (p === `/v1/assets/${ASSET_ID}/documents`) {
       return json({ assetId: ASSET_ID, documents: scenario.documents ?? [] });
     }
+    if (p === `/v1/assets/${ASSET_ID}/warranties`) {
+      return json({ assetId: ASSET_ID, warranties: scenario.warranties ?? [] });
+    }
+    if (p === "/v1/suppliers" && scenario.suppliers !== undefined) {
+      return json({ items: scenario.suppliers, nextCursor: null });
+    }
     if (p === "/v1/work-orders") return json({ items: scenario.workOrders ?? [], nextCursor: null });
     if (p.startsWith("/v1/work-orders/")) {
       const detail = byId(scenario.workOrderDetails, last);
       return detail === undefined ? json({ error: { code: "REFERENCE_NOT_FOUND" } }, 404) : json(detail);
     }
+    if (p === "/v1/maintenance/inbox") return json(scenario.inbox ?? { sections: [], doneWindowDays: 7 });
     if (p === "/v1/stock/issues") return json({ items: scenario.storeParts ?? [] });
     if (p === "/v1/issues") return json({ items: scenario.issues ?? [], nextCursor: null });
     if (p.startsWith("/v1/issues/")) {
@@ -265,14 +325,16 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
                 : [];
       return json({ kind, categories });
     }
-    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null });
+    if (p.startsWith("/v1/history/")) return json({ items: [], nextCursor: null, people: [] });
     if (p === "/v1/dashboard") return json({});
     if (p === "/v1/next-step" && scenario.nextSteps !== undefined) return json({ steps: scenario.nextSteps });
     throw new Error(`Unexpected request: ${method} ${p}`);
   });
 
   await i18n.changeLanguage(scenario.locale ?? "en");
-  sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  if (scenario.signedOut !== true) {
+    sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  }
   // Reads that set their own `retry` still retry here, but without the backoff.
   const client = new QueryClient({
     defaultOptions: {

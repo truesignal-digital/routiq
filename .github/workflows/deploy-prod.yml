@@ -5,7 +5,8 @@
 # Production shares the demo's box (owner decision 2026-12-14) and its
 # self-hosted runner, as a separate compose project with its own env file,
 # volumes and web address (docker-compose.prod.yml). Nothing here needs a
-# secret in GitHub: runtime config is /srv/routiq/prod.env on the box.
+# secret in GitHub: runtime config is /srv/routiq/prod.env on the box, and
+# /srv/routiq/console.env when our own Console is turned on there.
 name: Deploy production
 
 on:

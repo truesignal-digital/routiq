@@ -11,7 +11,7 @@ import {
   type TransferOrderListItem,
   type TransferOrderStatus,
 } from "@routiq/contracts";
-import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -36,6 +36,7 @@ import {
 import type { TenantTx } from "../db/tenant.js";
 import { decodeTimestampCursor, encodeKeysetCursor, microsecondKey } from "./cursor.js";
 import { defineRead } from "./define-read.js";
+import { likePattern } from "./like-pattern.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { branchInScope } from "./stock-scope.js";
 
@@ -62,6 +63,16 @@ export function transferInScope(auth: AuthContext, branchId?: string): SQL {
   )!;
   if (branchId === undefined) return read;
   return and(read, or(eq(transferOrders.sourceBranchId, branchId), eq(transferOrders.destinationBranchId, branchId)))!;
+}
+
+/** "42", "BT-0042" and "TO-0042" name a transfer; anything else is the name of one of its branches. */
+function matches(search: string): SQL {
+  const number = /^(?:(?:BT|TO)-?)?0*(\d{1,9})$/i.exec(search)?.[1];
+  const byBranch = or(
+    ilike(sourceBranches.name, likePattern(search)),
+    ilike(destinationBranches.name, likePattern(search)),
+  )!;
+  return number === undefined ? byBranch : or(eq(transferOrders.transferNumber, Number(number)), byBranch)!;
 }
 
 function holdsBranch(auth: AuthContext, branchId: string): boolean {
@@ -221,13 +232,14 @@ export function registerTransferOrderReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = transferOrderListQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, status, branchId } = parsed.data;
+      const { cursor, limit, status, search, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && decoded === undefined) throw invalidRequest();
 
       return read(async (tx) => {
         const conditions: SQL[] = [eq(transferOrders.workspaceId, auth.workspaceId), transferInScope(auth, branchId)];
         if (status !== undefined) conditions.push(transferStatusSql(status));
+        if (search !== undefined && search !== "") conditions.push(matches(search));
         if (decoded !== undefined) {
           conditions.push(
             sql`(${transferOrders.createdAt}, ${transferOrders.id}) < (${decoded.value}::timestamptz, ${decoded.id}::uuid)`,

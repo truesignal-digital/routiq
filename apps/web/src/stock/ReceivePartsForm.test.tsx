@@ -12,6 +12,7 @@ import { committed, describeCommandForm, fakeClient } from "../test/form-harness
 import { stockOpenWorkQueryOptions } from "./useStockOpenWork.js";
 import type { PartChoice } from "./PartForms.js";
 import { ReceivePartsForm, toReceiveStockPayload } from "./ReceivePartsForm.js";
+import { SUPPLIER_TYPES, supplierRow } from "../test/supplier.js";
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -49,10 +50,11 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
+      if (url.startsWith("/v1/categories")) return Response.json({ categories: SUPPLIER_TYPES });
       if (!url.startsWith("/v1/suppliers")) return new Response("{}", { status: 503 });
       const q = new URL(url, "http://test").searchParams.get("q") ?? "";
       const items = "Auto Pièces Akwa".startsWith(q)
-        ? [{ id: SUPPLIER_ID, displayName: "Auto Pièces Akwa", kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 }]
+        ? [supplierRow({ id: SUPPLIER_ID, displayName: "Auto Pièces Akwa", kind: "PARTS_SELLER" })]
         : [];
       return new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 });
     }),
@@ -183,7 +185,7 @@ describe("ReceivePartsForm (#757)", () => {
     await user.click(screen.getByRole("combobox", { name: "Supplier" }));
     await user.type(screen.getByRole("searchbox", { name: "Search a supplier" }), "Pièces Bépanda");
     await user.click(await screen.findByRole("button", { name: "Create supplier “Pièces Bépanda”" }));
-    expect(screen.getByRole("radio", { name: "Parts seller" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect((screen.getByLabelText("Type") as HTMLInputElement).value).toBe("Parts seller"));
     await user.click(screen.getByRole("button", { name: "Add supplier" }));
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Supplier" }).textContent).toContain("Pièces Bépanda"),
@@ -193,11 +195,11 @@ describe("ReceivePartsForm (#757)", () => {
     await user.click(screen.getByRole("button", { name: "Receive the items" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalled());
     expect(client.seen.map(({ name, version }) => [name, version])).toEqual([
-      ["register-supplier", 1],
+      ["register-supplier", 2],
       ["receive-stock", 2],
     ]);
     const created = client.seen[0]?.payload as { supplierId: string };
-    expect(created).toMatchObject({ displayName: "Pièces Bépanda", kind: "PARTS_SELLER" });
+    expect(created).toMatchObject({ displayName: "Pièces Bépanda", type: { code: "PARTS_SELLER" } });
     expect(client.seen[1]?.payload).toMatchObject({ supplierId: created.supplierId, quantity: 10 });
     expect(client.seen[1]?.payload).not.toHaveProperty("supplierName");
   });

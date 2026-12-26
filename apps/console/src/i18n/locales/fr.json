@@ -1,0 +1,112 @@
+{
+  "common": {
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "retry": "Réessayer"
+  },
+  "brand": {
+    "badge": "Plateforme",
+    "console": "Console de la plateforme"
+  },
+  "language": {
+    "label": "Langue",
+    "frShort": "FR",
+    "fr": "Français",
+    "enShort": "EN",
+    "en": "English"
+  },
+  "form": {
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "number": "Saisissez un nombre.",
+      "min": "Saisissez au moins {min}.",
+      "max": "Saisissez au plus {max}."
+    }
+  },
+  "password": {
+    "show": "Afficher le mot de passe"
+  },
+  "signIn": {
+    "title": "Connexion",
+    "lead": "Cette console est réservée à l'équipe ROUTIQ.",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "continue": "Continuer",
+    "checking": "Vérification…",
+    "ended": "Votre session est terminée. Reconnectez-vous."
+  },
+  "code": {
+    "title": "Code de vérification",
+    "lead": "Ouvrez votre application d'authentification et saisissez le code affiché pour ROUTIQ.",
+    "label": "Code à six chiffres",
+    "invalid": "Saisissez les six chiffres du code.",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion…",
+    "startAgain": "Revenir au mot de passe"
+  },
+  "setup": {
+    "greeting": "Bonjour {name}",
+    "opening": "Ouverture de votre lien…",
+    "passwordLead": "Choisissez le mot de passe de votre compte. Votre nom d'utilisateur est {username}.",
+    "linkUntil": "Ce lien est valable jusqu'à {time}.",
+    "password": "Nouveau mot de passe",
+    "passwordHint": "Au moins {min} caractères. Une phrase facile à retenir convient très bien.",
+    "again": "Confirmez le mot de passe",
+    "tooShort": "Le mot de passe doit contenir au moins {min} caractères.",
+    "tooLong": "Le mot de passe doit contenir au plus {max} caractères.",
+    "mismatch": "Les deux mots de passe ne sont pas identiques.",
+    "continue": "Continuer",
+    "saving": "Enregistrement…",
+    "scanTitle": "Associez votre téléphone",
+    "scanLead": "Scannez ce code QR avec une application d'authentification, comme Google Authenticator. Elle affichera un nouveau code toutes les 30 secondes.",
+    "openApp": "Ajouter à l'application sur ce téléphone",
+    "qr": "Code QR à scanner avec votre application d'authentification",
+    "secret": "Si vous ne pouvez pas le scanner, saisissez cette clé dans l'application :",
+    "copy": "Copier la clé",
+    "copied": "Clé copiée",
+    "copyFailed": "La copie n'a pas fonctionné. Sélectionnez la clé pour la copier.",
+    "finish": "Terminer et ouvrir la console",
+    "finishing": "Ouverture…",
+    "deadTitle": "Ce lien ne fonctionne plus",
+    "deadBody": "Un lien sert une seule fois et reste valable une heure. Demandez-en un nouveau à un collègue qui a accès au serveur.",
+    "missingTitle": "Ouvrez de nouveau votre lien",
+    "missingBody": "Pour votre sécurité, cette page ne garde pas le lien. Ouvrez-le de nouveau depuis le message de votre collègue. S'il ne fonctionne plus, demandez-en un nouveau.",
+    "toSignIn": "Aller à la connexion"
+  },
+  "shell": {
+    "menu": "Ouvrir le menu",
+    "navigation": "Navigation",
+    "home": "Accueil",
+    "signedInAs": "Compte : {username}",
+    "signOut": "Se déconnecter",
+    "signingOut": "Déconnexion…"
+  },
+  "home": {
+    "greeting": "Bonjour {name}",
+    "account": "Compte",
+    "ends": "Fin de la session",
+    "endsHint": "Vous devrez alors vous reconnecter avec votre mot de passe et un code."
+  },
+  "unreachable": {
+    "title": "Console injoignable"
+  },
+  "failed": {
+    "title": "Une erreur est survenue",
+    "body": "Cette page n'a pas pu s'afficher. Rechargez-la pour réessayer.",
+    "reload": "Recharger la page"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Cette adresse ne correspond à aucune page de la console.",
+    "home": "Aller à l'accueil"
+  },
+  "errors": {
+    "SIGN_IN_REFUSED": "Connexion refusée. Vérifiez votre nom d'utilisateur et votre mot de passe. Après plusieurs tentatives, un compte est verrouillé pendant quelques minutes. Si le refus continue, demandez de l'aide à un collègue qui a accès au serveur.",
+    "CODE_REFUSED": "Code refusé. Attendez le code suivant dans votre application, puis réessayez. Si le refus continue, vérifiez que votre téléphone règle son heure automatiquement.",
+    "STEP_EXPIRED": "Le temps prévu pour saisir le code est écoulé. Recommencez avec votre mot de passe.",
+    "ACCOUNT_LOCKED": "Ce compte est verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+    "ACCOUNT_LOCKED_FOR_NOW": "Ce compte est verrouillé après plusieurs tentatives. Réessayez plus tard.",
+    "ACCOUNT_CLOSED": "Ce compte est fermé après trop de codes refusés. Un collègue doit le réinitialiser sur le serveur.",
+    "UNREACHABLE": "La console ne répond pas. Vérifiez votre connexion internet. Si elle fonctionne, réessayez dans quelques minutes."
+  }
+}

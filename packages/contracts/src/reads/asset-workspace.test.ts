@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { vehicleHistoryItem, vehicleHistoryQuery } from "./history-lines.js";
 import {
   assetAttentionItem,
   assetFinanceQuery,
   assetReadingsQuery,
-  vehicleHistoryItem,
-  vehicleHistoryQuery,
 } from "./asset-workspace.js";
 
 const item = {
@@ -62,6 +61,9 @@ describe("asset workspace read contracts", () => {
       eventType: "note.added",
       kind: "NOTES",
       occurredAt: "2026-08-31T10:00:00.000Z",
+      happenedOn: "2026-08-31",
+      happenedAt: "2026-08-31T10:00:00.000Z",
+      recordedOn: null,
       actor: { principalId: null, displayName: null, scope: "PLATFORM" },
       origin: "HUMAN_UI",
       subject: { entityType: "note", id: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c", number: null },
@@ -70,6 +72,8 @@ describe("asset workspace read contracts", () => {
       params: { body: "Garé au dépôt" },
       note: null,
       noteCode: null,
+      changes: [],
+      files: [],
     };
     expect(vehicleHistoryItem.parse(history)).toEqual(history);
     expect(
@@ -83,6 +87,9 @@ describe("asset workspace read contracts", () => {
       eventType: "asset.details_updated",
       kind: "LIFECYCLE",
       occurredAt: "2026-09-30T10:00:00.000Z",
+      happenedOn: "2026-09-30",
+      happenedAt: "2026-09-30T10:00:00.000Z",
+      recordedOn: null,
       actor: { principalId: null, displayName: "Boris", scope: "WORKSPACE" },
       origin: "HUMAN_UI",
       subject: { entityType: "asset", id: "0b8a4c1e-6f2d-4e3a-9c5b-7d1e2f3a4b5c", number: null },
@@ -92,6 +99,7 @@ describe("asset workspace read contracts", () => {
       note: null,
       noteCode: null,
       changes: [{ field: "registrationNumber", kind: "VALUE", before: "LT 123 AB", after: "LT 132 AB" }],
+      files: [],
     };
     expect(vehicleHistoryItem.parse(edit)).toEqual(edit);
   });

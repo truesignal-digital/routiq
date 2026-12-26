@@ -125,10 +125,16 @@ export const transferOrderDetail = transferOrderListItem.extend({
 /**
  * `GET /v1/transfer-orders?status=`: the transfers whose source or destination
  * branch the caller holds, newest first, keyset paged. `branchId` narrows to
- * the transfers with that branch at either end.
+ * the transfers with that branch at either end. `search` takes a transfer
+ * number, with or without its prefix ("42", "BT-0042", "TO-0042"), or part of
+ * either branch's name.
  */
 export const transferOrderListQuery = listQuery(
-  { status: z.enum(TRANSFER_ORDER_STATUSES).optional(), branchId: z.uuid().optional() },
+  {
+    status: z.enum(TRANSFER_ORDER_STATUSES).optional(),
+    search: z.string().trim().max(160).optional(),
+    branchId: z.uuid().optional(),
+  },
   { defaultLimit: 50 },
 );
 export const transferOrderListResponse = listResponse(transferOrderListItem).extend({

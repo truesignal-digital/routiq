@@ -12,6 +12,7 @@ export function isActiveWorkOrder(status: WorkOrderStatus): boolean {
 export interface WorkOrderSearch {
   status?: WorkOrderStatus | undefined;
   only?: "open" | "to-approve" | undefined;
+  search?: string | undefined;
 }
 
 export type WorkOrderView = "ALL" | "open" | "to-approve" | Exclude<WorkOrderStatus, "SUBMITTED" | "COMPLETION_SUBMITTED">;
@@ -26,16 +27,25 @@ export function workOrderView({ status, only }: WorkOrderSearch): WorkOrderView 
 /** What the loader and the screen both send, so the list is fetched once. */
 export function workOrderListParams(search: WorkOrderSearch): UseWorkOrdersParams {
   const view = workOrderView(search);
-  if (view === "ALL") return {};
-  if (view === "open") return { open: true };
-  if (view === "to-approve") return { toApprove: true };
-  return { status: view };
+  const words = searched(search.search);
+  if (view === "ALL") return words;
+  if (view === "open") return { open: true, ...words };
+  if (view === "to-approve") return { toApprove: true, ...words };
+  return { status: view, ...words };
+}
+
+function searched(search: string | undefined): { search?: string } {
+  const words = search?.trim();
+  return words ? { search: words } : {};
 }
 
 /** What the Problems address asks for. */
 export interface IssueSearch {
   status?: IssueStatus | undefined;
   only?: "to-plan" | undefined;
+  taker?: "me" | "nobody" | undefined;
+  safety?: "critical" | undefined;
+  search?: string | undefined;
 }
 
 export type IssueView = "ALL" | "to-plan" | IssueStatus;
@@ -47,7 +57,10 @@ export function issueView({ status, only }: IssueSearch): IssueView {
 /** What the loader and the screen both send, so the list is fetched once. */
 export function issueViewParams(search: IssueSearch): UseIssuesParams {
   const view = issueView(search);
-  if (view === "ALL") return {};
-  if (view === "to-plan") return { unplanned: true };
-  return { status: view };
+  return {
+    ...(view === "ALL" ? {} : view === "to-plan" ? { unplanned: true } : { status: view }),
+    ...(search.taker === undefined ? {} : { taker: search.taker === "me" ? ("ME" as const) : ("NOBODY" as const) }),
+    ...(search.safety === undefined ? {} : { safetyCritical: true }),
+    ...searched(search.search),
+  };
 }

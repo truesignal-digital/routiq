@@ -240,6 +240,7 @@ export function IssuePartsForm({
           itemField.onChange(next?.id);
         }}
         canCreate={false}
+        branchCode={branchCode}
         name={itemField.name}
         client={client}
         inputRef={itemField.ref}

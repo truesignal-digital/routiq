@@ -6,7 +6,9 @@ import {
   FLEET_ATTENTION_ROW_LIMIT,
   TODO_CODES,
   TODO_DECISION_CODES,
+  TODO_PAYMENT_CODES,
   TODO_READER_ROLES,
+  TODO_INBOX_CODES,
   TODO_REPAIR_CODES,
   TODO_SAFETY_CODES,
   TODO_WORK_CODES,
@@ -47,6 +49,7 @@ import { entryDecisionSteps, stepsFor, type RepairStep } from "./next-step.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import { waitingRows } from "./todo-decisions.js";
+import { paymentRows } from "./todo-payments.js";
 import { clip, daysSince, type Today } from "./todo-facts.js";
 import { dayStartSql, workspaceTimezone } from "./workspace-day.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
@@ -337,6 +340,7 @@ async function itemFacts(tx: TenantTx, auth: AuthContext, entry: PendingEntry): 
     ...(category === undefined ? {} : { categoryLabelFr: category.labelFr, categoryLabelEn: category.labelEn }),
     ...(entry.description === null ? {} : { description: clip(entry.description) }),
     ...(entry.paidTo === null ? {} : { paidTo: entry.paidTo }),
+    economicDate: entry.economicDate,
   };
 }
 
@@ -463,6 +467,8 @@ function rankTodo(rows: TodoRow[]): TodoRow[] {
       Number(!safe(left)) - Number(!safe(right)) ||
       (safe(left) ? SEVERITY_RANK[left.severity] - SEVERITY_RANK[right.severity] : 0) ||
       order(left.code) - order(right.code) ||
+      // The row that sums up the rest follows the ones that name somebody.
+      Number(left.link.kind === "owed") - Number(right.link.kind === "owed") ||
       amount(right) - amount(left) ||
       left.since.localeCompare(right.since) ||
       (left.link.id ?? left.code).localeCompare(right.link.id ?? right.code),
@@ -502,10 +508,15 @@ async function loadTodo(
   { oneRowPerVehicle, about }: TodoQuery,
 ) {
   const asks = (code: TodoCode) =>
-    todoWaitsOn(code, auth.role) && (about === undefined || (TODO_REPAIR_CODES as readonly TodoCode[]).includes(code));
+    todoWaitsOn(code, auth.role) &&
+    (about === undefined ||
+      (about === "repairs"
+        ? (TODO_REPAIR_CODES as readonly TodoCode[]).includes(code)
+        : !(TODO_INBOX_CODES as readonly TodoCode[]).includes(code)));
   const today = await loadToday(tx, auth);
   const rows: TodoRow[] = [];
-  if (modules.has("MAINTENANCE")) rows.push(...(await maintenanceRows(tx, auth, today)));
+  // Vehicles off the road and unplanned problems: the inbox holds every one of them.
+  if (modules.has("MAINTENANCE") && about !== "besides-inbox") rows.push(...(await maintenanceRows(tx, auth, today)));
   if (modules.has("DOCUMENTS") && asks("DOCUMENT_EXPIRED")) {
     rows.push(...(await documentRows(tx, auth, today)));
   }
@@ -513,6 +524,7 @@ async function loadTodo(
     rows.push(...(await waitingRows(tx, auth, modules, fleetVehiclesSql(auth), today, asks)));
   }
   if (modules.has("FINANCE")) {
+    if (TODO_PAYMENT_CODES.some(asks)) rows.push(...(await paymentRows(tx, auth, today, asks)));
     if (asks("ENTRIES_WITH_OTHERS")) rows.push(...(await approvalRows(tx, auth, today)));
     if (asks("ENTRIES_EVIDENCE_MISSING")) rows.push(...(await evidenceRows(tx, auth, today)));
     if (asks("PERIOD_OPEN")) rows.push(...(await periodRows(tx, auth, today)));

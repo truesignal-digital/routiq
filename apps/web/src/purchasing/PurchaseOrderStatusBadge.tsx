@@ -1,30 +1,35 @@
-import type { ReactNode } from "react";
+import { Ban, CircleX, Clock, PackageCheck, PackageOpen, ShoppingCart, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PurchaseOrderListItem, PurchaseOrderStatus } from "@routiq/contracts";
-import { StatusBadge } from "@/components/status-badge.js";
+import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 
-const TONES = {
-  WAITING_APPROVAL: "warning",
-  APPROVED: "info",
-  REJECTED: "danger",
-} as const satisfies Record<Exclude<PurchaseOrderStatus, "CANCELLED">, string>;
+type OrderState = Pick<PurchaseOrderListItem, "status" | "delivery">;
 
-/**
- * Where the order stands; once goods arrive, how much of it is in the store.
- * A chip while someone still has to act, plain words once it is over.
- */
-export function PurchaseOrderStatusBadge({
-  order: { status, delivery },
-}: {
-  order: Pick<PurchaseOrderListItem, "status" | "delivery">;
-}) {
-  const { t } = useTranslation();
-  if (delivery === "COMPLETE") return <Over>{t("stock.orders.delivery.COMPLETE")}</Over>;
-  if (delivery === "PARTIAL") return <StatusBadge tone="info">{t("stock.orders.delivery.PARTIAL")}</StatusBadge>;
-  if (status === "CANCELLED") return <Over>{t("stock.orders.status.CANCELLED")}</Over>;
-  return <StatusBadge tone={TONES[status]}>{t(`stock.orders.status.${status}`)}</StatusBadge>;
+const LOOKS = {
+  WAITING_APPROVAL: { tone: "warning", icon: Clock },
+  APPROVED: { tone: "info", icon: ShoppingCart },
+  REJECTED: { tone: "danger", icon: CircleX },
+  CANCELLED: { tone: "neutral", icon: Ban },
+} as const satisfies Record<PurchaseOrderStatus, { tone: StatusBadgeTone; icon: LucideIcon }>;
+
+/** Where the order stands; once goods arrive, how much of it is in the store. */
+export function orderStatusKey({ status, delivery }: OrderState) {
+  return delivery === "COMPLETE" || delivery === "PARTIAL"
+    ? (`stock.orders.delivery.${delivery}` as const)
+    : (`stock.orders.status.${status}` as const);
 }
 
-function Over({ children }: { children: ReactNode }) {
-  return <span className="text-sm text-muted-foreground">{children}</span>;
+export function PurchaseOrderStatusBadge({ order }: { order: OrderState }) {
+  const { t } = useTranslation();
+  const { tone, icon } =
+    order.delivery === "COMPLETE"
+      ? { tone: "success" as const, icon: PackageCheck }
+      : order.delivery === "PARTIAL"
+        ? { tone: "info" as const, icon: PackageOpen }
+        : LOOKS[order.status];
+  return (
+    <StatusBadge tone={tone} icon={icon}>
+      {t(orderStatusKey(order))}
+    </StatusBadge>
+  );
 }

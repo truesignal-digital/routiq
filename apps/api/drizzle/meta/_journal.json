@@ -481,8 +481,64 @@
     {
       "idx": 68,
       "version": "7",
-      "when": 1798246838237,
-      "tag": "0068_notifications",
+      "when": 1798246031151,
+      "tag": "0068_console_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798258596588,
+      "tag": "0069_vehicle_warranties",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798258656588,
+      "tag": "0070_issue_taker",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798258716588,
+      "tag": "0071_supplier_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798258776588,
+      "tag": "0072_company_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798258836588,
+      "tag": "0073_member_names_update_person",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798258896588,
+      "tag": "0074_dashboard_layouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798258956588,
+      "tag": "0075_repair_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798311251681,
+      "tag": "0076_notifications",
       "breakpoints": true
     }
   ]

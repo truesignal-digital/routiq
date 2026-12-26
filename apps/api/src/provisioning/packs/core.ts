@@ -66,6 +66,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
         "update-asset-details",
         "release-asset-to-service",
         "register-person",
+        "update-person",
         "reopen-activity",
         "assign-asset",
       ],
@@ -86,7 +87,17 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // which the Administrators change too (ADR-0013, #711). Modules and
     // presets are platform-scope commands a vendor operator runs (ADR-0005),
     // so no tenant role has a rule for them.
-    ...wildcard(["update-approval-threshold", "set-summary-schedule"], COMPANY_SETTINGS_ROLES),
+    ...wildcard(
+      [
+        "update-approval-threshold",
+        "set-summary-schedule",
+        "update-company-details",
+        "set-company-logo",
+        "remove-company-logo",
+        "set-company-theme",
+      ],
+      COMPANY_SETTINGS_ROLES,
+    ),
     ...wildcard(
       [
         "create-category",
@@ -101,6 +112,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ),
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+    ...wildcard(["record-warranty", "end-warranty"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
     // Suppliers (ADR-0016, migration 0053): every role that records expenses
     // creates one, so the picker can add one without leaving the form; the
@@ -124,7 +136,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // Every member changes their own PIN; the handler reads whose from the session.
     ...wildcard(["change-my-pin"], ROLES),
     // The Dashboard's readers keep their own dashboards (#770); the handler reads whose from the session.
-    ...wildcard(["save-my-dashboard", "remove-my-dashboard"], LEDGER_READER_ROLES),
+    ...wildcard(["save-my-dashboard", "remove-my-dashboard", "arrange-my-dashboard"], LEDGER_READER_ROLES),
 
     // Money in: every role that records posts inside the band; above it the
     // entry waits for the chain below. Direction alone posts at any amount,
@@ -140,6 +152,10 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // moves both decisions).
     ...banded(["approve-entry", "reject-entry"], ["FINANCE", "DIRECTOR"], ENTRY_DECISION_BAND),
     ...wildcard(["approve-entry", "reject-entry"], ["DIRECTOR"]),
+    // Paying what is owed (ADR-0019, migration 0075). The cash desk gives and
+    // takes back cash; undoing a payment is Finance's and Direction's.
+    ...wildcard(["record-payment"], ["DIRECTOR", "FINANCE", "CASHIER"]),
+    ...wildcard(["reverse-payment"], ["DIRECTOR", "FINANCE"]),
     ...wildcard(["reverse-entry", "lock-period"], ["FINANCE", "DIRECTOR"]),
     ...wildcard(["reopen-period"], ["DIRECTOR"]),
 
@@ -168,11 +184,14 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ...wildcard(["start-planned-trip"], ["DIRECTOR", "ADMIN", "DRIVER"]),
 
     ...wildcard(["report-issue"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
+    // The workshop's own repair is not the workshop's to send back; the
+    // handler keeps a driver to the vehicles they drive (#885).
+    ...wildcard(["report-repair-not-fixed"], ["DIRECTOR", "ADMIN", "DRIVER"]),
     // Whoever reports may mark a problem safety-critical later; the handler
     // keeps taking the mark off to DIRECTOR and ADMIN (#96).
     ...wildcard(["change-issue-severity"], ["DIRECTOR", "ADMIN", "TECHNICIAN", "DRIVER"]),
     ...wildcard(
-      ["resolve-issue", "dismiss-issue", "complete-work-order", "cancel-work-order"],
+      ["resolve-issue", "dismiss-issue", "take-issue", "complete-work-order", "cancel-work-order"],
       ["DIRECTOR", "ADMIN", "TECHNICIAN"],
     ),
     // An order waits above the same limit as an expense (migration 0066).
@@ -282,6 +301,36 @@ export const corePack: {
       active: true,
       labelFr: "Carte grise",
       labelEn: "Carte grise",
+    },
+    // What suppliers are (#888); the company adds its own from the supplier
+    // form. Mirrored for existing workspaces by migration 0071.
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "GARAGE",
+      active: true,
+      labelFr: "Garage",
+      labelEn: "Garage",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "FUEL_STATION",
+      active: true,
+      labelFr: "Station-service",
+      labelEn: "Fuel station",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "PARTS_SELLER",
+      active: true,
+      labelFr: "Vendeur de pièces",
+      labelEn: "Parts seller",
+    },
+    {
+      kind: "SUPPLIER_TYPE",
+      code: "OTHER",
+      active: true,
+      labelFr: "Autre",
+      labelEn: "Other",
     },
     {
       kind: "EXPENSE_CATEGORY",

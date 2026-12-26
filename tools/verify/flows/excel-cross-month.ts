@@ -2,7 +2,9 @@ import path from "node:path";
 import { commandAs, francs } from "../arrange.js";
 import type { DriveScript } from "../browser.js";
 import { apiEntries } from "../entries.js";
+import { openListActions } from "../list-toolbar.js";
 import { checkXlsx, downloadExport, exportDir } from "../xlsx.js";
+import { panelStep } from "../report-problem.js";
 
 /**
  * #750, a cancellation that lands in a later month, on VH001 as Finance. Locks
@@ -69,7 +71,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
   await panel.waitFor();
   await quiet();
   const cancel = t("Annuler l'écriture", "Cancel entry");
-  await panel.getByRole("button", { name: cancel, exact: true }).click();
+  await (await panelStep({ page, t }, panel, cancel)).click();
   const form = page.getByRole("dialog").filter({ has: page.getByRole("radio") });
   await form.getByRole("radio", { name: t("Saisie en double", "Entered twice") }).click();
   await form.getByRole("button", { name: cancel, exact: true }).click();
@@ -100,10 +102,13 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
   const exportMonth = async (month: string) => {
     const totals = await postedIn(month);
     await nav(`/assets/${truck.id}/money?period=${month}`);
-    const button = page.locator("[data-slot='entries-export']").first();
-    await button.waitFor();
     await quiet();
-    await shot(`export-${month}`, { caption: `VH001 · ${monthName(month)}: Export to Excel`, highlight: button });
+    // The full-page picture resizes the page, which closes an open menu: take it first.
+    await shot(`export-${month}`, {
+      caption: `VH001 · ${monthName(month)}: Export to Excel`,
+      highlight: page.locator("[data-slot='list-actions']").filter({ visible: true }).first(),
+    });
+    const button = (await openListActions(page)).getByRole("menuitem", { name: t("Exporter vers Excel", "Export to Excel") });
     const got = await downloadExport(page, button, t("Préparation du fichier…", "Preparing the file…"), (suggested) =>
       path.join(dir, `${account.username}-${lang}-${suggested}`),
     );
@@ -115,6 +120,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     const books = (await apiEntries(apiGet, `${search}&view=books`)).length;
     const { report, command } = await checkXlsx(got.file, {
       lang,
+      presets: ["TRUCKING"],
       entriesRows: rows,
       booksRows: books,
       expense: totals.expenseMinor,
@@ -131,12 +137,12 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
 
   const later = await exportMonth(laterMonth);
   const cancellationWord = t(`Annulation de l'écriture ${repair.entryNumber}`, `Cancellation of entry ${repair.entryNumber}`);
-  const cancellationRow = later.entries.find((row) => row.K === cancellationWord);
+  const cancellationRow = later.entries.find((row) => row.L === cancellationWord);
   log(`${laterMonth} file, cancellation row: ${JSON.stringify(cancellationRow ?? null)}`);
   if (cancellationRow === undefined) wrong.push(`the ${laterMonth} file has no row with Status "${cancellationWord}"`);
   else {
-    if (cancellationRow.H !== -repair.amountMinor) wrong.push(`the cancellation row's Amount is ${String(cancellationRow.H)}, not −${repair.amountMinor}`);
-    if (cancellationRow.J !== -repair.amountMinor) wrong.push(`the cancellation row's In totals is ${String(cancellationRow.J)}, not −${repair.amountMinor}`);
+    if (cancellationRow.I !== -repair.amountMinor) wrong.push(`the cancellation row's Amount is ${String(cancellationRow.I)}, not −${repair.amountMinor}`);
+    if (cancellationRow.K !== -repair.amountMinor) wrong.push(`the cancellation row's In totals is ${String(cancellationRow.K)}, not −${repair.amountMinor}`);
   }
   if (later.check.B11?.value !== e1) wrong.push(`the ${laterMonth} Check B11 is ${String(later.check.B11?.value)}, E1 is ${e1}`);
   const b15 = later.check.B15?.formula ?? "";
@@ -148,8 +154,8 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
   log(`${repairMonth} file, repair row: ${JSON.stringify(repairRow ?? null)}`);
   if (repairRow === undefined) wrong.push(`the ${repairMonth} file has no row for ${repair.entryNumber}`);
   else {
-    if (repairRow.K !== cancelledWord) wrong.push(`the repair row's Status is "${String(repairRow.K)}", not "${cancelledWord}"`);
-    if (repairRow.J !== repair.amountMinor) wrong.push(`the repair row's In totals is ${String(repairRow.J)}, not ${repair.amountMinor}`);
+    if (repairRow.L !== cancelledWord) wrong.push(`the repair row's Status is "${String(repairRow.L)}", not "${cancelledWord}"`);
+    if (repairRow.K !== repair.amountMinor) wrong.push(`the repair row's In totals is ${String(repairRow.K)}, not ${repair.amountMinor}`);
   }
 
   if (wrong.length > 0) throw new Error(`the cross-month export is wrong: ${wrong.join(" | ")}`);

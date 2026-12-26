@@ -44,35 +44,31 @@ describe("ThemeToggle", () => {
   it("offers the three modes and marks the active one", () => {
     renderToggle(<ThemeToggle />);
 
-    const options = screen.getAllByRole("button");
-    expect(options.map((option) => option.textContent)).toEqual([
+    const options = screen.getAllByRole("radio");
+    expect(options.map((option) => option.closest("label")?.textContent)).toEqual([
       "Light",
       "Dark",
       "Same as this device",
     ]);
-    expect(screen.getByRole("button", { name: "Same as this device" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByRole("radio", { name: "Same as this device" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("darkens the document and remembers the choice", async () => {
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
 
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.style.colorScheme).toBe("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByRole("radio", { name: "Dark" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("goes back to light", async () => {
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
-    await userEvent.click(screen.getByRole("button", { name: "Light" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
 
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
@@ -82,10 +78,10 @@ describe("ThemeToggle", () => {
     stubSystemPreference(true);
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Light" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: "Same as this device" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Same as this device" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -93,7 +89,7 @@ describe("ThemeToggle", () => {
     await i18n.changeLanguage("fr-CM");
     renderToggle(<ThemeToggle />);
 
-    expect(screen.getAllByRole("button").map((option) => option.textContent)).toEqual([
+    expect(screen.getAllByRole("radio").map((option) => option.closest("label")?.textContent)).toEqual([
       "Clair",
       "Sombre",
       "Comme cet appareil",

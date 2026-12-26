@@ -1,23 +1,5 @@
-import { Children, useEffect, useState, type ReactNode } from "react";
-
-const WIDE = "(min-width: 1024px)";
-
-/**
- * Read on a change only, never on a redraw: the browser reports a passing
- * width while it resizes, and dealing the blocks out again closes the window
- * one of them has open.
- */
-function useIsWide(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE);
-    const read = () => setWide(query.matches);
-    query.addEventListener("change", read);
-    read();
-    return () => query.removeEventListener("change", read);
-  }, []);
-  return wide;
-}
+import { Children, type ReactNode } from "react";
+import { useIsWide } from "@/hooks/use-is-wide.js";
 
 /**
  * Blocks in the order a phone reads them. A computer deals them out left,
