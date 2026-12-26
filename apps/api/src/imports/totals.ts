@@ -98,9 +98,9 @@ export function totalOf(
   type Line = (typeof lines)[number];
 
   const step = (why: TotalStepReason, some: readonly Line[], part: (line: Line) => number): TotalStep[] => {
-    const parts = some.flatMap((line) => (part(line) === 0 ? [] : [{ sheet: line.row.sheet, line: line.row.line, amount: tidySum(part(line)) }]));
+    const parts = some.flatMap((line) => (part(line) === 0 ? [] : [{ sheet: line.row.sheet, line: line.row.line, amount: part(line) }]));
     const amount = tidySum(parts.reduce((sum, one) => sum + one.amount, 0));
-    return parts.length === 0 ? [] : [{ why, amount, rows: parts.length, lines: parts.slice(0, LINES_NAMED) }];
+    return parts.length === 0 ? [] : [{ why, amount, rows: parts.length, lines: parts.slice(0, LINES_NAMED).map((one) => ({ ...one, amount: tidySum(one.amount) })) }];
   };
   const sum = (some: readonly Line[], part: (line: Line) => number = (line) => line.best) =>
     tidySum(some.reduce((total, line) => total + part(line), 0));

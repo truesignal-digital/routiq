@@ -128,6 +128,14 @@ describe("litres", () => {
     expect(lines).toMatchObject([{ line: 2, amount: -39.735 }]);
   });
 
+  it("adds the rows up before it rounds, so the steps lead from one total to the other", () => {
+    const written: Record<number, string> = { 2: "10,0004", 3: "10,0003" };
+    const { total } = run({ change: (row) => (written[row.line] === undefined ? {} : { corrections: { litres: written[row.line] ?? "" } }) });
+    const [sheet] = total("litres")?.sheets ?? [];
+    expect(sheet?.toReady).toMatchObject([{ why: "TO_FIX", amount: -20.001, rows: 2 }]);
+    expect(((sheet?.file ?? 0) - 20.001).toFixed(3)).toBe(sheet?.ready.toFixed(3));
+  });
+
   it("adds decimals up without a trace of the arithmetic", () => {
     const { total } = run({ change: (row) => ({ corrections: { litres: row.line % 2 === 0 ? "0,1" : "0,2" } }) });
     expect(total("litres")?.ready).toBe(6);
