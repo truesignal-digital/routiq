@@ -54,5 +54,5 @@ it("never preloads a screen the role cannot see (#497)", async () => {
 });
 
 it("never preloads a screen whose module is off", async () => {
-  expect(await preloadedAs("DIRECTOR", ["ASSETS"])).toEqual(["/assets", "/more/suppliers", "/more/people", "/more/company"]);
+  expect(await preloadedAs("DIRECTOR", ["ASSETS"])).toEqual(["/assets", "/forms", "/more/suppliers", "/more/people", "/more/company"]);
 });
