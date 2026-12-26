@@ -22,6 +22,7 @@ export const assetsManifest: WebModuleManifest = {
   historyKinds: ["READINGS"],
   fields: [],
   pageTabs: [],
+  vehicleCard: lazyScreen(() => import("../../assets/codes/VehicleCodeCard.js"), "VehicleCodeCard"),
   actions: { reading: { form: lazyScreen(() => import("../../assets/ReadingForm.js"), "ReadingForm") } },
   importKinds: {
     VEHICLES: { icon: Truck, listPath: "/assets/list", recordPath: (id) => `/assets/${id}` },

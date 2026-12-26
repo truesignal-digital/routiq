@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workspaceSlug } from "../auth.js";
 import { commandEnvelope } from "../envelope.js";
 import { branchCode, branchName } from "./branch-fields.js";
 import { TEMPLATE_CODES } from "../templates.js";
@@ -31,7 +32,7 @@ const legacyProvisionedUser = provisionedUser.extend({ role: legacyRoleInput });
 export const provisionWorkspacePayload = z.strictObject({
   workspace: z.strictObject({
     id: z.uuid(),
-    slug: z.string().min(1).max(80).regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "Slug must be lowercase alphanumeric with hyphens, no leading/trailing hyphens"),
+    slug: workspaceSlug,
     name: z.string().min(1),
     defaultCurrency: z.enum(["XAF"]).optional().default("XAF"),
     timezone: z.string().optional().default("Africa/Douala"),
@@ -140,7 +141,7 @@ const legacyProvisionedBranch = z.strictObject({
 export const provisionWorkspaceV1Payload = z.strictObject({
   workspace: z.strictObject({
     id: z.uuid(),
-    slug: z.string().min(1).max(80).regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "Slug must be lowercase alphanumeric with hyphens, no leading/trailing hyphens"),
+    slug: workspaceSlug,
     name: z.string().min(1),
     defaultCurrency: z.enum(["XAF"]).optional().default("XAF"),
     timezone: z.string().optional().default("Africa/Douala"),

@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 885617,
+    "ceiling": 896796,
     "raises": [
       {
         "date": "2026-10-06",
@@ -423,15 +423,21 @@
         "reason": "Fuel litres (#766): the litres field, the fuel type and tank size on the vehicle form, and litres per 100 km on the Money tab, +2,960 B gzip across all screens. Loading one language at a time (#602) is the planned saving"
       },
       {
-        "date": "2026-12-26",
+        "date": "2026-12-25",
         "from": 867233,
-        "to": 885617,
+        "to": 878660,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 878660,
+        "to": 896796,
         "reason": "Vehicle import (#919): seven import screens and their fr/en words in place of the old browser import, loaded only when someone opens Import"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 24576,
+    "ceiling": 24866,
     "raises": [
       {
         "date": "2026-10-06",
@@ -546,11 +552,17 @@
         "from": 24066,
         "to": 24576,
         "reason": "The simpler pages and the Action dialog add their own utility classes; the script shrinks by more than the styles grow. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 24576,
+        "to": 24866,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 318018,
+    "ceiling": 319463,
     "raises": [
       {
         "date": "2026-10-06",
@@ -919,10 +931,16 @@
         "reason": "Fuel litres (#766): the litres, fuel type and tank size contracts and their fr/en strings load with the first screen, +740 B gzip, about 4 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
       },
       {
-        "date": "2026-12-26",
+        "date": "2026-12-25",
         "from": 317007,
-        "to": 318018,
-        "reason": "Vehicle import (#919): the import error texts, the labels of its six commands and its two routes load with the first screen, about 5 ms on a pilot phone. The words and checks of the import pages load with those pages, which took 8.3 kB off"
+        "to": 318850,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 318850,
+        "to": 319463,
+        "reason": "Vehicle import (#919): the import error texts, the labels of its six commands and its two routes load with the first screen, about 3 ms on a pilot phone. The words and checks of the import pages load with those pages"
       }
     ]
   }

@@ -2,8 +2,10 @@ import {
   assetLifecycleStatuses,
   type AssetLifecycleStatus,
   type AssetAvailabilityFilter,
+  type AssetCodes,
   type AssetListItem,
   type AssetListResponse,
+  type AssetLookup,
   type AssetOverview,
   type AssetSummary,
 } from "@routiq/contracts";
@@ -28,6 +30,12 @@ export type AssetSummaryParams = Omit<
   AssetListParams,
   "status" | "attention" | "availability" | "sort" | "cursor" | "limit"
 >;
+
+/** One vehicle, one branch, or everything the member reaches. */
+export interface AssetCodesParams {
+  assetId?: string;
+  branchId?: string;
+}
 
 export type { AssetListResponse, AssetOverview, AssetSummary };
 
@@ -116,6 +124,43 @@ export async function fetchAssetOverview(
   return body;
 }
 
+export async function fetchAssetCodes(
+  token: string,
+  params: AssetCodesParams = {},
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AssetCodes> {
+  const query = new URLSearchParams(Object.entries(params));
+  const body = await readJson(
+    `/v1/assets/codes${query.size === 0 ? "" : `?${query}`}`,
+    token,
+    "ASSET_CODES",
+    signal,
+    fetchImpl,
+  );
+
+  if (!isAssetCodes(body)) throw new Error("ASSET_CODES_INVALID_RESPONSE");
+  return body;
+}
+
+export async function fetchAssetLookup(
+  token: string,
+  number: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AssetLookup> {
+  const body = await readJson(
+    `/v1/assets/lookup?${new URLSearchParams({ number })}`,
+    token,
+    "ASSET_LOOKUP",
+    signal,
+    fetchImpl,
+  );
+
+  if (!isAssetLookup(body)) throw new Error("ASSET_LOOKUP_INVALID_RESPONSE");
+  return body;
+}
+
 /**
  * Structural checks over the contract's own types: enough to catch a superseded
  * envelope or a dropped field, without re-policing formats the server owns.
@@ -152,6 +197,29 @@ function isAssetListItem(value: unknown): value is AssetListItem {
 }
 
 /** A tile owned by a module that is off is null, never a missing key read as zero. */
+function isAssetCodes(value: unknown): value is AssetCodes {
+  if (!isRecord(value)) return false;
+  const codes = value["codes"];
+  return codes === null || (Array.isArray(codes) && codes.every(isAssetCode));
+}
+
+function isAssetCode(value: unknown): boolean {
+  return isNamedVehicle(value) && isRecord(value) && typeof value["address"] === "string";
+}
+
+function isAssetLookup(value: unknown): value is AssetLookup {
+  return isRecord(value) && Array.isArray(value["vehicles"]) && value["vehicles"].every(isNamedVehicle);
+}
+
+function isNamedVehicle(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "string" &&
+    typeof value["assetCode"] === "string" &&
+    nullableString(value["registrationNumber"])
+  );
+}
+
 export function isAssetOverview(value: unknown): value is AssetOverview {
   if (!isRecord(value)) return false;
   const counted = (bucket: unknown) => bucket === null || (isRecord(bucket) && isCount(bucket["count"]));

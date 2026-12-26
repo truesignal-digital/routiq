@@ -49,6 +49,10 @@ describe("module manifests", () => {
     expect(moduleManifest("INVENTORY").requires).toEqual(["ASSETS", "FINANCE"]);
   });
 
+  it("keep only Vehicles on for every company (ADR-0020)", () => {
+    expect(MODULE_MANIFESTS.filter((m) => m.alwaysOn).map((m) => m.code)).toEqual(["ASSETS"]);
+  });
+
   it("derive the off-by-default list from the preset defaults", () => {
     expect(MODULES_OFF_BY_DEFAULT).toEqual(["SCHEDULING", "INVENTORY", "PURCHASING"]);
     expect(isModuleOn("INVENTORY", undefined)).toBe(false);
@@ -129,6 +133,23 @@ describe("moduleManifestProblems", () => {
       "MAINTENANCE is on by default but requires FINANCE, which is off by default",
     ]);
   });
+
+  it("names an always-on module that starts off or needs one that can go off", () => {
+    const off = { TRUCKING: false, PASSENGER_TRANSPORT: false };
+    expect(
+      moduleManifestProblems(
+        [
+          manifest({ code: "ASSETS", alwaysOn: true, presetDefaults: off }),
+          manifest({ code: "FINANCE" }),
+          manifest({ code: "MAINTENANCE", alwaysOn: true, requires: ["FINANCE"] }),
+        ],
+        codes,
+      ),
+    ).toEqual([
+      "ASSETS is always on but off by default",
+      "MAINTENANCE is always on but requires FINANCE, which can be turned off",
+    ]);
+  });
 });
 
 describe("moduleToggleRefusal", () => {
@@ -148,6 +169,13 @@ describe("moduleToggleRefusal", () => {
       metadata: { module: "SCHEDULING", requires: ["ACTIVITIES"] },
     });
     expect(moduleToggleRefusal("SCHEDULING", true, on("ACTIVITIES"))).toBeUndefined();
+  });
+
+  it("never lets Vehicles go off, and lets it come back on", () => {
+    const refused = { code: "MODULE_ALWAYS_ON", metadata: { module: "ASSETS" } };
+    expect(moduleToggleRefusal("ASSETS", false, on(...TOGGLEABLE_MODULE_CODES))).toEqual(refused);
+    expect(moduleToggleRefusal("ASSETS", false, on("ASSETS"))).toEqual(refused);
+    expect(moduleToggleRefusal("ASSETS", true, on())).toBeUndefined();
   });
 
   it("lets Maintenance go off and on whatever else is on", () => {

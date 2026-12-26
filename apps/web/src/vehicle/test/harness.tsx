@@ -6,9 +6,11 @@ import type {
   ActivityDetail,
   ActivityListItem,
   AssetAttentionItem,
+  AssetCode,
   AssetDetail,
   AssetDocumentRead,
   AssetFinanceResponse,
+  AssetLookup,
   FinancialEntryDetail,
   FinancialEntryListItem,
   FleetUsageResponse,
@@ -40,6 +42,10 @@ export interface VehicleScenario {
    * bearer token (`role` for the session the harness opens with).
    */
   members?: Record<string, Role>;
+  /** Open with nobody signed in, as a code scanned with the phone's camera does. */
+  signedOut?: boolean;
+  /** Someone else set the member's PIN: sign-in and `/v1/me` ask for a new one until `change-my-pin`. */
+  pinChangeRequired?: boolean;
   modules?: ModuleCode[];
   principalType?: PrincipalType;
   /** The workspace's time zone `/v1/me` names; the fixture's Douala otherwise. */
@@ -68,6 +74,10 @@ export interface VehicleScenario {
   candidatesStatus?: number;
   /** The list of possible assigned drivers answers only once this settles. */
   candidatesHeld?: Promise<unknown>;
+  /** `/v1/assets/codes`; null is a server without a public address. */
+  codes?: AssetCode[] | null;
+  /** What `/v1/assets/lookup` answers for a typed number; a number is an HTTP status. */
+  lookup?: (number: string | null) => AssetLookup["vehicles"] | number;
   finance?: (periodCode: string | null) => AssetFinanceResponse;
   /** The fleet's month; unanswered, the page leaves out what it would say. */
   usage?: FleetUsageResponse;
@@ -102,6 +112,11 @@ export interface Recorded {
   commands: Array<{ name: string; body: CommandBody }>;
 }
 
+/** A vehicle's code as the server answers it, on an address the browser is not on. */
+export function printedCode({ id, assetCode, registrationNumber }: Omit<AssetCode, "address">): AssetCode {
+  return { id, assetCode, registrationNumber, address: `https://fleet.example.test/assets/${id}?company=vehicle-test` };
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
@@ -127,6 +142,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   }));
   const vehicle = scenario.asset ?? assetFixture();
   let assetReadCount = 0;
+  let pinChangeRequired = scenario.pinChangeRequired === true;
 
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
@@ -138,6 +154,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       const name = decodeURIComponent(p.slice("/v1/commands/".length));
       const body = JSON.parse(String(init?.body)) as CommandBody;
       recorded.commands.push({ name, body });
+      if (name === "change-my-pin") pinChangeRequired = false;
       const answer = scenario.command?.(name, body) ?? {
         status: 200,
         body: {
@@ -162,7 +179,11 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       if (scenario.members?.[username] === undefined) {
         return json({ error: { code: "INVALID_CREDENTIALS" } }, 401);
       }
-      return json({ token: `token-${username}`, expiresAt: "2099-01-01T00:00:00.000Z" });
+      return json({
+        token: `token-${username}`,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
+      });
     }
     if (p === "/v1/me") {
       const bearer = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "");
@@ -170,6 +191,7 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return json({
         ...me(member ?? scenario.role, scenario.modules ?? ALL_MODULES),
         principalType: scenario.principalType ?? "HUMAN",
+        ...(pinChangeRequired ? { pinChangeRequired } : {}),
         ...(scenario.timezone === undefined ? {} : { timezone: scenario.timezone }),
       });
     }
@@ -187,6 +209,13 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
       return scenario.assetStatus === undefined
         ? json(read)
         : json({ error: { code: "REFERENCE_NOT_FOUND" } }, scenario.assetStatus);
+    }
+    if (p === "/v1/assets/codes") {
+      return json({ codes: scenario.codes === undefined ? [printedCode(vehicle)] : scenario.codes });
+    }
+    if (p === "/v1/assets/lookup") {
+      const found = scenario.lookup?.(url.searchParams.get("number")) ?? [];
+      return typeof found === "number" ? json({}, found) : json({ vehicles: found });
     }
     if (p === `/v1/assets/${ASSET_ID}/attention`) {
       await scenario.attentionHeld;
@@ -272,7 +301,9 @@ export async function openVehicle(path: string, scenario: VehicleScenario) {
   });
 
   await i18n.changeLanguage(scenario.locale ?? "en");
-  sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  if (scenario.signedOut !== true) {
+    sessionStore.save({ ...identity, token: "vehicle-test-token", expiresAt: "2099-01-01T00:00:00Z" });
+  }
   // Reads that set their own `retry` still retry here, but without the backoff.
   const client = new QueryClient({
     defaultOptions: {

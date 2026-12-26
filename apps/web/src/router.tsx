@@ -19,6 +19,7 @@ import {
   PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
+  workspaceSlug,
 } from "@routiq/contracts";
 import { sessionStore } from "./auth/store.js";
 import { LoginScreen } from "./screens/LoginScreen.js";
@@ -48,6 +49,7 @@ import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
  * and search validation run before a screen's code arrives.
  */
 const AssetRegisterScreen = lazyScreen(() => import("./screens/AssetRegisterScreen.js"), "AssetRegisterScreen");
+const AssetCodesScreen = lazyScreen(() => import("./assets/codes/AssetCodesScreen.js"), "AssetCodesScreen");
 // The Trucks page's frame, its Overview and its list load as one chunk, like
 // the Money tabs (#664); the Documents tab is the Documents module's own file.
 const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFrame");
@@ -199,10 +201,13 @@ interface ReadArgs {
   location: { pathname: string };
 }
 
+/** Where to go once signed in with one's own PIN; `appPage` decides what is accepted. */
+const afterSignInSearch = z.object({ redirect: z.string().optional().catch(undefined) });
+
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
-  validateSearch: z.object({ redirect: z.string().optional() }),
+  validateSearch: afterSignInSearch,
   beforeLoad: () => {
     if (sessionStore.getActive()) throw redirect({ to: "/" });
   },
@@ -213,8 +218,9 @@ const loginRoute = createRoute({
 const choosePinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/choose-pin",
-  beforeLoad: () => {
-    if (!sessionStore.getActive()) throw redirect({ to: "/login" });
+  validateSearch: afterSignInSearch,
+  beforeLoad: ({ search }) => {
+    if (!sessionStore.getActive()) throw redirect({ to: "/login", search });
   },
   component: ChoosePinScreen,
 });
@@ -228,7 +234,7 @@ const appRoute = createRoute({
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
     // Before any loader starts a read the API would refuse (PIN_CHANGE_REQUIRED).
-    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin" });
+    if (session.pinChangeRequired) throw redirect({ to: "/choose-pin", search: { redirect: location.href } });
   },
   loader: ({ context, location }) =>
     import("./shell/shell-loader.js").then(({ loadShell }) => loadShell(context.queryClient, location.href)),
@@ -372,6 +378,14 @@ const assetsImportRoute = createRoute({
   },
 });
 
+const assetsCodesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/assets/codes",
+  loader: (args) => startReads(args, () => LOADERS.assets().then((load) => load.assetCodes(args))),
+  pendingComponent: ScreenPending,
+  component: AssetCodesScreen,
+});
+
 /**
  * The vehicle workspace: the page is the vehicle, its sections are child
  * routes, and everything a link should reproduce lives in the URL — the record
@@ -382,6 +396,8 @@ const assetDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/assets/$assetId",
   validateSearch: z.object({
+    /** The company a printed code names (#768). The router reads an all-digit one as a number. */
+    company: z.union([workspaceSlug, z.number()]).optional().catch(undefined),
     panel: z.string().regex(PANEL_PATTERN).optional().catch(undefined),
     period: z
       .string()
@@ -878,9 +894,10 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute.addChildren([indexRoute, dashboardTodoRoute, dashboardVehiclesRoute, dashboardBranchesRoute, myDashboardsRoute]),
     assetsRoute.addChildren([assetsOverviewRoute, assetsListRoute, assetsDocumentsRoute]),
-    // Before the $assetId route, or "new" and "import" read as an asset id.
+    // Before the $assetId route, or "new", "import" and "codes" read as an asset id.
     assetsNewRoute,
     assetsImportRoute,
+    assetsCodesRoute,
     assetDetailRoute.addChildren([
       vehicleNowRoute,
       vehicleMaintenanceRoute,
@@ -1001,6 +1018,7 @@ export const SCREENS_BY_USE = [
   AssetRegisterScreen,
   ImportsScreen,
   ImportScreen,
+  AssetCodesScreen,
   MySettingsScreen,
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,
@@ -1026,10 +1044,10 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await screen.preload();
   }
-  const { actionForms } = await import("./modules/app-shell.js").catch(() => ({ actionForms: [] }));
-  for (const form of actionForms) {
+  const { parts } = await import("./modules/app-shell.js").catch(() => ({ parts: [] }));
+  for (const part of parts) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
-    await form.preload();
+    await part.preload();
   }
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));

@@ -145,6 +145,8 @@ export interface WebModuleManifest {
    * kind only by its code.
    */
   importKinds?: Partial<Record<ImportKindCode, ImportKindPages>> | undefined;
+  /** A card at the end of the vehicle's Details tab. It reads the vehicle from the vehicle context. */
+  vehicleCard?: LazyScreen | undefined;
 }
 
 export interface ImportKindPages {
@@ -237,6 +239,13 @@ export function importKindPages(kind: ImportKindCode): ImportKindPages | undefin
   return CORE_IMPORT_KINDS[kind];
 }
 
+/** The Details cards of the modules that are on. */
+export function moduleVehicleCards(enabledModules: readonly ModuleCode[]): { code: ToggleableModuleCode; Card: LazyScreen }[] {
+  return installed.flatMap(({ code, vehicleCard }) =>
+    vehicleCard !== undefined && enabledModules.includes(code) ? [{ code, Card: vehicleCard }] : [],
+  );
+}
+
 /** What an Action choice opens; undefined when no installed module answers it. */
 export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
   for (const manifest of installed) {
@@ -246,11 +255,12 @@ export function moduleAction(key: ActionChoiceKey): ActionOpens | undefined {
   return undefined;
 }
 
-/** The code of every form the Action list opens, for the background fetch. */
-export function moduleActionForms(): LazyScreen<ActionFormProps>[] {
-  return installed.flatMap((manifest) =>
-    Object.values(manifest.actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
-  );
+/** Every form the Action list opens and every vehicle card, for the background fetch of their code. */
+export function moduleParts(): Pick<LazyScreen, "preload">[] {
+  return installed.flatMap(({ actions, vehicleCard }) => [
+    ...Object.values(actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
+    ...(vehicleCard === undefined ? [] : [vehicleCard]),
+  ]);
 }
 
 /** Every module's sidebar rows, each with its owner as `module`. */
