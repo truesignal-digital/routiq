@@ -253,6 +253,20 @@ async function resetDemoWorkspace(slug: string): Promise<boolean> {
     await tx
       .delete(schema.backgroundJobs)
       .where(eq(schema.backgroundJobs.workspaceId, workspace.id));
+    // A row names the command that read it, and is named by the command that saved it.
+    await tx
+      .update(schema.commands)
+      .set({ importRowId: null })
+      .where(eq(schema.commands.workspaceId, workspace.id));
+    await tx
+      .delete(schema.importRows)
+      .where(eq(schema.importRows.workspaceId, workspace.id));
+    await tx
+      .delete(schema.importSheets)
+      .where(eq(schema.importSheets.workspaceId, workspace.id));
+    await tx
+      .delete(schema.imports)
+      .where(eq(schema.imports.workspaceId, workspace.id));
     await tx
       .delete(schema.noteAcknowledgements)
       .where(eq(schema.noteAcknowledgements.workspaceId, workspace.id));

@@ -5,8 +5,9 @@ import { ErrorBanner } from "@/components/error-banner.js";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCount } from "@/lib/format.js";
-import { cn } from "@/lib/utils";
 import { importKindPages } from "@/modules/manifest.js";
+import { SideBySide } from "./SideBySide.js";
+import { notNeeded } from "./steps.js";
 import type { ImportWords } from "./words.js";
 
 /** What the server is doing, then what it did, counted from the records themselves beside what was agreed. */
@@ -44,14 +45,15 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
   const stopped = run.state === "STOPPED";
   const pages = importKindPages(record.kind);
   const left = counts.ready + counts.toFix;
+  const others = notNeeded(t, counts);
   const lines =
     result === undefined
       ? []
       : [
-          { key: "records", label: t("imports.result.records"), agreed: formatCount(result.agreedRecords), saved: formatCount(result.records), same: result.agreedRecords === result.records },
+          { key: "records", label: t("imports.result.records"), left: formatCount(result.agreedRecords), right: formatCount(result.records), wrong: result.agreedRecords !== result.records },
           ...Object.entries(result.agreedTotals).map(([field, agreed]) => {
             const saved = result.totals[field] ?? 0;
-            return { key: field, label: words.field(field), agreed: words.value(field, agreed), saved: words.value(field, saved), same: agreed === saved };
+            return { key: field, label: words.field(field), left: words.value(field, agreed), right: words.value(field, saved), wrong: agreed !== saved };
           }),
         ];
   const step = (name: "rows" | "check") => ({ to: "/more/import/$importId", params: { importId: record.id }, search: { step: name } }) as const;
@@ -67,28 +69,18 @@ export function RunResult({ record, words }: { record: ImportResponse; words: Im
           <p>{t(`imports.kinds.${record.kind}.saved`, { count: result?.records ?? run.done })}</p>
           {stopped && <p>{t("imports.result.stoppedBody", progress)}</p>}
           {lines.length > 0 && (
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border text-muted-foreground">
-                  <th className="py-1.5 text-start font-normal" />
-                  <th className="px-2 py-1.5 text-end font-normal">{t("imports.result.agreed")}</th>
-                  <th className="py-1.5 text-end font-normal">{t("imports.result.saved")}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {lines.map((line) => (
-                  <tr key={line.key} data-result={line.key} className="border-b border-border last:border-0">
-                    <th scope="row" className="py-2 text-start font-normal">{line.label}</th>
-                    <td className="px-2 py-2 text-end">{line.agreed}</td>
-                    <td className={cn("py-2 text-end font-semibold", !line.same && "text-destructive")}>{line.saved}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <SideBySide
+              title={t("imports.result.compared")}
+              left={t("imports.result.agreed")}
+              right={t("imports.result.saved")}
+              hook="result"
+              rows={lines}
+            />
           )}
-          {lines.length > 0 && !stopped && <p>{t(lines.every((line) => line.same) ? "imports.result.match" : "imports.result.differ")}</p>}
+          {lines.length > 0 && !stopped && <p>{t(lines.some((line) => line.wrong) ? "imports.result.differ" : "imports.result.match")}</p>}
           {run.refused > 0 && <p>{t("imports.result.refused", { count: run.refused })}</p>}
           {left > 0 && <p>{t("imports.result.remaining", { count: left })}</p>}
+          {others.length > 0 && <p>{t("imports.result.others", { list: others.join(", ") })}</p>}
         </CardContent>
       </Card>
       <div className="flex flex-wrap gap-2">

@@ -18,6 +18,11 @@ function startOf(row: ImportRow, field: ImportField): string {
   return row.original[field.code] ?? (read === undefined ? "" : String(read));
 }
 
+/** Problems are written to follow "Odometer: "; on their own line they start with a capital. */
+function asSentence(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
 /** One line of the file: what it says beside what ROUTIQ will record. Only the cells changed here are sent. */
 export function RowDialog({
   record,
@@ -114,7 +119,7 @@ export function RowDialog({
                   {text === undefined || text === "" ? t("imports.rows.inFileEmpty") : t("imports.rows.inFile", { text })}
                 </p>
               )}
-              {issue !== undefined && <p className="text-xs text-destructive">{words.problem(issue.code)}</p>}
+              {issue !== undefined && typed[field.code] === undefined && <p className="text-xs text-destructive">{asSentence(words.problem(issue.code))}</p>}
               {suggestion !== undefined && value !== suggestion && (
                 <Button
                   type="button"

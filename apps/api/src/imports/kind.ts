@@ -91,8 +91,17 @@ export interface ImportKind<Refs = unknown> {
   questions(input: QuestionInput<Refs>): readonly ImportQuestion[];
   /** The row says, in any column, that the company no longer has this record: asked about, never decided. */
   gone?(cells: readonly string[]): boolean;
-  /** Applies the answers given for the whole file, and rules between fields. `original` is what the file said. */
-  complete(values: FieldValues, context: KindContext<Refs>, original: Readonly<Record<string, string>>): { values: FieldValues; issues: RowIssue[] };
+  /**
+   * Applies the answers given for the whole file, and rules between fields.
+   * `original` is what the file said; `unread` names the fields whose value
+   * could not be read, already a problem of their own.
+   */
+  complete(
+    values: FieldValues,
+    context: KindContext<Refs>,
+    original: Readonly<Record<string, string>>,
+    unread: ReadonlySet<string>,
+  ): { values: FieldValues; issues: RowIssue[] };
   /** Two rows with one key in common are the same record. */
   keys(values: FieldValues): readonly string[];
   /** The record that is already in ROUTIQ, or what stands in the way of a new one. */

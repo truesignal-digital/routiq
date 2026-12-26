@@ -145,6 +145,32 @@ describe("a CSV exported from Excel", () => {
     expect(result.line(2)).toMatchObject({ state: "EXISTING", existingId: "a1" });
     expect(result.counts).toMatchObject({ existing: 1, total: 18 });
   });
+
+  it("asks only about vehicles that are not in ROUTIQ yet, and nothing when none is left", () => {
+    const vehicles = run("02-vehicules-export-excel.csv").rows.flatMap((row, index) =>
+      row.values["registrationNumber"] === undefined
+        ? []
+        : [{ id: `a${index}`, assetCode: `V${index}`, plate: String(row.values["registrationNumber"]), chassis: null }],
+    );
+    expect(vehicles).toHaveLength(18);
+    const some = run("02-vehicules-export-excel.csv", { refs: { existing: vehicles.slice(2) } });
+    expect(some.counts).toMatchObject({ existing: 16 });
+    expect(new Set(some.questions.map((question) => question.rows))).toEqual(new Set([2]));
+    const none = run("02-vehicules-export-excel.csv", { refs: { existing: vehicles } });
+    expect(none.counts).toMatchObject({ existing: 18 });
+    expect(none.questions).toEqual([]);
+  });
+
+  it("names an unreadable purchase date once, and asks for the service day only when there is no date", () => {
+    const answers = { ...answered, "in-service": "SINCE_PURCHASE" };
+    const unreadable = run("02-vehicules-export-excel.csv", { answers });
+    expect(unreadable.line(14)?.issues).toEqual([{ field: "acquisitionDate", code: "UNREADABLE" }]);
+    const emptied = run("02-vehicules-export-excel.csv", {
+      answers,
+      change: (row) => (row.line === 14 ? { corrections: { acquisitionDate: null } } : {}),
+    });
+    expect(emptied.line(14)?.issues).toEqual([{ field: "commissionedOn", code: "REQUIRED" }]);
+  });
 });
 
 describe("the ROUTIQ template", () => {

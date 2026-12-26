@@ -5039,7 +5039,7 @@
       "compare": "Comparez quelques lignes avec votre fichier",
       "inFile": "Dans votre fichier",
       "inRoutiq": "Dans ROUTIQ",
-      "otherLines": "{count, plural, one {# ligne de total ou de note n'est pas une donnée} other {# lignes de total ou de note ne sont pas des données}} : nous ne l'importons pas.",
+      "otherLines": "{count, plural, one {# ligne de total ou de note n'est pas une donnée : elle n'est pas importée} other {# lignes de total ou de note ne sont pas des données : elles ne sont pas importées}}.",
       "nothingReady": "Aucune ligne n'est prête à importer.",
       "blocked": "Terminez d'abord les colonnes et les questions.",
       "ready": "{count, plural, one {# ligne prête} other {# lignes prêtes}}"
@@ -5051,6 +5051,7 @@
       "finished": "Importation terminée",
       "stopped": "L'importation s'est arrêtée",
       "stoppedBody": "{done} lignes sur {total} sont traitées. Rien n'est perdu.",
+      "compared": "Résultat",
       "agreed": "Vous avez confirmé",
       "saved": "Enregistré dans ROUTIQ",
       "records": "Fiches",
@@ -5058,6 +5059,7 @@
       "differ": "ROUTIQ a enregistré moins que ce que vous avez confirmé. Les lignes refusées sont dans l'onglet Lignes.",
       "refused": "{count, plural, one {# ligne a été refusée} other {# lignes ont été refusées}}. Corrigez puis importez de nouveau : rien n'est enregistré deux fois.",
       "remaining": "{count, plural, one {# ligne de ce fichier n'est pas importée} other {# lignes de ce fichier ne sont pas importées}}.",
+      "others": "Lignes non importées : {list}.",
       "resume": "Reprendre l'importation",
       "again": "Importer un autre fichier"
     },

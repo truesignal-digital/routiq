@@ -28,7 +28,9 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
   const navigate = useNavigate();
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(() => ({ state: record.counts.toFix > 0 ? "TO_FIX" : "" }));
   const [opened, setOpened] = useState<ImportRow>();
-  const picked = filterValues["state"] ?? "";
+  const wanted = filterValues["state"] ?? "";
+  // The last row to fix was fixed: an empty list would look like the rows were gone.
+  const picked = isRowState(wanted) && record.counts[COUNT_OF[wanted]] > 0 ? wanted : "";
   const rowsQuery = useImportRows(record.id, isRowState(picked) ? picked : undefined);
   const rows = rowsQuery.data?.pages.flatMap((page) => page.rows) ?? [];
   const running = record.run?.state === "RUNNING";
@@ -160,7 +162,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
           }}
           rowActions={rowActions}
           filters={filters}
-          filterValues={filterValues}
+          filterValues={{ ...filterValues, state: picked }}
           onFilterChange={setFilterValues}
           loadMore={{
             hasNextPage: rowsQuery.hasNextPage,

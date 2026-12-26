@@ -308,7 +308,7 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
 
   gone: (cells) => cells.some((cell) => GONE_WORDS.test(plain(cell))),
 
-  complete(input, { answers, matched, refs }, original) {
+  complete(input, { answers, matched, refs }, original, unread) {
     const values: Record<string, string | number> = { ...input };
     const issues: RowIssue[] = [];
     const plate = text(values, "registrationNumber");
@@ -329,7 +329,7 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
     switch (answers["in-service"]) {
       case "SINCE_PURCHASE":
         if (values["commissionedOn"] === undefined) fill("commissionedOn", text(values, "acquisitionDate"));
-        if (values["commissionedOn"] === undefined) issues.push({ field: "commissionedOn", code: "REQUIRED" });
+        if (values["commissionedOn"] === undefined && !unread.has("acquisitionDate")) issues.push({ field: "commissionedOn", code: "REQUIRED" });
         break;
       case "SINCE_DATE":
         fill("commissionedOn", answers["in-service-date"]);

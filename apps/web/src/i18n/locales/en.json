@@ -4942,7 +4942,7 @@
     "questions": {
       "none": "Your file leaves no question open.",
       "todo": "{count, plural, =0 {Every question is answered} one {# question to answer} other {# questions to answer}}",
-      "rows": "About {rows, plural, one {# row} other {# rows}}.",
+      "rows": "Applies to {rows, plural, one {# row} other {# rows}}.",
       "suggestion": "The file says {date}. Use this date",
       "hidden-rows": {
         "title": "{rows, plural, one {# row is hidden} other {# rows are hidden}} in your Excel file. Import {rows, plural, one {it} other {them}}?",
@@ -5039,7 +5039,7 @@
       "compare": "Compare a few rows with your file",
       "inFile": "In your file",
       "inRoutiq": "In ROUTIQ",
-      "otherLines": "{count, plural, one {# line is a total or a note} other {# lines are totals or notes}}, not a record, and is not imported.",
+      "otherLines": "{count, plural, one {# line is a total or a note, so it is not imported} other {# lines are totals or notes, so they are not imported}}.",
       "nothingReady": "No row is ready to import.",
       "blocked": "Finish the columns and the questions first.",
       "ready": "{count, plural, one {# row ready} other {# rows ready}}"
@@ -5051,6 +5051,7 @@
       "finished": "Import finished",
       "stopped": "The import stopped",
       "stoppedBody": "{done} of {total} rows are handled. Nothing is lost.",
+      "compared": "Result",
       "agreed": "You confirmed",
       "saved": "Saved in ROUTIQ",
       "records": "Records",
@@ -5058,6 +5059,7 @@
       "differ": "ROUTIQ saved less than you confirmed. The refused rows are in the Rows tab.",
       "refused": "{count, plural, one {# row was refused} other {# rows were refused}}. Correct and import again: nothing is saved twice.",
       "remaining": "{count, plural, one {# row of this file is not imported} other {# rows of this file are not imported}}.",
+      "others": "Rows not imported: {list}.",
       "resume": "Continue the import",
       "again": "Import another file"
     },

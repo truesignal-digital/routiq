@@ -1,59 +1,42 @@
 /**
- * Vehicle CSV import (#749). As Direction or Admin: a file whose capacities are
- * grouped by thousands stops before sending; a valid file registers its rows
- * through register-asset with origin CSV_IMPORT; the same file again creates
- * nothing. As any other role: no Import in the list's menu and a closed import page.
+ * A company's own vehicle file, from Excel to the vehicle list (#919, ADR-0021), with the
+ * invented files of apps/api/src/imports/samples. As Direction or Admin: an old .xls is refused
+ * in words; 01-vehicules-flotte.xlsx goes through its columns, questions, rows and check, the
+ * server saves it, and the result is held against expected.json and the vehicle list; the same
+ * file again leads to the import it already has. As any other role: no Import, and a closed page.
  *
- * Needs VH101 and VH102 absent: on a slot that already ran it, `pnpm verify up --reseed` first.
- * Run: pnpm verify drive flow:vehicle-import --role admin --lang en (or --viewport 360x740)
+ * Needs a slot that has not run it: `pnpm verify up --reseed` first.
+ * Run: pnpm verify drive flow:vehicle-import --role admin --lang en (or --viewport 390x844)
  *      pnpm verify drive flow:vehicle-import --role cashier --lang en
  */
-import type { Page } from "playwright-core";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { DriveContext, DriveScript } from "../browser.js";
 import { openListActions } from "../list-toolbar.js";
 
-// The headers of a template downloaded before "Asset class" became "Type": they must still import.
-// French headers, semicolons and a byte-order mark: the shape Excel saves in fr-CM.
-const AMBIGUOUS_CSV = "﻿Code de l'actif;Classe d'actif;Agence;Capacité\nVH201;TRUCK;DLA;30,000\nVH202;TRUCK;DLA;30.000\n";
-const VALID_CSV = [
-  "Asset code,Asset class,Branch,Registration number,Make,Model,Year,Capacity,Capacity unit",
-  "VH101,TRUCK,DLA,LT 101 AA,Renault,Kerax,2019,30,Tonnes",
-  "VH102,TRUCK,Yaoundé,CE 102 BB,Mercedes,Actros,2021,25.5,Tonnes",
-  "",
-].join("\n");
+const SAMPLES = fileURLToPath(new URL("../../../apps/api/src/imports/samples/", import.meta.url));
+const FLEET = "01-vehicules-flotte.xlsx";
 
-const REGISTER_ROUTE = /\/v1\/commands\/register-asset$/;
-
-async function chooseCsv(page: Page, name: string, text: string): Promise<void> {
-  await page.locator("input[type=file]").setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(text, "utf8") });
+/** What this flow reads of `GET /v1/imports/:id`. */
+interface ImportRead {
+  counts: { ready: number; toFix: number; leftOut: number };
+  totals: unknown;
+  questions: { code: string; type: string; answer?: string; options?: { code: string }[] }[];
+  problems: { field: string; words: string; rows: number }[];
+  result?: { records: number; totals: Record<string, number>; agreedTotals: Record<string, number> };
 }
 
-function statusRows(page: Page, status: string) {
-  // A phone shows the same rows as a list, without cells.
-  return page
-    .locator("[data-slot='data-table-row']")
-    .or(page.getByRole("row"))
-    .filter({ has: page.getByText(status, { exact: true }) });
-}
-
-async function registeredCodes(apiGet: DriveContext["apiGet"], search: string): Promise<string[]> {
-  const body = (await apiGet(`/v1/assets?search=${search}`)).body as { items?: { assetCode: string }[] };
-  return (body.items ?? []).map((a) => a.assetCode).filter((code) => code.startsWith(search));
-}
-
-async function closedForRole(ctx: DriveContext): Promise<void> {
-  const { page, nav, quiet, shot, t, log } = ctx;
+async function closedForRole({ page, nav, quiet, shot, t, log, account }: DriveContext): Promise<void> {
   await nav("/assets/list");
   await quiet();
-  if ((await page.locator("[data-slot='list-actions']").count()) !== 0) throw new Error(`${ctx.account.role} has list actions on /assets/list`);
-  log(`${ctx.account.role}: no Import action on /assets/list`);
-  await nav("/assets/import");
+  if ((await page.locator("[data-slot='list-actions']").count()) !== 0) throw new Error(`${account.role} has list actions on /assets/list`);
+  await nav("/more/import");
   await quiet();
   const closed = page.getByText(t("Votre rôle ne permet pas cette action.", "Your role does not allow this action."), { exact: true });
   await closed.waitFor({ state: "visible", timeout: 10_000 });
   if ((await page.locator("input[type=file]").count()) !== 0) throw new Error("the closed import page still offers a file input");
-  log(`${ctx.account.role}: /assets/import shows the closed state`);
-  await shot("import-closed", { caption: "A role that may not register a vehicle finds the import page closed", highlight: closed });
+  log(`${account.role}: no Import on the vehicle list, /more/import closed`);
+  await shot("import-closed", { caption: "A role that may not import finds the page closed", highlight: closed });
 }
 
 const script: DriveScript = async (ctx) => {
@@ -63,100 +46,108 @@ const script: DriveScript = async (ctx) => {
     return;
   }
 
-  const already = await registeredCodes(apiGet, "VH10");
-  if (already.includes("VH101") || already.includes("VH102")) {
-    throw new Error(`VH101/VH102 already exist (${already.join(", ")}); run pnpm verify up --reseed on this slot first`);
-  }
-
-  const registerOrigins: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() !== "POST" || !REGISTER_ROUTE.test(request.url())) return;
-    const body = request.postDataJSON() as { envelope?: { origin?: string } } | null;
-    registerOrigins.push(body?.envelope?.origin ?? "none");
-  });
-  // A function, so the count is read fresh after each step rather than narrowed by the previous check.
-  const sent = () => registerOrigins.length;
+  const expected = (JSON.parse(readFileSync(`${SAMPLES}expected.json`, "utf8")) as Record<string, { vehicles: number }>)[FLEET];
+  const vehicles = expected?.vehicles;
+  if (vehicles === undefined) throw new Error(`expected.json has no count of vehicles for ${FLEET}`);
+  const fleetSize = async () => ((await apiGet("/v1/assets/overview")).body as { total?: number }).total;
+  const choose = (name: string) => page.locator("input[type=file]").setInputFiles(`${SAMPLES}${name}`);
+  const button = (name: string | RegExp) => page.getByRole("button", { name }).filter({ visible: true }).first();
+  const go = async (step: string, name: string) => {
+    await button(name).click();
+    await page.waitForURL(new RegExp(`step=${step}`), { timeout: 15_000 });
+    await quiet();
+  };
+  const next = t("Continuer", "Continue");
 
   await nav("/assets/list");
   await quiet();
   await (await openListActions(page)).getByRole("menuitem", { name: t("Importer", "Import"), exact: true }).click();
-  await page.waitForURL(/\/assets\/import$/, { timeout: 10_000 });
+  await page.waitForURL(/\/more\/import/, { timeout: 10_000 });
   await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
+  await quiet();
+  await shot("import-start", { caption: "Import, opened from the vehicle list" });
 
-  // 1. Thousands grouped with a comma or a point: both rows stop.
-  await chooseCsv(page, "ambiguous.csv", AMBIGUOUS_CSV);
-  const toFix = t("À corriger", "To fix");
-  const unclear = t(
-    "Capacité : nombre ambigu. Écrivez 1500 pour mille cinq cents, ou 1,5 pour un et demi",
-    "Capacity: unclear number. Write 1500 for one thousand five hundred, or 1,5 for one and a half",
-  );
-  await statusRows(page, toFix).first().waitFor({ state: "visible", timeout: 10_000 });
-  const fixRows = statusRows(page, toFix);
-  if ((await fixRows.count()) !== 2) throw new Error(`ambiguous.csv: expected 2 rows "${toFix}", got ${await fixRows.count()}`);
-  // The preview names rows by file line, not by asset code: VH201 is row 2, VH202 row 3.
-  for (const line of ["2", "3"]) {
-    const row = fixRows.filter({
-      has: page.getByText(line, { exact: true }).or(page.getByText(t(`Ligne ${line}`, `Row ${line}`), { exact: true })),
-    });
-    if ((await row.count()) !== 1) throw new Error(`ambiguous.csv: row ${line} is not "${toFix}"`);
-    if ((await row.getByText(unclear).count()) !== 1) throw new Error(`ambiguous.csv: row ${line} does not say "${unclear}"`);
+  // 1. The Excel format of before 2007 is refused with what to do about it.
+  await choose("10-ancien-excel-97.xls");
+  const refused = page.getByRole("alert").filter({ hasText: ".xlsx" });
+  await refused.waitFor({ state: "visible", timeout: 20_000 });
+  log(`10-ancien-excel-97.xls: "${(await refused.innerText()).trim()}"`);
+  await shot("import-old-excel", { caption: "An old Excel file is refused, with what to do about it", highlight: refused });
+
+  // 2. A fleet file as companies keep them.
+  await choose(FLEET);
+  await page.waitForURL(/\/more\/import\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  const importId = /import\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+  const read = async () => (await apiGet(`/v1/imports/${importId}`)).body as ImportRead;
+  await page.locator("[data-column]").first().waitFor({ timeout: 15_000 });
+  await quiet();
+  await shot("import-columns", { caption: "Each column of the file and where it goes; a guess is marked" });
+  await go("questions", next);
+
+  await shot("import-questions", { caption: "What the file leaves open is asked once for the whole file" });
+  const given: Record<string, string> = { "hidden-rows": "INCLUDE", "gone-rows": "INCLUDE", "asset-code": "PLATE", "in-service": "SINCE_PURCHASE" };
+  for (let round = 0; round < 4; round += 1) {
+    const open = (await read()).questions.filter(({ answer }) => answer === undefined);
+    if (open.length === 0) break;
+    for (const question of open) {
+      const card = page.locator(`[data-question="${question.code}"]`);
+      if (question.type === "date") {
+        await card.getByRole("textbox").first().fill("01/12/2026");
+        await page.keyboard.press("Tab");
+        continue;
+      }
+      const wanted = question.options?.findIndex(({ code }) => code === given[question.code]) ?? 0;
+      await card.getByRole("radio").nth(Math.max(wanted, 0)).click();
+    }
+    await shot(`import-answers-${round + 1}`, { caption: "Answered by the person, never ahead of them" });
+    await button(next).click();
+    await quiet();
   }
-  const noRows = page.getByRole("button", { name: t("Aucune ligne à importer", "No rows to import"), exact: true });
-  await noRows.waitFor({ state: "visible", timeout: 5_000 });
-  if (!(await noRows.isDisabled())) throw new Error("the confirm button reads No rows to import but can still be pressed");
-  log(`ambiguous.csv: rows 2 and 3 (VH201, VH202) "${toFix}" with "${unclear}"; confirm reads "No rows to import" and is disabled`);
-  await shot("import-ambiguous", { caption: "30,000 and 30.000 are both marked To fix as an unclear number; nothing can be imported" });
-  if (sent() !== 0) throw new Error(`ambiguous.csv sent ${sent()} register-asset request(s)`);
-  const vh20 = await registeredCodes(apiGet, "VH20");
-  if (vh20.length !== 0) throw new Error(`GET /v1/assets?search=VH20 found ${vh20.join(", ")}`);
-  log("ambiguous.csv: no register-asset request, GET /v1/assets?search=VH20 empty");
-
-  // 2. A valid file: both rows go through register-asset.
-  await page.getByRole("button", { name: t("Choisir un autre fichier", "Choose another file") }).waitFor({ state: "visible" });
-  await chooseCsv(page, "valid.csv", VALID_CSV);
-  const summary = page.getByText(t("2 lignes prêtes, 0 ligne à corriger", "2 rows ready, 0 rows to fix"), { exact: true });
-  await summary.waitFor({ state: "visible", timeout: 10_000 });
-  await shot("import-valid-preview", { caption: "The valid file previews as 2 rows ready, 0 rows to fix", highlight: summary });
-  await page.getByRole("button", { name: t("Importer 2 camions", "Import 2 trucks"), exact: true }).click();
-  const result = page.getByText(
-    t("2 enregistrés, 0 en attente d'approbation, 0 en échec, 0 ligne non envoyée", "2 registered, 0 awaiting approval, 0 failed, 0 rows not sent"),
-    { exact: true },
-  );
-  await result.waitFor({ state: "visible", timeout: 30_000 });
-  if (sent() !== 2) throw new Error(`valid.csv: expected 2 register-asset requests, saw ${sent()}`);
-  const notCsv = registerOrigins.filter((origin) => origin !== "CSV_IMPORT");
-  if (notCsv.length > 0) throw new Error(`valid.csv: register-asset sent with origin ${registerOrigins.join(", ")}, expected CSV_IMPORT on every row`);
-  log(`valid.csv: "${await result.innerText()}" after ${sent()} register-asset requests, origins ${registerOrigins.join(", ")}`);
-  await shot("import-result", { caption: "Two vehicles registered through the same command as the form", highlight: result });
+  if ((await read()).questions.some(({ answer }) => answer === undefined)) throw new Error("a question is still open after four rounds");
+  await page.waitForURL(/step=rows/, { timeout: 15_000 });
   await quiet();
-  const vh10 = await registeredCodes(apiGet, "VH10");
-  if (!vh10.includes("VH101") || !vh10.includes("VH102")) throw new Error(`after import GET /v1/assets?search=VH10 lists ${vh10.join(", ") || "nothing"}`);
 
-  // 3. The same file again: nothing is created twice.
-  await page.getByRole("button", { name: t("Choisir un autre fichier", "Choose another file") }).waitFor({ state: "visible" });
-  await chooseCsv(page, "valid.csv", VALID_CSV);
-  const replayed = statusRows(page, t("Déjà importé", "Already imported"));
-  // The code column is named by the preset vocabulary (Truck code, Code du camion), so match the issue, not the field.
-  const blocked = statusRows(page, toFix).filter({ hasText: t(" : déjà enregistré", ": already registered") });
-  await replayed.or(blocked).first().waitFor({ state: "visible", timeout: 10_000 });
-  await quiet();
-  const replayedCount = await replayed.count();
-  const blockedCount = await blocked.count();
-  log(`valid.csv again: ${replayedCount} row(s) "Already imported", ${blockedCount} row(s) "${toFix}" with "<code>: already registered"`);
-  await shot("import-again", { caption: "The same file again: both vehicles are recognised as already registered" });
-  const confirmAgain = page.getByRole("button", { name: t("Aucune ligne à importer", "No rows to import"), exact: true });
-  if (blockedCount === 2 && (await confirmAgain.count()) === 1) {
-    if (!(await confirmAgain.isDisabled())) throw new Error("second upload: No rows to import can still be pressed");
-  } else if (replayedCount !== 2) {
-    throw new Error(`second upload: expected both rows "Already imported" or "${toFix}" as already registered, got ${replayedCount} and ${blockedCount}`);
+  const before = await read();
+  log(`${FLEET}: ${JSON.stringify(before.counts)}`);
+  await shot("import-rows", { caption: "Rows to fix come first, and the same words are fixed once" });
+  for (const problem of before.problems.filter(({ rows }) => rows > 1)) {
+    const card = page.locator(`[data-problem="${problem.field}:${problem.words}"]`);
+    await card.getByRole("combobox").click();
+    await page.getByRole("option", { name: t("Camion", "Truck"), exact: true }).click();
+    await card.getByRole("button").filter({ hasText: /\d/ }).first().click();
+    await card.waitFor({ state: "detached", timeout: 15_000 });
   }
-  if (sent() !== 2) throw new Error(`second upload sent more register-asset requests: ${sent()} in total`);
-  const after = (await registeredCodes(apiGet, "VH10")).filter((code) => code === "VH101" || code === "VH102");
-  if (after.length !== 2) throw new Error(`after the second upload VH101/VH102 appear ${after.length} times`);
-  log(`after the second upload: VH101/VH102 listed ${after.length} times, register-asset requests still ${sent()}`);
-
-  await nav("/assets");
   await quiet();
+  await shot("import-rows-fixed", { caption: "One answer settled all the rows with the same words" });
+  await go("check", next);
+
+  const checked = await read();
+  log(`before confirming: ${JSON.stringify(checked.counts)}, totals ${JSON.stringify(checked.totals)}`);
+  if (checked.counts.ready !== vehicles) throw new Error(`${checked.counts.ready} rows ready, expected.json says ${vehicles} vehicles`);
+  await shot("import-check", { caption: "The file's own total walked to the total ROUTIQ will save" });
+  const fleetBefore = await fleetSize();
+  await button(new RegExp(`${vehicles}`)).click();
+  await page.waitForURL(/step=result/, { timeout: 15_000 });
+  await shot("import-running", { caption: "The server saves the rows; the page can be closed" });
+  await page.locator("[data-result=records]").waitFor({ timeout: 60_000 });
+  await quiet();
+  await shot("import-result", { caption: "What was saved beside what was confirmed" });
+
+  const done = await read();
+  log(`result: ${JSON.stringify(done.result)}; vehicles before ${JSON.stringify(fleetBefore)}, after ${JSON.stringify(await fleetSize())}`);
+  if (done.result?.records !== vehicles) throw new Error(`${done.result?.records} vehicles saved, expected ${vehicles}`);
+  if (JSON.stringify(done.result.totals) !== JSON.stringify(done.result.agreedTotals)) throw new Error("the saved total is not the confirmed total");
+
+  // 3. The same file again leads to the import it already has.
+  await nav("/more/import");
+  await page.locator("input[type=file]").waitFor({ state: "attached", timeout: 15_000 });
+  await choose(FLEET);
+  const existing = page.getByRole("link", { name: t("Ouvrir cette importation", "Open that import") });
+  await existing.waitFor({ state: "visible", timeout: 30_000 });
+  await shot("import-again", { caption: "The same file again: it is not a second import", highlight: existing });
+  await existing.click();
+  await page.waitForURL(new RegExp(importId), { timeout: 10_000 });
+  log("the same file again opens the first import");
 };
 
 export default script;

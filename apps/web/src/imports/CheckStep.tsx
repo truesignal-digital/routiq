@@ -2,18 +2,18 @@ import { useTranslation } from "react-i18next";
 import type { ImportResponse, ImportRow } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { ErrorBanner } from "@/components/error-banner.js";
-import { MetricStrip, metricTiles, type MetricTile } from "@/components/metric-strip.js";
+import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCount, formatDate } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
+import { SideBySide } from "./SideBySide.js";
 import { StepFooter } from "./StepFooter.js";
-import { openQuestions, unsureColumns, type StepProps } from "./steps.js";
+import { notNeeded, openQuestions, unsureColumns, type StepProps } from "./steps.js";
 import { useImportRows, type ImportTotal } from "./useImports.js";
 import type { ImportWords } from "./words.js";
 
-const ROWS_COMPARED = 5;
-const FIELDS_COMPARED = 6;
+const ROWS_COMPARED = 3;
 
 /** The last look before anything is saved: how many, how much, and why it is not the file's own total. */
 export function CheckStep({ record, words, write, onNext }: StepProps) {
@@ -24,13 +24,12 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   const blocked = openQuestions(record) > 0 || unsureColumns(record) > 0;
 
   const behind = [
-    counts.toFix > 0 && t("imports.check.toFix", { count: counts.toFix }),
-    counts.existing > 0 && t("imports.check.existing", { count: counts.existing }),
-    counts.leftOut > 0 && t("imports.check.leftOut", { count: counts.leftOut }),
-  ].filter((text) => text !== false);
+    ...(counts.toFix > 0 ? [t("imports.check.toFix", { count: counts.toFix })] : []),
+    ...notNeeded(t, counts),
+  ];
   const tiles: MetricTile[] = [
     { id: "to-create", label: t(`${own}.toCreate`), value: formatCount(counts.ready) },
-    ...record.totals.map((total) => ({ id: total.field, label: words.field(total.field), value: words.value(total.field, total.ready) })),
+    ...record.totals.map((total) => ({ id: total.field, label: words.field(total.field), ...moneyMetric(total.ready) })),
     {
       id: "left-behind",
       label: t("imports.check.leftBehind"),
@@ -181,35 +180,22 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
   const { t } = useTranslation();
   const rows = useImportRows(record.id, "READY").data?.pages[0]?.rows.slice(0, ROWS_COMPARED) ?? [];
   if (rows.length === 0) return null;
-  const codes = (row: ImportRow) => record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "").slice(0, FIELDS_COMPARED);
+  const codes = (row: ImportRow) => record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "");
   return (
     <section>
       <h2 className="mb-3 text-base font-semibold">{t("imports.check.compare")}</h2>
       <ul className="flex flex-col gap-3">
         {rows.map((row) => (
-          <li key={row.id} className="overflow-hidden rounded-xl border border-border bg-card text-sm">
-            <p className="border-b border-border bg-muted/40 px-4 py-2 font-medium tabular-nums">{t("imports.rows.dialogTitle", { line: row.line })}</p>
-            <table className="w-full table-fixed">
-              <thead className="sr-only">
-                <tr>
-                  <th>{t("imports.columns.goesTo")}</th>
-                  <th>{t("imports.check.inFile")}</th>
-                  <th>{t("imports.check.inRoutiq")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {codes(row).map((code) => {
-                  const value = row.values[code];
-                  return (
-                    <tr key={code}>
-                      <th scope="row" className="px-4 py-1.5 text-start font-normal text-muted-foreground">{words.field(code)}</th>
-                      <td className="px-2 py-1.5 break-words">{row.original[code]}</td>
-                      <td className="px-4 py-1.5 font-medium break-words">{value === undefined ? null : words.value(code, value)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <li key={row.id}>
+            <SideBySide
+              title={t("imports.rows.dialogTitle", { line: row.line })}
+              left={t("imports.check.inFile")}
+              right={t("imports.check.inRoutiq")}
+              rows={codes(row).map((code) => {
+                const value = row.values[code];
+                return { key: code, label: words.field(code), left: row.original[code] ?? null, right: value === undefined ? null : words.value(code, value) };
+              })}
+            />
           </li>
         ))}
       </ul>

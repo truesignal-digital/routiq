@@ -94,6 +94,8 @@ interface Draft {
   original: Record<string, string>;
   values: FieldValues;
   issues: RowIssue[];
+  /** The record that is already there, or what stands in the way of a new one. */
+  existing: { recordId: string } | RowIssue | undefined;
   row?: EvaluatedRow;
 }
 
@@ -165,6 +167,7 @@ export function evaluateImport<Refs>(input: {
     }
 
     const orders = new Map<number, DateOrder | "ASK" | undefined>();
+    const twoWays: KnownColumn[] = [];
     for (const { column, field } of known) {
       if (field.type !== "date") continue;
       const settled = dateOrder(records.flatMap((row) => row.cells[column.index] ?? []), today);
@@ -172,42 +175,57 @@ export function evaluateImport<Refs>(input: {
         orders.set(column.index, settled);
         continue;
       }
-      const code = questionCode(sheet.position, column.index);
-      const answer = answers[code];
+      const answer = answers[questionCode(sheet.position, column.index)];
       orders.set(column.index, answer === "DMY" || answer === "MDY" ? answer : "ASK");
-      questions.push({
-        code,
-        type: "choice",
-        options: [{ code: "DMY" }, { code: "MDY" }],
-        rows: records.filter((row) => row.cells[column.index]?.kind === "text").length,
-        heading: column.heading,
-      });
+      twoWays.push({ column, field });
     }
 
+    const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
       const original = originalTexts(row.cells, known);
       if (row.decision === "SKIP") {
         evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
         continue;
       }
+      const read = readRow(row, known, orders, fields, today);
+      const unread = new Set(read.issues.flatMap((issue) => issue.field ?? []));
+      const completed = kind.complete(read.values, context, original, unread);
+      const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
+      const existing = row.saved === true ? undefined : kind.existing(completed.values, refs, row.recordId);
+      const draft: Draft = { input: row, original, values: completed.values, issues, existing };
+      // Nothing is asked about a record that is already in ROUTIQ: no answer would change it.
+      if (isExisting(existing)) {
+        drafts.push(draft);
+        continue;
+      }
       if (row.hidden && row.saved !== true) {
         hiddenRows += 1;
         if (row.decision !== "IMPORT" && answers["hidden-rows"] === TO_LEAVE_OUT) {
-          evaluated.push({ ...leftOut(row, "HIDDEN", original), values: readRow(row, known, orders, fields, today).values });
+          evaluated.push({ ...leftOut(row, "HIDDEN", original), values: read.values });
           continue;
         }
       }
       if (row.saved !== true && kind.gone?.(row.cells.flatMap((cell) => (cell === null ? [] : cellText(cell)))) === true) {
         goneRows += 1;
         if (row.decision !== "IMPORT" && answers["gone-rows"] === TO_LEAVE_OUT) {
-          evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
+          evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: read.values });
           continue;
         }
       }
-      const read = readRow(row, known, orders, fields, today);
-      const completed = kind.complete(read.values, context, original);
-      const issues = [...read.issues, ...completed.issues.filter((issue) => !read.issues.some((other) => other.field === issue.field))];
-      drafts.push({ input: row, original, values: completed.values, issues });
+      fresh.push(row);
+      drafts.push(draft);
+    }
+
+    for (const { column } of twoWays) {
+      const rows = fresh.filter((row) => row.cells[column.index]?.kind === "text").length;
+      if (rows === 0) continue;
+      questions.push({
+        code: questionCode(sheet.position, column.index),
+        type: "choice",
+        options: [{ code: "DMY" }, { code: "MDY" }],
+        rows,
+        heading: column.heading,
+      });
     }
   }
 
@@ -217,14 +235,13 @@ export function evaluateImport<Refs>(input: {
   if (hiddenRows > 0) {
     questions.unshift({ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: TO_LEAVE_OUT }], rows: hiddenRows });
   }
-  if (sheets.length > 0) {
-    questions.push(...kind.questions({ ...context, rows: drafts.map((draft) => draft.values), titleDates }));
-  }
+  const asked = drafts.filter((draft) => !isExisting(draft.existing)).map((draft) => draft.values);
+  if (asked.length > 0) questions.push(...kind.questions({ ...context, rows: asked, titleDates }));
   const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
   settleRepeats(drafts, kind);
-  for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, kind, refs, refused?.get(draft.input.id)));
+  for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, refused?.get(draft.input.id)));
   evaluated.sort((left, right) => left.sheet - right.sheet || left.line - right.line);
 
   const records = evaluated.filter(isRecord);
@@ -416,8 +433,12 @@ function sameRecord(first: Draft, second: Draft): boolean {
   });
 }
 
-function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs, refusal: Refusal | undefined): EvaluatedRow {
-  const { input } = draft;
+function isExisting(existing: Draft["existing"]): existing is { recordId: string } {
+  return existing !== undefined && "recordId" in existing;
+}
+
+function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
+  const { input, existing } = draft;
   const base = {
     id: input.id,
     sheet: input.sheet,
@@ -428,8 +449,7 @@ function settle<Refs>(draft: Draft, kind: ImportKind<Refs>, refs: Refs, refusal:
     corrected: Object.keys(input.corrections),
   };
   if (input.saved === true) return { ...base, state: "SAVED", issues: [] };
-  const existing = kind.existing(draft.values, refs, input.recordId);
-  if (existing !== undefined && "recordId" in existing) {
+  if (isExisting(existing)) {
     return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
   }
   const issues = existing === undefined ? [...draft.issues] : [...draft.issues, existing];

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ImportResponse } from "@routiq/contracts";
 import type { ImportWrite } from "./useImportWrite.js";
 import type { ImportWords } from "./words.js";
@@ -18,9 +19,10 @@ export function openQuestions(record: ImportResponse): number {
   return record.questions.filter((question) => question.answer === undefined).length;
 }
 
-/** What each step still asks of the person. */
+/** What each step still asks of the person. Rows wait for the questions: an open one counts against every row it touches. */
 export function leftToDo(record: ImportResponse): Record<ImportStep, number> {
-  return { columns: unsureColumns(record), questions: openQuestions(record), rows: record.counts.toFix, check: 0, result: 0 };
+  const questions = openQuestions(record);
+  return { columns: unsureColumns(record), questions, rows: questions > 0 ? 0 : record.counts.toFix, check: 0, result: 0 };
 }
 
 /** The steps an import has now: its columns are settled once it was confirmed, and nothing can change while it runs. */
@@ -36,6 +38,14 @@ export function nextStep(record: ImportResponse): ImportStep {
   if (record.sheets.every((sheet) => !sheet.included)) return "columns";
   const left = leftToDo(record);
   return stepsOf(record).find((step) => left[step] > 0) ?? "check";
+}
+
+/** The rows that stay out for good, each reason with its count. */
+export function notNeeded(t: TFunction, counts: ImportResponse["counts"]): string[] {
+  return [
+    ...(counts.existing > 0 ? [t("imports.check.existing", { count: counts.existing })] : []),
+    ...(counts.leftOut > 0 ? [t("imports.check.leftOut", { count: counts.leftOut })] : []),
+  ];
 }
 
 /** What the page hands every step. A step that is done passes on the import as the server now has it. */
