@@ -42,6 +42,10 @@ function buildColumns(
           const name = assetDisplayName(asset);
           return name === asset.assetCode ? name : `${asset.assetCode} · ${name}`;
         },
+        exportValue: (asset) => {
+          const name = assetDisplayName(asset);
+          return name === asset.assetCode ? name : `${asset.assetCode} · ${name}`;
+        },
       },
       cell: ({ row }) => {
         const name = assetDisplayName(row.original);
@@ -59,24 +63,37 @@ function buildColumns(
       accessorKey: "lifecycleStatus",
       id: "status",
       header: t("assets.columns.status"),
-      meta: { phone: "status", label: t("assets.columns.status") },
+      meta: {
+        phone: "status",
+        label: t("assets.columns.status"),
+        exportValue: ({ grounded, lifecycleStatus }) =>
+          grounded
+            ? t("assets.status.GROUNDED")
+            : lifecycleStatus === "IN_SERVICE"
+              ? t("assets.filters.availabilityOptions.CAN_DRIVE")
+              : t(`assets.status.${lifecycleStatus}`),
+      },
       cell: ({ row }) => {
         const { grounded, lifecycleStatus } = row.original;
         if (grounded) return <StatusBadge tone="danger">{t("assets.status.GROUNDED")}</StatusBadge>;
         if (lifecycleStatus !== "IN_SERVICE") return <AssetStatusBadge status={lifecycleStatus} />;
-        return <span className="text-muted-foreground">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</span>;
+        return <StatusBadge tone="success">{t("assets.filters.availabilityOptions.CAN_DRIVE")}</StatusBadge>;
       },
     },
     category: {
       id: "category",
       header: t("assets.columns.category"),
-      meta: { phone: "meta", label: t("assets.columns.category") },
+      meta: {
+        phone: "meta",
+        label: t("assets.columns.category"),
+        exportValue: (asset) => localizedLabel(asset.category, locale),
+      },
       cell: ({ row }) => localizedLabel(row.original.category, locale),
     },
     branch: {
       id: "branch",
       header: t("assets.columns.branch"),
-      meta: { phone: "meta", label: t("assets.columns.branch") },
+      meta: { phone: "meta", label: t("assets.columns.branch"), exportValue: (asset) => asset.branch.name },
       cell: ({ row }) => row.original.branch.name,
     },
     registrationNumber: {

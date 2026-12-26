@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, ClipboardCheck, PackageMinus, PackagePlus, Pencil } from "lucide-react";
+import { Archive, ClipboardCheck, PackageMinus, PackagePlus, Pencil, Plus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { StockLevel } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
@@ -11,6 +11,9 @@ import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
+import { OnOrder } from "../purchasing/OnOrder.js";
+import { useExpectedItems } from "../purchasing/usePurchaseOrders.js";
+import { useStartOrder } from "../purchasing/useStartOrder.js";
 import { CountStockForm } from "./CountStockForm.js";
 import { IssuePartsForm } from "./IssuePartsForm.js";
 import { ItemHistory } from "./ItemHistory.js";
@@ -45,6 +48,9 @@ export function ItemPanel({
   const [doing, setDoing] = useState<Doing | undefined>(undefined);
   const query = useInventoryItem(part.id);
   const item = query.data;
+  const { mayOrder, order, form: orderForm } = useStartOrder();
+  const coming = useExpectedItems().data?.find(({ itemId }) => itemId === part.id);
+  const OrderIcon = coming === undefined ? ShoppingCart : Plus;
   const stop = () => setDoing(undefined);
 
   const branches = currentBranch === undefined ? options : options.filter(({ id }) => id === currentBranch.id);
@@ -111,11 +117,22 @@ export function ItemPanel({
                 <Fact label={t("stock.parts.columns.category")} value={categoryLabel(item.category, i18n.language)} />
               )}
             </FactsSection>
+            {coming !== undefined && <OnOrder expected={coming} className="flex min-h-11 w-fit items-center" />}
             <div data-slot="item-actions" className="flex flex-wrap gap-2">
               {item.active && canReceiveStock(me?.role) && (
                 <Button type="button" onClick={() => setDoing("receive")}>
                   <PackagePlus className="size-4" aria-hidden />
                   {label("receive-stock", "short")}
+                </Button>
+              )}
+              {item.active && mayOrder && (
+                <Button
+                  type="button"
+                  variant={coming === undefined ? "outline" : "ghost"}
+                  onClick={() => order(part, held.map(({ branchId }) => branchId))}
+                >
+                  <OrderIcon className="size-4" aria-hidden />
+                  {t(coming === undefined ? "stock.orders.orderItem" : "stock.orders.orderMore")}
                 </Button>
               )}
               {item.active && canIssueStock(me?.role) && (
@@ -147,6 +164,7 @@ export function ItemPanel({
           </>
         )}
       </div>
+      {orderForm}
       {doing === "receive" && <ReceivePartsForm part={part} onDismiss={stop} />}
       {doing === "issue" && <IssuePartsForm part={part} onDismiss={stop} />}
       {doing === "count" && <CountStockForm part={part} onDismiss={stop} />}

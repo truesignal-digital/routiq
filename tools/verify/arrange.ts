@@ -30,13 +30,14 @@ export async function commandAs(
   name: string,
   payload: Record<string, unknown>,
   expectedVersion?: number,
+  version = 1,
 ): Promise<CommandResult> {
   const token = await tokenFor(state, role);
   const res = await fetch(`${state.urls.api}/v1/commands/${name}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({
-      version: 1,
+      version,
       envelope: {
         commandId: randomUUID(),
         idempotencyKey: `verify-${randomUUID()}`,
@@ -63,8 +64,9 @@ export async function mustCommand(
   name: string,
   payload: Record<string, unknown>,
   expectedVersion?: number,
+  version = 1,
 ): Promise<Record<string, unknown>> {
-  const result = await commandAs(state, role, name, payload, expectedVersion);
+  const result = await commandAs(state, role, name, payload, expectedVersion, version);
   if (result.status !== 200) throw new Error(`${name} as ${role} → ${result.status} ${JSON.stringify(result.body)}`);
   return result.body as Record<string, unknown>;
 }

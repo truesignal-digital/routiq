@@ -1,6 +1,6 @@
 import { entryName } from "../entry-name.js";
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   TRACE_ENTRIES_MAX,
@@ -20,7 +20,7 @@ import { useMoneyTrace, type MoneyFigure } from "./useMoneyTrace.js";
 
 /** One screen of the dialog. Opening a row adds one, Back takes it off. */
 type Step =
-  | { kind: "sum"; figure: MoneyFigure; name?: string | undefined }
+  | { kind: "sum"; figure: MoneyFigure; name?: string | undefined; month?: boolean | undefined }
   | { kind: "waiting"; figure: MoneyFigure }
   | { kind: "entry"; entryId: string; waits?: string | undefined };
 
@@ -34,14 +34,17 @@ type OpenStep = (step: Step) => void;
 export function MoneyTrace({
   figure,
   name,
+  month,
   onClose,
 }: {
   figure: MoneyFigure;
   name?: string | undefined;
+  /** A month's result: its expenses are listed by category at once, not one level down. */
+  month?: boolean | undefined;
   onClose: () => void;
 }) {
-  const [steps, setSteps] = useState<readonly Step[]>([{ kind: "sum", figure, name }]);
-  const step = steps[steps.length - 1] ?? { kind: "sum", figure, name };
+  const [steps, setSteps] = useState<readonly Step[]>([{ kind: "sum", figure, name, month }]);
+  const step = steps[steps.length - 1] ?? { kind: "sum", figure, name, month };
   const open: OpenStep = (next) => setSteps((before) => [...before, next]);
   const onBack = steps.length > 1 ? () => setSteps((before) => before.slice(0, -1)) : undefined;
   const depth = steps.length;
@@ -57,6 +60,7 @@ export function MoneyTrace({
           key={depth}
           figure={step.figure}
           name={step.name}
+          month={step.month === true}
           open={open}
           onBack={onBack}
           onShowAll={() =>
@@ -74,12 +78,14 @@ export function MoneyTrace({
 function SumLevel({
   figure,
   name,
+  month,
   open,
   onBack,
   onShowAll,
 }: {
   figure: MoneyFigure;
   name: string | undefined;
+  month: boolean;
   open: OpenStep;
   onBack: (() => void) | undefined;
   onShowAll: () => void;
@@ -93,7 +99,12 @@ function SumLevel({
 
   return (
     <>
-      <TraceHeader title={name ?? levelName(figure, trace, figureWord, t, language)} description={period} onBack={onBack} />
+      <TraceHeader
+        title={name ?? levelName(figure, trace, figureWord, t, language)}
+        // A month's details are named after the month: once is enough.
+        description={month ? undefined : period}
+        onBack={onBack}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.isPending ? (
           <LoadingState label={t("trace.loading")} className="p-4" rowClassName="h-11" />
@@ -109,7 +120,14 @@ function SumLevel({
         ) : (
           <ul className="divide-y">
             {trace.parts.map((part) => (
-              <PartRow key={partKey(part)} part={part} figure={figure} trace={trace} open={open} onShowAll={onShowAll} />
+              <Fragment key={partKey(part)}>
+                <PartRow part={part} figure={figure} trace={trace} open={open} onShowAll={onShowAll} />
+                {month && figure.of === "PROFIT" && part.kind === "DIRECTION" && part.direction === "EXPENSE" && (
+                  <li>
+                    <ExpensesByCategory figure={{ ...figure, of: "EXPENSE" }} open={open} />
+                  </li>
+                )}
+              </Fragment>
             ))}
           </ul>
         )}
@@ -135,6 +153,32 @@ function SumLevel({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * What the expenses of the row above were for. The row itself still opens
+ * them, so until this is read, or when it can't be, nothing is out of reach.
+ */
+function ExpensesByCategory({ figure, open }: { figure: MoneyFigure; open: OpenStep }) {
+  const query = useMoneyTrace(figure);
+  const { t } = useTranslation();
+  if (query.isPending) return <LoadingState label={t("trace.loading")} className="p-4" rowClassName="h-11" />;
+  if (query.data === undefined) return null;
+  const trace = query.data;
+  return (
+    <ul aria-label={t("trace.expenses")} data-slot="trace-month-expenses" className="divide-y border-l-4 border-muted pl-2">
+      {trace.parts.map((part) => (
+        <PartRow
+          key={partKey(part)}
+          part={part}
+          figure={figure}
+          trace={trace}
+          open={open}
+          onShowAll={() => open({ kind: "sum", figure })}
+        />
+      ))}
+    </ul>
   );
 }
 

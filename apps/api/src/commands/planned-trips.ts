@@ -16,6 +16,7 @@ import {
   type StartPlannedTripPayload,
   type TripDiscrepancyCode,
   type UpdatePlannedTripPayload,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -250,7 +251,7 @@ async function editPlannedTrip(
   ctx: CommandContext,
   envelope: CommandEnvelope,
   trip: TripRow,
-  eventType: string,
+  eventType: HistoryEventType,
   changes: TripChanges,
 ): Promise<{ trip: TripRow; changed: boolean }> {
   const before = planState(trip);

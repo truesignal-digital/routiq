@@ -42,9 +42,9 @@ export function MyTripsCard() {
               <Link
                 to="/activities/$activityId"
                 params={{ activityId: trip.id }}
-                className="flex min-h-11 items-center justify-between gap-4 hover:bg-muted/50"
+                className="flex min-h-11 flex-col items-start justify-center gap-1 py-2 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <span className="flex min-w-0 flex-col">
+                <span className="flex w-full min-w-0 flex-col sm:w-auto">
                   <span className="truncate">
                     {[trip.originName, trip.destinationName].filter(Boolean).join(" → ") || trip.activityNumber}
                   </span>

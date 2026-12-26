@@ -2,11 +2,13 @@ import type { SupplierKind } from "@routiq/contracts";
 import { FieldFrame, useKitField, type KitFieldProps } from "@/components/form/field.js";
 import { kitField } from "@/components/form/form-layout.js";
 import type { CommandClient } from "../commands/instance.js";
-import { SupplierPicker } from "./SupplierPicker.js";
+import { SupplierPicker, type PickedSupplier } from "./SupplierPicker.js";
 
 export interface SupplierFieldProps extends KitFieldProps {
-  /** The kind a supplier created from the field starts with. */
+  /** The type a supplier created from the field starts with. */
   defaultKind?: SupplierKind | undefined;
+  /** The supplier the form opened with: its name shows before any search. */
+  selected?: PickedSupplier | undefined;
   client?: CommandClient | undefined;
 }
 
@@ -21,6 +23,7 @@ export const SupplierField = kitField(function SupplierField({
   placeholder,
   disabled,
   defaultKind,
+  selected,
   client,
 }: SupplierFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help);
@@ -30,6 +33,7 @@ export const SupplierField = kitField(function SupplierField({
         id={frame.id}
         triggerRef={field.ref}
         value={typeof field.value === "string" && field.value !== "" ? field.value : undefined}
+        selected={selected}
         onChange={(supplier) => field.onChange(supplier?.id)}
         onBlur={field.onBlur}
         defaultKind={defaultKind}

@@ -20,6 +20,7 @@ import {
 } from "./dispatcher.js";
 import { nextEntryNumber } from "./numbering.js";
 import { resolvePostingPeriod } from "./periods.js";
+import { assertCancellationLeavesNothingOverpaid, lockEntrySettlement } from "./settlements.js";
 
 /**
  * "Cancel entry" in the interface (#426); a reversal underneath. v2 takes the
@@ -86,6 +87,7 @@ async function executeReversal(
   payload: ReverseEntryPayload,
   options: { checkVersion: boolean } = { checkVersion: true },
 ) {
+  await lockEntrySettlement(tx, ctx, payload.originalEntryId);
   const [original] = await tx
     .select()
     .from(financialEntries)
@@ -134,6 +136,9 @@ async function executeReversal(
       from: original.status,
       to: "REVERSED",
     });
+  }
+  if (original.settlementId !== null) {
+    await assertCancellationLeavesNothingOverpaid(tx, ctx, original.settlementId, original.amountMinor);
   }
 
   const [originalPostings, branchRows] = await Promise.all([
@@ -200,6 +205,8 @@ async function executeReversal(
       : { counterpartyName: original.counterpartyName }),
     // The same supplier, so the negative row subtracts from its spend (ADR-0016).
     ...(original.partyId === null ? {} : { partyId: original.partyId }),
+    // The same settlement, so what is owed nets out (ADR-0019).
+    ...(original.settlementId === null ? {} : { settlementId: original.settlementId }),
     ...(original.description === null
       ? {}
       : { description: original.description }),
@@ -279,6 +286,7 @@ async function executeReversal(
       branchId: original.branchId,
       counterpartyName: original.counterpartyName,
       partyId: original.partyId,
+      settlementId: original.settlementId,
       description: original.description,
       amountMinor: Number(-original.amountMinor),
       currency: original.currency,
@@ -313,6 +321,7 @@ async function executeReversal(
       "branchId",
       "counterpartyName",
       "partyId",
+      "settlementId",
       "description",
       "amountMinor",
       "currency",

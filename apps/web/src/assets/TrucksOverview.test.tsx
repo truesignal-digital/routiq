@@ -43,9 +43,9 @@ const MONEY = {
   topExpenses: { categories: [], rest: null },
   topVehicles: null,
   vehicles: [
-    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
-    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
-    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
+    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, hasEntries: true, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
+    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, hasEntries: true, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
+    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, hasEntries: false, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   ],
   branches: [],
   companyProfit: null,
@@ -242,17 +242,17 @@ describe("Trucks › Overview (#665)", () => {
     expect(screen.getByText("Fleet board")).toBeTruthy();
     expect(screen.getByRole("link", { name: "VH007" }).getAttribute("href")).toBe("/assets/a7");
     expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Off the road" })).toBeTruthy();
-    expect(screen.queryByText("Status from activities, work orders and problems.")).toBeNull();
+    expect(screen.queryByText("Status from activities, repairs and problems.")).toBeNull();
     const board = screen.getByText("Fleet board").closest<HTMLElement>("[data-slot=fleet-board-card]")!;
     await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
-    expect(await screen.findByText("Status from activities, work orders and problems.")).toBeTruthy();
+    expect(await screen.findByText("Status from activities, repairs and problems.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
   });
 
   it("says what each km cost to the roles that read money, and nothing about it to the others", async () => {
     const { container } = renderAs("DIRECTOR");
     await waitFor(() => expect(container.querySelector("[data-slot=cost-per-km]")).not.toBeNull());
-    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4,000 km.");
+    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4\u00a0000 km.");
     cleanup();
 
     const usage = testUsage();
@@ -303,7 +303,7 @@ describe("Trucks › Overview (#665)", () => {
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 
-  it("says the others have no finished activity when no km is known and none is missing", async () => {
+  it("says the others have neither readings nor a finished activity when no km is known and none is missing", async () => {
     const usage = testUsage();
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, [
       "/v1/assets/usage",
@@ -316,7 +316,7 @@ describe("Trucks › Overview (#665)", () => {
     const { container } = renderAs("ADMIN");
     await waitFor(() =>
       expect(container.querySelector("[data-slot=km-coverage]")?.textContent).toBe(
-        "This month, km are known for 0 of 4 vehicles: the others have no finished activity.",
+        "This month, km are known for 0 of 4 vehicles: the others have neither km readings nor a finished activity.",
       ),
     );
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);

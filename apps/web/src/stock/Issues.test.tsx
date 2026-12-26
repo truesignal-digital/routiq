@@ -76,11 +76,11 @@ describe("WorkOrderParts (#758)", () => {
 
   it("offers no issue on a work order that is not in progress, nor to a viewer who may not issue", async () => {
     open([], { workOrder: { id: WORK_ORDER_ID, number: 7, open: false }, onIssue: vi.fn() });
-    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(await screen.findByText("No items from the store on this repair yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
     cleanup();
     open([]);
-    expect(await screen.findByText("No items from the store on this work order yet.")).toBeTruthy();
+    expect(await screen.findByText("No items from the store on this repair yet.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Take items out" })).toBeNull();
   });
 });

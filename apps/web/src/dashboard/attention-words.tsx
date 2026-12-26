@@ -9,6 +9,7 @@ import type {
 } from "@routiq/contracts";
 import {
   ArrowLeftRight,
+  Banknote,
   CalendarCheck,
   CalendarClock,
   ClipboardCheck,
@@ -73,8 +74,12 @@ export function todoTarget(row: TodoRow): AttentionTarget {
       return { to: "/finance/entries", search: { evidence: "MISSING", branch: "all" } };
     case "financial_entry":
       return { to: `/finance/entries/${row.link.id}` };
+    case "expense_settlement":
+      return { to: "/finance/owed", search: { pay: row.link.id, branch: "all" } };
+    case "owed":
+      return { to: "/finance/owed", search: { branch: "all" } };
     case "posting_period":
-      return { to: "/finance/periods" };
+      return { to: `/finance/periods/${row.link.number}` };
     case "planning":
       return { to: "/activities" };
     case "work_order":
@@ -94,7 +99,7 @@ export function todoTarget(row: TodoRow): AttentionTarget {
     case "transfer_orders":
       return { to: "/stock/transfers", search: { status: TRANSFER_STATUS[row.code] ?? "WAITING_APPROVAL", branch: "all" } };
     case "stock_counts":
-      return { to: "/stock/counts", search: { branch: "all" } };
+      return { to: "/stock/counts", search: { status: row.code === "COUNTS_TO_REDO" ? "RECOUNT" : "SUBMITTED", branch: "all" } };
   }
 }
 
@@ -114,6 +119,7 @@ const RECORDS: Record<(typeof TODO_DECISION_CODES)[number] | (typeof TODO_WORK_C
   TRANSFERS_TO_RECEIVE: "work",
   TRANSFERS_TO_SEND: "work",
   TRANSFERS_TO_SETTLE: "work",
+  COUNTS_TO_REDO: "work",
   ORDERS_TO_CORRECT: "work",
   COSTS_REFUSED: "work",
   ENTRIES_REFUSED: "work",
@@ -175,6 +181,17 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
       action: { label: t(verb ? `${key}.action` : "dashboard.todo.see"), ...todoTarget(row) },
     };
   }
+  // Money still to move: the oldest are named, one tap from their payment; the rest are counted.
+  if (row.link.kind === "expense_settlement" || row.link.kind === "owed") {
+    const one = row.link.kind === "expense_settlement";
+    return {
+      key: `${row.code}:${row.link.id ?? row.link.kind}:${p.currency ?? ""}`,
+      icon: <TodoIcon row={row} />,
+      title: t(`${key}.title${one ? "One" : ""}`, { ...values, named: p.paidTo === undefined ? "no" : "yes", name: p.paidTo ?? "" }),
+      detail: [values.assets, values.description, t(`${key}.detail${one ? "One" : ""}`, values)].filter(Boolean).join(" · "),
+      action: { label: t(one ? `${key}.action` : "dashboard.todo.see"), ...todoTarget(row) },
+    };
+  }
   const grounded = row.code === "VEHICLE_GROUNDED";
   const expenses = row.code === "ENTRIES_AWAITING_APPROVAL" || row.code === "ENTRIES_WITH_OTHERS";
   const revenue = p.direction === "REVENUE";
@@ -192,10 +209,13 @@ export function todoItem(row: TodoRow, t: TFunction, locale: string | undefined)
         : nothingLeft
           ? `${key}.titleReady`
           : `${key}.title`;
+  const dated = formatDate(p.economicDate, locale);
+  // Recorded late, an entry's own date is not the day it began to wait: both are said.
+  const late = p.economicDate !== undefined && dated !== values.since ? "Dated" : "";
   const detail = one
     ? p.paidTo === undefined
-      ? t("dashboard.todo.oneDetail", values)
-      : t("dashboard.todo.oneDetailPaidTo", { ...values, paidTo: p.paidTo })
+      ? t(`dashboard.todo.oneDetail${late}`, { ...values, dated })
+      : t(`dashboard.todo.oneDetailPaidTo${late}`, { ...values, dated, paidTo: p.paidTo })
     : expenses
       ? t("dashboard.todo.toApproveDetail", values)
       : t(grounded ? `${key}.detail${repairStage(p)}` : `${key}.detail`, values);
@@ -251,11 +271,16 @@ function TodoIcon({ row }: { row: TodoRow }) {
     case "PURCHASE_ORDERS_TO_APPROVE":
     case "TRANSFERS_TO_APPROVE":
     case "COUNTS_TO_APPROVE":
+    case "COUNTS_TO_REDO":
       return <ClipboardCheck className={className} aria-hidden />;
     case "ENTRIES_EVIDENCE_MISSING":
     case "COSTS_REFUSED":
     case "ENTRIES_REFUSED":
       return <ReceiptText className={className} aria-hidden />;
+    case "MONEY_TO_GIVE":
+    case "MONEY_TO_TAKE_BACK":
+    case "MONEY_TO_PAY":
+      return <Banknote className={className} aria-hidden />;
     case "PERIOD_OPEN":
       return <CalendarCheck className={className} aria-hidden />;
     case "FUEL_PER_KM_HIGH":

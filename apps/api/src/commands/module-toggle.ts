@@ -6,6 +6,7 @@ import {
   moduleToggleRefusal,
   moduleToggleV2Payload,
   type ModuleToggleV2Payload,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq } from "drizzle-orm";
 import { workspaceModules } from "../db/schema.js";
@@ -37,7 +38,7 @@ const FULL_FIELDS = [
  * while that one is on, and that one cannot come on without it. A module every
  * company keeps (`alwaysOn`) never goes off.
  */
-function moduleToggleCommand(name: string, enabled: boolean, eventType: string): void {
+function moduleToggleCommand(name: string, enabled: boolean, eventType: HistoryEventType): void {
   registerPlatformCommand<ModuleToggleV2Payload>({
     scope: "platform",
     name,

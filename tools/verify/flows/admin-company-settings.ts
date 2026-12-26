@@ -31,6 +31,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
 
   await (await openSidebar(page)).getByRole("link", { name: t("Paramètres de l'entreprise", "Company settings"), exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/more/company");
+  await page.getByRole("tab", { name: t("Approbations", "Approvals"), exact: true }).click();
   const approvals = page.getByRole("region", { name: t("Approbations", "Approvals"), exact: true });
   await approvals.waitFor();
   const rule = approvals.getByRole("list", { name: t("Dépenses et recettes", "Expenses and revenue"), exact: true });
@@ -84,7 +85,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   }
   await shot("thresholds-restored", {
     caption: "Put back to the company's earlier threshold",
-    highlight: approvals.getByRole("heading", { name: t("Approbations", "Approvals"), exact: true }),
+    highlight: approvals,
   });
   log(`api: restored → recording ${restored.recordingThresholdMinor}`);
 };

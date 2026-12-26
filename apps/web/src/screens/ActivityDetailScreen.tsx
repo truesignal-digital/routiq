@@ -10,6 +10,7 @@ import { TripMoneyBox, TripOverview, useTripStatus, type TripTab } from "@/activ
 import { useActivity } from "@/activities/useActivities.js";
 import { useMeContext } from "@/auth/me.js";
 import { canReadFinance, entriesScope } from "@/finance/permissions.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { contributes } from "@/modules/manifest.js";
 import { ErrorState, LoadingState } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { RecordNumber } from "@/components/record-number.js";
 import { formatDate, formatDateTime, formatDayMonth, localizedLabel } from "@/lib/format.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
+import { tripPapers } from "@/activities/papers.js";
 
 /** People know a trip by where it went and when. One with no route recorded keeps its number as title. */
 function tripTitle(
@@ -99,6 +101,16 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
     ) : null;
   const status = useTripStatus(activity, { close: actions.buttons.close, complete });
   const headerButtons = [
+    <PrintButton
+      key="print"
+      build={async (context) =>
+        (await tripPapers()).tripPaper(
+          activity,
+          { entries, totals: tripTotals, scope: entriesScope(me?.role) },
+          context,
+        )
+      }
+    />,
     actions.buttons.leg,
     actions.buttons.reading,
     actions.buttons.expense,
@@ -121,7 +133,7 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
           title === undefined && activity.startedAt !== null ? formatDate(activity.startedAt, locale) : null,
           activity.closedAt === null ? null : t("activities.detail.closedAt", { date: formatDateTime(activity.closedAt, locale) }),
         ]}
-        actions={headerButtons.length === 0 ? undefined : headerButtons}
+        actions={headerButtons}
       >
         {/* The record stays open: identity is workspace-scoped, so the ambient
             branch is a list lens and never an access boundary. */}

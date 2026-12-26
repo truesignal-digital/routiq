@@ -694,7 +694,7 @@ describe("a stock list of two stores", () => {
     resetSearch({ step: "check" });
     show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 }, compared: [row()] }));
     expect(await screen.findByText(/^The stock enters on .*2026\. Nothing is recorded in Money/)).toBeTruthy();
-    expect(await screen.findByText("1,200")).toBeTruthy();
+    expect(await screen.findByText("1 200")).toBeTruthy();
   });
 });
 
@@ -737,7 +737,7 @@ describe("people, km readings and vehicle documents", () => {
     expect((await screen.findAllByText(/Same vehicle and same day as line 4, with other km/)).length).toBeGreaterThan(0);
     cleanup();
     show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000 }] })] });
-    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91,000 km that does not fit with this one/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91 000 km that does not fit with this one/)).length).toBeGreaterThan(0);
   });
 
   it("says before anything is saved that rows contradict or replace what is there", async () => {

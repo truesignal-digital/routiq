@@ -69,7 +69,7 @@ export function CreateBranchDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: () => void;
+  onCreated?: (() => void) | undefined;
   client?: CommandClient;
 }) {
   const { t } = useTranslation();
@@ -149,7 +149,7 @@ export function CreateBranchDialog({
     });
     await invalidateBranches();
     form.reset(EMPTY);
-    onCreated();
+    onCreated?.();
     onOpenChange(false);
   }
 

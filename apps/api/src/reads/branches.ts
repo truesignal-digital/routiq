@@ -5,8 +5,9 @@ import {
   type BranchListSortField,
   type ListSort,
 } from "@routiq/contracts";
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, ilike, or, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
 import { branches } from "../db/schema.js";
@@ -19,8 +20,19 @@ import {
   type KeysetColumn,
 } from "./cursor.js";
 import { ADMINISTRATORS, defineRead } from "./define-read.js";
+import { likePattern } from "./like-pattern.js";
 
-const listQuerySchema = listQuery({}, { sortFields: branchListSortFields });
+const listQuerySchema = listQuery(
+  {
+    active: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+    /** Matches the name or the code. */
+    search: z.string().trim().min(1).max(120).optional(),
+  },
+  { sortFields: branchListSortFields },
+);
 
 const defaultBranchSort: ListSort<BranchListSortField> = {
   field: "code",
@@ -57,7 +69,7 @@ export function registerBranchReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { cursor, limit } = parsedQuery.data;
+        const { active, search, cursor, limit } = parsedQuery.data;
         const sort = parsedQuery.data.sort ?? defaultBranchSort;
         const sortColumn = branchSortColumns[sort.field];
 
@@ -67,6 +79,11 @@ export function registerBranchReadRoutes(
         }
 
         const conditions: SQL[] = [eq(branches.workspaceId, auth.workspaceId)];
+        if (active !== undefined) conditions.push(eq(branches.active, active));
+        if (search !== undefined) {
+          const pattern = likePattern(search);
+          conditions.push(or(ilike(branches.name, pattern), ilike(branches.code, pattern))!);
+        }
         if (decodedCursor) {
           conditions.push(
             afterKeyset(sortColumn, sort.direction, branches.id, decodedCursor),

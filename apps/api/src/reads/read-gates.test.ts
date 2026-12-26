@@ -15,6 +15,7 @@ const FINANCE_READS = [
   `/v1/finance/entries/${randomUUID()}`,
   "/v1/finance/approvals",
   "/v1/finance/periods",
+  "/v1/finance/periods/2026-05",
 ];
 
 describe("read gates (#59)", () => {

@@ -8,6 +8,7 @@ const envelope = {
   sourceArtifactIds: [],
 };
 const workOrderId = "550e8400-e29b-41d4-a716-446655440001";
+const newIssueId = "550e8400-e29b-41d4-a716-446655440002";
 
 
 /** Paths of the fields a parse rejects, so a rejection is proven to come from the field under test. */
@@ -19,9 +20,9 @@ function rejectedPaths(input: unknown): string[] {
 describe("reject-work-order-completion contract", () => {
   const valid = {
     name: "reject-work-order-completion",
-    version: 1,
+    version: 2,
     envelope,
-    payload: { workOrderId, reason: "Missing invoice documents" },
+    payload: { workOrderId, reason: "Missing invoice documents", newIssueId },
   };
 
   it("accepts a valid rejection with a reason", () => {
@@ -33,7 +34,7 @@ describe("reject-work-order-completion contract", () => {
   it("rejects a missing workOrderId", () => {
     const command = {
       ...valid,
-      payload: { reason: valid.payload.reason },
+      payload: { reason: valid.payload.reason, newIssueId },
     };
 
     expect(rejectedPaths(command)).toEqual(["payload.workOrderId"]);
@@ -51,7 +52,7 @@ describe("reject-work-order-completion contract", () => {
   it("rejects a missing reason", () => {
     const command = {
       ...valid,
-      payload: { workOrderId: valid.payload.workOrderId },
+      payload: { workOrderId: valid.payload.workOrderId, newIssueId },
     };
 
     expect(rejectedPaths(command)).toEqual(["payload.reason"]);

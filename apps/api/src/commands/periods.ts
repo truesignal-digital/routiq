@@ -95,6 +95,15 @@ export async function isImported(tx: Tx, ctx: CommandContext, commandId: string)
   return row !== undefined;
 }
 
+/** Whether this month is closed. Creates nothing: a payment needs no period of its own. */
+export async function isPeriodLocked(
+  tx: Tx,
+  ctx: CommandContext,
+  periodCode: string,
+): Promise<boolean> {
+  return (await findPeriod(tx, ctx, periodCode))?.status === "LOCKED";
+}
+
 async function findPeriod(
   tx: Tx,
   ctx: CommandContext,

@@ -103,6 +103,7 @@ describe("stock movement reads", () => {
       warrantyEndDate: null,
       reversedByMovementId: null,
       location: { name: "Magasin principal" },
+      recordedBy: { principalId: technician.principalId, scope: "WORKSPACE" },
     });
     expect(original).toMatchObject({
       id: first.movementId,
@@ -159,6 +160,23 @@ describe("stock movement reads", () => {
       expect((await api.get(director.token, `/v1/stock/movements?cursor=${cursor}`)).status).toBe(400);
     }
     expect((await history(director.token, itemId, `?cursor=${forged("2026-01-01#2147483647")}`)).status).toBe(200);
+  });
+
+  it("finds the movements of every part by number or by the part's name", async () => {
+    const found = async (token: string, search: string) => {
+      const reply = await api.get(token, `/v1/stock/movements?search=${encodeURIComponent(search)}`);
+      expect(reply.status).toBe(200);
+      return (reply.body as StockMovementListResponse).items;
+    };
+    const all = await found(technician.token, "à huile");
+    expect(all).toHaveLength(3);
+    const one = all[0]!;
+    for (const search of [String(one.movementNumber), `#${one.movementNumber}`]) {
+      expect((await found(technician.token, search)).map(({ id }) => id)).toEqual([one.id]);
+    }
+    expect(await found(technician.token, "à air")).toEqual([]);
+    expect(await found(technician.token, "%")).toEqual([]);
+    expect(await found(otherBranchTechnician.token, "à huile")).toEqual([]);
   });
 
   it("answers a part with no receipts with an empty list", async () => {

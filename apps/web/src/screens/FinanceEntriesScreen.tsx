@@ -3,12 +3,11 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import { financialEntryFilters, LIST_LIMIT_DEFAULT } from "@routiq/contracts";
 import type { FinancialEntryListItem } from "@routiq/contracts";
-import { FileText, FileUp, Maximize2, Undo2 } from "lucide-react";
+import { FileText, FileUp, Maximize2, Search, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
-  FilterChip,
   type DataTableFilter,
   type DataTableFilterOption,
   type DataTableFilterValues,
@@ -16,11 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { useMeContext } from "@/auth/me.js";
-import { useWorkspaceMonth } from "@/auth/workspace-day.js";
 import { assetDisplayName } from "@/assets/display.js";
 import { useAssets } from "@/assets/useAssets.js";
 import { useCategories } from "@/categories/useCategories.js";
-import { monthsWindow, searchWindow, shiftMonth, windowKey, windowOfKey, windowSearch } from "@/finance/entriesWindow.js";
+import { searchWindow } from "@/finance/entriesWindow.js";
 import { EntrySummary } from "@/finance/EntrySummary.js";
 import { ReverseEntryForm } from "@/finance/EntryDecisionForms.js";
 import { RecordAgainSheet } from "@/finance/RecordAgainSheet.js";
@@ -36,7 +34,6 @@ import { useFinanceEntryColumns, type FinanceEntryColumnId } from "@/finance/ent
 import { useEntries, type UseEntriesParams } from "@/finance/useEntries.js";
 import { useExportEntries } from "@/finance/useExportEntries.js";
 import { formatDate, formatMonth, localizedLabel } from "@/lib/format.js";
-import { windowWords } from "@/overview/window-label.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 import { useBranchScopedParams } from "@/shell/branch-scope.js";
 import { canManageCompanySettings } from "@/settings/permissions.js";
@@ -48,9 +45,13 @@ const DIRECTION_OPTIONS = financialEntryFilters.shape.direction.unwrap().options
 /** The filter that lists the books, a cancellation on its own line, instead of one line per event. */
 const BOOKS = "books";
 
+/** Beside the vehicles in their filter: the entries on none of them. */
+const NO_VEHICLE = "NONE";
+
 /** Module-level so the column memo in `useFinanceEntryColumns` holds. */
 const LIST_COLUMNS: readonly FinanceEntryColumnId[] = [
   "category",
+  "vehicle",
   "status",
   "economicDate",
   "amount",
@@ -107,20 +108,21 @@ function FinanceEntriesContent() {
     [routeSearch],
   );
   const books = canReadBooks && search.view === "books";
-  const thisMonth = useWorkspaceMonth();
-  const openedOn = useMemo(() => searchWindow(search), [search]);
   const searchFilters = useMemo<DataTableFilterValues>(() => ({
+    economicFrom: "",
+    economicTo: "",
+    ...searchWindow(search),
     periodCode: search.periodCode ?? "",
     status: search.status ?? "",
     direction: search.direction ?? "",
-    assetId: search.assetId ?? "",
+    assetId: search.vehicle === "NONE" ? NO_VEHICLE : (search.assetId ?? ""),
+    search: search.search ?? "",
     evidence: search.evidence ?? "",
-    window: openedOn === undefined ? "" : windowKey(openedOn),
     supplier: search.supplier ?? "",
     category: search.category ?? "",
     recordedBy: search.recordedBy ?? "",
     books: books ? BOOKS : "",
-  }), [search, openedOn, books]);
+  }), [search, books]);
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>(searchFilters);
   // Restore the list lens on history navigation as well as fresh deep links.
   useEffect(() => setFilterValues(searchFilters), [searchFilters]);
@@ -130,12 +132,15 @@ function FinanceEntriesContent() {
       to: "/finance/entries",
       replace: true,
       search: {
-        ...windowSearch(windowOfKey(values["window"])),
+        economicFrom: values["economicFrom"] || undefined,
+        economicTo: values["economicTo"] || undefined,
+        search: values["search"] || undefined,
         evidence: values["evidence"] === "MISSING" ? ("MISSING" as const) : undefined,
         periodCode: values["periodCode"] || undefined,
         status: STATUS_OPTIONS.find((status) => status === values["status"]),
         direction: DIRECTION_OPTIONS.find((direction) => direction === values["direction"]),
-        assetId: values["assetId"] || undefined,
+        assetId: values["assetId"] === NO_VEHICLE ? undefined : values["assetId"] || undefined,
+        vehicle: values["assetId"] === NO_VEHICLE ? ("NONE" as const) : undefined,
         // A supplier-spend row's drill-down (#754), shown as a chip; cleared with the rest.
         supplier: supplierFilter(values["supplier"]),
         category: values["category"] || undefined,
@@ -144,15 +149,12 @@ function FinanceEntriesContent() {
       },
     });
   };
-  const setFilter = (key: string, value: string) => changeFilters({ ...filterValues, [key]: value });
-  const window = filterValues["window"] ?? "";
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(DEFAULT_VISIBILITY);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
   // Cancel entry from the record panel (#525): the panel closes and the dialog
   // takes over, as Reject does in the waiting view.
-  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "links">>();
+  const [cancelling, setCancelling] = useState<Pick<FinancialEntryListItem, "id" | "rowVersion" | "economicDate" | "links">>();
   const [recordingAgainId, setRecordingAgainId] = useState<string>();
-  const shownWindow = windowOfKey(window);
   const periodCode = filterValues["periodCode"]?.trim() ?? "";
   const sort = toSortParam(sorting);
 
@@ -162,9 +164,14 @@ function FinanceEntriesContent() {
     ...(filterValues["status"] ? { status: filterValues["status"] } : {}),
     ...(filterValues["direction"] ? { direction: filterValues["direction"] } : {}),
     ...(periodCode ? { periodCode } : {}),
-    ...(shownWindow ? { economicFrom: shownWindow.from, economicTo: shownWindow.to } : {}),
+    ...searchWindow(filterValues),
     ...(filterValues["evidence"] === "MISSING" ? { evidence: "MISSING" as const } : {}),
-    ...(filterValues["assetId"] ? { assetId: filterValues["assetId"] } : {}),
+    ...(filterValues["assetId"] === NO_VEHICLE
+      ? { vehicle: "NONE" as const }
+      : filterValues["assetId"]
+        ? { assetId: filterValues["assetId"] }
+        : {}),
+    ...(filterValues["search"] ? { search: filterValues["search"] } : {}),
     ...(filterValues["supplier"] ? { supplier: filterValues["supplier"] } : {}),
     ...(filterValues["category"] ? { category: filterValues["category"] } : {}),
     ...(filterValues["recordedBy"] === "ME" ? { recordedBy: "ME" as const } : {}),
@@ -194,8 +201,9 @@ function FinanceEntriesContent() {
   }, [hasMoreAssets, isFetchingMoreAssets, fetchMoreAssets]);
 
   const assetOptions = useMemo<DataTableFilterOption[]>(
-    () =>
-      (assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
+    () => [
+      { value: NO_VEHICLE, label: t("finance.entries.filters.noVehicle") },
+      ...(assetsQuery.data?.pages.flatMap((page) => page.items) ?? []).map((asset) => {
         const name = assetDisplayName(asset);
         return {
           value: asset.id,
@@ -208,6 +216,7 @@ function FinanceEntriesContent() {
                 }),
         };
       }),
+    ],
     [assetsQuery.data, t],
   );
 
@@ -227,27 +236,32 @@ function FinanceEntriesContent() {
       : [{ value: chosen, label: t("finance.entries.filters.oneCategory") }, ...options];
   }, [expenseCategories, revenueCategories, filterValues, t, i18n.resolvedLanguage]);
 
-  const windowOptions = useMemo<DataTableFilterOption[]>(() => {
-    const lastMonth = shiftMonth(thisMonth, -1);
-    const options = [
-      { value: windowKey(monthsWindow(thisMonth)), label: t("finance.overview.range.month") },
-      { value: windowKey(monthsWindow(lastMonth)), label: t("finance.overview.range.last-month") },
-      { value: windowKey(monthsWindow(lastMonth, 12)), label: t("finance.overview.range.12-months") },
-    ];
-    // A figure's link opens the exact days it was read over, named as such.
-    const linked = windowOfKey(window);
-    return linked === undefined || options.some((option) => option.value === window)
-      ? options
-      : [{ value: window, label: windowWords(linked, i18n.resolvedLanguage) }, ...options];
-  }, [thisMonth, window, t, i18n.resolvedLanguage]);
+  const supplierName = useSupplierFilterName(filterValues["supplier"]);
 
   const filters = useMemo<DataTableFilter[]>(
     () => [
+      { columnId: "search", type: "search", placeholder: t("finance.entries.filters.search") },
       {
-        columnId: "window",
-        type: "select",
+        columnId: "economicFrom",
+        columnIds: ["economicFrom", "economicTo"],
+        type: "dates",
         placeholder: t("finance.entries.filters.date"),
-        options: windowOptions,
+      },
+      {
+        columnId: "assetId",
+        type: "select",
+        placeholder: t("finance.entries.detail.truck"),
+        options: assetOptions,
+      },
+      {
+        columnId: "status",
+        type: "select",
+        more: true,
+        placeholder: t("finance.entries.filters.status"),
+        options: STATUS_OPTIONS.map((status) => ({
+          value: status,
+          label: status === "LEDGER" ? t("finance.entries.filters.ledger") : t(`finance.entries.status.${status}`),
+        })),
       },
       // A driver's own list is expenses only, so nothing there splits it.
       ...(ownOnly
@@ -272,23 +286,6 @@ function FinanceEntriesContent() {
         options: categoryOptions,
       },
       {
-        columnId: "assetId",
-        type: "select",
-        more: true,
-        placeholder: t("finance.entries.filters.asset"),
-        options: assetOptions,
-      },
-      {
-        columnId: "status",
-        type: "select",
-        more: true,
-        placeholder: t("finance.entries.filters.status"),
-        options: STATUS_OPTIONS.map((status) => ({
-          value: status,
-          label: status === "LEDGER" ? t("finance.entries.filters.ledger") : t(`finance.entries.status.${status}`),
-        })),
-      },
-      {
         columnId: "evidence",
         type: "toggle",
         more: true,
@@ -306,55 +303,33 @@ function FinanceEntriesContent() {
             },
           ]
         : []),
-      ...(periodCode !== ""
-        ? [
+      // What a link opened the list on; each is only ever cleared here.
+      ...(periodCode === ""
+        ? []
+        : [
             {
               columnId: "periodCode",
-              type: "custom" as const,
-              render: (
-                <FilterChip
-                  data-slot="money-month-chip"
-                  name={t("finance.entries.filters.accountingMonth", {
-                    month: formatMonth(periodCode, i18n.resolvedLanguage),
-                  })}
-                  onClear={() => setFilter("periodCode", "")}
-                />
-              ),
+              type: "link" as const,
+              "data-slot": "money-month-chip",
+              chosen: t("finance.entries.filters.accountingMonth", { month: formatMonth(periodCode, i18n.resolvedLanguage) }),
             },
-          ]
-        : []),
-      ...(filterValues["supplier"]
-        ? [
-            {
-              columnId: "supplier",
-              type: "custom" as const,
-              render: (
-                <SupplierChip
-                  supplier={filterValues["supplier"]}
-                  onClear={() => setFilter("supplier", "")}
-                />
-              ),
-            },
-          ]
-        : []),
+          ]),
+      ...(supplierName === undefined
+        ? []
+        : [{ columnId: "supplier", type: "link" as const, "data-slot": "money-supplier-chip", chosen: supplierName }]),
       // A driver's list holds nothing else, so the chip would say it twice.
       ...(filterValues["recordedBy"] === "ME" && !ownOnly
         ? [
             {
               columnId: "recordedBy",
-              type: "custom" as const,
-              render: (
-                <FilterChip
-                  data-slot="money-mine-chip"
-                  name={t("finance.entries.filters.mine")}
-                  onClear={() => setFilter("recordedBy", "")}
-                />
-              ),
+              type: "link" as const,
+              "data-slot": "money-mine-chip",
+              chosen: t("finance.entries.filters.mine"),
             },
           ]
         : []),
     ],
-    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, windowOptions, periodCode, ownOnly, canReadBooks],
+    [assetOptions, categoryOptions, t, i18n.resolvedLanguage, filterValues, periodCode, supplierName, ownOnly, canReadBooks],
   );
 
   const allEntries = entriesQuery.data?.pages.flatMap((page) => page.entries) ?? [];
@@ -408,6 +383,7 @@ function FinanceEntriesContent() {
                   ]
                 : []),
             ]}
+            exportAs="own-file"
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
@@ -468,7 +444,12 @@ function FinanceEntriesContent() {
                     className="min-h-11"
                     onClick={() => {
                       drawer.close();
-                      setCancelling({ id: entry.id, rowVersion: entry.rowVersion, links: entry.links });
+                      setCancelling({
+                        id: entry.id,
+                        rowVersion: entry.rowVersion,
+                        economicDate: entry.economicDate,
+                        links: entry.links,
+                      });
                     }}
                   >
                     {label("reverse-entry")}
@@ -484,6 +465,8 @@ function FinanceEntriesContent() {
             emptyState={
               entriesQuery.isPending ? (
                 <LoadingState label={t("finance.entries.loading")} />
+              ) : Object.keys(listFilters).length > 0 ? (
+                <EmptyState icon={<Search className="size-7" aria-hidden />} message={t("dataTable.noMatch")} />
               ) : ownOnly ? (
                 <EmptyState
                   icon={<FileText className="size-7" aria-hidden />}
@@ -504,7 +487,7 @@ function FinanceEntriesContent() {
       {cancelling !== undefined && (
         <ReverseEntryForm
           surface="dialog"
-          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion }}
+          entry={{ id: cancelling.id, rowVersion: cancelling.rowVersion, economicDate: cancelling.economicDate }}
           // role-config: a work-order cost is recorded again by the roles that book one (#559).
           {...recordAgainStep(me, cancelling, {
             recordAgain: () => {
@@ -537,21 +520,17 @@ function supplierFilter(value: string | undefined): string | undefined {
 }
 
 /**
- * The supplier a spend row opened the list on (#754), named and removable.
- * The name comes from the supplier list by id, never from the entries' text.
+ * The supplier a spend row opened the list on (#754), in words. The name
+ * comes from the supplier list by id, never from the entries' text.
  */
-function SupplierChip({ supplier, onClear }: { supplier: string; onClear: () => void }) {
+function useSupplierFilterName(supplier: string | undefined): string | undefined {
   const { t } = useTranslation();
-  const known = useSuppliers({ includeInactive: "true" }, supplier !== "NONE");
-  const displayName =
-    supplier === "NONE"
-      ? undefined
-      : known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
-  const name =
-    supplier === "NONE"
-      ? t("finance.suppliers.notLinked")
-      : displayName === undefined
-        ? t("finance.entries.filters.oneSupplier")
-        : t("finance.entries.filters.supplier", { name: displayName });
-  return <FilterChip data-slot="money-supplier-chip" name={name} onClear={onClear} />;
+  const linked = supplier !== undefined && supplier !== "" && supplier !== "NONE";
+  const known = useSuppliers({ includeInactive: "true" }, linked);
+  if (supplier === "NONE") return t("finance.suppliers.notLinked");
+  if (!linked) return undefined;
+  const name = known.data?.pages.flatMap((page) => page.items).find((item) => item.id === supplier)?.displayName;
+  return name === undefined
+    ? t("finance.entries.filters.oneSupplier")
+    : t("finance.entries.filters.supplier", { name });
 }

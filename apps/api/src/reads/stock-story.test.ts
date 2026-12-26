@@ -393,7 +393,7 @@ describe("a store month, on the Dashboard and in Stock", () => {
         step: "DECIDE_TRANSFER",
         branch: { id: doualaId },
         canAct: true,
-        transfer: { source: { id: doualaId }, destination: { id: yaoundeId }, requestedUnits: 2, inTransitUnits: 0 },
+        transfer: { source: { id: doualaId }, destination: { id: yaoundeId }, requestedUnits: 2, inTransitUnits: 0, itemCount: 1, onlyItem: { quantity: 2 } },
       });
       expect(await workOn(transferId, yaoundeAdmin.token)).toMatchObject({ canAct: false });
       await expectRefused(yaoundeAdmin, "approve-transfer-order", { transferId }, await version());
@@ -416,7 +416,7 @@ describe("a store month, on the Dashboard and in Stock", () => {
         { expectedVersion: await version() },
       );
       const summary = await stockSummary();
-      expect(summary.inTransit).toMatchObject({ outgoingUnits: 2, incomingUnits: 2 });
+      expect(summary.inTransit).toMatchObject({ outgoingUnits: 2, incomingUnits: 2, outgoingItems: 1, incomingItems: 1 });
       expect(summary.inTransit.valueMinor).toBeGreaterThan(0);
       expect(summary.storeValueMinor + summary.inTransit.valueMinor).toBe(before.storeValueMinor);
 
@@ -437,6 +437,8 @@ describe("a store month, on the Dashboard and in Stock", () => {
       expect((await stockSummary(inBranch(yaoundeId))).inTransit).toEqual({
         outgoingUnits: 0,
         incomingUnits: 2,
+        outgoingItems: 0,
+        incomingItems: 1,
         valueMinor: 0,
       });
     });
@@ -484,7 +486,7 @@ describe("a store month, on the Dashboard and in Stock", () => {
         branch: { id: doualaId },
         canAct: true,
         handedOverBy: { principalId: yaoundeAdmin.principalId },
-        transfer: { inTransitUnits: 1 },
+        transfer: { inTransitUnits: 1, itemCount: 1, onlyItem: { quantity: 1 } },
       });
       expect(await workOn(transferId, yaoundeAdmin.token)).toMatchObject({ canAct: false });
       const half = await stockSummary();
@@ -509,7 +511,7 @@ describe("a store month, on the Dashboard and in Stock", () => {
       );
       expect(await workOn(transferId)).toBeUndefined();
       const after = await stockSummary();
-      expect(after.inTransit).toEqual({ outgoingUnits: 0, incomingUnits: 0, valueMinor: 0 });
+      expect(after.inTransit).toEqual({ outgoingUnits: 0, incomingUnits: 0, outgoingItems: 0, incomingItems: 0, valueMinor: 0 });
       expect(after.storeValueMinor).toBe(before.storeValueMinor);
       expect((await levelOf(tyre)).branches.map((row) => row.quantity)).toEqual([9, 3]);
       expectReasonsToAddUp(await overview());

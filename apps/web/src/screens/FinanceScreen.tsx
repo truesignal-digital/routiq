@@ -14,8 +14,7 @@ import { useBranchScopedParams, type BranchScopedParams } from "@/shell/branch-s
 import { useNavCounts } from "@/shell/useNavCounts.js";
 
 /**
- * The Money page (#664): one header and one tab bar over Overview, Entries and
- * To approve. The tabs are child routes, so the header stays put while only
+ * The Money page (#664): one header and one tab bar over its sections. The tabs are child routes, so the header stays put while only
  * the area under the tabs changes, and each tab has its own address.
  */
 export function FinanceScreen() {
@@ -39,6 +38,7 @@ function MoneyPage() {
   const label = useCommandLabel();
   const me = useMeContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const active = activeMoneyTab(pathname);
   const tabs = visibleMoneyTabs(me?.role, me?.enabledModules);
   const canApprove = tabs.includes("approve");
   // The approver's queue count, from the read that also feeds the tiles: the
@@ -66,11 +66,12 @@ function MoneyPage() {
       title={t("finance.entries.title")}
       tabsLabel={t("finance.page.tabs.label")}
       tabs={tabList}
-      active={activeMoneyTab(pathname)}
+      active={active}
       action={
-        canRecordFinance(me?.role, me?.enabledModules) ? (
+        // An accounting month's own main button is closing it (#890).
+        active !== "months" && canRecordFinance(me?.role, me?.enabledModules) ? (
           // A link styled as a button: Base UI's Button would announce it as
-          // a button (#136). The page's one primary action, on every tab.
+          // a button (#136). The page's one primary action, on every other tab.
           <Link to="/finance/record" className={buttonVariants()}>
             <Plus aria-hidden />
             {label("record-expense")}

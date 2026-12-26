@@ -5,6 +5,7 @@ import { cancellationReasonCode } from "../commands/reverse-entry.js";
 import { entryApprover } from "./approval-chain.js";
 import { historyActor } from "./history.js";
 import { listResponse } from "./list.js";
+import { settlementState } from "./owed.js";
 
 const categoryType = z.object({
   code: z.string(),
@@ -65,6 +66,16 @@ export const financialEntryFilters = z.object({
   /** Entries still waiting for paperwork: NOT_SUPPLIED, reversals excluded. */
   evidence: z.enum(["MISSING"]).optional(),
   assetId: z.uuid().optional(),
+  /**
+   * `NONE`: entries with no line on any vehicle. Every filter narrows the
+   * others, so together with `assetId` it lists nothing.
+   */
+  vehicle: z.enum(["NONE"]).optional(),
+  /**
+   * Part of what a person remembers of an entry: what it was for (its words or
+   * its category, in either language), who was paid, or its number.
+   */
+  search: z.string().trim().max(160).optional(),
   branchId: z.uuid().optional(),
   /**
    * Expenses paid to one supplier (ADR-0016), or `NONE`: entries that name no
@@ -142,10 +153,13 @@ export const financialEntryListItem = z.object({
   description: z.string().nullable(),
   /** Every vehicle the entry names, by code. */
   assetCodes: z.array(z.string()),
+  /** The same vehicles with their plates, null when nobody recorded one. */
+  vehicles: z.array(z.object({ assetCode: z.string(), registrationNumber: z.string().nullable() })),
   counterpartyName: z.string().nullable(),
   /** The supplier the entry was paid to, when picked from the list (ADR-0016). */
   supplierId: z.uuid().nullable(),
-  paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER"]),
+  /** ON_ACCOUNT: the company had paid nothing when the cost was recorded (ADR-0019). */
+  paymentMethod: z.enum(["CASH", "MOMO", "OM", "BANK", "OTHER", "ON_ACCOUNT"]),
   estimateStatus: z.enum(["ACTUAL", "ESTIMATED"]),
   postedAt: z.iso.datetime().nullable(),
   rowVersion: z.number(),
@@ -291,6 +305,12 @@ export const financialEntryDetail = entryRecord.extend({
    * for the reason up front (#613). Absent reads as false.
    */
   lateWorkOrderCost: z.boolean().optional(),
+  /**
+   * Who paid, what was paid since and what is left (ADR-0019). Null when nobody
+   * was asked: an expense from before the question, which is neither "paid" nor
+   * "owed". Absent from an older server, which reads the same.
+   */
+  settlement: settlementState.nullable().optional(),
   /** Litres of a fuel expense, to one decimal (#766); null when nobody recorded them. */
   litres: z.number().positive().nullable().default(null),
   /**
@@ -344,6 +364,7 @@ export const periodRead = z.object({
   periodCode: z.string(),
   status: z.enum(["OPEN", "LOCKED"]),
   lockedAt: z.iso.datetime().nullable(),
+  /** The rows of the month's list: one for an entry cancelled in the same month. */
   entryCount: z.number(),
   /**
    * What the month still needs before it is closed: its entries to approve and
@@ -363,6 +384,61 @@ export const periodsResponse = z.object({
   currentPeriodCode: periodCode,
 });
 
+/** One closing or reopening of a month: who, when, and the reason a reopening gives. */
+export const periodEvent = z.object({
+  id: z.uuid(),
+  kind: z.enum(["CLOSED", "REOPENED"]),
+  occurredAt: z.iso.datetime(),
+  actor: historyActor,
+  reason: z.string().nullable(),
+});
+
+/**
+ * `GET /v1/finance/periods/:periodCode` (#890): one month opened. The money is
+ * by the month an entry was posted in, so a closed month never moves; `late`
+ * names the entries dated in one month and posted in another, which is where
+ * Money, by date, can differ. Money and the rows behind it stay inside the
+ * reader's branches; what blocks closing is the whole company's, as in the list.
+ */
+export const periodDetailResponse = periodRead.extend({
+  /** The month it is now: a month that is over can be closed. */
+  currentPeriodCode: periodCode,
+  currency: z.string(),
+  revenueMinor: z.number().int(),
+  expenseMinor: z.number().int(),
+  profitMinor: z.number().int(),
+  /** Expenses only, largest first. They add up to `expenseMinor`. */
+  categories: z.array(
+    categoryType.extend({
+      expenseMinor: z.number().int(),
+      /**
+       * Why a category is below zero: it takes back entries posted in another
+       * month, by the month they are dated in. Empty when that is not the
+       * reason. `entryId` is the cancellation, or null when there are several.
+       */
+      cancels: z.array(z.object({ datedMonth: periodCode, entryId: z.uuid().nullable() })),
+    }),
+  ),
+  /** The rows the reader's list of the month shows: one for an entry cancelled in the same month. */
+  readableEntryCount: z.number().int().nonnegative(),
+  /** Those in another currency, so in no total. */
+  otherCurrencyEntries: z.number().int().nonnegative(),
+  waitingCount: z.number().int().nonnegative(),
+  receiptsMissingCount: z.number().int().nonnegative(),
+  /** Of those two, the ones in branches the reader cannot open. */
+  elsewhere: z.object({
+    waitingCount: z.number().int().nonnegative(),
+    receiptsMissingCount: z.number().int().nonnegative(),
+  }),
+  /** Entries dated in one month and posted in another; one side is always this month. */
+  late: z.array(
+    z.object({ datedMonth: periodCode, postedMonth: periodCode, entryCount: z.number().int().positive() }),
+  ),
+  /** Newest first. */
+  events: z.array(periodEvent),
+});
+
+export type PeriodDetailResponse = z.infer<typeof periodDetailResponse>;
 export type PendingApprovalItem = z.infer<typeof pendingApprovalItem>;
 export type PendingApprovalsResponse = z.infer<typeof pendingApprovalsResponse>;
 export type PeriodRead = z.infer<typeof periodRead>;

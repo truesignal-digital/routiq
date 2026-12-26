@@ -13,6 +13,7 @@ import {
   type DataTableColumn,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { everyRow, exportDay } from "@/components/table-export";
 import { StatusBadge } from "@/components/status-badge.js";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,23 +58,29 @@ function receiptMissing(entry: PendingApprovalItem): boolean {
 const recordedBy = (entry: PendingApprovalItem, t: TFunction): string =>
   t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") });
 
+/** What the receipt column says, null when none is expected. */
+function receiptText(entry: PendingApprovalItem, t: TFunction): string | null {
+  if (receiptMissing(entry)) return t("finance.approvals.noReceipt");
+  if (entry.evidence === undefined || entry.reversesEntryId !== null) return null;
+  return t(`finance.entries.detail.evidence.${entry.evidence.state}`);
+}
+
 /** What an approver looks for first: red when the receipt is missing, quiet when there is one or none is expected. */
 function Receipt({ entry }: { entry: PendingApprovalItem }) {
   const { t } = useTranslation();
+  const words = receiptText(entry, t);
   if (receiptMissing(entry)) {
     return (
       <StatusBadge tone="danger" data-slot="missing-receipt">
-        {t("finance.approvals.noReceipt")}
+        {words}
       </StatusBadge>
     );
   }
-  if (entry.evidence === undefined || entry.reversesEntryId !== null) return null;
-  return (
-    <span className="whitespace-normal text-muted-foreground">
-      {t(`finance.entries.detail.evidence.${entry.evidence.state}`)}
-    </span>
-  );
+  return words === null ? null : <span className="whitespace-normal text-muted-foreground">{words}</span>;
 }
+
+/** What the address says for every branch, whichever one the shell is on. */
+const ALL_BRANCHES = "all";
 
 /** The queue's fixed page size (apps/api/src/reads/finance.ts). */
 const APPROVALS_PAGE_SIZE = 100;
@@ -83,7 +90,14 @@ const APPROVALS_PAGE_SIZE = 100;
  * viewer may decide, oldest first, with Reject and Approve on each row. It
  * replaced the separate Approvals page; `/finance/approvals` redirects here.
  */
-export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?: boolean }) {
+export function WaitingApprovals({
+  branch,
+  onBranchChange,
+}: {
+  /** The branch the address names: an id, or `all`. Without one the queue follows the shell. */
+  branch: string | undefined;
+  onBranchChange: (branch: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const me = useMeContext();
@@ -93,17 +107,16 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
   const sort = toSortParam(sorting);
   // A decision queue spans every branch in scope; the shell's agency only
   // presets this filter, which stays visible and can be widened back to all of
-  // them. `undefined` means "still following the shell".
+  // them.
   //
-  // `?branch=all` arrives from an overflow line elsewhere in the app, which has
-  // already told the operator how much sits outside the ambient agency: landing
-  // them back on that same narrowing would answer the wrong question.
-  const [branchOverride, setBranchOverride] = useState<string | undefined>(
-    arrivingWidened ? "" : undefined,
-  );
+  // `?branch=all` also arrives from an overflow line elsewhere in the app, which
+  // has already told the operator how much sits outside the ambient agency:
+  // landing them back on that same narrowing would answer the wrong question.
   const { options: branchOptions } = useCurrentBranch();
   const ambientBranchId = useAmbientBranchId();
-  const branchId = branchOverride ?? ambientBranchId ?? "";
+  // A link can name a branch its reader does not have: the queue shows theirs instead of an empty one.
+  const unknown = branchOptions.length > 0 && !branchOptions.some((option) => option.id === branch);
+  const branchId = branch === undefined ? (ambientBranchId ?? "") : branch === ALL_BRANCHES || unknown ? "" : branch;
   const filterValues = useMemo<DataTableFilterValues>(
     () => (branchId === "" ? {} : { branchId }),
     [branchId],
@@ -162,8 +175,10 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
 
   // The read declares `sortFields`, so the sortable headers below drive it
   // rather than reordering the loaded page.
-  const columns = useMemo<DataTableColumn<PendingApprovalItem>[]>(
-    () => [
+  const columns = useMemo<DataTableColumn<PendingApprovalItem>[]>(() => {
+    const branchNameOf = (item: PendingApprovalItem) =>
+      branchOptions.find((branch) => branch.id === item.branchId)?.name ?? null;
+    return [
       {
         id: "category",
         enableHiding: false,
@@ -172,6 +187,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           phone: "title",
           label: t("finance.entries.detail.whatFor"),
           phoneText: (item) => entryName(item, i18n.resolvedLanguage),
+          exportValue: (item) => entryName(item, i18n.resolvedLanguage),
         },
         cell: ({ row }) => <EntryName entry={row.original} withVehicle />,
       },
@@ -184,12 +200,20 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         enableSorting: true,
         meta: {
           phone: "value",
+          align: "right",
           label: t("finance.entries.detail.amount"),
           phoneText: (item) =>
             formatMoney(item.amountMinor, {
               currency: item.currency,
               sign: { context: "record" },
             }),
+          exportValue: [
+            { label: t("finance.entries.detail.amount"), value: (item) => item.amountMinor },
+            {
+              label: t("finance.entries.detail.direction"),
+              value: (item) => t("finance.entries.detail.amountKind", { kind: amountKind(item) }),
+            },
+          ],
         },
         cell: ({ row }) => (
           <span className="flex flex-col">
@@ -227,6 +251,11 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           label: t("finance.approvals.columns.submittedAt"),
           phoneText: (item) =>
             [recordedBy(item, t), moneyDate(item), ...item.assetCodes].filter((part) => part !== null).join(" · "),
+          exportValue: [
+            { label: t("finance.approvals.columns.submittedAt"), value: (item) => exportDay(item.submittedAt) },
+            { label: t("finance.entries.detail.date"), value: (item) => exportDay(item.economicDate) },
+            { label: t("finance.approvals.columns.recordedBy"), value: (item) => item.recordedBy.displayName ?? null },
+          ],
         },
         cell: ({ row }) => {
           const dated = moneyDate(row.original);
@@ -254,6 +283,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
                 {t("finance.approvals.noReceipt")}
               </span>
             ) : null,
+          exportValue: (item) => receiptText(item, t),
         },
         cell: ({ row }) => <Receipt entry={row.original} />,
       },
@@ -269,10 +299,10 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
                 phone: "meta" as const,
                 phoneOrder: 4,
                 label: t("finance.approvals.columns.branch"),
+                exportValue: branchNameOf,
               },
               // A name not in the loaded options is unknown here, not unrecorded, so the cell stays empty.
-              cell: ({ row }: { row: Row<PendingApprovalItem> }) =>
-                branchOptions.find((branch) => branch.id === row.original.branchId)?.name ?? null,
+              cell: ({ row }: { row: Row<PendingApprovalItem> }) => branchNameOf(row.original),
             },
           ]),
       {
@@ -292,7 +322,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         enableHiding: false,
         enableSorting: false,
         // On a phone the buttons sit under the amount, each a 44 px target.
-        meta: { phone: "status", label: t("finance.approvals.columns.decision") },
+        meta: { phone: "status", label: t("finance.approvals.columns.decision"), exportValue: false },
         cell: ({ row }) => (
           <RowDecision
             entry={row.original}
@@ -301,9 +331,8 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           />
         ),
       },
-    ],
-    [branchOptions, i18n.resolvedLanguage, moneyDate, t],
-  );
+    ];
+  }, [branchOptions, i18n.resolvedLanguage, moneyDate, t]);
 
   if (approvalsQuery.isError) {
     return (
@@ -328,7 +357,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
               type="button"
               variant="link"
               className="h-auto p-0 text-sm"
-              onClick={() => setBranchOverride("")}
+              onClick={() => onBranchChange(ALL_BRANCHES)}
             >
               {t("finance.approvals.outsideBranch", { count: pendingElsewhere })}
             </Button>
@@ -336,7 +365,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-5">
         {/* Changing the branch filter starts a new query, so the queue reports
             `isPending` again. The table renders through it: a full-page loader
             would take the filter away from the approver mid-refinement. */}
@@ -346,13 +375,17 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
           getRowId={(entry) => entry.id}
           filters={filters}
           filterValues={filterValues}
-          onFilterChange={(values) => setBranchOverride(values["branchId"] ?? "")}
+          onFilterChange={(values) => onBranchChange(values["branchId"] || ALL_BRANCHES)}
           columnVisibility={columnVisibility}
           onColumnVisibilityChange={setColumnVisibility}
           sorting={sorting}
           defaultSorting={DEFAULT_SORTING}
           onSortingChange={setSorting}
           primaryColumn={{ columnId: "category" }}
+          exportAs={{
+            fileName: t("dataTable.fileNames.approvals"),
+            loadAll: () => everyRow(approvalsQuery, (page) => page.entries.filter(canDecide)),
+          }}
           rowViewer={{
             title: (entry) => entryName(entry, i18n.resolvedLanguage),
             description: (entry) => entry.entryNumber,
@@ -402,7 +435,7 @@ export function WaitingApprovals({ arrivingWidened = false }: { arrivingWidened?
                     ? undefined
                     : {
                         label: t("finance.approvals.filters.allBranches"),
-                        onClick: () => setBranchOverride(""),
+                        onClick: () => onBranchChange(ALL_BRANCHES),
                       }
                 }
               />
@@ -448,7 +481,7 @@ function RowDecision({
   return (
     // Wraps on a phone, where the row's end column has half the width: the
     // two buttons stack instead of spilling over the entry number.
-    <span className="flex flex-wrap items-center justify-end gap-2">
+    <span className="flex flex-wrap items-center justify-end gap-2 lg:flex-nowrap">
       <Button
         type="button"
         variant="outline"

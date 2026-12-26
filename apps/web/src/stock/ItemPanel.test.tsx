@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InventoryItemDetail, Role, StockMovementListItem } from "@routiq/contracts";
+import type { InventoryItemDetail, PurchaseExpectedItem, Role, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
@@ -12,8 +12,19 @@ import type { BranchOption } from "../shell/branch-context.js";
 import { ItemPanel } from "./ItemPanel.js";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, search: _search, children, ...props }: { to: string; search?: unknown; children?: ReactNode }) => (
-    <a href={to} {...props}>
+  Link: ({
+    to,
+    search: _search,
+    params,
+    children,
+    ...props
+  }: {
+    to: string;
+    search?: unknown;
+    params?: Record<string, string>;
+    children?: ReactNode;
+  }) => (
+    <a href={to.replace(/\$(\w+)/g, (_, name: string) => params?.[name] ?? "")} {...props}>
       {children}
     </a>
   ),
@@ -68,13 +79,19 @@ const issue: StockMovementListItem = {
   transferOrder: null,
 };
 
-function show(role: Role, item: Partial<InventoryItemDetail> = {}, movements: StockMovementListItem[] = []) {
+function show(
+  role: Role,
+  item: Partial<InventoryItemDetail> = {},
+  movements: StockMovementListItem[] = [],
+  modules: MeContext["enabledModules"] = [],
+  expected: PurchaseExpectedItem[] = [],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const body = String(input).endsWith(`/v1/inventory-items/${ITEM.id}`)
         ? { ...ITEM, category: null, minimumQuantity: 5, active: true, version: 1, onHand: [store(DLA, 6), store(YDE, 2)], ...item }
-        : { items: movements, nextCursor: null };
+        : { items: String(input).startsWith("/v1/purchase-orders/expected") ? expected : movements, nextCursor: null };
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
     }),
   );
@@ -87,7 +104,7 @@ function show(role: Role, item: Partial<InventoryItemDetail> = {}, movements: St
     workspaceName: "Transports Ngwa",
     role,
     branchScope: "ALL",
-    enabledModules: ["CORE", "INVENTORY"],
+    enabledModules: ["CORE", "INVENTORY", ...modules],
     enabledPresets: ["TRUCKING"],
     timezone: "Africa/Douala",
   };
@@ -150,6 +167,41 @@ describe("ItemPanel", () => {
     expect(await actions()).toEqual(expected);
   });
 
+  it.each([
+    ["DIRECTOR", true],
+    ["ADMIN", true],
+    ["TECHNICIAN", true],
+    ["FINANCE", false],
+  ] as const)("lets the %s order the item only while Purchasing is on, if the role may order: %s", async (role, may) => {
+    show(role, {}, [], ["PURCHASING"]);
+    expect((await actions()).includes("Order")).toBe(may);
+    cleanup();
+    show(role);
+    expect(await actions()).not.toContain("Order");
+  });
+
+  it("opens the order with the item filled in", async () => {
+    show("TECHNICIAN", { onHand: [store(DLA, 1)] }, [], ["PURCHASING"]);
+    await actions();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Order" }));
+    const form = await screen.findByRole("dialog", { name: "New purchase order" });
+    expect(within(form).getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+  });
+
+  it("says the item is already on order, opens that order, and offers to order more instead", async () => {
+    const order = { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 };
+    const coming = [{ itemId: ITEM.id, expectedQuantity: 4, toApproveQuantity: 0, orderCount: 1, order }];
+    show("TECHNICIAN", {}, [], ["PURCHASING"], coming);
+    const link = await screen.findByRole("link", { name: "On order: 4" });
+    expect(link.getAttribute("href")).toBe(`/stock/orders/${order.id}`);
+    expect(await actions()).toContain("Order more");
+    expect(await actions()).not.toContain("Order");
+    cleanup();
+    show("TECHNICIAN", {}, [], [], coming);
+    await actions();
+    expect(panel()).not.toContain("On order");
+  });
+
   it("offers opening stock only while a store in view never held the item", async () => {
     branches.current = YDE;
     show("ADMIN", { onHand: [store(DLA, 6)] });
@@ -161,9 +213,18 @@ describe("ItemPanel", () => {
   });
 
   it("starts nothing but an edit from an item that is no longer used", async () => {
-    show("ADMIN", { active: false });
+    show("ADMIN", { active: false }, [], ["PURCHASING"]);
     expect(await actions()).toEqual(["Edit item"]);
     expect(panel()).toContain("Inactive");
+  });
+
+  it.each([
+    [150_000, "The store's value is corrected by +150 000 FCFA; the quantity stays the same."],
+    [null, "The store's value is corrected; the quantity stays the same."],
+  ])("says what a corrected value of %s changed, after its date and store", async (valueMinor, sentence) => {
+    show("DIRECTOR", {}, [{ ...issue, kind: "ADJUSTMENT", quantity: 0, valueMinor, asset: null, returnedQuantity: null }]);
+    await waitFor(() => expect(panel()).toContain("Value corrected"));
+    expect(panel()).toContain(`14 Dec 2026 · Magasin DoualaThe prices of what came in and what went out no longer matched. ${sentence}`);
   });
 
   it("puts back what is left of an issue from its line", async () => {

@@ -103,7 +103,7 @@ describe("who acts on a reported problem", () => {
   it("says what answering No does before anybody answers", async () => {
     answer = others;
     const { form } = await report();
-    expect(within(form).getByText(/goes off the road at once, until the Director or an Administrator puts it back/)).toBeTruthy();
+    expect(within(form).getByText("If No, it goes off the road at once.")).toBeTruthy();
     expect(within(form).queryByText(/Already off the road/)).toBeNull();
   });
 
@@ -144,7 +144,7 @@ describe("who acts on a reported problem", () => {
     expect(within(summary).getAllByRole("button").map((link) => link.textContent?.split(":")[0])).toEqual([
       "Asset",
       "What is wrong?",
-      "Can the asset be used safely?",
+      "Can the asset be driven?",
     ]);
   });
 

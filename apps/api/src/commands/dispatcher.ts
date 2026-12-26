@@ -9,6 +9,7 @@ import {
   type Role,
   type TemplateCode,
   type ValidationErrorCode,
+  type HistoryEventType,
 } from "@routiq/contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -292,7 +293,8 @@ export interface CommandLog {
 }
 
 export interface AuditEventInput {
-  eventType: string;
+  /** A new one is named in `HISTORY_EVENT_TYPES` first, which asks for its words in the history. */
+  eventType: HistoryEventType;
   entityType: string;
   entityId: string;
   beforeState?: Record<string, unknown>;
@@ -755,10 +757,14 @@ export async function dispatchCommand(
               ? new CommandError(409, "INVENTORY_ITEM_NAME_TAKEN")
             : violation.constraint === "stock_movements_reverses_uq"
               ? new CommandError(409, "STOCK_RECEIPT_ALREADY_REVERSED")
+            : violation.constraint === "payments_reverses_uq"
+              ? new CommandError(409, "PAYMENT_ALREADY_CANCELLED")
             : violation.constraint === "parties_ws_active_name_uq"
               ? new CommandError(409, "PARTY_NAME_TAKEN")
             : violation.constraint === "imports_ws_kind_file_uq"
               ? new CommandError(409, "IMPORT_FILE_ALREADY_USED")
+            : violation.constraint === "persons_ws_code_uq"
+              ? new CommandError(409, "PERSON_CODE_TAKEN")
             : new CommandError(
                 409,
                 violation.constraint === "assets_ws_code_uq"

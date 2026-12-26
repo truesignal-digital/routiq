@@ -19,12 +19,15 @@ import {
   EntryMoneyBox,
   EntryOverview,
   EntryReceiptTab,
+  payableSettlement,
   useEntryStatus,
   type EntryAbilities,
   type EntryTab,
 } from "@/finance/EntryPage.js";
 import { EntryStatusBadge } from "@/finance/EntryStatusBadge.js";
 import { entryName } from "@/finance/entry-name.js";
+import { PaymentForm } from "@/finance/payments/PaymentForm.js";
+import { payAction } from "@/finance/payments/words.js";
 import { useEntry } from "@/finance/useEntry.js";
 import { amountKind, entryAssets, isOwnSubmission } from "@/finance/model.js";
 import {
@@ -36,18 +39,20 @@ import {
   canReverseEntry,
   recordAgainStep,
 } from "@/finance/permissions.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
 import {
   EntryDecisionButtons,
   RejectEntryForm,
   ReverseEntryForm,
 } from "@/finance/EntryDecisionForms.js";
-import { localizedLabel } from "@/lib/format.js";
+import { formatMoney, localizedLabel } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useMoneyRefresh } from "@/lib/useMoneyRefresh.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { entrySteps, mayAddReceipt } from "@/vehicle/flow.js";
 import { viewerOf } from "@/vehicle/model.js";
+import { entryPapers } from "@/finance/papers.js";
 
 export function FinanceEntryDetailScreen() {
   const { t } = useTranslation();
@@ -62,7 +67,7 @@ export function FinanceEntryDetailScreen() {
 }
 
 function FinanceEntryDetailContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { entryId } = useParams({ from: "/app/finance/entries/$entryId" });
   const navigate = useNavigate();
   const me = useMeContext();
@@ -78,6 +83,7 @@ function FinanceEntryDetailContent() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [recordAgainOpen, setRecordAgainOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
 
   const canReverse = canReverseEntry(me?.role, entryQuery.data);
   // role-config: an approver decides while the entry waits, never on their own
@@ -147,6 +153,8 @@ function FinanceEntryDetailContent() {
     );
   }
 
+  const payable = payableSettlement(entry);
+
   return (
     <EntryPage
       entry={entry}
@@ -176,7 +184,16 @@ function FinanceEntryDetailContent() {
       onReverse={() => setReverseOpen(true)}
       onAttach={() => setAttachOpen(true)}
       onRecordAgain={() => setRecordAgainOpen(true)}
+      onPay={() => setPayOpen(true)}
     >
+      {payOpen && payable !== undefined && (
+        <PaymentForm
+          settlement={payable}
+          about={entryName(entry, i18n.language)}
+          onDismiss={() => setPayOpen(false)}
+        />
+      )}
+
       {canEdit && editOpen && (
         <RecordEntryForm
           surface="dialog"
@@ -210,7 +227,7 @@ function FinanceEntryDetailContent() {
       {reverseOpen && (canReverse || entry.status === "REVERSED") && (
         <ReverseEntryForm
           surface="dialog"
-          entry={{ id: entry.id, rowVersion: entry.rowVersion }}
+          entry={{ id: entry.id, rowVersion: entry.rowVersion, economicDate: entry.economicDate }}
           onReversed={(reversalEntryId, reasonCode) => {
             if (reasonCode === "WRONG_DETAILS") return;
             setTimeout(() => {
@@ -272,6 +289,7 @@ function EntryPage({
   onReverse,
   onAttach,
   onRecordAgain,
+  onPay,
   children,
 }: {
   entry: FinancialEntryDetail;
@@ -284,6 +302,7 @@ function EntryPage({
   onReverse: () => void;
   onAttach: () => void;
   onRecordAgain: () => void;
+  onPay: () => void;
   /** The forms and dialogs the page opens. */
   children: ReactNode;
 }) {
@@ -293,6 +312,7 @@ function EntryPage({
   const attachButton = (
     <Button onClick={onAttach}>{label("attach-evidence")}</Button>
   );
+  const payable = payableSettlement(entry);
   const status = useEntryStatus(entry, can, {
     decision: (
       <EntryDecisionButtons
@@ -303,6 +323,11 @@ function EntryPage({
     ),
     attach: attachButton,
     recordAgain: <Button onClick={onRecordAgain}>{t("finance.entries.reversal.recordAgain")}</Button>,
+    pay: payable === undefined ? null : (
+      <Button onClick={onPay}>
+        {payAction(t, payable.owed.kind, formatMoney(payable.owed.amountMinor, { currency: payable.currency, locale }))}
+      </Button>
+    ),
   });
   // The status block holds Attach receipt when the missing receipt is the news.
   const attachInHeader = can.attach && status?.action !== attachButton;
@@ -324,25 +349,24 @@ function EntryPage({
           t("finance.entries.detail.recordedBy", { name: entry.recordedBy.displayName ?? t("history.actor.unknown") }),
         ]}
         actions={
-          attachInHeader || can.edit || canReverse ? (
-            <>
-              {attachInHeader && (
-                <Button variant="outline" onClick={onAttach}>
-                  {label("attach-evidence")}
-                </Button>
-              )}
-              {can.edit && (
-                <Button variant="outline" onClick={onEdit}>
-                  {t("finance.entries.detail.editAction")}
-                </Button>
-              )}
-              {canReverse && (
-                <Button variant="destructive" onClick={onReverse}>
-                  {label("reverse-entry")}
-                </Button>
-              )}
-            </>
-          ) : undefined
+          <>
+            <PrintButton build={async (context) => (await entryPapers()).entryPaper(entry, context)} />
+            {attachInHeader && (
+              <Button variant="outline" onClick={onAttach}>
+                {label("attach-evidence")}
+              </Button>
+            )}
+            {can.edit && (
+              <Button variant="outline" onClick={onEdit}>
+                {t("finance.entries.detail.editAction")}
+              </Button>
+            )}
+            {canReverse && (
+              <Button variant="destructive" onClick={onReverse}>
+                {label("reverse-entry")}
+              </Button>
+            )}
+          </>
         }
       >
         {/* The record stays open: identity is workspace-scoped, so the ambient

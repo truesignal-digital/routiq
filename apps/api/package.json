@@ -8,6 +8,7 @@
     "provision": "tsx scripts/provision.ts",
     "appoint-director": "tsx scripts/appoint-director.ts",
     "entitlement": "tsx scripts/entitlement.ts",
+    "operator": "tsx scripts/operator.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "smoke": "tsx scripts/smoke.ts",
     "contracts:snapshot": "tsx scripts/contract-snapshots.ts",
