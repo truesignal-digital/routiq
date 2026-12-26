@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { notificationsResponse } from "@routiq/contracts";
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { branches, notifications, sourceArtifacts, workspaces } from "../../db/schema.js";
+import { assets, branches, notifications, sourceArtifacts, workspaces } from "../../db/schema.js";
 import { inWorkspace } from "../../db/tenant.js";
 import { addDays, currentBusinessDate } from "../../reads/business-date.js";
 import { apiClient, seedActor, type Actor } from "../../test/client.js";
 import { createTestApp } from "../../test/fixture.js";
 import { seedAsset, seedWorkspace } from "../../test/seed.js";
 import { setModule } from "../../test/vendor.js";
-import { DAILY_LOOKBACK_DAYS, writeDailyNotices } from "./daily.js";
+import { DAILY_LOOKBACK_DAYS, registerDailyCheck, writeDailyNotices, type DailyNotice } from "./daily.js";
 
 /**
  * What time alone brings (#756): documents that expire and receipts that never
@@ -186,6 +186,16 @@ describe("the daily check", () => {
       expect([await bellOf("doualaAdmin"), await bellOf("yaoundeAdmin"), await bellOf("director")]).toEqual([0, 1, 1]);
     });
 
+    it("closes at the next check when its vehicle was sold, and is not told again", async () => {
+      const id = await paper(addDays(today, 12));
+      await check(today);
+      await ctx.db.update(assets).set({ lifecycleStatus: "SOLD" }).where(eq(assets.id, truck));
+      await check(addDays(today, 1));
+      expect(await open(id, "DOCUMENT_EXPIRING")).toEqual([]);
+      await check(addDays(today, 12));
+      expect(await open(id, "DOCUMENT_LAST_DAY")).toEqual([]);
+    });
+
     it("from an import, or with the documents module off, tells nobody", async () => {
       const imported = await paper(addDays(today, 12), undefined, IMPORTED);
       await check(today);
@@ -252,6 +262,41 @@ describe("the daily check", () => {
       expect(await told(complete)).toEqual([]);
       expect(await told(imported)).toEqual([]);
     });
+
+    it("tells nobody while the finance module is off", async () => {
+      const id = await expense();
+      await setModule(ctx.db, workspaceId, "FINANCE", false);
+      await check(addDays(today, 1));
+      expect(await told(id)).toEqual([]);
+    });
+  });
+
+  it("writes more notices in one run than one statement can carry", async () => {
+    const [branch] = await ctx.db.select().from(branches).where(eq(branches.workspaceId, workspaceId));
+    const { membershipId } = people["director"]!;
+    const many = Array.from({ length: 9_000 }, (): DailyNotice => ({
+      event: "DOCUMENT_LAST_DAY",
+      entityType: "document",
+      entityId: randomUUID(),
+      branchId: branch!.id,
+      moment: "crowd",
+      facts: {
+        assetId: truck,
+        assetCode: "VH003",
+        documentTypeLabelFr: "Assurance",
+        documentTypeLabelEn: "Insurance",
+        expiresAt: today,
+      },
+      recipients: [{ membershipId } as DailyNotice["recipients"][number]],
+    }));
+    const crowded = workspaceId;
+    registerDailyCheck({
+      module: "DOCUMENTS",
+      stillStands: {},
+      look: async (on) => (on.workspaceId === crowded ? many : []),
+    });
+    expect(await check(today)).toBe(many.length);
+    expect(await check(today)).toBe(0);
   });
 
   it("reaches the bell with no name on it, and stays inside its company", async () => {

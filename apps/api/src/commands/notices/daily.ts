@@ -14,6 +14,9 @@ import type { TimeNotice } from "./events.js";
  */
 export const DAILY_LOOKBACK_DAYS = 7;
 
+/** Rows in one insert: Postgres takes 65,535 values a statement. */
+const INSERT_ROWS = 1_000;
+
 export type DailyNotice = {
   [E in TimeNotice]: {
     event: E;
@@ -73,16 +76,25 @@ export async function writeDailyNotices(tx: TenantTx, workspaceId: string, day: 
     const rows = (await check.look({ tx, workspaceId, day, timezone, members })).flatMap(({ recipients, ...notice }) =>
       recipients.map(({ membershipId }) => ({ ...notice, workspaceId, membershipId })),
     );
-    if (rows.length === 0) continue;
-    const added = await tx
-      .insert(notifications)
-      .values(rows)
-      .onConflictDoNothing()
-      .returning({ id: notifications.id });
-    written += added.length;
+    // Two runs of one company at once must meet the unique index in the same order, or they deadlock.
+    rows.sort((a, b) => compareKeys(noticeKey(a), noticeKey(b)));
+    for (let start = 0; start < rows.length; start += INSERT_ROWS) {
+      const added = await tx
+        .insert(notifications)
+        .values(rows.slice(start, start + INSERT_ROWS))
+        .onConflictDoNothing()
+        .returning({ id: notifications.id });
+      written += added.length;
+    }
   }
   return written;
 }
+
+function noticeKey(row: { membershipId: string; event: string; entityId: string; moment: string }): string {
+  return [row.membershipId, row.event, row.entityId, row.moment].join(" ");
+}
+
+const compareKeys = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Closes what ended without a command that names it, such as a month that was closed. */
 async function settleEnded(tx: TenantTx, workspaceId: string, event: NotificationEvent, stands: SQL): Promise<void> {
