@@ -13,7 +13,8 @@
     "observe": "tsx observe/cli.ts",
     "perf": "tsx perf/cli.ts",
     "merge-gate": "node merge-gate.ts",
-    "scorecard": "tsx scorecard/cli.ts"
+    "scorecard": "tsx scorecard/cli.ts",
+    "release": "node release.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
