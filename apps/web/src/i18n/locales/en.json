@@ -264,6 +264,8 @@
       "until": "Until {date}",
       "untilOrKm": "Until {date} or {km, number} km, whichever comes first",
       "endedOn": "Ended on {date}",
+      "stillUnder": "Still under warranty until {date} —\u00a0{supplier}",
+      "stillUnderOrKm": "Still under warranty until {date} or {km, number}\u00a0km, whichever comes first —\u00a0{supplier}",
       "kmUnknown": "No km reading yet, so only the dates count. Record one to check the km limit.",
       "kmUnknownShort": "No km reading yet: only the dates count.",
       "kmPassed": "The vehicle has passed {km, number} km: this warranty no longer covers it.",
