@@ -101,6 +101,7 @@
     }
   },
   "errors": {
+    "WARRANTY_NOT_CURRENT": "This warranty was already corrected or ended. Open its latest version.",
     "AUTH_INVALID_CREDENTIALS": "Incorrect username or PIN.",
     "VALIDATION_FAILED": "Please check the entered fields.",
     "NETWORK_ERROR": "Could not connect. Check your network and try again.",
@@ -209,6 +210,38 @@
     "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities."
   },
   "assets": {
+    "warranties": {
+      "title": "Warranties",
+      "one": "Warranty",
+      "supplier": "Supplier",
+      "startDate": "Warranty starts",
+      "endDate": "Warranty ends",
+      "kmLimit": "Km limit",
+      "kmLimitHelp": "The odometer reading the warranty stops at. Leave empty if there is no limit.",
+      "noKmLimit": "No limit",
+      "km": "{km, number} km",
+      "note": "What is covered",
+      "files": "Warranty papers",
+      "filesKept": "Without a new file, the ones already attached are kept.",
+      "noFiles": "No file attached.",
+      "endBeforeStart": "The end cannot be before the start.",
+      "endReason": "Why it ends",
+      "endHint": "The warranty from {supplier} ends today. It stays in the history.",
+      "until": "Until {date}",
+      "untilKm": "Until {km, number} km",
+      "kmUnknown": "The vehicle's odometer is not known, so only the dates count. Record a reading to check the km limit.",
+      "kmUnknownShort": "Odometer not known: judged by its dates.",
+      "replaced": "Replaced",
+      "replacedNote": "This version was replaced. It is kept unchanged.",
+      "loadFailed": "Could not load the warranties.",
+      "state": {
+        "IN_FORCE": "In force",
+        "NOT_STARTED": "Not started yet",
+        "EXPIRED": "Expired",
+        "KM_PASSED": "Km limit passed",
+        "ENDED": "Ended"
+      }
+    },
     "lookup": {
       "example": "E.g. VH003 or LT 482 AB",
       "label": "Open a vehicle by its code or plate",
@@ -238,6 +271,9 @@
     },
     "notify": {
       "success": {
+        "warrantyRecorded": "Warranty saved",
+        "warrantyCorrected": "Warranty corrected",
+        "warrantyEnded": "Warranty ended",
         "registered": "Asset registered",
         "commissioned": "Asset put into service",
         "assigned": "Asset assigned",
@@ -2700,6 +2736,9 @@
       "unavailable": "Not available"
     },
     "event": {
+      "warranty-recorded": "Warranty added",
+      "warranty-corrected": "Warranty corrected",
+      "warranty-ended": "Warranty ended",
       "other": "Other change",
       "activity-created": "Activity created",
       "activity-closed": "Activity closed",
@@ -2761,6 +2800,10 @@
       "note-acknowledged": "Note marked as seen"
     },
     "field": {
+      "startDate": "start",
+      "endDate": "end",
+      "kmLimit": "km limit",
+      "supplierName": "supplier",
       "status": "status",
       "completeness": "completeness",
       "completenessCodes": "completeness reasons",
@@ -3066,6 +3109,23 @@
     }
   },
   "commands": {
+    "record-warranty": {
+      "label": "Add a warranty",
+      "short": "Warranty",
+      "submit": "Save the warranty",
+      "submitting": "Saving…",
+      "correct": {
+        "label": "Correct the warranty",
+        "short": "Correct",
+        "submit": "Save the correction"
+      }
+    },
+    "end-warranty": {
+      "label": "End the warranty",
+      "short": "End",
+      "submit": "End the warranty",
+      "submitting": "Saving…"
+    },
     "register-asset": {
       "label": "Register an asset",
       "submit": "Register asset",
@@ -4069,6 +4129,9 @@
       "loadMore": "Load more",
       "open": "Open",
       "event": {
+        "warranty-recorded": "Warranty added",
+        "warranty-corrected": "Warranty corrected",
+        "warranty-ended": "Warranty ended",
         "asset-registered": "Vehicle registered",
         "asset-commissioned": "Put into service",
         "asset-assigned": "{change, select, branch {Moved to branch {branch}} custodian {Assigned driver changed to {custodian}} cleared {Assigned driver removed} other {Assignment changed}}",
@@ -4118,7 +4181,7 @@
       "notFound": "Not available",
       "notFoundHint": "This record does not exist, is outside your branches, or is not something your role reads.",
       "retry": "Try again",
-      "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the activity} document {Back to the document} note {Back to the note} other {Back to the readings}}",
+      "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the activity} document {Back to the document} warranty {Back to the warranty} note {Back to the note} other {Back to the readings}}",
       "workOrderTitle": "Work order {ref}",
       "workOrderEyebrow": "Work order {ref}",
       "issueTitle": "Problem {ref}",
@@ -4227,6 +4290,9 @@
       }
     },
     "actions": {
+      "add-warranty": {
+        "description": "Who covers the vehicle, and until when."
+      },
       "log-fuel": {
         "description": "Fuel paid for this vehicle, with the km.",
         "descriptionWithoutReading": "Fuel paid for this vehicle."

@@ -8,6 +8,7 @@ import {
   type AssetLookup,
   type AssetOverview,
   type AssetSummary,
+  type AssetWarrantiesReadResponse,
 } from "@routiq/contracts";
 
 export interface AssetListParams {
@@ -165,6 +166,41 @@ export async function fetchAssetLookup(
  * Structural checks over the contract's own types: enough to catch a superseded
  * envelope or a dropped field, without re-policing formats the server owns.
  */
+export async function fetchAssetWarranties(
+  token: string,
+  assetId: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<AssetWarrantiesReadResponse> {
+  const body = await readJson(`/v1/assets/${assetId}/warranties`, token, "ASSET_WARRANTIES", signal, fetchImpl);
+
+  if (!isAssetWarranties(body)) throw new Error("ASSET_WARRANTIES_INVALID_RESPONSE");
+  return body;
+}
+
+function isAssetWarranties(value: unknown): value is AssetWarrantiesReadResponse {
+  return isRecord(value) && Array.isArray(value["warranties"]) && value["warranties"].every(isAssetWarranty);
+}
+
+function isAssetWarranty(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "string" &&
+    typeof value["startDate"] === "string" &&
+    typeof value["endDate"] === "string" &&
+    (value["kmLimit"] === null || typeof value["kmLimit"] === "number") &&
+    isRecord(value["supplier"]) &&
+    typeof value["supplier"]["id"] === "string" &&
+    typeof value["supplier"]["name"] === "string" &&
+    nullableString(value["note"]) &&
+    nullableString(value["state"]) &&
+    typeof value["kmUnknown"] === "boolean" &&
+    nullableString(value["endReason"]) &&
+    nullableString(value["supersedesWarrantyId"]) &&
+    Array.isArray(value["artifacts"])
+  );
+}
+
 function isAssetListResponse(value: unknown): value is AssetListResponse {
   if (!isRecord(value)) return false;
   const nextCursor = value["nextCursor"];

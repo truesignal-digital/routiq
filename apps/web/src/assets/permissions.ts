@@ -1,4 +1,4 @@
-import type { ModuleCode, Role } from "@routiq/contracts";
+import { canReadDocuments, type ModuleCode, type Role } from "@routiq/contracts";
 
 /** Reading the fleet is open to every role; the module flag is the only gate. */
 export function canViewAssets(
@@ -50,4 +50,20 @@ export function canCommissionAsset(
   enabledModules: readonly ModuleCode[] | undefined,
 ): boolean {
   return assetRole(FLEET_MANAGERS, role, enabledModules);
+}
+
+/** A vehicle's warranties: the roles that read its papers, whether or not Documents is on. */
+export function canViewWarranties(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  return canViewAssets(enabledModules) && role !== undefined && canReadDocuments(role);
+}
+
+/** Recording, correcting and ending a warranty (record-warranty, end-warranty). */
+export function canManageWarranties(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  return assetRole(["DIRECTOR", "ADMIN", "FINANCE"], role, enabledModules);
 }
