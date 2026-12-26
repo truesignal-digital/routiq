@@ -298,8 +298,10 @@ async function loginThroughUi(page: Page, state: SlotState, account: DemoAccount
  */
 export async function openSidebar(page: Page): Promise<Locator> {
   // While the member loads, the shell is a placeholder frame (#495) whose menu
-  // is replaced, open or not, when the real shell draws.
-  await page.locator("[data-slot='sidebar-inset'][aria-busy='true']").waitFor({ state: "detached", timeout: 30_000 });
+  // is replaced, open or not, when the real shell draws. Waiting for that frame
+  // to go is not enough: before anything is drawn it is not there either, and
+  // the click below would fold a menu that opens by itself.
+  await page.locator("[data-slot='sidebar-inset']:not([aria-busy='true'])").waitFor({ timeout: 30_000 });
   const nav = page.getByRole("navigation", { name: "Navigation" });
   if (await nav.isVisible().catch(() => false)) return nav;
   const phone = (page.viewportSize()?.width ?? 1440) < 768;
