@@ -703,6 +703,7 @@ describe("GET /v1/assets/:assetId header facts", () => {
       readingType: "ODOMETER",
       value: 125_900,
       observedAt: "2026-08-09T18:00:00.000Z",
+      observedOn: null,
       source: "MANUAL",
       activityId: null,
       recordedBy: { principalId: driver.principalId, displayName: "Sali", scope: "WORKSPACE" },
