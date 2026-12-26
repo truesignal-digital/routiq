@@ -148,7 +148,7 @@ describe("the release command in a repository", () => {
     return { status, output: `${stdout}${stderr}`.trim() };
   };
   /** Stands in for GitHub's list of merged pull requests. */
-  const gitHubAnswers = (merged: { number: number; title: string; headRefOid: string }[]) => {
+  const gitHubAnswers = (merged: { number: number; title: string; headRefOid: string; mergeCommit: { oid: string } | null }[]) => {
     writeFileSync(join(bin, "gh"), `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(merged)}\nJSON\n`);
     chmodSync(join(bin, "gh"), 0o755);
   };
@@ -169,6 +169,8 @@ describe("the release command in a repository", () => {
     git("switch", "-q", "-c", "develop");
     mergePullRequest(11, "Add litres", "apps/api/drizzle/0002_litres.sql");
     mergePullRequest(12, "Simpler pages", "apps/web/page.txt");
+    commit("Quick fix (#13)");
+    git("update-ref", "refs/remotes/origin/develop", "develop");
   });
   afterEach(() => [repo, bin].forEach((folder) => rmSync(folder, { recursive: true, force: true })));
 
@@ -178,21 +180,23 @@ describe("the release command in a repository", () => {
 
     expect(run(["draft", "v0.5.0"]).status).toBe(0);
     const notes = readFileSync(join(repo, "docs/releases/v0.5.0.md"), "utf8");
-    expect(notes).toContain("- #11 Add litres\n- #12 Simpler pages\n");
-    expect(notes).toContain("- `0002_litres`");
-    expect(notes).not.toMatch(/#1\b|0001_first/);
+    expect(notes).toContain("## Everything included\n\n- #11 Add litres\n- #12 Simpler pages\n- #13 Quick fix\n\n");
+    expect(notes).toContain("## Database changes\n\n- `0002_litres`\n");
     expect(run(["check"]).status).toBe(1);
 
     writeSummary("v0.5.0");
     commit("Write the v0.5.0 summary");
-    expect(run(["check"])).toEqual({ status: 0, output: "v0.5.0 is ready: 2 pull requests, 1 database changes." });
+    expect(run(["check"])).toEqual({ status: 0, output: "v0.5.0 is ready: 3 pull requests, 1 database changes." });
     expect(run(["version"])).toMatchObject({ status: 1, output: expect.stringContaining("Only a release on main") });
 
     // GitHub checks out a merge with main, whose own line is main's.
     const head = git("rev-parse", "HEAD");
     git("switch", "-q", "--detach", "origin/main");
     git("merge", "-q", "--no-ff", head, "-m", "Merge head into main");
-    expect(run(["check"], { HEAD_REF: "release/v0.5.0", HEAD_SHA: head }).status).toBe(0);
+    expect(run(["check"], { HEAD_REF: "release/v0.5.0", HEAD_SHA: head })).toEqual({
+      status: 0,
+      output: "v0.5.0 is ready: 3 pull requests, 1 database changes.",
+    });
     expect(run(["check"], { HEAD_REF: "develop", HEAD_SHA: head }).status).toBe(1);
 
     git("update-ref", "refs/remotes/origin/main", "HEAD");
@@ -214,20 +218,49 @@ describe("the release command in a repository", () => {
     expect(notes).not.toContain("#11");
   });
 
-  it("lists a pull request that was merged inside another one, which only GitHub knows", () => {
+  it("lists what only GitHub can name: one merged inside another, and a squash that comes with a second merge of develop", () => {
+    git("switch", "-q", "-c", "release/v0.5.0");
+    git("switch", "-q", "develop");
+    commit("Fix the fuel total (#14)");
+    const squashed = git("rev-parse", "HEAD");
+    git("switch", "-q", "release/v0.5.0");
+    commit("Start the summary");
+    git("merge", "-q", "--no-ff", "develop", "-m", "Merge develop");
+    const elsewhere = "0".repeat(40);
     gitHubAnswers([
-      { number: 10, title: "Print the codes", headRefOid: git("rev-parse", "feature-12") },
-      { number: 9, title: "Not in this release", headRefOid: "0".repeat(40) },
-      { number: 5, title: "Old change", headRefOid: git("rev-parse", "origin/main") },
+      { number: 14, title: "Fix the fuel total", headRefOid: elsewhere, mergeCommit: { oid: squashed } },
+      { number: 10, title: "Print the codes", headRefOid: git("rev-parse", "feature-12"), mergeCommit: null },
+      { number: 9, title: "Not in this release", headRefOid: elsewhere, mergeCommit: { oid: elsewhere } },
+      { number: 5, title: "Old change", headRefOid: git("rev-parse", "origin/main"), mergeCommit: { oid: git("rev-parse", "origin/main") } },
     ]);
     expect(run(["draft", "v0.5.0"]).status).toBe(0);
     const notes = readFileSync(join(repo, "docs/releases/v0.5.0.md"), "utf8");
-    expect(notes).toContain("- #10 Print the codes\n- #11 Add litres\n- #12 Simpler pages\n\n");
+    expect(notes).toContain(
+      "## Everything included\n\n- #10 Print the codes\n- #11 Add litres\n- #12 Simpler pages\n- #13 Quick fix\n- #14 Fix the fuel total\n\n",
+    );
+  });
+
+  it.each([
+    ["a summary on main", "origin/main"],
+    ["a summary on develop", "origin/develop"],
+    ["a tag", undefined],
+  ])("does not give a number out again when only %s has it", (_, ref) => {
+    if (ref === undefined) git("tag", "v0.7.0");
+    else {
+      git("switch", "-q", "--detach", ref);
+      write("docs/releases/v0.7.0.md", "# v0.7.0\n");
+      commit("Release v0.7.0");
+      git("update-ref", `refs/remotes/${ref}`, "HEAD");
+      git("switch", "-q", "develop");
+    }
+    expect(run(["draft", "v0.7.0"])).toEqual({ status: 1, output: "v0.7.0 must be newer than v0.7.0, the last release." });
+    expect(run(["draft", "v0.8.0"]).status).toBe(0);
   });
 
   it("stops when GitHub's list cannot be read, instead of releasing with a shorter one", () => {
     writeFileSync(join(bin, "gh"), "#!/bin/sh\nexit 1\n");
     expect(run(["draft", "v0.5.0"])).toMatchObject({ status: 1, output: expect.stringContaining("gh auth status") });
+    expect(run(["check"], { HEAD_REF: "develop" })).toMatchObject({ status: 1, output: expect.stringContaining("Only a release/vX.Y.Z branch") });
   });
 
   it("explains itself when called without a command", () => {

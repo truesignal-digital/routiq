@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { RoutiqMark } from "@/components/brand/routiq-logo";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -78,8 +79,11 @@ export function MySettingsScreen() {
         </button>
       </div>
 
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        {t("brand.poweredBy")} · {appVersion()}
+      <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+        <RoutiqMark className="size-4" />
+        <span>
+          {t("brand.poweredBy")} · {appVersion()}
+        </span>
       </p>
 
       {changingPin && <ChangeMyPinForm kind="quick-entry" onDismiss={() => setChangingPin(false)} />}

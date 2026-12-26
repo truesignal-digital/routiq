@@ -178,22 +178,37 @@ function commitsSince(base: string, head: string): Commit[] {
     });
 }
 
-/** A pull request merged inside another one leaves no merge commit in git, so GitHub is asked too. */
+/**
+ * GitHub is asked too, because git cannot name every pull request: one merged
+ * inside another leaves no merge commit, and a squash or rebase leaves an
+ * ordinary commit.
+ */
 function mergedOnGitHub(base: string, head: string): PullRequest[] {
   const inside = new Set(lines(git("rev-list", `${base}..${head}`)));
-  let merged: (PullRequest & { headRefOid: string })[];
+  let merged: (PullRequest & { headRefOid: string; mergeCommit: { oid: string } | null })[];
   try {
-    const args = ["pr", "list", "--state", "merged", "--limit", "500", "--json", "number,title,headRefOid"];
+    const args = ["pr", "list", "--state", "merged", "--limit", "1000", "--json", "number,title,headRefOid,mergeCommit"];
     merged = JSON.parse(execFileSync("gh", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })) as typeof merged;
   } catch {
     fail(["GitHub did not give its list of merged pull requests. Check `gh auth status`, then run this again."]);
   }
-  return merged.filter(({ headRefOid }) => inside.has(headRefOid)).map(({ number, title }) => ({ number, title }));
+  return merged
+    .filter(({ headRefOid, mergeCommit }) => inside.has(headRefOid) || (mergeCommit !== null && inside.has(mergeCommit.oid)))
+    .map(({ number, title }) => ({ number, title }));
 }
 
 function mergedSince(base: string, head: string): PullRequest[] {
   const all = [...pullRequestsIn(commitsSince(base, head)), ...mergedOnGitHub(base, head)];
   return [...new Map(all.map((pullRequest) => [pullRequest.number, pullRequest])).values()].sort((a, b) => a.number - b.number);
+}
+
+/**
+ * Versions already used. A summary is written on its release branch, so one that
+ * `develop` holds belongs to an earlier release, even where `main` has no copy.
+ */
+function takenVersions(): string[] {
+  const summaries = [RELEASED, "origin/develop"].flatMap((ref) => versionsIn(lines(git("ls-tree", "--name-only", ref, `${NOTES_DIR}/`))));
+  return [...summaries, ...lines(git("tag", "--list", "v*"))];
 }
 
 /** What this checkout would release as `version`. */
@@ -205,8 +220,8 @@ function gather(version: string | undefined, branch: string, head: string): Rele
     branch,
     notes: version === undefined ? undefined : readNotes(version),
     written,
-    taken: [...versionsIn(lines(git("ls-tree", "--name-only", RELEASED, `${NOTES_DIR}/`))), ...lines(git("tag", "--list", "v*"))],
-    pullRequests: mergedSince(RELEASED, head).filter(({ number }) => !released.has(number)),
+    taken: takenVersions(),
+    pullRequests: version === undefined ? [] : mergedSince(RELEASED, head).filter(({ number }) => !released.has(number)),
     migrations: lines(git("diff", "--name-only", "--diff-filter=A", RELEASED, head, "--", `${MIGRATIONS_DIR}/*.sql`)).map((path) =>
       path.slice(MIGRATIONS_DIR.length + 1, -".sql".length),
     ),
