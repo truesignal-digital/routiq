@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  FUEL_CATEGORY_CODE,
   recordExpensePayload,
   type CommandResult,
   type FinancialEntryDetail,
@@ -34,6 +35,7 @@ import { useCurrentBranchCode } from "../shell/branch-context.js";
 import { useCreatedElsewhereNotice } from "../shell/branch-scope.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
 import { Note } from "../vehicle/parts.js";
+import { aboveTank, LitresField } from "./LitresField.js";
 import {
   toRecordExpensePayload,
   toRecordRevenuePayload,
@@ -125,6 +127,8 @@ function entryValues({ askBranch, askReason }: { askBranch: boolean; askReason: 
     direction: z.enum(["EXPENSE", "REVENUE"]),
     categoryCode: contract.categoryCode,
     amountMinor: contract.amountMinor,
+    /** Asked for fuel only. */
+    litres: contract.litres,
     assetId: z.uuid().optional(),
     /** Asked for revenue only. */
     activityId: z.union([z.uuid(), z.literal(NO_LISTED_TRIP)]).optional(),
@@ -144,6 +148,11 @@ type EntryValues = z.infer<ReturnType<typeof entryValues>>;
 /** The trip the person named as the one that earned the money. */
 function namedTrip({ direction, activityId }: EntryValues): string | undefined {
   return direction === "REVENUE" && activityId !== NO_LISTED_TRIP ? activityId : undefined;
+}
+
+/** Litres belong to a fuel expense and to nothing else (#766). */
+function asksLitres({ direction, categoryCode }: Pick<EntryValues, "direction"> & { categoryCode?: string | undefined }) {
+  return direction === "EXPENSE" && categoryCode === FUEL_CATEGORY_CODE;
 }
 
 /** The recorded entry's server status decides which success line is shown. */
@@ -227,6 +236,7 @@ export function RecordEntryForm({
         counterpartyName: values.counterpartyName,
         supplierId: values.direction === "EXPENSE" && editing === undefined ? values.supplierId : undefined,
         description: values.description,
+        litres: asksLitres(values) ? values.litres : undefined,
         paymentReference: values.paymentReference,
         assetId: values.assetId,
         activityId: namedTrip(values),
@@ -235,7 +245,7 @@ export function RecordEntryForm({
     };
 
     if (editing !== undefined) {
-      updateIntent.current ??= createCommandIntent<UpdatePayload>(client, "update-pending-entry", 1);
+      updateIntent.current ??= createCommandIntent<UpdatePayload>(client, "update-pending-entry", 2);
       const result = await updateIntent.current.submit(toUpdatePendingEntryPayload(entry), {
         expectedVersion: editing.rowVersion,
       });
@@ -247,7 +257,7 @@ export function RecordEntryForm({
     const proof = values.receipt.length > 0 ? { sourceArtifactIds: values.receipt } : {};
     let result;
     if (values.direction === "EXPENSE") {
-      expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 2);
+      expenseIntent.current ??= createCommandIntent<RecordPayload>(client, "record-expense", 3);
       result = await expenseIntent.current.submit(toRecordExpensePayload(entry), proof);
     } else {
       revenueIntent.current ??= createCommandIntent<RecordPayload>(client, "record-revenue", 1);
@@ -269,9 +279,9 @@ export function RecordEntryForm({
   const schema = useMemo(() => entryValues({ askBranch, askReason: lateCost }), [askBranch, lateCost]);
   const [command, version] =
     editing !== undefined
-      ? (["update-pending-entry", 1] as const)
+      ? (["update-pending-entry", 2] as const)
       : initialDirection === "EXPENSE"
-        ? (["record-expense", 2] as const)
+        ? (["record-expense", 3] as const)
         : (["record-revenue", 1] as const);
   const entryForm = useCommandForm(schema, command, version, {
     defaults: () => ({
@@ -291,6 +301,7 @@ export function RecordEntryForm({
             ...filled({
               counterpartyName: prefill.counterpartyName,
               description: prefill.description,
+              litres: prefill.litres,
               paymentReference: prefill.paymentReference,
               assetId: prefill.postings[0]?.assetId ?? pinnedAssetId,
             }),
@@ -303,7 +314,8 @@ export function RecordEntryForm({
     }),
     send,
     // An edit keeps the approver it already waits for.
-    next: ({ direction, amountMinor, categoryCode, branchCode: typedBranch }) => {
+    next: (values) => {
+      const { direction, amountMinor, categoryCode, litres, branchCode: typedBranch } = values;
       const branchCode = typedBranch ?? knownBranchCode;
       if (editing !== undefined || !(amountMinor > 0) || branchCode === undefined) return undefined;
       return {
@@ -311,8 +323,8 @@ export function RecordEntryForm({
         amountMinor,
         categoryCode,
         branchCode,
-        // A late invoice is held for review whatever its amount.
-        ...(lateCost ? { waiting: true, makerId: me?.principalId } : {}),
+        // A late invoice, or more fuel than the tank holds, is held for review whatever the amount.
+        ...(lateCost || (asksLitres(values) && aboveTank(litres, picked.tankLitres)) ? { waiting: true, makerId: me?.principalId } : {}),
       };
     },
     onDone: () => {
@@ -351,7 +363,12 @@ export function RecordEntryForm({
     canViewActivities(me?.enabledModules);
   const sentDate = form.watch("economicDate");
   const day = sentDate ?? todayLocal();
-  const picked = useChosenAsset(askBranch ? pickedAssetId : undefined);
+  const askLitres = asksLitres({ direction, categoryCode: form.watch("categoryCode") });
+  // Litres typed before the category changed would be refused, out of sight.
+  useEffect(() => {
+    if (!askLitres && form.getValues("litres") !== undefined) form.setValue("litres", undefined);
+  }, [askLitres, form]);
+  const picked = useChosenAsset(askBranch || askLitres ? pickedAssetId : undefined);
   const pickedBranchCode = branches.find((branch) => branch.code === picked.branchCode)?.code;
   // The money belongs where the truck does; the person can still say otherwise.
   useEffect(() => {
@@ -459,6 +476,9 @@ export function RecordEntryForm({
         help={lateCost ? t("finance.record.lateCostHint") : undefined}
         main
       />
+      {askLitres && (
+        <LitresField name="litres" label={t("finance.record.litresLabel")} tankLitres={picked.tankLitres} />
+      )}
       {lateCost ? (
         <NoteField
           name="description"
@@ -518,7 +538,7 @@ export function RecordEntryForm({
           <SupplierField
             name="supplierId"
             label={t("finance.record.supplierLabel")}
-            defaultKind={form.watch("categoryCode") === "FUEL" ? "FUEL_STATION" : "GARAGE"}
+            defaultKind={askLitres ? "FUEL_STATION" : "GARAGE"}
             client={client}
             help={
               prefill?.counterpartyName

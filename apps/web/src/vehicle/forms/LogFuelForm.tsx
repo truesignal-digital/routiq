@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
+  FUEL_CATEGORY_CODE,
   recordExpensePayload,
   recordMeterReadingPayload,
   type CommandResult,
@@ -11,7 +12,7 @@ import { useCommandLabel } from "@/commands/labels.js";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { DateTimeField } from "@/components/form/date-fields.js";
 import { ChoiceField, FileField, MoneyField, ReadingField } from "@/components/form/fields.js";
-import { FormGroup, FormLayout, FormOptional } from "@/components/form/form-layout.js";
+import { FormGroup, FormLayout, FormOptional, FormPair } from "@/components/form/form-layout.js";
 import { VehicleField } from "@/components/form/search-field.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { localToIso, nowLocal } from "../../lib/local-time.js";
@@ -23,6 +24,7 @@ import { useMeContext } from "../../auth/me.js";
 import { useActiveSession } from "../../auth/store.js";
 import { commandClient, type CommandClient } from "../../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../../commands/intent.js";
+import { aboveTank, LitresField } from "../../finance/LitresField.js";
 import { toRecordExpensePayload } from "../../finance/model.js";
 import { SupplierField } from "../../suppliers/SupplierField.js";
 
@@ -33,6 +35,7 @@ type ReadingPayload = z.infer<typeof recordMeterReadingPayload>;
 const logFuelValues = z.object({
   assetId: recordMeterReadingPayload.shape.assetId,
   amountMinor: recordExpensePayload.shape.amountMinor,
+  litres: recordExpensePayload.shape.litres,
   paymentMethod: recordExpensePayload.shape.paymentMethod,
   at: z.iso.datetime({ local: true }),
   odometer: recordMeterReadingPayload.shape.value.optional(),
@@ -53,6 +56,8 @@ export interface LogFuelFormProps {
   /** The given vehicle's home branch: the fuel is booked where the vehicle belongs. */
   branchCode?: string | undefined;
   lastReading?: LastReading | undefined;
+  /** What the given vehicle's tank holds, when somebody recorded it. */
+  tankLitres?: number | undefined;
   /** The tenant's fuel category; the pilot packs name it FUEL. */
   fuelCategoryCode?: string | undefined;
   client?: CommandClient | undefined;
@@ -74,7 +79,8 @@ export function LogFuelForm({
   assetLabel,
   branchCode: pinnedBranchCode,
   lastReading: pinnedLastReading,
-  fuelCategoryCode = "FUEL",
+  tankLitres: pinnedTankLitres,
+  fuelCategoryCode = FUEL_CATEGORY_CODE,
   client = commandClient,
   back,
   onDone,
@@ -108,7 +114,7 @@ export function LogFuelForm({
     const { assetId } = values;
     if (expense === undefined) {
       if (branchCode === undefined) return { ok: false, code: "NETWORK_ERROR" };
-      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 2);
+      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 3);
       const station = values.station;
       const result = await expenseIntent.current.submit(
         toRecordExpensePayload({
@@ -119,6 +125,7 @@ export function LogFuelForm({
           amountMinor: values.amountMinor,
           paymentMethod: values.paymentMethod,
           assetId,
+          ...(values.litres === undefined ? {} : { litres: values.litres }),
           ...(station === undefined ? {} : { supplierId: station }),
         }),
         values.receipt.length > 0 ? { sourceArtifactIds: values.receipt } : {},
@@ -151,7 +158,7 @@ export function LogFuelForm({
     };
   }
 
-  const fuel = useCommandForm(logFuelValues, "record-expense", 2, {
+  const fuel = useCommandForm(logFuelValues, "record-expense", 3, {
     defaults: () => ({
       paymentMethod: "CASH" as const,
       at: nowLocal(),
@@ -167,10 +174,17 @@ export function LogFuelForm({
     }),
     send,
     // The reading needs nobody; the line follows the expense's amount.
-    next: ({ assetId, amountMinor }) =>
+    next: ({ assetId, amountMinor, litres }) =>
       assetId === undefined || !(amountMinor > 0)
         ? undefined
-        : { after: "record-expense", assetId, amountMinor, categoryCode: fuelCategoryCode },
+        : {
+            after: "record-expense",
+            assetId,
+            amountMinor,
+            categoryCode: fuelCategoryCode,
+            // More than the tank holds is held for review whatever the amount.
+            ...(aboveTank(litres, tankLitres) ? { waiting: true, makerId: me?.principalId } : {}),
+          },
     onDone: () => {
       announced.current = true;
       onDone?.();
@@ -188,11 +202,12 @@ export function LogFuelForm({
   const picked = useChosenAsset(pinnedAssetId === undefined ? pickedAssetId : undefined);
   const lastReading = pinnedAssetId === undefined ? picked.lastReading : pinnedLastReading;
   const branchCode = pinnedAssetId === undefined ? picked.branchCode : pinnedBranchCode;
+  const tankLitres = pinnedAssetId === undefined ? picked.tankLitres : pinnedTankLitres;
   const odometerLast = lastReading?.readingType === "ODOMETER" ? lastReading.value : undefined;
 
   return (
     <FormLayout
-      kind={pinnedAssetId === undefined ? "record" : "quick-entry"}
+      kind="record"
       form={fuel}
       surface={surface}
       title={label({ command: "record-expense", intent: "fuel" })}
@@ -213,7 +228,15 @@ export function LogFuelForm({
         <VehicleField name="assetId" label={t("vehicle.forms.pinnedVehicle")} disabled={expenseLocked} />
       )}
       <FormGroup title={t("form.group.howMuch")}>
-        <MoneyField name="amountMinor" label={t("vehicle.forms.logFuel.amount")} main disabled={expenseLocked} />
+        <FormPair pair="amount-litres">
+          <MoneyField name="amountMinor" label={t("vehicle.forms.logFuel.amount")} main disabled={expenseLocked} />
+          <LitresField
+            name="litres"
+            label={t("finance.record.litresLabel")}
+            tankLitres={tankLitres}
+            disabled={expenseLocked}
+          />
+        </FormPair>
         <ChoiceField
           name="paymentMethod"
           label={t("vehicle.forms.logFuel.paymentMethod")}

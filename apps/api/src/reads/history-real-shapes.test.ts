@@ -43,13 +43,14 @@ describe("record history against the shapes the real commands store", () => {
   async function ok(
     name: string,
     payload: Record<string, unknown>,
-    options: { token?: string; expectedVersion?: number } = {},
+    options: { token?: string; expectedVersion?: number; version?: number } = {},
   ) {
     return api.ok(
       options.token ?? director,
       name,
       payload,
       options.expectedVersion === undefined ? {} : { expectedVersion: options.expectedVersion },
+      options.version,
     );
   }
 
@@ -102,7 +103,11 @@ describe("record history against the shapes the real commands store", () => {
     await ok("register-person", { personId: conductorId, displayName: "Mireille Ekotto", branchCode: "DLA", defaultRole: "CONDUCTOR" });
     const truck = await seedAsset(ctx.app, director, { assetCode: "LT-101" });
     const spare = await seedAsset(ctx.app, director, { assetCode: "LT-202" });
-    await ok("update-asset-details", { assetId: truck, manufacturer: "Renault", registrationNumber: "LT 101 AB" }, { expectedVersion: 1 });
+    await ok(
+      "update-asset-details",
+      { assetId: truck, manufacturer: "Renault", registrationNumber: "LT 101 AB", fuelTypeCode: "DIESEL", tankLitres: 400 },
+      { expectedVersion: 1, version: 2 },
+    );
     await ok("commission-asset", { assetId: truck }, { expectedVersion: 2 });
     await ok("assign-asset", { assetId: truck, custodianMembershipId: manager.membershipId }, { expectedVersion: 3 });
 

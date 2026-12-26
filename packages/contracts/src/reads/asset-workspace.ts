@@ -359,7 +359,8 @@ export const vehicleHistoryItem = z.object({
   /**
    * What an edit of the vehicle's details changed (`asset.details_updated`),
    * before and after, in allowlist order. Money fields reach only the roles
-   * that read the books. Absent on every other event.
+   * that read the books. A fuel type is its two labels, `{ labelFr, labelEn }`.
+   * Absent on every other event.
    */
   changes: z.array(historyFieldChange).optional(),
 });

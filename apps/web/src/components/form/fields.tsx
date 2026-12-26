@@ -7,7 +7,7 @@ import { FileUpload } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { moneyAmountParts, parseWholeAmount } from "@/lib/format.js"
+import { moneyAmountParts, parseTenths, parseWholeAmount, tenthsText } from "@/lib/format.js"
 import { cn } from "@/lib/utils"
 import { FieldFrame, useKitField, type KitFieldProps } from "./field.js"
 import { kitField, useFormLayout } from "./form-layout.js"
@@ -201,12 +201,14 @@ export const MoneyField = kitField(function MoneyField({
 export interface QuantityFieldProps extends KitFieldProps {
   /** The unit, already in the reader's words: "L", "km". */
   unit: string
+  /** Measured to one decimal, such as litres from a pump. Whole numbers only without it. */
+  tenths?: boolean | undefined
 }
 
-function QuantityInput({ name, label, help, placeholder, disabled, unit }: QuantityFieldProps) {
+function QuantityInput({ name, label, help, placeholder, disabled, unit, tenths = false }: QuantityFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const { text, type } = useTypedText(field.value, (value) =>
-    typeof value === "number" && Number.isFinite(value) ? String(value) : "",
+    typeof value !== "number" || !Number.isFinite(value) ? "" : tenths ? tenthsText(value) : String(value),
   )
   return (
     <FieldFrame label={label} help={help} frame={frame}>
@@ -215,12 +217,12 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
           id={frame.id}
           ref={field.ref}
           name={field.name}
-          inputMode="numeric"
+          inputMode={tenths ? "decimal" : "numeric"}
           autoComplete="off"
           value={text}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d\s.,]/g, "")
-            const parsed = wholeValue(next)
+            const parsed = tenths ? parseTenths(next) : wholeValue(next)
             type(next, parsed)
             field.onChange(parsed)
           }}
@@ -243,7 +245,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
   )
 }
 
-/** A whole quantity with its unit as a suffix: litres, kilometres. */
+/** A quantity with its unit as a suffix: pieces, kilometres, litres. */
 export const QuantityField = kitField(function QuantityField(props: QuantityFieldProps) {
   return <QuantityInput {...props} />
 }, "quantity")

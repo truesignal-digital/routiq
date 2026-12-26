@@ -664,7 +664,25 @@ async function detailChanges(
       ),
     );
   }
+  await nameFuelTypes(tx, workspaceId, [...result.values()].flat());
   return result;
+}
+
+/** A fuel type is stored as its code; the History tab says its name, on the list or turned off since. */
+async function nameFuelTypes(tx: TenantTx, workspaceId: string, changes: HistoryFieldChange[]): Promise<void> {
+  const moved = changes.filter((change) => change.field === "fuelTypeCode");
+  if (moved.length === 0) return;
+  const rows = await tx
+    .select({ code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
+    .from(categories)
+    .where(and(eq(categories.workspaceId, workspaceId), eq(categories.kind, "FUEL_TYPE")));
+  const names = new Map(rows.map(({ code, ...labels }) => [code, labels]));
+  const named = (value: HistoryFieldChange["before"]) =>
+    typeof value === "string" ? (names.get(value) ?? value) : value;
+  for (const change of moved) {
+    change.before = named(change.before);
+    change.after = named(change.after);
+  }
 }
 
 const uuidOrNull = (value: unknown): string | null =>

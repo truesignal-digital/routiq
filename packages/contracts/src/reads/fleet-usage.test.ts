@@ -38,6 +38,7 @@ const ledgerBody: FleetUsageResponse = {
         costPerKmMinor: 250,
         fuelPerKmMinor: 167,
         fuelAboveMedianPercent: null,
+        litresPer100Km: 32.5,
       },
     },
   ],
