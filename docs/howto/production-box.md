@@ -79,12 +79,14 @@ network named in each env file (`PROXY_NETWORK`).
 
 ## Releasing
 
-1. Merge `develop` into `main` (owner). CI runs, then the demo deploys it.
-2. Check the demo. Tag that `main` commit and push the tag:
-   `git tag v0.4.0 <sha> && git push origin v0.4.0`.
-3. Actions → **Deploy production** → run from `main` with the tag. Tick
-   **first_deploy** only the first time. Approve the deploy job when GitHub
-   asks.
+Only a version the testers have already used goes to production. How a version
+is made and tested: [releasing.md](releasing.md).
+
+1. The testers have finished with the version on their site, for example
+   `v0.5.0`.
+2. Actions → **Deploy production** → run from `main` with that version as the
+   tag. Tick **first_deploy** only the first time. Approve the deploy job when
+   GitHub asks.
 
 The workflow refuses a tag that is not on `main`, has no green CI run or has
 not deployed to the demo. On the box, `ops/prod/deploy.sh` then:
