@@ -17,9 +17,10 @@ async function newPage() {
   const catalogs = await import("./catalogs.js");
   const { i18n, loadStartLanguage, startI18n } = await import("./index.js");
   const { chooseLanguage } = await import("./choose-language.js");
-  const { applyPresetVocabulary } = await import("./preset-overlay.js");
+  const { addWords, applyPresetVocabulary } = await import("./preset-overlay.js");
   return {
     i18n,
+    addWords,
     chooseLanguage,
     applyPresetVocabulary,
     downloaded: () => catalogs.loadedCatalogs().map(([language]) => language),
@@ -109,6 +110,17 @@ describe("switching language", () => {
 
     page.applyPresetVocabulary(page.i18n, undefined);
     expect(page.i18n.t("nav.assets")).toBe("Assets");
+  });
+
+  it("still downloads the other language after a page brought words in both, and shows that page's words too", async () => {
+    const page = await newPage();
+    await page.start();
+    page.addWords(page.i18n, { fr: { late: { word: "Mot" } }, en: { late: { word: "Word" } } });
+    expect(page.i18n.t("late.word")).toBe("Mot");
+    await page.chooseLanguage(page.i18n, "en");
+    expect(page.downloaded()).toEqual(expect.arrayContaining(["fr", "en"]));
+    expect(page.i18n.t("nav.home")).toBe("Home");
+    expect(page.i18n.t("late.word")).toBe("Word");
   });
 
   it("keeps the language, and remembers nothing, when the other one cannot be downloaded; a second try works", async () => {

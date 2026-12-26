@@ -1,0 +1,324 @@
+{
+  "imports": {
+    "loading": "Loading imports…",
+    "openFailed": "This import could not be loaded.",
+    "more": "More actions",
+    "loadFailed": "The imports could not be loaded.",
+    "gone": "This import does not exist, or it was discarded.",
+    "retry": "Try again",
+    "back": "See the imports",
+    "file": {
+      "kind": "What does your file hold?",
+      "drop": "Choose your file, or drop it here",
+      "formats": "Excel (.xlsx) or CSV, up to 10 MB. Keep your own column names.",
+      "nothingSaved": "Nothing is saved until you confirm.",
+      "reading": "Reading the file…",
+      "openExisting": "Open that import",
+      "moduleOff": "{kind}: this module is not switched on for your company. Ask ROUTIQ for it."
+    },
+    "list": {
+      "title": "Earlier imports",
+      "empty": "No imports yet.",
+      "file": "File",
+      "kind": "Holds",
+      "by": "Prepared by",
+      "on": "Date",
+      "status": "Status"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "RUNNING": "Running",
+      "FINISHED": "Finished",
+      "REFUSED": "{count, plural, one {# row refused} other {# rows refused}}",
+      "STOPPED": "Stopped"
+    },
+    "steps": {
+      "label": "Import steps",
+      "columns": "Columns",
+      "questions": "Questions",
+      "rows": "Rows",
+      "check": "Check",
+      "result": "Result"
+    },
+    "continue": "Continue",
+    "discardConfirm": "The file as read and your corrections will be lost. Nothing in ROUTIQ changes.",
+    "columns": {
+      "heading": "Column in your file",
+      "examples": "What it holds",
+      "goesTo": "Matches",
+      "skip": "Do not import",
+      "headingsOn": "The column names are on line {line} of “{sheet}”.",
+      "noHeadings": "The column names were not found in “{sheet}”.",
+      "changeLine": "Change the line",
+      "chooseLine": "Line that holds the column names",
+      "line": "Line {line}: {cells}",
+      "sheet": "{sheet} ({rows, plural, =0 {no rows} one {# row} other {# rows}})",
+      "sheets": "Sheets to import",
+      "hiddenSheet": "hidden in Excel",
+      "unnamed": "Column {number}, no name",
+      "empty": "Empty",
+      "check": "ROUTIQ suggests this. Is it right?",
+      "agree": "That is right",
+      "agreeTo": "That is right: {heading} matches {field}",
+      "withheld": "Pay or a secret code: this column was not read.",
+      "twice": "Another column already goes here.",
+      "unknown": "ROUTIQ found no place for this column.",
+      "todo": "{count, plural, one {# column to check} other {# columns to check}}",
+      "done": "{count, plural, =0 {No column will be imported} one {# column will be imported} other {# columns will be imported}}",
+      "noSheet": "Choose at least one sheet."
+    },
+    "questions": {
+      "none": "Your file leaves no question open.",
+      "todo": "{count, plural, =0 {Every question is answered} one {# question to answer} other {# questions to answer}}",
+      "rows": "Applies to {rows, plural, one {# row} other {# rows}}.",
+      "others": "{count, plural, one {and # more row} other {and # more rows}}",
+      "suggestion": "The file says {date}. Use this date",
+      "hidden-rows": {
+        "title": "{rows, plural, one {# row is hidden} other {# rows are hidden}} in your Excel file. Import {rows, plural, one {it} other {them}}?",
+        "options": {
+          "INCLUDE": "Yes, import",
+          "LEAVE_OUT": "No, leave out"
+        }
+      },
+      "date-order": {
+        "title": "In the column “{heading}”, what does 03/04/2024 mean?",
+        "help": "Your file can be read both ways.",
+        "options": {
+          "DMY": "3 April 2024 (day first)",
+          "MDY": "4 March 2024 (month first)"
+        }
+      },
+      "fill-down": {
+        "title": "In the column “{heading}”, {rows, plural, one {# cell is empty} other {# cells are empty}} below a value. Fill in the value above?",
+        "options": {
+          "COPY": "Yes, use the value above",
+          "LEAVE_EMPTY": "No, leave empty"
+        }
+      }
+    },
+    "rows": {
+      "sameFix": "Fix once for all their rows",
+      "words": "{field}: “{words}”",
+      "emptyWords": "{field}: empty",
+      "lines": "{rows, plural, one {Line {lines}} other {# rows: {lines}}}",
+      "more": "{lines}…",
+      "replaceWith": "Replace with",
+      "fill": "Fill in with",
+      "apply": "{rows, plural, one {Fix the row} other {Fix all # rows}}",
+      "leaveEmpty": "Leave empty",
+      "staysEmpty": "Will stay empty in ROUTIQ",
+      "line": "Line",
+      "note": "Note",
+      "notARecord": "Not a record",
+      "state": "Status",
+      "search": "All rows",
+      "none": "No rows in this list.",
+      "loading": "Loading rows…",
+      "states": {
+        "READY": "Ready",
+        "TO_FIX": "To fix",
+        "EXISTING": "Already in ROUTIQ",
+        "LEFT_OUT": "Left out",
+        "SAVED": "Saved"
+      },
+      "filters": {
+        "READY": "Ready ({count})",
+        "TO_FIX": "To fix ({count})",
+        "EXISTING": "Already in ROUTIQ ({count})",
+        "LEFT_OUT": "Left out ({count})",
+        "SAVED": "Saved ({count})"
+      },
+      "reasons": {
+        "TOTAL": "Total line",
+        "NOTE": "A note, not a record",
+        "HEADER_AGAIN": "Column names repeated",
+        "EMPTY": "Empty",
+        "REPEAT": "Same as line {line}",
+        "HIDDEN": "Hidden in Excel",
+        "BY_CHOICE": "You left it out"
+      },
+      "waits": "Will wait for approval",
+      "suggest": "Use {value}",
+      "choose": "Choose",
+      "correct": "Correct",
+      "skip": "Leave out",
+      "take": "Import anyway",
+      "open": "Open the record",
+      "dialogTitle": "Line {line}",
+      "inFile": "In your file: {text}",
+      "inFileEmpty": "Empty in your file",
+      "done": "{count, plural, =0 {No rows to fix} one {# row to fix} other {# rows to fix}}",
+      "stays": "Rows you do not fix are not imported. You can come back to them later."
+    },
+    "check": {
+      "groups": "Breakdown",
+      "leftBehind": "Rows not imported",
+      "toFix": "{count} to fix",
+      "existing": "{count} already in ROUTIQ",
+      "leftOut": "{count} left out",
+      "nothingLeft": "Every row will be imported",
+      "same": "{field}: the total is the same as in your file",
+      "different": "{field}: from your total to ours",
+      "comes": "{field}: where the total comes from",
+      "printed": "Total written in your file",
+      "notAdded": "Amounts that total does not count",
+      "asText": "{count, plural, one {# amount typed as text, which Excel did not add} other {# amounts typed as text, which Excel did not add}}",
+      "tooMuch": "Amounts that total counts twice or too many",
+      "sum": "Sum of every row read",
+      "minusToFix": "Rows to fix",
+      "minusExisting": "Rows already in ROUTIQ",
+      "minusLeftOut": "Rows left out",
+      "minusSaved": "Already saved by this import",
+      "total": "Total ROUTIQ will save",
+      "unknown": "{count, plural, one {# row has no amount we can read} other {# rows have no amount we can read}}. ROUTIQ does not invent one.",
+      "before": "Before you import",
+      "noUndo": "You cannot undo the import. Afterwards, you correct records one by one.",
+      "carriesOn": "You can close the page: the import carries on.",
+      "waiting": "{count, plural, one {# row will wait} other {# rows will wait}} for approval before it counts.",
+      "compare": "Compare a few rows with your file",
+      "inFile": "In your file",
+      "inRoutiq": "In ROUTIQ",
+      "otherLines": "{count, plural, one {# line is a total or a note, so it is not imported} other {# lines are totals or notes, so they are not imported}}.",
+      "nothingReady": "No row is ready to import.",
+      "blocked": "Finish the columns and the questions first, with their Continue button.",
+      "agree": "I compared this with my file. I know the import cannot be undone.",
+      "columnsLeft": "{count, plural, one {# column of your file is not imported} other {# columns of your file are not imported}}: {list}."
+    },
+    "result": {
+      "running": "Import running",
+      "progress": "{done} of {total} rows handled",
+      "carriesOn": "You can close this page. The import carries on.",
+      "finished": "Import finished",
+      "stopped": "The import stopped",
+      "stoppedBody": "{done} of {total} rows are handled. Nothing is lost.",
+      "soFar": "Saved so far",
+      "compared": "Result",
+      "agreed": "You confirmed",
+      "saved": "Saved in ROUTIQ",
+      "records": "Records",
+      "match": "What ROUTIQ saved is what you confirmed.",
+      "differ": "ROUTIQ saved less than you confirmed. The refused rows are in the Rows tab.",
+      "refused": "{count, plural, one {# row was refused} other {# rows were refused}}. Correct and import again: nothing is saved twice.",
+      "remaining": "{count, plural, one {# row of this file is not imported} other {# rows of this file are not imported}}.",
+      "others": "Rows not imported: {list}.",
+      "resume": "Continue the import",
+      "again": "Import another file"
+    },
+    "originalFile": "Download the original file",
+    "notify": {
+      "success": {
+        "rowCorrected": "Line {line} corrected"
+      }
+    },
+    "problems": {
+      "UNKNOWN_CHOICE": "does not exist in ROUTIQ",
+      "REQUIRED": "needed, but empty",
+      "TAKEN": "already used by another record",
+      "REPEAT_DIFFERS": "Same record as line {line}, with different values",
+      "NOT_FOR_THIS_KIND": "does not apply to the business template chosen",
+      "TOO_LONG": "too long",
+      "SPREADSHEET_ERROR": "calculation error in Excel",
+      "NOT_CALCULATED": "formula without a result: open the file in Excel and save it",
+      "IN_THE_FUTURE": "date in the future",
+      "OUT_OF_RANGE": "impossible value",
+      "APPROVAL_RULE": "One of your company's approval rules stops this record from being imported",
+      "NOT_ACCEPTED": "ROUTIQ cannot accept this row as it is",
+      "UNREADABLE": "is not a number",
+      "UNREADABLE_DATE": "is not a valid date",
+      "AMBIGUOUS": "can be read two ways",
+      "FRACTION": "the CFA franc has no cents",
+      "NEGATIVE": "cannot be negative",
+      "other": "needs checking ({code})"
+    },
+    "kinds": {
+      "VEHICLES": {
+        "title": "Vehicles",
+        "heading": "Import vehicles",
+        "confirm": "Import {count, plural, one {# vehicle} other {# vehicles}}",
+        "toCreate": "Vehicles to create",
+        "saved": "{count, plural, one {# vehicle saved} other {# vehicles saved}}",
+        "openList": "See the vehicles",
+        "fields": {
+          "registrationNumber": "Registration number",
+          "assetCode": "Vehicle code",
+          "assetClass": "Type",
+          "branch": "Branch",
+          "template": "Business template",
+          "manufacturer": "Make",
+          "model": "Model",
+          "modelYear": "Year",
+          "chassisNumber": "Chassis number",
+          "acquisitionDate": "Date bought",
+          "acquisitionAmount": "Price paid",
+          "commissionedOn": "In service since",
+          "odometer": "Odometer",
+          "readingDate": "Date of the reading",
+          "capacityValue": "Capacity",
+          "capacityUnit": "Capacity unit",
+          "custom": {
+            "axleCount": "Number of axles",
+            "bodyType": "Body type",
+            "tonnageCapacity": "Tonnage (t)",
+            "seatCount": "Number of seats",
+            "lineType": "Line type"
+          }
+        },
+        "questions": {
+          "gone-rows": {
+            "title": "{rows, plural, one {# row speaks} other {# rows speak}} of a vehicle that was sold or left the fleet. Import {rows, plural, one {it} other {them}}?",
+            "help": "ROUTIQ cannot record a sale yet. An imported vehicle will show as part of the fleet.",
+            "options": {
+              "INCLUDE": "Yes, import like the others",
+              "LEAVE_OUT": "No, leave out"
+            }
+          },
+          "asset-code": {
+            "title": "Your file has no vehicle codes. The registration number will be the code.",
+            "help": "A code is permanent: it stays the same even if the registration changes. For other codes, add a column to your file and choose it again.",
+            "options": {
+              "PLATE": "Agreed"
+            }
+          },
+          "branch": {
+            "title": "Which branch do these vehicles belong to?",
+            "help": "Your file does not say. The answer covers every row."
+          },
+          "assetClass": {
+            "title": "What type are these vehicles?",
+            "help": "Your file does not say. The answer covers every row."
+          },
+          "template": {
+            "title": "Which business template are these vehicles for?",
+            "help": "The answer covers every row."
+          },
+          "in-service": {
+            "title": "Since when have these vehicles been in service?",
+            "help": "ROUTIQ shows this date on each vehicle's page.",
+            "options": {
+              "COLUMN": "Since the in-service date written in the file",
+              "SINCE_PURCHASE": "Since the day each vehicle was bought",
+              "SINCE_DATE": "Since one date for all of them",
+              "NOT_YET": "They are not in service yet"
+            }
+          },
+          "in-service-date": {
+            "title": "Since which date have all these vehicles been in service?"
+          },
+          "reading-date": {
+            "title": "On which day were these odometers read?",
+            "help": "Without a date, a reading cannot be compared with the next one."
+          }
+        },
+        "notes": {
+          "asset-code": "The registration becomes the vehicle's code. A code is permanent.",
+          "in-service": {
+            "COLUMN": "Each vehicle will be in service since the date written in your file.",
+            "SINCE_PURCHASE": "Each vehicle will be in service since the day it was bought.",
+            "SINCE_DATE": "Every vehicle will be in service since {date}.",
+            "NOT_YET": "The vehicles will not be in service yet."
+          }
+        }
+      }
+    }
+  }
+}

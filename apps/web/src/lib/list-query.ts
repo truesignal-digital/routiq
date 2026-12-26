@@ -6,7 +6,7 @@ import { sessionStore } from "../auth/store.js";
  * (#496), so both name the same cache entry. `params` is part of the key and
  * of every page request; the cursor is added per page.
  */
-export function listQueryOptions<TPage extends { nextCursor?: string | null }, TParams extends object>(
+export function listQueryOptions<TPage extends { nextCursor?: string | null | undefined }, TParams extends object>(
   queryKey: QueryKey,
   workspaceSlug: string | undefined,
   params: TParams,
