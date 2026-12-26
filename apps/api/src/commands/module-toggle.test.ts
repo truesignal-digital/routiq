@@ -86,6 +86,36 @@ describe("enable-module / disable-module", () => {
 
     expect(await moduleRows(a.id)).toEqual([]);
     expect(await ctx.db.select().from(commands).where(eq(commands.workspaceId, a.id))).toEqual([]);
+    expect(await ctx.db.select().from(auditEvents).where(eq(auditEvents.workspaceId, a.id))).toEqual([]);
+  });
+
+  it("still answers a retry of a Vehicles switch-off from before the rule with its first result", async () => {
+    const a = await tenant();
+    const operator = await vendorOperator(ctx.db);
+    await setModule(ctx.db, a.id, "ASSETS", false);
+    const [row] = await moduleRows(a.id);
+    const commandId = randomUUID();
+    const idempotencyKey = `before-the-rule-${randomUUID()}`;
+    const result = { commandId, recordId: row!.id, rowVersion: 1, warnings: [], idempotentReplay: false };
+    await ctx.db.insert(commands).values({
+      id: commandId,
+      workspaceId: a.id,
+      scope: "PLATFORM",
+      commandType: "disable-module",
+      commandVersion: "2",
+      origin: "API",
+      status: "EXECUTED",
+      initiatedByPrincipalId: operator.principalId,
+      idempotencyKey,
+      payload: { workspaceSlug: a.slug, moduleCode: "ASSETS" },
+      result,
+    });
+
+    expect(await toggle("disable-module", a.slug, "ASSETS", idempotencyKey)).toEqual({
+      status: 200,
+      body: { ...result, idempotentReplay: true },
+    });
+    expect((await toggle("disable-module", a.slug, "ASSETS")).status).toBe(409);
   });
 
   it("turns Vehicles back on for a company that had it off, and then keeps it on", async () => {
