@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 896796,
+    "ceiling": 897077,
     "raises": [
       {
         "date": "2026-10-06",
@@ -433,6 +433,12 @@
         "from": 878660,
         "to": 896796,
         "reason": "Vehicle import (#919): seven import screens and their fr/en words in place of the old browser import, loaded only when someone opens Import"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 896796,
+        "to": 897077,
+        "reason": "Vehicle import (#919): the question about copying a date down into empty cells, in French and English"
       }
     ]
   },

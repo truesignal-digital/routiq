@@ -93,6 +93,16 @@ describe("Excel files", () => {
     expect(problem(workbook(" ".repeat(41_000_000)))).toEqual({ code: "IMPORT_FILE_TOO_LARGE", maxMegabytes: 40 });
   });
 
+  it("refuses a small file whose one long text fills thousands of cells", () => {
+    const row = `<x:row>${`<x:c t="s"><x:v>0</x:v></x:c>`.repeat(200)}</x:row>`;
+    const file = workbook(row.repeat(500), {
+      "xl/_rels/workbook.xml.rels": `<Relationships><Relationship Id="r1" Type="x/worksheet" Target="/xl/worksheets/s.xml"/><Relationship Id="r2" Type="x/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
+      "xl/sharedStrings.xml": `<sst><si><t>${"a".repeat(1000)}</t></si></sst>`,
+    });
+    expect(file.length).toBeLessThan(100_000);
+    expect(problem(file)).toEqual({ code: "IMPORT_FILE_TOO_LARGE", maxMegabytes: 40 });
+  });
+
   it("tells a locked workbook from an old one", () => {
     const locked = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0]), Buffer.from("EncryptedPackage", "utf16le")]);
     expect(problem(locked)).toEqual({ code: "IMPORT_FILE_PASSWORD" });

@@ -87,6 +87,13 @@
           "DMY": "3 April 2024 (day first)",
           "MDY": "4 March 2024 (month first)"
         }
+      },
+      "fill-down": {
+        "title": "In the column “{heading}”, {rows, plural, one {# cell is empty} other {# cells are empty}} below a value. Fill in the value above?",
+        "options": {
+          "COPY": "Yes, use the value above",
+          "LEAVE_EMPTY": "No, leave empty"
+        }
       }
     },
     "rows": {

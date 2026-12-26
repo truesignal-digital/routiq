@@ -115,9 +115,23 @@ interface Draft {
 const TO_LEAVE_OUT = "LEAVE_OUT";
 const LINES_NAMED = 5;
 const WORDS_NAMED = 3;
+const TO_COPY = "COPY";
 
 function questionCode(sheet: number, column: number): string {
   return `date-order.${sheet}.${column}`;
+}
+
+function fillDownCode(sheet: number, column: number): string {
+  return `fill-down.${sheet}.${column}`;
+}
+
+function withCopies(row: EvaluatedRowInput, groups: readonly { column: SheetColumn; below: ReadonlyMap<string, Cell> }[]): (Cell | null)[] {
+  const cells = [...row.cells];
+  for (const { column, below } of groups) {
+    const above = below.get(row.id);
+    if (above !== undefined) cells[column.index] = above;
+  }
+  return cells;
 }
 
 /**
@@ -168,13 +182,20 @@ export function evaluateImport<Refs>(input: {
     });
 
     const records: EvaluatedRowInput[] = [];
+    const groups = known.filter(({ field }) => field.fillsDown === true).map((own) => ({ ...own, below: new Map<string, Cell>(), last: null as Cell | null }));
     for (const row of below) {
       const reason = row.decision === "IMPORT" ? undefined : notARecord(row.cells, header, sheet.columns);
       if (reason === undefined) {
         records.push(row);
+        for (const group of groups) {
+          const own = row.cells[group.column.index];
+          if (own != null) group.last = own;
+          else if (group.last !== null && row.corrections[group.field.code] === undefined) group.below.set(row.id, group.last);
+        }
         continue;
       }
       if (reason === "TOTAL") {
+        for (const group of groups) group.last = null;
         for (const { column, field } of known) {
           const cell = row.cells[column.index];
           if (field.type !== "amount" || cell == null) continue;
@@ -200,6 +221,7 @@ export function evaluateImport<Refs>(input: {
       twoWays.push({ column, field });
     }
 
+    const copied = groups.filter((group) => answers[fillDownCode(sheet.position, group.column.index)] === TO_COPY);
     const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
       const original = originalTexts(row.cells, known);
@@ -212,7 +234,7 @@ export function evaluateImport<Refs>(input: {
         evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
         continue;
       }
-      const read = readRow(row, known, orders, fields, today);
+      const read = readRow({ ...row, cells: withCopies(row, copied) }, known, orders, fields, today);
       const unread = new Set(read.issues.flatMap((issue) => issue.field ?? []));
       const completed = kind.complete(read.values, context, original, unread);
       const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
@@ -241,6 +263,17 @@ export function evaluateImport<Refs>(input: {
       drafts.push(draft);
     }
 
+    for (const { column, below: under } of groups) {
+      const rows = fresh.filter((row) => under.has(row.id)).length;
+      if (rows === 0) continue;
+      questions.push({
+        code: fillDownCode(sheet.position, column.index),
+        type: "choice",
+        options: [{ code: TO_COPY }, { code: "LEAVE_EMPTY" }],
+        rows,
+        heading: column.heading,
+      });
+    }
     for (const { column } of twoWays) {
       const rows = fresh.filter((row) => row.cells[column.index]?.kind === "text").length;
       if (rows === 0) continue;

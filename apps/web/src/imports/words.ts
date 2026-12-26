@@ -17,7 +17,7 @@ export interface ImportWords {
 }
 
 /** Questions the frame asks about any file. The others belong to the kind of record. */
-const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order"]);
+const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order", "fill-down"]);
 
 export function useImportWords(kind: ImportKindCode, fields: readonly ImportField[]): ImportWords {
   const { t, i18n } = useTranslation();

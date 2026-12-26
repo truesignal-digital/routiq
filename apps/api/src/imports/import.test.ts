@@ -210,6 +210,17 @@ describe("importing vehicles", () => {
     expect((await read(importId)).run).toMatchObject({ state: "FINISHED", done: 12, refused: 0 });
   });
 
+  it("takes one of two confirmations sent at the same time, and none after the end", async () => {
+    const importId = await readyToConfirm();
+    const both = await Promise.all([confirm(importId), confirm(importId)]);
+    expect(both.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    await runAll();
+    expect(await vehicles()).toHaveLength(12);
+    expect((await confirm(importId)).statusCode).toBeGreaterThanOrEqual(400);
+    await runAll();
+    expect(await vehicles()).toHaveLength(12);
+  });
+
   it("names the same problem once, and settles it in all its rows with one answer or by emptying them", async () => {
     const file = ["Immatriculation;Type;Agence;Km;Date du relevé", "LT 101 AA;camion benne;Yaoundé;HS;", "LT 102 AA;Camion Benne;Yaoundé;hs;", "LT 103 AA;Camion;Yaoundé;12 000;01/12/2026"];
     const { importId, response } = await start("parc.csv", Buffer.from(file.join("\n")));

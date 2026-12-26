@@ -1,4 +1,4 @@
-import { ImportFileError, type Sheet } from "./cell.js";
+import { assertStorable, ImportFileError, type Sheet } from "./cell.js";
 import { readCsv } from "./csv.js";
 import { readXlsx } from "./xlsx.js";
 
@@ -23,6 +23,7 @@ export function readImportFile(bytes: Uint8Array, fileName: string): ReadFile {
   }
   const file = read(bytes, fileName);
   if (file.sheets.every((sheet) => sheet.rows.length === 0)) throw new ImportFileError("IMPORT_FILE_EMPTY");
+  assertStorable(file.sheets);
   return file;
 }
 

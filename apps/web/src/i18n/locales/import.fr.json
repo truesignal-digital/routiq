@@ -87,6 +87,13 @@
           "DMY": "3 avril 2024 (le jour d'abord)",
           "MDY": "4 mars 2024 (le mois d'abord)"
         }
+      },
+      "fill-down": {
+        "title": "Dans la colonne « {heading} », {rows, plural, one {# cellule est vide} other {# cellules sont vides}} sous une valeur. Faut-il y mettre la valeur du dessus ?",
+        "options": {
+          "COPY": "Oui, reprendre la valeur du dessus",
+          "LEAVE_EMPTY": "Non, laisser vide"
+        }
       }
     },
     "rows": {

@@ -159,6 +159,7 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
       code: "acquisitionDate",
       type: "date",
       past: true,
+      fillsDown: true,
       names: ["Date d'achat", "Acheté le", "Acquis le", "Date d'acquisition", "Date bought", "Purchase date", "Acquisition date"],
     },
     {
@@ -174,6 +175,7 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
       code: "commissionedOn",
       type: "date",
       past: true,
+      fillsDown: true,
       names: ["Mise en service", "Date de mise en service", "Mis en service le", "In service since", "In service date"],
       guesses: ["Date de mise en circulation", "Mise en circulation"],
     },
@@ -186,6 +188,7 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
       code: "readingDate",
       type: "date",
       past: true,
+      fillsDown: true,
       names: ["Date du relevé", "Date relevé", "Date du kilométrage", "Reading date", "Odometer date"],
     },
     { code: "capacityValue", type: "decimal", min: 0.001, names: ["Capacité", "Charge utile", "Capacity", "Payload"] },

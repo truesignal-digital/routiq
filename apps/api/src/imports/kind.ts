@@ -20,6 +20,8 @@ export interface ImportField {
   max?: number;
   /** A date that already happened, such as a purchase. */
   past?: true;
+  /** Often written on the first line of a group only. The person says whether the lines below take it. */
+  fillsDown?: true;
   choices?: readonly ImportChoice[];
   /** Headings that mean this field and nothing else, French and English. */
   names: readonly string[];
