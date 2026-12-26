@@ -1,5 +1,5 @@
 {
-  "id": "0c1564e5-0988-40b6-985d-5d5c70ba8a92",
+  "id": "36394f89-8df3-4683-8dde-b8c360050da7",
   "prevId": "39fcdf74-25da-4bdb-9d8b-7831597a9924",
   "version": "7",
   "dialect": "postgresql",
@@ -7587,19 +7587,6 @@
           "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "sessions_sign_in_device_id_sign_in_devices_id_fk": {
-          "name": "sessions_sign_in_device_id_sign_in_devices_id_fk",
-          "tableFrom": "sessions",
-          "tableTo": "sign_in_devices",
-          "columnsFrom": [
-            "sign_in_device_id"
           ],
           "columnsTo": [
             "id"

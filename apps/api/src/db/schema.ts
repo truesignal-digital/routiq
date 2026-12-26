@@ -223,8 +223,11 @@ export const sessions = pgTable("sessions", {
     .notNull()
     .references(() => workspaces.id),
   tokenHash: text("token_hash").notNull().unique(),
-  /** Null when the app sent no device key, as every version before #962 did. */
-  signInDeviceId: uuid("sign_in_device_id").references(() => signInDevices.id),
+  /**
+   * Null when the app sent no device key, as every version before #962 did.
+   * The migration ties it to a device of the same member of the same company.
+   */
+  signInDeviceId: uuid("sign_in_device_id"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
