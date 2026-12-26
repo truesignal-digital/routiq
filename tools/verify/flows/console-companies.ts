@@ -72,9 +72,10 @@ const consoleCompanies: DriveScript = async (ctx) => {
 
   await page.goto(state.urls.web);
   check(await stock(), "GET /v1/me of the company does not name INVENTORY");
-  await (await stockRow()).first().waitFor();
   await quiet();
-  await shot("company app after", { caption: "The company's own app now has Stock in its menu" });
+  const menuEntry = (await stockRow()).first();
+  await menuEntry.waitFor();
+  await shot("company app after", { caption: "The company's own app now has Stock in its menu", highlight: menuEntry });
 
   const setup = (await page.request.get(`${url}/v1/workspaces/${SLUG}`)).json() as Promise<Record<string, unknown>>;
   check(Object.keys(await setup).sort().join() === "branches,createdAt,modules,name,presets,slug", "the Console's read of a company carries another field");
