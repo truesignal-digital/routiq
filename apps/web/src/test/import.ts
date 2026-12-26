@@ -53,7 +53,7 @@ export function openImport(overrides: Partial<ImportResponse> = {}): ImportRespo
     blankLines: 0,
     otherLines: 1,
     totals: [
-      { field: "acquisitionAmount", file: 70_000_000, ready: 41_500_000, toFix: 28_500_000, existing: 0, leftOut: 0, saved: 0, printed: 60_000_000, outside: { toFix: { rows: 1, lines: [8] }, existing: { rows: 0, lines: [] }, leftOut: { rows: 0, lines: [] } }, unknown: 0 },
+      { field: "acquisitionAmount", file: 70_000_000, ready: 41_500_000, toFix: 28_500_000, existing: 0, leftOut: 0, saved: 0, printed: 60_000_000, outside: { toFix: { rows: 1, lines: [{ sheet: 0, line: 8 }] }, existing: { rows: 0, lines: [] }, leftOut: { rows: 0, lines: [] } }, unknown: 0 },
     ],
     problems: [],
     groups: [{ values: { assetClass: "BUS" }, rows: 2 }],

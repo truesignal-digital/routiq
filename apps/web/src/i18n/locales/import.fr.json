@@ -87,6 +87,13 @@
           "DMY": "3 avril 2024 (le jour d'abord)",
           "MDY": "4 mars 2024 (le mois d'abord)"
         }
+      },
+      "fill-down": {
+        "title": "Dans la colonne « {heading} », {rows, plural, one {# cellule est vide} other {# cellules sont vides}} sous une valeur. Faut-il y mettre la valeur du dessus ?",
+        "options": {
+          "COPY": "Oui, reprendre la valeur du dessus",
+          "LEAVE_EMPTY": "Non, laisser vide"
+        }
       }
     },
     "rows": {
@@ -221,6 +228,10 @@
       "AMBIGUOUS": "peut se lire de deux façons",
       "FRACTION": "le franc CFA n'a pas de centimes",
       "NEGATIVE": "ne peut pas être négatif",
+      "NOT_WHOLE": "doit être un nombre entier",
+      "DIFFERS_FROM_LINE": "la ligne {line} dit autre chose pour le même article",
+      "DIFFERS_FROM_RECORD": "ROUTIQ a déjà autre chose pour cet article",
+      "DIFFERS_FROM_QUANTITY": "une autre unité est écrite après la quantité",
       "other": "à vérifier ({code})"
     },
     "kinds": {
@@ -310,6 +321,72 @@
             "SINCE_DATE": "Tous les véhicules seront en service depuis le {date}.",
             "NOT_YET": "Les véhicules ne seront pas encore en service."
           }
+        }
+      },
+      "SUPPLIERS": {
+        "title": "Fournisseurs",
+        "heading": "Importer des fournisseurs",
+        "confirm": "Importer {count, plural, one {# fournisseur} other {# fournisseurs}}",
+        "toCreate": "Fournisseurs à créer",
+        "saved": "{count, plural, one {# fournisseur enregistré} other {# fournisseurs enregistrés}}",
+        "openList": "Voir les fournisseurs",
+        "fields": {
+          "displayName": "Nom",
+          "supplierKind": "Type",
+          "phone": "Téléphone"
+        },
+        "questions": {
+          "phone-in-name": {
+            "title": "{rows, plural, one {# nom contient} other {# noms contiennent}} un numéro de téléphone. Faut-il le ranger à part ?",
+            "options": {
+              "SPLIT": "Oui, mettre le numéro dans Téléphone",
+              "KEEP": "Non, garder le nom tel quel"
+            }
+          },
+          "supplierKind": {
+            "title": "De quel type sont ces fournisseurs ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          }
+        },
+        "notes": {
+          "phone-in-name": {
+            "SPLIT": "Les numéros écrits dans les noms iront dans Téléphone."
+          }
+        }
+      },
+      "STOCK": {
+        "title": "Articles et stock d'ouverture",
+        "heading": "Importer le stock",
+        "confirm": "Importer {count, plural, one {# ligne de stock} other {# lignes de stock}}",
+        "toCreate": "Lignes de stock à enregistrer",
+        "saved": "{count, plural, one {# ligne de stock enregistrée} other {# lignes de stock enregistrées}}",
+        "openList": "Voir les articles",
+        "fields": {
+          "name": "Article",
+          "branch": "Agence",
+          "quantity": "Quantité",
+          "unit": "Unité",
+          "unitPrice": "Prix unitaire",
+          "value": "Valeur",
+          "category": "Catégorie",
+          "minimumQuantity": "Stock minimum"
+        },
+        "questions": {
+          "branch": {
+            "title": "À quelle agence appartient le stock de « {heading} » ?",
+            "help": "Chaque agence a son propre magasin."
+          },
+          "unit": {
+            "title": "Dans quelle unité ces articles sont-ils comptés ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes."
+          },
+          "stock-date": {
+            "title": "Quel jour ce stock a-t-il été compté ?",
+            "help": "Les quantités entrent en stock à cette date."
+          }
+        },
+        "notes": {
+          "stock-date": "Le stock entre au {date}. Rien n'est enregistré dans Argent : ces articles ont été payés avant ROUTIQ."
         }
       }
     }

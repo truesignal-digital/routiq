@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { CommandClient } from "../commands/instance.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
 import { ChooseFile } from "./ChooseFile.js";
 import { ImportsScreen } from "./ImportsScreen.js";
 
@@ -53,6 +54,17 @@ describe("ImportsScreen", () => {
     show([{ code: "VEHICLES", moduleOn: false }]);
     expect(await screen.findByText("Vehicles: this module is not switched on for your company. Ask ROUTIQ for it.")).toBeTruthy();
     expect(screen.queryByText("Nothing is saved until you confirm.")).toBeNull();
+  });
+
+  it("asks what the file holds when there are several kinds, and says why Stock is missing", async () => {
+    const user = userEvent.setup();
+    show([{ code: "VEHICLES", moduleOn: true }, { code: "SUPPLIERS", moduleOn: true }, { code: "STOCK", moduleOn: false }]);
+    expect(await screen.findByText("Items and opening stock: this module is not switched on for your company. Ask ROUTIQ for it.")).toBeTruthy();
+    expect(screen.queryByText("Nothing is saved until you confirm.")).toBeNull();
+    await openSelect(user, screen.getByLabelText("What does your file hold?"));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Vehicles", "Suppliers"]);
+    await user.click(screen.getByRole("option", { name: "Suppliers" }));
+    expect(await screen.findByText("Nothing is saved until you confirm.")).toBeTruthy();
   });
 
   it("refuses a role that may not import, without a read", () => {

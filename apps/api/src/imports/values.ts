@@ -6,6 +6,7 @@ export type CellProblem =
   | "UNREADABLE"
   | "AMBIGUOUS"
   | "FRACTION"
+  | "NOT_WHOLE"
   | "NEGATIVE"
   | "TOO_LONG"
   | "OUT_OF_RANGE"
@@ -92,12 +93,10 @@ export function parseAmount(cell: Cell): Parsed<number> {
   return wholeFromText(cell.text.replace(/\s*(f\s*\.?\s*cfa|fcfa|xaf|cfa|f)\.?\s*$/i, "").replace(/^\s*(fcfa|xaf|cfa)\s*/i, ""));
 }
 
+/** A count of something else than francs, so a fraction is named without the franc. */
 export function parseWhole(cell: Cell, unit?: RegExp): Parsed<number> {
-  const bad = unusable(cell);
-  if (bad) return bad;
-  if (cell.kind === "number") return wholeFromNumber(cell.number);
-  if (cell.kind !== "text") return no("UNREADABLE");
-  return wholeFromText(unit === undefined ? cell.text : cell.text.replace(unit, ""));
+  const parsed = parseAmount(cell.kind === "text" && unit !== undefined ? { ...cell, text: cell.text.replace(unit, "") } : cell);
+  return !parsed.ok && parsed.problem === "FRACTION" ? no("NOT_WHOLE") : parsed;
 }
 
 export function parseDistance(cell: Cell): Parsed<number> {

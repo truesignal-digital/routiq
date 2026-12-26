@@ -203,7 +203,7 @@ describe("questions", () => {
   beforeEach(() => resetSearch({ step: "questions" }));
 
   it("names the rows a question is about", async () => {
-    const about = [1, 2, 3, 4, 5].map((line) => ({ line, words: `CE ${line} AC, Camion` }));
+    const about = [1, 2, 3, 4, 5].map((line) => ({ sheet: 0, line, words: `CE ${line} AC, Camion` }));
     show(openImport({ questions: [{ code: "hidden-rows", type: "choice", options: [{ code: "INCLUDE" }, { code: "LEAVE_OUT" }], rows: 7, about }] }));
     expect(await screen.findByText("Line 1: CE 1 AC, Camion")).toBeTruthy();
     expect(screen.getByText("and 2 more rows")).toBeTruthy();
@@ -275,7 +275,7 @@ describe("rows", () => {
     show(
       settled({
         counts: { ...openImport().counts, toFix: 6 },
-        problems: [{ field: "assetClass", code: "UNKNOWN_CHOICE", words: "camion benne", rows: 6, lines: [8, 11, 14, 17, 21, 30] }],
+        problems: [{ field: "assetClass", code: "UNKNOWN_CHOICE", words: "camion benne", rows: 6, lines: [8, 11, 14, 17, 21, 30].map((line) => ({ sheet: 0, line })) }],
       }),
       { rows: [importRow()] },
     );
@@ -382,5 +382,73 @@ describe("result", () => {
     await screen.findByText("Import finished");
     expect(screen.queryByText("What ROUTIQ saved is what you confirmed.")).toBeNull();
     expect(screen.getByText(i18n.t("imports.result.differ"))).toBeTruthy();
+  });
+});
+
+describe("a stock list of two stores", () => {
+  const [parc] = openImport().sheets;
+  const store = (position: number, name: string) => ({
+    ...parc!,
+    position,
+    name,
+    columns: [
+      { index: 0, heading: "Désignation", field: "name", sure: true, examples: ["Filtre à huile"] },
+      { index: 1, heading: "Qté", field: "quantity", sure: true, examples: ["1200"] },
+    ],
+  });
+  const at = (sheet: number, line: number) => ({ sheet, line });
+  const stock = (overrides: Partial<ImportResponse> = {}) =>
+    openImport({
+      kind: "STOCK",
+      sheets: [store(0, "Magasin Douala"), store(1, "Magasin Yaoundé")],
+      fields: [
+        { code: "name", type: "text", required: true },
+        { code: "quantity", type: "whole", required: true },
+        { code: "unit", type: "choice", required: true, choices: [{ code: "PIECE", labelFr: "Pièce", labelEn: "Piece" }] },
+        { code: "value", type: "amount", derived: true },
+      ],
+      questions: [],
+      totals: [],
+      groups: [],
+      ...overrides,
+    });
+  const row = (overrides: Partial<ImportRow> = {}) =>
+    importRow({ sheet: 1, line: 7, original: { name: "Filtre à huile", quantity: "1200" }, values: { name: "Filtre à huile", quantity: 1200, value: 5000 }, issues: [], state: "READY", ...overrides });
+
+  it("names the sheet beside every line, because both sheets have a line 7", async () => {
+    resetSearch({ step: "rows" });
+    const differs = row({ state: "TO_FIX", issues: [{ field: "unit", code: "DIFFERS_FROM_LINE", other: at(0, 5) }] });
+    show(stock({ problems: [{ field: "unit", code: "UNKNOWN_CHOICE", words: "bte", rows: 3, lines: [at(0, 11), at(0, 14), at(1, 7)] }] }), { rows: [differs] });
+    expect(await screen.findByText("3 rows: 11, 14 (Magasin Douala), 7 (Magasin Yaoundé)")).toBeTruthy();
+    expect((await screen.findAllByText("Unit: line 5 (Magasin Douala) says something else for the same item")).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByText("7 (Magasin Yaoundé)"));
+    expect(await screen.findByRole("heading", { name: "Line 7 (Magasin Yaoundé)" })).toBeTruthy();
+  });
+
+  it("never lets a worked-out value be typed", async () => {
+    resetSearch({ step: "rows" });
+    const [first, ...others] = stock().sheets;
+    const withValue = { ...first!, columns: [...first!.columns, { index: 2, heading: "Valeur", field: "value", sure: true, examples: ["5 000"] }] };
+    show(stock({ sheets: [withValue, ...others] }), { rows: [row({ state: "TO_FIX", issues: [{ field: "unit", code: "REQUIRED" }] })] });
+    await userEvent.click(await screen.findByText("7 (Magasin Yaoundé)"));
+    expect(await screen.findByLabelText("Quantity")).toBeTruthy();
+    expect(screen.queryByLabelText("Value")).toBeNull();
+  });
+
+  it("offers the branch a sheet is named after, and chooses it only when asked", async () => {
+    resetSearch({ step: "questions" });
+    const options = [{ code: "DLA", labelFr: "Douala", labelEn: "Douala" }, { code: "YDE", labelFr: "Yaoundé", labelEn: "Yaoundé" }];
+    show(stock({ questions: [{ code: "branch.0", type: "choice", options, suggestion: "DLA", heading: "Magasin Douala", rows: 11 }] }));
+    expect(await screen.findByText("Which branch does the stock in “Magasin Douala” belong to?")).toBeTruthy();
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+    await userEvent.click(button("Use Douala"));
+    expect(screen.getByRole("radio", { checked: true }).closest("label")!.textContent).toContain("Douala");
+  });
+
+  it("says on which day the stock enters, and that Money stays as it is", async () => {
+    resetSearch({ step: "check" });
+    show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 } }), { rows: [row()] });
+    expect(await screen.findByText(/^The stock enters on .*2026\. Nothing is recorded in Money/)).toBeTruthy();
+    expect(await screen.findByText("1,200")).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CirclePause, CirclePlay, Pencil, Plus, Store } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { CirclePause, CirclePlay, FileUp, Pencil, Plus, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LIST_LIMIT_DEFAULT, SUPPLIER_KINDS, type SupplierListItem, type UpdateSupplierPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
@@ -22,6 +23,7 @@ import { useActiveSession } from "@/auth/store.js";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
 import { notifyCommandError, notifyCommandSuccess } from "@/lib/notify.js";
+import { canManageCompanySettings } from "@/settings/permissions.js";
 import { canEditSuppliers, canRegisterSuppliers } from "@/suppliers/permissions.js";
 import { EditSupplierForm, RegisterSupplierForm } from "@/suppliers/SupplierForms.js";
 import { useSuppliers, type UseSuppliersParams } from "@/suppliers/useSuppliers.js";
@@ -48,11 +50,13 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
   const { t } = useTranslation();
   const label = useCommandLabel();
   const me = useMeContext();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const session = useActiveSession();
   // role-config: every role may add a supplier; Direction, Administrateur and Finance edit them.
   const canRegister = canRegisterSuppliers(me?.role);
   const canEdit = canEditSuppliers(me?.role);
+  const canImport = me !== undefined && canManageCompanySettings(me.role);
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
   const [registering, setRegistering] = useState(false);
@@ -187,6 +191,16 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
             columns={columns}
             data={suppliers}
             {...(showToolbar ? { filters } : {})}
+            {...(canImport && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("imports.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "SUPPLIERS" } }),
+                },
+              ],
+            })}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             primaryColumn={PRIMARY_COLUMN}

@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { ImportField } from "./useImports.js";
 import type { ImportWords } from "./words.js";
 
-const NUMERIC: ReadonlySet<ImportField["type"]> = new Set(["amount", "whole", "distance"]);
+const NUMERIC: ReadonlySet<ImportField["type"]> = new Set(["amount", "whole", "year", "distance"]);
 
 /** One value of a row, typed the way its field is read: a choice, a date, or the words of the cell. */
 export function CellInput({

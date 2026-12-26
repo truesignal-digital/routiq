@@ -63,7 +63,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
     const about = (row: ImportRow) => {
       if (row.failure !== undefined) return errorMessage(i18n, row.failure);
       if (row.issues.length > 0) return row.issues.map(words.issue).join(". ");
-      if (row.reason !== undefined) return t(`imports.rows.reasons.${row.reason}`, { line: row.repeats ?? 0 });
+      if (row.reason !== undefined) return t(`imports.rows.reasons.${row.reason}`, { line: row.repeats === undefined ? "" : words.line(row.repeats) });
       return row.waits === true ? t("imports.rows.waits") : undefined;
     };
     const cell = (row: ImportRow, code: string) => {
@@ -79,9 +79,9 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
         meta: {
           phone: "title",
           label: t("imports.rows.line"),
-          phoneText: (row) => [t("imports.rows.dialogTitle", { line: row.line }), ...shown.slice(0, 1).map(({ code }) => cell(row, code))].filter(Boolean).join(" · "),
+          phoneText: (row) => [t("imports.rows.dialogTitle", { line: words.line(row) }), ...shown.slice(0, 1).map(({ code }) => cell(row, code))].filter(Boolean).join(" · "),
         },
-        cell: ({ row }) => <span className="tabular-nums">{row.original.line}</span>,
+        cell: ({ row }) => <span className="tabular-nums">{words.line(row.original)}</span>,
       },
       ...shown.map<DataTableColumn<ImportRow>>(({ code }, index) => ({
         id: `field-${code}`,
@@ -114,9 +114,9 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
   }, [t, i18n, record]);
 
   const rowActions = (row: ImportRow): DataTableRowAction<ImportRow>[] => {
-    const recordId = row.recordId;
-    if (recordId !== undefined && pages !== undefined && (row.state === "SAVED" || row.state === "EXISTING")) {
-      return [{ key: "open", label: t("imports.rows.open"), icon: Maximize2, onSelect: () => void navigate({ to: pages.recordPath(recordId) }) }];
+    const path = row.recordId === undefined ? undefined : pages?.recordPath?.(row.recordId);
+    if (path !== undefined && (row.state === "SAVED" || row.state === "EXISTING")) {
+      return [{ key: "open", label: t("imports.rows.open"), icon: Maximize2, onSelect: () => void navigate({ to: path }) }];
     }
     if (running || row.state === "SAVED" || row.state === "EXISTING") return [];
     if (row.state === "LEFT_OUT") {

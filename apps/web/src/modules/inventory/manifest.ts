@@ -48,6 +48,7 @@ export const inventoryManifest: WebModuleManifest = {
     },
     "count-items": { form: lazyScreen(() => import("../../stock/CountStockForm.js"), "CountStockForm") },
   },
+  importKinds: { STOCK: { icon: Package, listPath: "/stock/parts" } },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),
   },

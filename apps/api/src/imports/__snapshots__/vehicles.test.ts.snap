@@ -6,6 +6,7 @@ exports[`a fleet list kept by hand > asks what the file does not say instead of 
     "about": [
       {
         "line": 19,
+        "sheet": 0,
         "words": "CE 458 AC, Camion, Yaoundé",
       },
     ],

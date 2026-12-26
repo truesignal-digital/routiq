@@ -70,7 +70,7 @@ function OpenImport({ record, client }: { record: ImportResponse; client: Comman
   const navigate = useNavigate();
   const search = useSearch({ from: "/app/more/import/$importId" });
   useRecordCrumb(record.fileName);
-  const words = useImportWords(record.kind, record.fields);
+  const words = useImportWords(record);
   const write = useImportWrite(client, record);
   // Worked out once: fixing the last row must not move the page on under the person's hands.
   const [first] = useState(() => nextStep(record));

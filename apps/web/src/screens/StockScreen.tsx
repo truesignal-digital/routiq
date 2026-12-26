@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Navigate, Outlet, useMatches, useNavigate, useSearch } from "@tanstack/react-router";
-import { ClipboardCheck, Package, PackagePlus } from "lucide-react";
+import { ClipboardCheck, FileUp, Package, PackagePlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { PAGE_TABS } from "@/modules/manifest.js";
+import { canManageCompanySettings } from "@/settings/permissions.js";
 import { DataTable } from "@/components/data-table";
 import { FilterChips } from "@/components/filter-chips";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
@@ -156,6 +157,7 @@ function PartsTab() {
   const navigate = useNavigate();
   const me = useMeContext();
   const canCreate = canCreateParts(me?.role);
+  const canImport = me !== undefined && canManageCompanySettings(me.role);
   const search = useSearch({ from: "/app/stock/parts" });
   const shown: PartsShown = search.show ?? "active";
   const [picked, setPicked] = useState<PartChoice | null>(null);
@@ -249,6 +251,16 @@ function PartsTab() {
             getRowId={(row) => row.id}
             primaryColumn={{ columnId: "name" }}
             onRowClick={(row) => setPicked({ id: row.id, name: row.name, unit: row.unit })}
+            {...(canImport && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("imports.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "STOCK" } }),
+                },
+              ],
+            })}
             loadMore={{
               hasNextPage: itemsQuery.hasNextPage ?? false,
               isFetching: itemsQuery.isFetchingNextPage,

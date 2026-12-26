@@ -1,5 +1,5 @@
 import type { Cell, SheetRow } from "./file/cell.js";
-import type { FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue } from "./kind.js";
+import type { FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
 import {
   cellText,
@@ -52,7 +52,7 @@ export interface EvaluatedRow {
   /** Why it is left out. */
   reason?: LeftOutReason | "REPEAT" | "HIDDEN" | "BY_CHOICE";
   /** The line it repeats. */
-  repeats?: number;
+  repeats?: RowPlace;
   /** The vehicle, supplier… that is already there. */
   existingId?: string;
   /** What the file said, corrections aside. */
@@ -71,10 +71,10 @@ export interface Evaluation {
   blankLines: number;
 }
 
-/** How many rows, and the first of their lines. */
+/** How many rows, and the first of them. */
 export interface NamedRows {
   rows: number;
-  lines: number[];
+  lines: RowPlace[];
 }
 
 export interface FieldTotal {
@@ -115,9 +115,23 @@ interface Draft {
 const TO_LEAVE_OUT = "LEAVE_OUT";
 const LINES_NAMED = 5;
 const WORDS_NAMED = 3;
+const TO_COPY = "COPY";
 
 function questionCode(sheet: number, column: number): string {
   return `date-order.${sheet}.${column}`;
+}
+
+function fillDownCode(sheet: number, column: number): string {
+  return `fill-down.${sheet}.${column}`;
+}
+
+function withCopies(row: EvaluatedRowInput, groups: readonly { column: SheetColumn; below: ReadonlyMap<string, Cell> }[]): (Cell | null)[] {
+  const cells = [...row.cells];
+  for (const { column, below } of groups) {
+    const above = below.get(row.id);
+    if (above !== undefined) cells[column.index] = above;
+  }
+  return cells;
 }
 
 /**
@@ -148,10 +162,10 @@ export function evaluateImport<Refs>(input: {
   const titleDates: string[] = [];
   let blankLines = 0;
   const typedAsText = new Set<string>();
-  const hiddenRows: { line: number; words: string }[] = [];
-  const goneRows: { line: number; words: string }[] = [];
-  const named = (line: number, original: Readonly<Record<string, string>>) => ({
-    line,
+  const hiddenRows: (RowPlace & { words: string })[] = [];
+  const goneRows: (RowPlace & { words: string })[] = [];
+  const named = (row: EvaluatedRowInput, original: Readonly<Record<string, string>>) => ({
+    ...placeOf(row),
     words: [...fields.keys()].flatMap((code) => original[code]?.trim() || []).slice(0, WORDS_NAMED).join(", "),
   });
 
@@ -168,13 +182,20 @@ export function evaluateImport<Refs>(input: {
     });
 
     const records: EvaluatedRowInput[] = [];
+    const groups = known.filter(({ field }) => field.fillsDown === true).map((own) => ({ ...own, below: new Map<string, Cell>(), last: null as Cell | null }));
     for (const row of below) {
       const reason = row.decision === "IMPORT" ? undefined : notARecord(row.cells, header, sheet.columns);
       if (reason === undefined) {
         records.push(row);
+        for (const group of groups) {
+          const own = row.cells[group.column.index];
+          if (own != null) group.last = own;
+          else if (group.last !== null && row.corrections[group.field.code] === undefined) group.below.set(row.id, group.last);
+        }
         continue;
       }
       if (reason === "TOTAL") {
+        for (const group of groups) group.last = null;
         for (const { column, field } of known) {
           const cell = row.cells[column.index];
           if (field.type !== "amount" || cell == null) continue;
@@ -200,11 +221,12 @@ export function evaluateImport<Refs>(input: {
       twoWays.push({ column, field });
     }
 
+    const copied = groups.filter((group) => answers[fillDownCode(sheet.position, group.column.index)] === TO_COPY);
     const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
       const original = originalTexts(row.cells, known);
       for (const { column, field } of known) {
-        if (field.type === "amount" && row.cells[column.index]?.kind === "text" && row.corrections[field.code] === undefined) {
+        if (field.type === "amount" && field.derived !== true && row.cells[column.index]?.kind === "text" && row.corrections[field.code] === undefined) {
           typedAsText.add(`${row.id}.${field.code}`);
         }
       }
@@ -212,9 +234,14 @@ export function evaluateImport<Refs>(input: {
         evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: readRow(row, known, orders, fields, today).values });
         continue;
       }
-      const read = readRow(row, known, orders, fields, today);
+      const read = readRow({ ...row, cells: withCopies(row, copied) }, known, orders, fields, today);
       const unread = new Set(read.issues.flatMap((issue) => issue.field ?? []));
-      const completed = kind.complete(read.values, context, original, unread);
+      const completed = kind.complete(read.values, context, {
+        sheet,
+        original,
+        unread,
+        corrected: new Set(Object.keys(row.corrections)),
+      });
       const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
       const existing = row.saved === true ? undefined : kind.existing(completed.values, refs, row.recordId);
       const draft: Draft = { input: row, original, values: completed.values, issues, existing };
@@ -224,14 +251,14 @@ export function evaluateImport<Refs>(input: {
         continue;
       }
       if (row.hidden && row.saved !== true) {
-        hiddenRows.push(named(row.line, original));
+        hiddenRows.push(named(row, original));
         if (row.decision !== "IMPORT" && answers["hidden-rows"] === TO_LEAVE_OUT) {
           evaluated.push({ ...leftOut(row, "HIDDEN", original), values: read.values });
           continue;
         }
       }
       if (row.saved !== true && kind.gone?.(row.cells.flatMap((cell) => (cell === null ? [] : cellText(cell)))) === true) {
-        goneRows.push(named(row.line, original));
+        goneRows.push(named(row, original));
         if (row.decision !== "IMPORT" && answers["gone-rows"] === TO_LEAVE_OUT) {
           evaluated.push({ ...leftOut(row, "BY_CHOICE", original), values: read.values });
           continue;
@@ -241,6 +268,17 @@ export function evaluateImport<Refs>(input: {
       drafts.push(draft);
     }
 
+    for (const { column, below: under } of groups) {
+      const rows = fresh.filter((row) => under.has(row.id)).length;
+      if (rows === 0) continue;
+      questions.push({
+        code: fillDownCode(sheet.position, column.index),
+        type: "choice",
+        options: [{ code: TO_COPY }, { code: "LEAVE_EMPTY" }],
+        rows,
+        heading: column.heading,
+      });
+    }
     for (const { column } of twoWays) {
       const rows = fresh.filter((row) => row.cells[column.index]?.kind === "text").length;
       if (rows === 0) continue;
@@ -264,12 +302,16 @@ export function evaluateImport<Refs>(input: {
       about: about.slice(0, LINES_NAMED),
     });
   }
-  const asked = drafts.filter((draft) => !isExisting(draft.existing)).map((draft) => draft.values);
-  if (asked.length > 0) questions.push(...kind.questions({ ...context, rows: asked, titleDates }));
+  const asked = drafts.filter((draft) => !isExisting(draft.existing));
+  if (asked.length > 0) {
+    const from = sheets.map(({ position, name }) => ({ position, name, rows: asked.filter((draft) => draft.input.sheet === position).length }));
+    questions.push(...kind.questions({ ...context, rows: asked.map((draft) => draft.values), titleDates: [...new Set(titleDates)], sheets: from.filter((sheet) => sheet.rows > 0) }));
+  }
   const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
 
   for (const draft of drafts) requireFields(draft, fields.values(), open);
   settleRepeats(drafts, kind);
+  settleShared(drafts, kind);
   for (const draft of drafts) evaluated.push(draft.row ?? settle(draft, refused?.get(draft.input.id)));
   evaluated.sort((left, right) => left.sheet - right.sheet || left.line - right.line);
 
@@ -291,7 +333,7 @@ export function evaluateImport<Refs>(input: {
       saved: count("SAVED"),
     },
     totals: [...fields.values()]
-      .filter((field) => field.type === "amount" && matched.has(field.code))
+      .filter((field) => field.type === "amount" && field.each !== true && (field.derived === true || matched.has(field.code)))
       .map((field) => totalOf(field.code, records, printed, typedAsText)),
     blankLines,
   };
@@ -306,6 +348,10 @@ export function isAnswer(question: ImportQuestion, answer: string | undefined, t
   if (answer === undefined) return false;
   if (question.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(answer) && answer <= today;
   return question.options?.some((option) => option.code === answer) ?? false;
+}
+
+function placeOf({ sheet, line }: RowPlace): RowPlace {
+  return { sheet, line };
 }
 
 function leftOut(row: EvaluatedRowInput, reason: EvaluatedRow["reason"], original: Record<string, string>): EvaluatedRow {
@@ -356,7 +402,7 @@ function readRow(
   const issues: RowIssue[] = [];
   for (const [code, { cell, order }] of cells) {
     const field = fields.get(code);
-    if (field === undefined) continue;
+    if (field === undefined || field.derived === true) continue;
     const parsed = readCell(field, cell, order, today);
     if (parsed.ok) values[code] = parsed.value;
     else {
@@ -384,11 +430,12 @@ function readCell(field: ImportField, cell: Cell, order: DateOrder | "ASK" | und
       return parsed.ok && field.past === true && parsed.value > today ? { ok: false, problem: "IN_THE_FUTURE" } : parsed;
     }
     case "amount":
-      return parseAmount(cell);
+      return inRange(parseAmount(cell), field);
     case "distance":
       return parseDistance(cell);
     case "whole":
-      return inRange(parseWhole(cell), field);
+    case "year":
+      return inRange(parseWhole(cell, field.unit), field);
     case "decimal":
       return inRange(parseDecimal(cell), field);
   }
@@ -422,7 +469,8 @@ function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readon
   const asked = new Set(open.map((question) => question.code));
   if (asked.has("asset-code")) asked.add("assetCode");
   for (const field of fields) {
-    if (field.required !== true || draft.values[field.code] !== undefined || asked.has(field.code)) continue;
+    if (field.required !== true || draft.values[field.code] !== undefined) continue;
+    if (asked.has(field.code) || asked.has(`${field.code}.${draft.input.sheet}`)) continue;
     if (draft.issues.some((issue) => issue.field === field.code)) continue;
     draft.issues.push({ field: field.code, code: "REQUIRED" });
   }
@@ -443,9 +491,32 @@ function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): 
     }
     if (draft.input.saved === true) continue;
     if (sameRecord(first, draft)) {
-      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: first.input.line, values: draft.values };
+      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: placeOf(first.input), values: draft.values };
     } else {
-      draft.issues.push({ code: "REPEAT_DIFFERS", line: first.input.line });
+      draft.issues.push({ code: "REPEAT_DIFFERS", other: placeOf(first.input) });
+    }
+  }
+}
+
+/** Rows that need one record between them must describe it alike. */
+function settleShared<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>): void {
+  const firsts = new Map<string, Draft>();
+  for (const draft of drafts) {
+    if (draft.row !== undefined || draft.input.saved === true || isExisting(draft.existing)) continue;
+    const shared = kind.shared?.(draft.values);
+    if (shared === undefined) continue;
+    const first = firsts.get(shared.key);
+    if (first === undefined) {
+      firsts.set(shared.key, draft);
+      continue;
+    }
+    const differs = shared.alike.filter((field) => {
+      const [one, other] = [first.values[field], draft.values[field]];
+      return one !== undefined && other !== undefined && one !== other;
+    });
+    for (const field of differs) draft.issues.push({ field, code: "DIFFERS_FROM_LINE", other: placeOf(first.input) });
+    if (shared.only && draft.issues.length === 0) {
+      draft.row = { ...leftOut(draft.input, "REPEAT", draft.original), repeats: placeOf(first.input), values: draft.values };
     }
   }
 }
@@ -500,7 +571,7 @@ function totalOf(
   const printedValues = [...printed].filter(([key]) => key.endsWith(`.${field}`)).map(([, value]) => value);
   const rowsOf = (state: RowState): NamedRows => {
     const own = records.filter((row) => row.state === state && Boolean(row.values[field]));
-    return { rows: own.length, lines: own.slice(0, LINES_NAMED).map((row) => row.line) };
+    return { rows: own.length, lines: own.slice(0, LINES_NAMED).map(placeOf) };
   };
   const file = sum();
   const printedTotal = printedValues.length === 0 ? undefined : printedValues.reduce((total, value) => total + value, 0);

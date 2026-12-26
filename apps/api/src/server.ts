@@ -60,6 +60,8 @@ import "./commands/answer-import-questions.js";
 import "./commands/correct-import-rows.js";
 import "./commands/confirm-import.js";
 import "./commands/discard-import.js";
+import "./imports/stock.js";
+import "./imports/suppliers.js";
 import "./imports/vehicles.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";

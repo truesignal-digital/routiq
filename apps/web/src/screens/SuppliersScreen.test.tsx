@@ -10,7 +10,8 @@ import { i18n } from "../i18n/index.js";
 import { committed, fakeClient } from "../test/form-harness.js";
 import { SuppliersScreen } from "./SuppliersScreen.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), navigate: vi.fn() }));
+vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<object>()), useNavigate: () => mocks.navigate }));
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
 
 const sessionIdentity = { username: "awa", workspaceSlug: "sotrafret" };
@@ -122,6 +123,20 @@ describe("Suppliers list (#754)", () => {
     await screen.findByText("Garage Tchinda");
     await user.type(screen.getByRole("searchbox", { name: "Search a name" }), "zzz");
     expect(await screen.findByText("No supplier matches.")).toBeTruthy();
+  });
+
+  it("offers Direction the import from the list's menu, also while the list is empty, and Finance not", async () => {
+    company = { active: [], retired: [] };
+    const { user } = renderAs("DIRECTOR");
+    expect(await screen.findByText(/No supplier yet/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Import" }));
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: "/more/import", search: { kind: "SUPPLIERS" } });
+
+    cleanup();
+    renderAs("FINANCE");
+    expect(await screen.findByText(/No supplier yet/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More options" })).toBeNull();
   });
 
   it("keeps the one button of the header on an empty list, with nothing to filter", async () => {

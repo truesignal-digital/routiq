@@ -2,7 +2,7 @@ import { z } from "zod";
 import { commandEnvelope } from "../envelope.js";
 
 /** Kinds of record a company can bring (ADR-0021), in the order the screen offers them. */
-export const IMPORT_KIND_CODES = ["VEHICLES"] as const;
+export const IMPORT_KIND_CODES = ["VEHICLES", "SUPPLIERS", "STOCK"] as const;
 
 export type ImportKindCode = (typeof IMPORT_KIND_CODES)[number];
 

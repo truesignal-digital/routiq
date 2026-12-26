@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
@@ -9,12 +10,14 @@ import { me } from "../vehicle/test/fixtures.js";
 import { PurchaseOrderDetailScreen } from "./PurchaseOrderDetailScreen.js";
 import { StockScreen } from "./StockScreen.js";
 
+const at = vi.hoisted(() => ({ route: "/app/stock/orders", navigate: vi.fn() }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
   Outlet: () => null,
-  useMatches: () => "/app/stock/orders",
-  useNavigate: () => vi.fn(),
+  useMatches: () => at.route,
+  useNavigate: () => at.navigate,
+  useSearch: () => ({}),
   useParams: () => ({ orderId: "66666666-6666-4666-8666-666666666666" }),
 }));
 
@@ -60,5 +63,30 @@ describe("Stock's order tabs", () => {
     const fetched = show(<PurchaseOrderDetailScreen />, { ...stock, enabledModules: ["CORE", "FINANCE", "INVENTORY"] });
     expect(fetched).not.toHaveBeenCalled();
     expect(screen.getByText("Purchase orders")).toBeTruthy();
+  });
+});
+
+describe("Stock's item list", () => {
+  beforeAll(() => i18n.changeLanguage("en"));
+  afterAll(() => i18n.changeLanguage("fr-CM"));
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    at.route = "/app/stock/orders";
+  });
+
+  it("offers the import to Direction before any item is listed", async () => {
+    at.route = "/app/stock/parts";
+    show(<StockScreen />, stock);
+    await userEvent.click(await screen.findByRole("button", { name: "More options" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
+    expect(at.navigate).toHaveBeenCalledWith({ to: "/more/import", search: { kind: "STOCK" } });
+  });
+
+  it("does not offer it to Finance", async () => {
+    at.route = "/app/stock/parts";
+    show(<StockScreen />, { ...stock, role: "FINANCE" });
+    expect(await screen.findByText(i18n.t("stock.parts.loading"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More options" })).toBeNull();
   });
 });

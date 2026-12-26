@@ -50,7 +50,7 @@ export function RowDialog({
   const issueOf = (code: string) => row.issues.find((issue) => issue.field === code);
   const matched = new Set(record.sheets.flatMap((sheet) => sheet.columns.flatMap((column) => column.field ?? [])));
   const fields = record.fields
-    .filter(({ code }) => matched.has(code) || code in row.corrected || issueOf(code) !== undefined)
+    .filter(({ code, derived }) => derived !== true && (matched.has(code) || code in row.corrected || issueOf(code) !== undefined))
     .sort((left, right) => Number(issueOf(right.code) !== undefined) - Number(issueOf(left.code) !== undefined));
   const general = row.issues.filter((issue) => issue.field === undefined);
 
@@ -76,7 +76,7 @@ export function RowDialog({
     }
     const fresh = await write.submit("correct-import-rows", { importId: record.id, changes });
     if (fresh === undefined) return;
-    notifyCommandSuccess("imports", "rowCorrected", [], { values: { line: row.line } });
+    notifyCommandSuccess("imports", "rowCorrected", [], { values: { line: words.line(row) } });
     onClose();
   }
 
@@ -84,7 +84,7 @@ export function RowDialog({
     <CommandForm
       surface="dialog"
       command="correct-import-rows"
-      title={t("imports.rows.dialogTitle", { line: row.line })}
+      title={t("imports.rows.dialogTitle", { line: words.line(row) })}
       error={write.error}
       issues={emptyTries > 0 && changes.length === 0 ? unsettled : []}
       attempt={emptyTries}

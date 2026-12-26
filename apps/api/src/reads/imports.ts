@@ -92,10 +92,11 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
           ...summary(record, preparer?.name ?? "", loaded.run),
           rowVersion: record.rowVersion,
           sheets: loaded.sheets.map((sheet) => sheetView(loaded, sheet)),
-          fields: loaded.fields.map(({ code, type, required, choices }) => ({
+          fields: loaded.fields.map(({ code, type, required, derived, choices }) => ({
             code,
             type,
             ...(required === undefined ? {} : { required }),
+            ...(derived === undefined ? {} : { derived }),
             ...(choices === undefined
               ? {}
               : { choices: choices.map((choice) => ({ code: choice.code, labelFr: choice.labelFr, labelEn: choice.labelEn })) }),
@@ -237,7 +238,7 @@ function problems({ evaluation, fields }: LoadedImport): ImportResponse["problem
       const key = JSON.stringify([field, code, plain(words)]);
       const problem = found.get(key) ?? { field, code, words, ...(suggestion === undefined ? {} : { suggestion }), rows: 0, lines: [] };
       problem.rows += 1;
-      if (problem.lines.length < LINES_NAMED) problem.lines.push(row.line);
+      if (problem.lines.length < LINES_NAMED) problem.lines.push({ sheet: row.sheet, line: row.line });
       found.set(key, problem);
     }
   }

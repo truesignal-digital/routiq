@@ -21,7 +21,9 @@ export const IMPORT_LEFT_OUT_REASONS = [
 export const IMPORT_RUN_STATES = ["RUNNING", "FINISHED", "STOPPED"] as const;
 
 const count = /* @__PURE__ */ (() => z.number().int().nonnegative())();
-const namedRows = /* @__PURE__ */ (() => z.object({ rows: count, lines: z.array(z.number().int().positive()) }))();
+/** One line of the file. Its number is only unique inside its sheet. */
+const place = /* @__PURE__ */ (() => z.object({ sheet: count, line: z.number().int().positive() }))();
+const namedRows = /* @__PURE__ */ (() => z.object({ rows: count, lines: z.array(place) }))();
 const counts = /* @__PURE__ */ (() =>
   z.object({
     total: count,
@@ -107,8 +109,10 @@ export const importResponse = /* @__PURE__ */ (() =>
     fields: z.array(
       z.object({
         code: z.string(),
-        type: z.enum(["text", "amount", "whole", "distance", "decimal", "date", "choice"]),
+        type: z.enum(["text", "amount", "whole", "year", "distance", "decimal", "date", "choice"]),
         required: z.literal(true).optional(),
+        /** Worked out from the other fields, so it cannot be typed. */
+        derived: z.literal(true).optional(),
         choices: z.array(choice).optional(),
       }),
     ),
@@ -122,7 +126,7 @@ export const importResponse = /* @__PURE__ */ (() =>
         rows: count,
         heading: z.string().optional(),
         /** The first rows it is about, in the file's own words, when it is about a few. */
-        about: z.array(z.object({ line: z.number().int().positive(), words: z.string() })).optional(),
+        about: z.array(place.extend({ words: z.string() })).optional(),
         answer: z.string().optional(),
       }),
     ),
@@ -158,7 +162,7 @@ export const importResponse = /* @__PURE__ */ (() =>
         suggestion: z.string().optional(),
         rows: count,
         /** The first few, to find them in the file. */
-        lines: z.array(z.number().int().positive()),
+        lines: z.array(place),
       }),
     ),
     /** The ready rows counted by what they become, such as the branch and the vehicle type. */
@@ -191,7 +195,7 @@ export const importRowsResponse = /* @__PURE__ */ (() =>
         hidden: z.boolean(),
         state: z.enum(IMPORT_ROW_STATES),
         reason: z.enum(IMPORT_LEFT_OUT_REASONS).optional(),
-        repeats: z.number().int().positive().optional(),
+        repeats: place.optional(),
         /** The record it made, or the one already there. */
         recordId: z.uuid().optional(),
         /** Saving it needs someone's approval. */
@@ -207,7 +211,8 @@ export const importRowsResponse = /* @__PURE__ */ (() =>
             field: z.string().optional(),
             code: z.string(),
             suggestion: z.string().optional(),
-            line: z.number().int().positive().optional(),
+            /** The other line, for two rows that disagree. */
+            other: place.optional(),
           }),
         ),
       }),
@@ -220,4 +225,5 @@ export type ImportsResponse = z.infer<typeof importsResponse>;
 export type ImportSummary = ImportsResponse["imports"][number];
 export type ImportResponse = z.infer<typeof importResponse>;
 export type ImportRowsResponse = z.infer<typeof importRowsResponse>;
+export type ImportPlace = z.infer<typeof place>;
 export type ImportRow = ImportRowsResponse["rows"][number];

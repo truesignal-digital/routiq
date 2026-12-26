@@ -16,7 +16,7 @@ const record = openImport();
 
 function Host({ client, onClose }: { client: CommandClient; onClose: () => void }) {
   const write = useImportWrite(client, record);
-  const words = useImportWords(record.kind, record.fields);
+  const words = useImportWords(record);
   return <RowDialog record={record} row={importRow()} words={words} write={write} onClose={onClose} />;
 }
 
@@ -48,7 +48,7 @@ it("lets an optional date nobody can read stay empty", async () => {
   const row = importRow({ original: { acquisitionDate: "30/02/2020" }, issues: [{ field: "acquisitionDate", code: "UNREADABLE" }] });
   function Dated() {
     const write = useImportWrite({ submit } as unknown as CommandClient, dated);
-    return <RowDialog record={dated} row={row} words={useImportWords(dated.kind, dated.fields)} write={write} onClose={() => undefined} />;
+    return <RowDialog record={dated} row={row} words={useImportWords(dated)} write={write} onClose={() => undefined} />;
   }
   render(<QueryClientProvider client={new QueryClient()}><Dated /></QueryClientProvider>);
   expect(screen.getByText("Is not a valid date")).toBeTruthy();

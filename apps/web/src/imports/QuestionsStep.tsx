@@ -89,8 +89,8 @@ function QuestionCard({
         {about !== undefined && (
           <ul className="flex flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2">
             {about.map((row) => (
-              <li key={row.line} className="break-words tabular-nums">
-                {row.words === "" ? t("imports.rows.dialogTitle", { line: row.line }) : t("imports.columns.line", { line: row.line, cells: row.words })}
+              <li key={`${row.sheet}-${row.line}`} className="break-words tabular-nums">
+                {row.words === "" ? t("imports.rows.dialogTitle", { line: words.line(row) }) : t("imports.columns.line", { line: words.line(row), cells: row.words })}
               </li>
             ))}
             {question.rows > about.length && (
@@ -99,16 +99,9 @@ function QuestionCard({
           </ul>
         )}
         {question.type === "date" ? (
-          <>
-            <div className="max-w-xs">
-              <DateField value={value} onChange={onChange} aria-label={title} />
-            </div>
-            {suggestion !== undefined && value !== suggestion && (
-              <Button type="button" variant="outline" className="h-auto min-h-11 w-fit whitespace-normal desktop:min-h-8" onClick={() => onChange(suggestion)}>
-                {t("imports.questions.suggestion", { date: formatDate(suggestion) })}
-              </Button>
-            )}
-          </>
+          <div className="max-w-xs">
+            <DateField value={value} onChange={onChange} aria-label={title} />
+          </div>
         ) : options.length <= SHOWN_AS_RADIOS ? (
           <RadioGroup value={value === "" ? null : value} onValueChange={(next) => onChange(String(next))} aria-labelledby={id} className="gap-0">
             {options.map(({ code }) => (
@@ -131,6 +124,13 @@ function QuestionCard({
               ))}
             </SelectContent>
           </Select>
+        )}
+        {suggestion !== undefined && value !== suggestion && (
+          <Button type="button" variant="outline" className="h-auto min-h-11 w-fit whitespace-normal desktop:min-h-8" onClick={() => onChange(suggestion)}>
+            {question.type === "date"
+              ? t("imports.questions.suggestion", { date: formatDate(suggestion) })
+              : t("imports.rows.suggest", { value: words.option(question, suggestion) })}
+          </Button>
         )}
       </CardContent>
     </Card>

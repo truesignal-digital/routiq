@@ -4,11 +4,25 @@ import type { ImportResponse, ImportRowsResponse, ImportsResponse, Role } from "
 import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "../auth/local.js";
-import { approvalRules, assets, backgroundJobs, branches, commands, memberships, meterReadings, workspaceModules } from "../db/schema.js";
+import {
+  approvalRules,
+  assets,
+  backgroundJobs,
+  branches,
+  commands,
+  financialEntries,
+  inventoryItems,
+  memberships,
+  meterReadings,
+  parties,
+  stockMovements,
+  workspaceModules,
+} from "../db/schema.js";
 import { runOneStep } from "../jobs/runner.js";
 import { createTestApp } from "../test/fixture.js";
 import { memoryStorage } from "../test/memory-storage.js";
 import { seedMember, seedWorkspace } from "../test/seed.js";
+import { setModule } from "../test/vendor.js";
 import { runImport } from "./run-import.js";
 
 const CLEAN = "09-vehicules-modele-propre.csv";
@@ -100,11 +114,11 @@ describe("importing vehicles", () => {
     return { artifactId, response };
   }
 
-  async function start(name: string, body?: Uint8Array, token = director, company = workspaceId) {
+  async function start(name: string, body?: Uint8Array, token = director, company = workspaceId, kind = "VEHICLES") {
     const { artifactId, response } = await upload(name, body, token, company);
     expect(response.statusCode, response.body).toBe(200);
     const importId = randomUUID();
-    return { importId, response: await send("start-import", { importId, artifactId, kind: "VEHICLES" }, { sourceArtifactIds: [artifactId] }, token) };
+    return { importId, response: await send("start-import", { importId, artifactId, kind }, { sourceArtifactIds: [artifactId] }, token) };
   }
 
   /** Answers every question with its first option, or the one given, until none is left. */
@@ -216,8 +230,8 @@ describe("importing vehicles", () => {
     expect(response.statusCode, response.body).toBe(200);
     await answerAll(importId, { "in-service": "NOT_YET" });
     expect((await read(importId)).problems).toEqual([
-      { field: "assetClass", code: "UNKNOWN_CHOICE", words: "camion benne", suggestion: "TRUCK", rows: 2, lines: [2, 3] },
-      { field: "odometer", code: "UNREADABLE", words: "HS", rows: 2, lines: [2, 3] },
+      { field: "assetClass", code: "UNKNOWN_CHOICE", words: "camion benne", suggestion: "TRUCK", rows: 2, lines: [{ sheet: 0, line: 2 }, { sheet: 0, line: 3 }] },
+      { field: "odometer", code: "UNREADABLE", words: "HS", rows: 2, lines: [{ sheet: 0, line: 2 }, { sheet: 0, line: 3 }] },
     ]);
     await ok(
       change("correct-import-rows", importId, {
@@ -484,5 +498,91 @@ describe("importing vehicles", () => {
     await letTheRetryPass();
     await runAll();
     expect(await vehicles()).toHaveLength(12);
+  });
+
+  describe("suppliers and opening stock", () => {
+    const SUPPLIERS = "04-fournisseurs-texte-unicode.csv";
+    const STOCK = "03-stock-magasins.xlsx";
+    const COUNTED = { "branch.0": "BFS", "branch.1": "YDE", "stock-date": "2026-11-30", "hidden-rows": "INCLUDE" };
+
+    async function startKind(kind: string, name: string) {
+      const { importId, response } = await start(name, undefined, director, workspaceId, kind);
+      return { importId, response, body: response.json() };
+    }
+    async function opened(kind: string, name: string, given: Record<string, string> = {}) {
+      const { importId, response } = await startKind(kind, name);
+      expect(response.statusCode, response.body).toBe(200);
+      await answerAll(importId, given);
+      return importId;
+    }
+    const items = () => ctx.db.select().from(inventoryItems).where(eq(inventoryItems.workspaceId, workspaceId));
+    const movements = () => ctx.db.select().from(stockMovements).where(eq(stockMovements.workspaceId, workspaceId));
+
+    it("saves the suppliers once, and finds them all when the same list comes back", async () => {
+      const importId = await opened("SUPPLIERS", SUPPLIERS);
+      const kinds: Record<number, string> = { 4: "PARTS_SELLER", 8: "OTHER", 11: "GARAGE", 13: "OTHER" };
+      const changes = (await rows(importId)).flatMap((row) =>
+        kinds[row.line] === undefined ? [] : [{ type: "CELL", rowId: row.id, field: "supplierKind", value: kinds[row.line] }],
+      );
+      await ok(change("correct-import-rows", importId, { changes }));
+      expect((await read(importId)).counts).toMatchObject({ total: 15, ready: 12, toFix: 1, leftOut: 2 });
+      await ok(confirm(importId));
+      await runAll();
+      expect((await read(importId)).result).toMatchObject({ records: 12, agreedRecords: 12 });
+      expect(await ctx.db.select().from(parties).where(eq(parties.workspaceId, workspaceId))).toHaveLength(12);
+
+      const again = Buffer.concat([sample(SUPPLIERS), Buffer.from("\r\n", "utf16le")]);
+      const second = await start(SUPPLIERS, again, director, workspaceId, "SUPPLIERS");
+      expect(second.response.statusCode, second.response.body).toBe(200);
+      await answerAll(second.importId);
+      expect((await read(second.importId)).counts).toMatchObject({ ready: 0 });
+    });
+
+    it("puts each quantity in its store, equal to what was confirmed, and writes nothing in Money", async () => {
+      await setModule(ctx.db, workspaceId, "INVENTORY", true);
+      const importId = await opened("STOCK", STOCK, COUNTED);
+      expect((await read(importId)).counts).toMatchObject({ total: 19, ready: 15, toFix: 4 });
+      await ok(confirm(importId));
+      await runAll();
+      const { run, result } = await read(importId);
+      expect(run).toEqual({ state: "FINISHED", total: 15, done: 15, refused: 0 });
+      expect(result).toEqual({ records: 15, agreedRecords: 15, totals: { value: 4_872_900 }, agreedTotals: { value: 4_872_900 } });
+      const stored = await movements();
+      expect(stored).toHaveLength(15);
+      expect(stored.reduce((sum, movement) => sum + Number(movement.quantity), 0)).toBe(164);
+      expect(new Set((await items()).map((item) => item.nameKey)).size).toBe((await items()).length);
+      expect(await ctx.db.select().from(financialEntries).where(eq(financialEntries.workspaceId, workspaceId))).toEqual([]);
+    });
+
+    it("does not add the same count up twice when it is sent again", async () => {
+      await setModule(ctx.db, workspaceId, "INVENTORY", true);
+      const importId = await opened("STOCK", STOCK, COUNTED);
+      await ok(confirm(importId));
+      await runAll();
+      const before = await movements();
+      // The same list, saved again in Excel: another file with the same lines.
+      const { importId: again, response } = await start("copie.csv", await asCsv(importId), director, workspaceId, "STOCK");
+      expect(response.statusCode, response.body).toBe(200);
+      await answerAll(again, COUNTED);
+      expect((await read(again)).counts).toMatchObject({ ready: 0, existing: 15 });
+      expect(await movements()).toHaveLength(before.length);
+    });
+
+    it("says that Stock is off before it reads the file", async () => {
+      const { response, body } = await startKind("STOCK", STOCK);
+      expect([response.statusCode, body.error.code]).toEqual([403, "MODULE_DISABLED"]);
+    });
+
+    /** The rows that were saved, as one flat list with its store in a column. */
+    async function asCsv(importId: string) {
+      const saved = (await rows(importId)).filter((row) => row.state === "SAVED");
+      const cells = ["name", "branch", "quantity", "unit", "unitPrice"];
+      return Buffer.from(
+        [
+          "Désignation;Agence;Quantité;Unité;Prix unitaire",
+          ...saved.map(({ values }) => cells.map((cell) => (cell === "branch" && values[cell] === "BFS" ? "Bafoussam" : cell === "branch" ? "Yaoundé" : values[cell])).join(";")),
+        ].join("\n"),
+      );
+    }
   });
 });

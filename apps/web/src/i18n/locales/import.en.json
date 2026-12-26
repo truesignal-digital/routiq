@@ -87,6 +87,13 @@
           "DMY": "3 April 2024 (day first)",
           "MDY": "4 March 2024 (month first)"
         }
+      },
+      "fill-down": {
+        "title": "In the column “{heading}”, {rows, plural, one {# cell is empty} other {# cells are empty}} below a value. Fill in the value above?",
+        "options": {
+          "COPY": "Yes, use the value above",
+          "LEAVE_EMPTY": "No, leave empty"
+        }
       }
     },
     "rows": {
@@ -221,6 +228,10 @@
       "AMBIGUOUS": "can be read two ways",
       "FRACTION": "the CFA franc has no cents",
       "NEGATIVE": "cannot be negative",
+      "NOT_WHOLE": "has to be a whole number",
+      "DIFFERS_FROM_LINE": "line {line} says something else for the same item",
+      "DIFFERS_FROM_RECORD": "ROUTIQ already has something else for this item",
+      "DIFFERS_FROM_QUANTITY": "another unit is written after the quantity",
       "other": "needs checking ({code})"
     },
     "kinds": {
@@ -310,6 +321,72 @@
             "SINCE_DATE": "Every vehicle will be in service since {date}.",
             "NOT_YET": "The vehicles will not be in service yet."
           }
+        }
+      },
+      "SUPPLIERS": {
+        "title": "Suppliers",
+        "heading": "Import suppliers",
+        "confirm": "Import {count, plural, one {# supplier} other {# suppliers}}",
+        "toCreate": "Suppliers to create",
+        "saved": "{count, plural, one {# supplier saved} other {# suppliers saved}}",
+        "openList": "See the suppliers",
+        "fields": {
+          "displayName": "Name",
+          "supplierKind": "Kind",
+          "phone": "Phone"
+        },
+        "questions": {
+          "phone-in-name": {
+            "title": "{rows, plural, one {# name holds} other {# names hold}} a phone number. Keep the number apart?",
+            "options": {
+              "SPLIT": "Yes, put the number in Phone",
+              "KEEP": "No, keep the name as it is"
+            }
+          },
+          "supplierKind": {
+            "title": "What kind are these suppliers?",
+            "help": "Your file does not say. The answer covers every row."
+          }
+        },
+        "notes": {
+          "phone-in-name": {
+            "SPLIT": "Numbers written in the names go to Phone."
+          }
+        }
+      },
+      "STOCK": {
+        "title": "Items and opening stock",
+        "heading": "Import stock",
+        "confirm": "Import {count, plural, one {# stock line} other {# stock lines}}",
+        "toCreate": "Stock lines to save",
+        "saved": "{count, plural, one {# stock line saved} other {# stock lines saved}}",
+        "openList": "See the items",
+        "fields": {
+          "name": "Item",
+          "branch": "Branch",
+          "quantity": "Quantity",
+          "unit": "Unit",
+          "unitPrice": "Unit price",
+          "value": "Value",
+          "category": "Category",
+          "minimumQuantity": "Minimum in stock"
+        },
+        "questions": {
+          "branch": {
+            "title": "Which branch does the stock in “{heading}” belong to?",
+            "help": "Each branch has its own store."
+          },
+          "unit": {
+            "title": "Which unit are these items counted in?",
+            "help": "Your file does not say. The answer covers every row."
+          },
+          "stock-date": {
+            "title": "On which day was this stock counted?",
+            "help": "The quantities enter the store on that day."
+          }
+        },
+        "notes": {
+          "stock-date": "The stock enters on {date}. Nothing is recorded in Money: these items were paid for before ROUTIQ."
         }
       }
     }

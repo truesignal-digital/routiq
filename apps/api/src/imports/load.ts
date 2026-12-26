@@ -144,6 +144,7 @@ async function planRows(
   const waiting = new Set<string>();
   const refused = new Map<string, Refusal>();
   const rules = new Map<string, ApprovalRuleRow[]>();
+  const shared = new Map<string, string>();
   const branchIds = new Map(
     (await tx.select({ id: branches.id, code: branches.code }).from(branches).where(eq(branches.workspaceId, auth.workspaceId))).map(
       (branch) => [branch.code, branch.id],
@@ -153,15 +154,18 @@ async function planRows(
   for (const row of rows) {
     if (row.state !== "READY") continue;
     const recordId = recordIds.get(row.id) ?? row.id;
-    const planned = kind.plan(row.values, recordId, context);
+    const sharedKey = kind.shared?.(row.values)?.key;
+    const planned = kind.plan(row.values, recordId, context, sharedKey === undefined ? undefined : shared.get(sharedKey));
     let refusal: Refusal | undefined;
     for (const command of planned) {
       const answer = await ask(command);
       if (answer === "WAITS") waiting.add(row.id);
       else if (answer !== undefined) refusal ??= answer;
     }
-    if (refusal === undefined) plans.set(row.id, { recordId, commands: planned });
-    else {
+    if (refusal === undefined) {
+      plans.set(row.id, { recordId, commands: planned });
+      if (sharedKey !== undefined && !shared.has(sharedKey)) shared.set(sharedKey, recordId);
+    } else {
       refused.set(row.id, refusal);
       waiting.delete(row.id);
     }

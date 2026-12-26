@@ -52,9 +52,9 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   const strip = metricTiles(tiles);
 
   const answers = new Map(record.questions.map((question) => [question.code, question.answer]));
-  const notes = record.questions.flatMap(({ code, answer }) => {
+  const notes = record.questions.flatMap(({ code, type, answer }) => {
     if (answer === undefined) return [];
-    const date = answers.get(`${code}-date`);
+    const date = type === "date" ? answer : answers.get(`${code}-date`);
     const values = { date: date === undefined ? "" : formatDate(date) };
     const key = [`${own}.notes.${code}.${answer}`, `${own}.notes.${code}`].find(
       (candidate) => typeof i18n.getResource(i18n.resolvedLanguage ?? i18n.language, "translation", candidate) === "string",
@@ -215,7 +215,7 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
         {rows.map((row) => (
           <li key={row.id}>
             <SideBySide
-              title={t("imports.rows.dialogTitle", { line: row.line })}
+              title={t("imports.rows.dialogTitle", { line: words.line(row) })}
               left={t("imports.check.inFile")}
               right={t("imports.check.inRoutiq")}
               rows={codes(row).map((code) => {

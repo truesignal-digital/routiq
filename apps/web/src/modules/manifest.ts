@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Store, type LucideIcon } from "lucide-react";
 import type {
   ImportKindCode,
   ModuleCode,
@@ -150,7 +150,8 @@ export interface WebModuleManifest {
 export interface ImportKindPages {
   icon: LucideIcon;
   listPath: string;
-  recordPath: (recordId: string) => string;
+  /** Absent for a record that opens inside its list and has no address. */
+  recordPath?: (recordId: string) => string;
 }
 
 /** The slots a manifest fills by key, as opposed to nav rows, which it defines whole. */
@@ -222,13 +223,18 @@ export function moduleVehicleForm(key: string): ComponentType | undefined {
   return undefined;
 }
 
+/** Suppliers belong to core, so no module manifest names their list. */
+const CORE_IMPORT_KINDS: Partial<Record<ImportKindCode, ImportKindPages>> = {
+  SUPPLIERS: { icon: Store, listPath: "/more/suppliers" },
+};
+
 /** Where an imported kind's records are read; undefined when no installed module owns it. */
 export function importKindPages(kind: ImportKindCode): ImportKindPages | undefined {
   for (const manifest of installed) {
     const pages = manifest.importKinds?.[kind];
     if (pages !== undefined) return pages;
   }
-  return undefined;
+  return CORE_IMPORT_KINDS[kind];
 }
 
 /** What an Action choice opens; undefined when no installed module answers it. */

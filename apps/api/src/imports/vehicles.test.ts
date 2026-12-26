@@ -62,7 +62,7 @@ describe("a fleet list kept by hand", () => {
   it("counts 22 vehicles, leaves the repeated row out and compares with the printed total", () => {
     const result = run("01-vehicules-flotte.xlsx", { answers: answered });
     expect(result.counts).toEqual({ total: 23, ready: 17, toFix: 5, existing: 0, leftOut: 1, saved: 0 });
-    expect(result.line(30)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT", repeats: 8 });
+    expect(result.line(30)).toMatchObject({ state: "LEFT_OUT", reason: "REPEAT", repeats: { sheet: 0, line: 8 } });
     expect(result.line(31)).toMatchObject({ state: "LEFT_OUT", reason: "TOTAL" });
     expect(result.line(33)).toMatchObject({ state: "LEFT_OUT", reason: "NOTE" });
     const total = amount(result);
@@ -73,7 +73,7 @@ describe("a fleet list kept by hand", () => {
 
   it("says which rows are outside the total, and that the gap is amounts typed as text", () => {
     const total = amount(run("01-vehicules-flotte.xlsx", { answers: answered }));
-    expect(total?.outside).toMatchObject({ toFix: { rows: 5 }, existing: { rows: 0, lines: [] }, leftOut: { rows: 1, lines: [30] } });
+    expect(total?.outside).toMatchObject({ toFix: { rows: 5 }, existing: { rows: 0, lines: [] }, leftOut: { rows: 1, lines: [{ sheet: 0, line: 30 }] } });
     expect(total?.outside.toFix.lines).toHaveLength(5);
     expect(total?.asText).toBeGreaterThan(0);
     const corrected = run("01-vehicules-flotte.xlsx", {
@@ -206,7 +206,7 @@ describe("the ROUTIQ template", () => {
       answers: { "in-service": "NOT_YET" },
       change: (row) => (row.line === 3 ? { corrections: { assetCode: "VH001" } } : {}),
     });
-    expect(differs.line(3)).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", line: 2 }] });
+    expect(differs.line(3)).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: { line: 2 } }] });
   });
 
   it("does not offer a branch the person cannot write to", () => {

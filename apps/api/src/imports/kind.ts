@@ -13,11 +13,22 @@ export interface ImportChoice {
 
 export interface ImportField {
   code: string;
-  type: "text" | "amount" | "whole" | "distance" | "decimal" | "date" | "choice";
+  type: "text" | "amount" | "whole" | "year" | "distance" | "decimal" | "date" | "choice";
   required?: true;
   maxLength?: number;
   min?: number;
   max?: number;
+  /** Words a whole number may carry, such as "3 pcs". */
+  unit?: RegExp;
+  /**
+   * Worked out by `complete`, never read from a row. Its column only gives the
+   * file's own total, to compare.
+   */
+  derived?: true;
+  /** An amount for one piece: its column has no total. */
+  each?: true;
+  /** Often written on the first line of a group only. The person says whether the lines below take it. */
+  fillsDown?: true;
   /** A date that already happened, such as a purchase. */
   past?: true;
   choices?: readonly ImportChoice[];
@@ -25,6 +36,12 @@ export interface ImportField {
   names: readonly string[];
   /** Headings that probably mean it. The person is asked to confirm. */
   guesses?: readonly string[];
+}
+
+/** One line of the file. Its number is only unique inside its sheet. */
+export interface RowPlace {
+  sheet: number;
+  line: number;
 }
 
 export type FieldValues = Readonly<Record<string, string | number>>;
@@ -40,7 +57,7 @@ export interface ImportQuestion {
   /** For a question about one column: its heading in the file. */
   heading?: string;
   /** For a question about a few rows: the first of them, in the file's own words. */
-  about?: readonly { line: number; words: string }[];
+  about?: readonly (RowPlace & { words: string })[];
 }
 
 export interface RowIssue {
@@ -50,7 +67,7 @@ export interface RowIssue {
   /** A choice that looks right. Offered, never applied. */
   suggestion?: string;
   /** The other line, for two rows that disagree. */
-  line?: number;
+  other?: RowPlace;
 }
 
 /** One normal command a row becomes. Frozen when the person confirms. */
@@ -76,6 +93,33 @@ export interface QuestionInput<Refs> extends KindContext<Refs> {
   rows: readonly FieldValues[];
   /** Dates written above the header, such as "État du parc au 30/11/2026". */
   titleDates: readonly string[];
+  /** The sheets those rows come from, in order. */
+  sheets: readonly (SheetName & { rows: number })[];
+}
+
+export interface SheetName {
+  position: number;
+  name: string;
+}
+
+/** What a row says, beside the values that could be read. */
+export interface RowInFile {
+  sheet: SheetName;
+  /** The file's own words, by field. */
+  original: Readonly<Record<string, string>>;
+  /** Fields whose value could not be read, already a problem of their own. */
+  unread: ReadonlySet<string>;
+  /** Fields the person typed or chose again, so the file's words no longer count. */
+  corrected: ReadonlySet<string>;
+}
+
+/** A record several rows need, such as the item two stores hold. */
+export interface SharedRecord {
+  key: string;
+  /** What those rows must say alike. */
+  alike: readonly string[];
+  /** This row brings nothing else, so one of them is enough. */
+  only: boolean;
 }
 
 /**
@@ -93,23 +137,19 @@ export interface ImportKind<Refs = unknown> {
   questions(input: QuestionInput<Refs>): readonly ImportQuestion[];
   /** The row says, in any column, that the company no longer has this record: asked about, never decided. */
   gone?(cells: readonly string[]): boolean;
-  /**
-   * Applies the answers given for the whole file, and rules between fields.
-   * `original` is what the file said; `unread` names the fields whose value
-   * could not be read, already a problem of their own.
-   */
-  complete(
-    values: FieldValues,
-    context: KindContext<Refs>,
-    original: Readonly<Record<string, string>>,
-    unread: ReadonlySet<string>,
-  ): { values: FieldValues; issues: RowIssue[] };
+  /** Applies the answers given for the whole file, and rules between fields. */
+  complete(values: FieldValues, context: KindContext<Refs>, row: RowInFile): { values: FieldValues; issues: RowIssue[] };
   /** Two rows with one key in common are the same record. */
   keys(values: FieldValues): readonly string[];
   /** The record that is already in ROUTIQ, or what stands in the way of a new one. */
   existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): { recordId: string } | RowIssue | undefined;
-  /** `recordId` stays the same on every attempt, so a retry sends the same payload. */
-  plan(values: FieldValues, recordId: string, context: KindContext<Refs>): readonly PlannedCommand[];
+  shared?(values: FieldValues): SharedRecord | undefined;
+  /**
+   * `recordId` stays the same on every attempt, so a retry sends the same
+   * payload. `sharedBy` is the `recordId` of the earlier row that makes the
+   * shared record.
+   */
+  plan(values: FieldValues, recordId: string, context: KindContext<Refs>, sharedBy?: string): readonly PlannedCommand[];
   /** Fields the check screen counts the new records by. */
   groupBy: readonly string[];
   /** Counted from the records themselves, never from what the runner says it did. */

@@ -1,4 +1,4 @@
-import type { ImportKindCode, ImportRow } from "@routiq/contracts";
+import type { ImportPlace, ImportResponse, ImportRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { formatCount, formatDate, formatMoney, localizedLabel } from "../lib/format.js";
 import "./catalog.js";
@@ -11,18 +11,24 @@ export interface ImportWords {
   question: (question: ImportQuestion) => { title: string; help: string | undefined };
   option: (question: ImportQuestion, code: string) => string;
   problem: (code: string, field?: string) => string;
+  /** Where one row is: its line, and its sheet as soon as the import reads two. */
+  line: (place: ImportPlace) => string;
   /** Which rows, by the first of their lines. */
-  lines: (some: { rows: number; lines: readonly number[] }) => string;
+  lines: (some: { rows: number; lines: readonly ImportPlace[] }) => string;
   issue: (issue: ImportRow["issues"][number]) => string;
 }
 
-/** Questions the frame asks about any file. The others belong to the kind of record. */
-const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order"]);
+/** Problems that name another row of the file. */
+const ABOUT_ANOTHER_LINE = new Set(["REPEAT_DIFFERS", "DIFFERS_FROM_LINE"]);
 
-export function useImportWords(kind: ImportKindCode, fields: readonly ImportField[]): ImportWords {
+/** Questions the frame asks about any file. The others belong to the kind of record. */
+const SHARED_QUESTIONS = new Set(["hidden-rows", "date-order", "fill-down"]);
+
+export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "kind" | "fields" | "sheets">): ImportWords {
   const { t, i18n } = useTranslation();
   const known = new Map(fields.map((field) => [field.code, field]));
   const own = `imports.kinds.${kind}`;
+  const read = sheets.filter((sheet) => sheet.included);
 
   const field = (code: string) => t(`${own}.fields.${code}`);
 
@@ -38,6 +44,7 @@ export function useImportWords(kind: ImportKindCode, fields: readonly ImportFiel
     if (type === "choice") return choiceLabel(known.get(code)?.choices, String(raw)) ?? String(raw);
     if (type === "date") return formatDate(String(raw));
     if (type === "amount" && typeof raw === "number") return formatMoney(raw);
+    if (type === "whole" && typeof raw === "number") return formatCount(raw);
     if (type === "distance" && typeof raw === "number") return `${formatCount(raw)} km`;
     return String(raw);
   };
@@ -52,8 +59,16 @@ export function useImportWords(kind: ImportKindCode, fields: readonly ImportFiel
     return i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
   };
 
+  const withSheet = (numbers: string, sheet: number) => {
+    const name = read.length > 1 ? read.find((one) => one.position === sheet)?.name : undefined;
+    return name === undefined ? numbers : `${numbers} (${name})`;
+  };
+  const line: ImportWords["line"] = (place) => withSheet(String(place.line), place.sheet);
+
   const lines: ImportWords["lines"] = (some) => {
-    const first = some.lines.join(", ");
+    const bySheet = new Map<number, number[]>();
+    for (const { sheet, line: number } of some.lines) bySheet.set(sheet, [...(bySheet.get(sheet) ?? []), number]);
+    const first = [...bySheet].map(([sheet, numbers]) => withSheet(numbers.join(", "), sheet)).join(", ");
     return t("imports.rows.lines", { rows: some.rows, lines: some.rows > some.lines.length ? t("imports.rows.more", { lines: first }) : first });
   };
 
@@ -68,9 +83,12 @@ export function useImportWords(kind: ImportKindCode, fields: readonly ImportFiel
     option: (question, code) =>
       choiceLabel(question.options, code) ?? t(`${questionKey(question.code)}.options.${code}`),
     problem,
+    line,
     lines,
     issue: (issue) => {
-      const words = issue.code === "REPEAT_DIFFERS" ? t("imports.problems.REPEAT_DIFFERS", { line: issue.line ?? 0 }) : problem(issue.code, issue.field);
+      const words = issue.other !== undefined && ABOUT_ANOTHER_LINE.has(issue.code)
+        ? t(`imports.problems.${issue.code}`, { line: line(issue.other) })
+        : problem(issue.code, issue.field);
       return issue.field === undefined ? words : t("commandForm.issue", { field: field(issue.field), message: words });
     },
   };

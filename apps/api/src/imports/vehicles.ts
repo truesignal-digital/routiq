@@ -142,7 +142,7 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
     },
     {
       code: "modelYear",
-      type: "whole",
+      type: "year",
       min: 1950,
       max: 2100,
       names: ["Année", "Année modèle", "Année de fabrication", "Year", "Model year"],
@@ -308,7 +308,7 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
 
   gone: (cells) => cells.some((cell) => GONE_WORDS.test(plain(cell))),
 
-  complete(input, { answers, matched, refs }, original, unread) {
+  complete(input, { answers, matched, refs }, { original, unread }) {
     const values: Record<string, string | number> = { ...input };
     const issues: RowIssue[] = [];
     const plate = text(values, "registrationNumber");
