@@ -2,9 +2,9 @@
  * Our own staff's Console accounts (ADR-0020). Runs on our server, over the
  * owner's connection:
  *
- *   pnpm --filter @routiq/api operator create --username linus --name "Linus"
- *   pnpm --filter @routiq/api operator reset --username linus
- *   pnpm --filter @routiq/api operator disable --username linus
+ *   pnpm --filter @routiq/api operator create --username awa.7k --name "Awa Ndongo"
+ *   pnpm --filter @routiq/api operator reset --username awa.7k
+ *   pnpm --filter @routiq/api operator disable --username awa.7k
  *
  * `create` and `reset` print a link that works once, for one hour, at
  * CONSOLE_URL. The person opens it to choose their password and scan their code.
