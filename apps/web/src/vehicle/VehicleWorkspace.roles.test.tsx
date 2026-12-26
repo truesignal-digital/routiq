@@ -341,6 +341,8 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     const toolbar = await screen.findByRole("toolbar", { name: "Quick actions" });
     expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(labels);
     expect(toolbar.className).not.toMatch(/fixed|sticky/);
+    const todo = await screen.findByText("To do");
+    expect(toolbar.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("names the repair to plan, not a new work order, when a problem has none yet", async () => {
