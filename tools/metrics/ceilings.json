@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 870744,
+    "ceiling": 871284,
     "raises": [
       {
         "date": "2026-10-06",
@@ -427,6 +427,12 @@
         "from": 867233,
         "to": 870744,
         "reason": "The bell (#756): the panel of notices and its fr/en sentences, +3,511 B gzip across all screens. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 870744,
+        "to": 871284,
+        "reason": "The daily check (#756): its two kinds of notice in the panel, +540 B gzip across all screens. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
@@ -550,7 +556,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 318249,
+    "ceiling": 318487,
     "raises": [
       {
         "date": "2026-10-06",
@@ -923,6 +929,12 @@
         "from": 317007,
         "to": 318249,
         "reason": "The bell (#756): its button, unread count and fr/en sentences load with the first screen, +1,242 B gzip, about 6 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 318249,
+        "to": 318487,
+        "reason": "The daily check (#756): fr/en sentences for papers that expire and receipts that are missing load with the first screen, +238 B gzip, about 1 ms on a pilot phone at about 5 ms per kB. Owner agreed 2026-12-25. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }
