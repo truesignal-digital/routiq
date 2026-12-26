@@ -1,5 +1,5 @@
 import type { Cell, SheetRow } from "./file/cell.js";
-import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
+import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowGroup, RowIssue, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
 import { amountInFile, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
 import {
@@ -94,6 +94,7 @@ export type Refusal = "APPROVAL_RULE" | "NOT_ACCEPTED";
 
 interface Draft {
   input: EvaluatedRowInput;
+  group: RowGroup;
   original: Record<string, string>;
   values: FieldValues;
   issues: RowIssue[];
@@ -173,20 +174,26 @@ export function evaluateImport<Refs>(input: {
     });
 
     const records: EvaluatedRowInput[] = [];
-    const groups = known.filter(({ field }) => field.fillsDown === true).map((own) => ({ ...own, below: new Map<string, Cell>(), last: null as Cell | null }));
+    const wholeSheet: RowGroup = { code: String(sheet.position), heading: sheet.name };
+    const under = new Map<string, RowGroup>();
+    let group = wholeSheet;
+    const downwards = known.filter(({ field }) => field.fillsDown === true).map((own) => ({ ...own, below: new Map<string, Cell>(), last: null as Cell | null }));
     for (const row of below) {
       const reason = row.decision === "IMPORT" ? undefined : notARecord(row.cells, header, sheet.columns);
       if (reason === undefined) {
         records.push(row);
-        for (const group of groups) {
-          const own = row.cells[group.column.index];
-          if (own != null) group.last = own;
-          else if (group.last !== null) group.below.set(row.id, group.last);
+        under.set(row.id, group);
+        for (const copy of downwards) {
+          const own = row.cells[copy.column.index];
+          if (own != null) copy.last = own;
+          else if (copy.last !== null) copy.below.set(row.id, copy.last);
         }
         continue;
       }
+      if (reason === "NOTE") group = headingOf(row) ?? group;
       if (reason === "TOTAL") {
-        for (const group of groups) group.last = null;
+        group = wholeSheet;
+        for (const copy of downwards) copy.last = null;
         for (const { column, field } of known) {
           const cell = row.cells[column.index];
           if (field.type !== "amount" || cell == null) continue;
@@ -212,9 +219,9 @@ export function evaluateImport<Refs>(input: {
       twoWays.push({ column, field });
     }
 
-    const copied = groups.filter((group) => answers[fillDownCode(sheet.position, group.column.index)] === TO_COPY);
-    for (const { field, below: under } of copied) {
-      for (const id of under.keys()) copies.set(id, new Set(copies.get(id)).add(field.code));
+    const copied = downwards.filter((copy) => answers[fillDownCode(sheet.position, copy.column.index)] === TO_COPY);
+    for (const { field, below: filled } of copied) {
+      for (const id of filled.keys()) copies.set(id, new Set(copies.get(id)).add(field.code));
     }
     const fresh: EvaluatedRowInput[] = [];
     for (const row of records) {
@@ -229,15 +236,17 @@ export function evaluateImport<Refs>(input: {
       }
       const read = readRow({ ...row, cells: withCopies(row, copied) }, known, orders, fields, today);
       const unread = new Set(read.issues.flatMap((issue) => issue.field ?? []));
+      const standsUnder = under.get(row.id) ?? wholeSheet;
       const completed = kind.complete(read.values, context, {
         sheet,
+        group: standsUnder,
         original,
         unread,
         corrected: new Set(Object.keys(row.corrections)),
       });
       const issues = [...read.issues, ...completed.issues.filter((issue) => issue.field === undefined || !unread.has(issue.field))];
       const existing = row.saved === true ? undefined : kind.existing(completed.values, refs, row.recordId);
-      const draft: Draft = { input: row, original, values: completed.values, issues, existing, notes: notesOn(row, known, completed.values, existing) };
+      const draft: Draft = { input: row, group: standsUnder, original, values: completed.values, issues, existing, notes: notesOn(row, known, completed.values, existing) };
       // Nothing is asked about a record that is already in ROUTIQ: no answer would change it.
       if (isExisting(existing)) {
         drafts.push(draft);
@@ -261,8 +270,8 @@ export function evaluateImport<Refs>(input: {
       drafts.push(draft);
     }
 
-    for (const { column, field, below: under } of groups) {
-      const rows = fresh.filter((row) => under.has(row.id) && row.corrections[field.code] === undefined).length;
+    for (const { column, field, below: filled } of downwards) {
+      const rows = fresh.filter((row) => filled.has(row.id) && row.corrections[field.code] === undefined).length;
       if (rows === 0) continue;
       questions.push({
         code: fillDownCode(sheet.position, column.index),
@@ -298,7 +307,17 @@ export function evaluateImport<Refs>(input: {
   const asked = drafts.filter((draft) => !isExisting(draft.existing));
   if (asked.length > 0) {
     const from = sheets.map(({ position, name }) => ({ position, name, rows: asked.filter((draft) => draft.input.sheet === position).length }));
-    questions.push(...kind.questions({ ...context, rows: asked.map((draft) => draft.values), titleDates: [...new Set(titleDates)], sheets: from.filter((sheet) => sheet.rows > 0) }));
+    const groups = new Map<string, RowGroup & { rows: number }>();
+    for (const { group } of asked) groups.set(group.code, { ...group, rows: (groups.get(group.code)?.rows ?? 0) + 1 });
+    questions.push(
+      ...kind.questions({
+        ...context,
+        rows: asked.map((draft) => draft.values),
+        titleDates: [...new Set(titleDates)],
+        sheets: from.filter((sheet) => sheet.rows > 0),
+        groups: [...groups.values()],
+      }),
+    );
   }
   const open = questions.filter((question) => !isAnswer(question, answers[question.code], today));
 
@@ -342,6 +361,12 @@ export function isAnswer(question: ImportQuestion, answer: string | undefined, t
   if (answer === undefined) return false;
   if (question.type === "date") return /^\d{4}-\d{2}-\d{2}$/.test(answer) && answer <= today;
   return question.options?.some((option) => option.code === answer) ?? false;
+}
+
+/** The one cell of a line that holds nothing else. A lone number is no heading. */
+function headingOf(row: EvaluatedRowInput): RowGroup | undefined {
+  const cell = row.cells.find((candidate) => candidate !== null);
+  return cell?.kind === "text" ? { code: `${row.sheet}.${row.line}`, heading: cell.text.trim() } : undefined;
 }
 
 function placeOf({ sheet, line }: RowPlace): RowPlace {
@@ -483,7 +508,7 @@ function requireFields(draft: Draft, fields: Iterable<ImportField>, open: readon
   if (asked.has("asset-code")) asked.add("assetCode");
   for (const field of fields) {
     if (field.required !== true || draft.values[field.code] !== undefined) continue;
-    if (asked.has(field.code) || asked.has(`${field.code}.${draft.input.sheet}`)) continue;
+    if ([field.code, `${field.code}.${draft.input.sheet}`, `${field.code}.${draft.group.code}`].some((code) => asked.has(code))) continue;
     if (draft.issues.some((issue) => issue.field === field.code)) continue;
     draft.issues.push({ field: field.code, code: "REQUIRED" });
   }

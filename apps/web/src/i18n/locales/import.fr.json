@@ -198,7 +198,9 @@
         "calculation": "Calculé",
         "answer": "Votre réponse",
         "file": "Déduit du fichier"
-      }
+      },
+      "notSaid": "Non précisé",
+      "differing": "{count, plural, one {# ligne ne dit pas la même chose que ROUTIQ} other {# lignes ne disent pas la même chose que ROUTIQ}} : la remarque est dans Lignes."
     },
     "result": {
       "running": "Importation en cours",
@@ -338,6 +340,108 @@
           }
         },
         "records": "Véhicules"
+      },
+      "READINGS": {
+        "title": "Relevés du compteur",
+        "heading": "Importer des relevés du compteur",
+        "confirm": "Importer {count, plural, one {# relevé} other {# relevés}}",
+        "toCreate": "Relevés à créer",
+        "saved": "{count, plural, one {# relevé enregistré} other {# relevés enregistrés}}",
+        "openList": "Voir les véhicules",
+        "fields": {
+          "vehicle": "Véhicule",
+          "readingDate": "Date du relevé",
+          "value": "Kilométrage"
+        },
+        "questions": {
+          "readingDate": {
+            "title": "Quel jour ces compteurs ont-ils été relevés ?",
+            "help": "Sans date, un relevé ne peut pas être comparé au suivant. La réponse vaut pour toutes les lignes."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "REPEAT_DIFFERS": "Même véhicule et même jour que la ligne {line}, avec un autre kilométrage"
+        },
+        "says": "ROUTIQ a déjà {value} à une autre date. Un des deux relevés est à vérifier",
+        "records": "Relevés",
+        "differing": "{count, plural, one {# relevé contredit un relevé déjà dans ROUTIQ. Il sera enregistré} other {# relevés contredisent un relevé déjà dans ROUTIQ. Ils seront enregistrés}} : la remarque est dans Lignes."
+      },
+      "DOCUMENTS": {
+        "title": "Documents des véhicules",
+        "heading": "Importer les documents des véhicules",
+        "confirm": "Importer {count, plural, one {# ligne de documents} other {# lignes de documents}}",
+        "toCreate": "Lignes à importer",
+        "saved": "{count, plural, one {# ligne de documents enregistrée} other {# lignes de documents enregistrées}}",
+        "openList": "Voir les documents à renouveler",
+        "fields": {
+          "vehicle": "Véhicule",
+          "documentType": "Type de document",
+          "documentNumber": "Numéro",
+          "issuedAt": "Délivré le",
+          "expiresAt": "Expire le"
+        },
+        "questions": {
+          "documentType": {
+            "title": "Quel document contient « {heading} » ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes de cette feuille."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun véhicule de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce véhicule n'est plus dans le parc",
+          "NO_PAPER": "Aucun document sur cette ligne",
+          "BEFORE_ISSUE": "avant la date de délivrance",
+          "OLDER_THAN_RECORD": "ROUTIQ a déjà un document plus récent",
+          "REPEAT_DIFFERS": "Même véhicule et même document que la ligne {line}. Gardez le plus récent",
+          "DIFFERS_FROM_RECORD": "ROUTIQ a déjà ce document avec un autre numéro. Ajoutez la date d'expiration du nouveau"
+        },
+        "says": "{field} : remplace le document de ROUTIQ, qui expire le {value}",
+        "records": "Lignes",
+        "differing": "{count, plural, one {# ligne remplace un document déjà dans ROUTIQ. L'ancien reste dans l'historique} other {# lignes remplacent un document déjà dans ROUTIQ. Les anciens restent dans l'historique}}."
+      },
+      "PEOPLE": {
+        "title": "Personnel",
+        "heading": "Importer le personnel",
+        "confirm": "Importer {count, plural, one {# personne} other {# personnes}}",
+        "toCreate": "Personnes à créer",
+        "saved": "{count, plural, one {# personne enregistrée} other {# personnes enregistrées}}",
+        "openList": "Voir le personnel",
+        "fields": {
+          "displayName": "Nom",
+          "firstName": "Prénom",
+          "branch": "Agence",
+          "defaultRole": "Fonction",
+          "phone": "Téléphone",
+          "personCode": "Matricule"
+        },
+        "questions": {
+          "branch": {
+            "title": "À quelle agence appartiennent les personnes de « {heading} » ?",
+            "help": "La réponse vaut pour cette partie du fichier."
+          },
+          "defaultRole": {
+            "title": "Quelle est la fonction des personnes de « {heading} » ?",
+            "help": "Votre fichier ne le dit pas. La réponse vaut pour toutes les lignes de cette feuille.",
+            "options": {
+              "NOT_SAID": "Ne pas préciser"
+            }
+          },
+          "gone-rows": {
+            "title": "{rows, plural, one {# ligne parle d'une personne qui a} other {# lignes parlent de personnes qui ont}} quitté l'entreprise. Faut-il {rows, plural, one {l'importer} other {les importer}} ?",
+            "help": "ROUTIQ n'enregistre pas les départs. Une personne importée apparaîtra comme faisant partie du personnel.",
+            "options": {
+              "INCLUDE": "Oui, importer comme les autres",
+              "LEAVE_OUT": "Non, laisser de côté"
+            }
+          }
+        },
+        "problems": {
+          "SAME_NAME": "une personne de cette agence porte déjà ce nom. Ajoutez un matricule, ou laissez la ligne de côté si c'est la même",
+          "TAKEN": "une autre personne a déjà ce matricule"
+        },
+        "records": "Personnes"
       },
       "SUPPLIERS": {
         "title": "Fournisseurs",

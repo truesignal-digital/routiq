@@ -93,6 +93,12 @@ vi.mock("../members/PersonLoginForms.js", async () => {
   };
 });
 
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", async () => ({
+  ...(await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router")),
+  useNavigate: () => navigate,
+}));
+
 let listed = persons;
 const refetch = vi.fn();
 
@@ -174,6 +180,19 @@ describe("PersonsScreen", () => {
     // A person with neither code nor usual role still reads as a row.
     expect(screen.getByText("Estelle Ngo")).toBeTruthy();
     expect(screen.getByText("persons.inactive")).toBeTruthy();
+  });
+
+  it("offers a manager the import from the list's menu, also while the list is empty, and Finance not", async () => {
+    listed = [];
+    render(<PersonsScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "dataTable.listActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "imports.action" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/more/import", search: { kind: "PEOPLE" } });
+
+    cleanup();
+    meValue = { ...me, role: "FINANCE" };
+    render(<PersonsScreen />);
+    expect(screen.queryByRole("button", { name: "dataTable.listActions" })).toBeNull();
   });
 
   it("asks the server to search rather than narrowing the loaded page", async () => {

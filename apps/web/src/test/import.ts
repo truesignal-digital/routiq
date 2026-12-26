@@ -52,6 +52,7 @@ export function openImport(overrides: Partial<ImportResponse> = {}): ImportRespo
     counts: { total: 3, ready: 2, waiting: 0, toFix: 1, existing: 0, leftOut: 0, saved: 0 },
     blankLines: 0,
     otherLines: 1,
+    differing: 0,
     totals: [
       {
         field: "acquisitionAmount",

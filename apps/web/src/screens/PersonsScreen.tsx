@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { KeyRound, Link2, Unlink, UserPlus, Users } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { FileUp, KeyRound, Link2, Unlink, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { PersonListItem } from "@routiq/contracts";
@@ -45,6 +46,7 @@ const LOGIN_ACTION_COMMANDS = {
 export function PersonsScreen() {
   const { t } = useTranslation();
   const label = useCommandLabel();
+  const navigate = useNavigate();
   const me = useMeContext();
   const canRegister = canRegisterPersons(me?.role, me?.enabledModules);
   // role-config: the member administrators link people to logins (#569); the
@@ -161,6 +163,16 @@ export function PersonsScreen() {
             columns={columns}
             data={persons}
             {...(noneYet ? {} : { filters })}
+            {...(canRegister && {
+              listActions: [
+                {
+                  key: "import",
+                  label: t("imports.action"),
+                  icon: FileUp,
+                  onSelect: () => void navigate({ to: "/more/import", search: { kind: "PEOPLE" } }),
+                },
+              ],
+            })}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             defaultSorting={[{ id: "displayName", desc: false }]}

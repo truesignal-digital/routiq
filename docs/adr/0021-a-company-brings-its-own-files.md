@@ -15,8 +15,8 @@ marked **(recommended)**. They are built as written and can change.
   the fixes, the check, the run and the result. Each module registers the kinds
   of record it can import, the way it registers its commands: the fields, the
   order between kinds, how a row becomes commands, how to recognise a record
-  that is already there, and who may confirm. People and suppliers are core
-  kinds. A kind whose module is off is not offered, and the screen says why.
+  that is already there, and who may confirm. Suppliers are a core kind; people
+  come with the Trips module, like the command that registers them. A kind whose module is off is not offered, and the screen says why.
 - **One place for every kind.** Import is a page under company settings, because
   a company imports mostly when it starts. The vehicle, supplier and stock lists
   link to it with their kind chosen. It has no line of its own in the sidebar.
@@ -72,11 +72,11 @@ marked **(recommended)**. They are built as written and can change.
 
 ## Built, and still to build
 
-| Slice | State when this record merges |
+| Slice | State |
 |---|---|
 | Vehicles, start to finish, from the company's own file | Built (#919); it replaced the exact CSV template sent by the browser |
-| Suppliers, parts and starting stock | Planned |
-| People, odometer readings and vehicle papers | Planned |
+| Suppliers, parts and starting stock | Built (#920) |
+| People, odometer readings and vehicle papers | Built (#921) |
 | Old expenses | Planned |
 | Fuel with litres | Planned |
 

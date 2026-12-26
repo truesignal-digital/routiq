@@ -591,3 +591,71 @@ describe("a stock list of two stores", () => {
     expect(await screen.findByText("1,200")).toBeTruthy();
   });
 });
+
+describe("people, km readings and vehicle documents", () => {
+  const at = (line: number) => ({ sheet: 0, line });
+  const row = (overrides: Partial<ImportRow>) => importRow({ original: {}, values: {}, issues: [], state: "READY", ...overrides });
+
+  it("asks for the branch under each heading of a staff list, and counts who has no job", async () => {
+    resetSearch({ step: "questions" });
+    const people = openImport({
+      kind: "PEOPLE",
+      fields: [
+        { code: "displayName", type: "text", required: true },
+        { code: "defaultRole", type: "choice", choices: [{ code: "DRIVER", labelFr: "Chauffeur", labelEn: "Driver" }] },
+      ],
+      questions: [{ code: "branch.0.13", type: "choice", options: [{ code: "YDE", labelFr: "Yaoundé", labelEn: "Yaoundé" }], suggestion: "YDE", heading: "AGENCE DE YAOUNDÉ", rows: 5 }],
+      totals: [],
+      groups: [{ values: { defaultRole: "DRIVER" }, rows: 4 }, { values: { defaultRole: "" }, rows: 1 }],
+    });
+    show(people);
+    expect(await screen.findByText("Which branch do the people in “AGENCE DE YAOUNDÉ” belong to?")).toBeTruthy();
+    cleanup();
+    resetSearch({ step: "check" });
+    show(people);
+    expect((await screen.findByText("Not said")).parentElement!.textContent).toBe("Not said1");
+    expect(screen.getByText("Driver").parentElement!.textContent).toBe("Driver4");
+  });
+
+  it("leaves out of the breakdown what no row says", async () => {
+    resetSearch({ step: "check" });
+    show(openImport({ kind: "DOCUMENTS", totals: [], questions: [], groups: [{ values: { documentType: "" }, rows: 4 }] }));
+    expect(await screen.findByText("Rows to import")).toBeTruthy();
+    expect(screen.queryByText("Breakdown")).toBeNull();
+  });
+
+  it("says that a reading contradicts another one, and which other row has the same day", async () => {
+    resetSearch({ step: "rows" });
+    const readings = openImport({ kind: "READINGS", totals: [], questions: [], groups: [], fields: [{ code: "value", type: "distance", required: true }] });
+    show(readings, { rows: [row({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: at(4) }], notes: [] })] });
+    expect((await screen.findAllByText(/Same vehicle and same day as line 4, with other km/)).length).toBeGreaterThan(0);
+    cleanup();
+    show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000 }] })] });
+    expect((await screen.findAllByText(/ROUTIQ already has 91,000 km on another date/)).length).toBeGreaterThan(0);
+  });
+
+  it("says before anything is saved that rows contradict or replace what is there", async () => {
+    resetSearch({ step: "check" });
+    show(openImport({ kind: "READINGS", totals: [], questions: [], groups: [], differing: 1 }));
+    expect(await screen.findByText("1 reading contradicts a reading already in ROUTIQ. It will be saved: the remark is in Rows.")).toBeTruthy();
+    cleanup();
+    show(openImport({ kind: "DOCUMENTS", totals: [], questions: [], groups: [], differing: 2 }));
+    expect(await screen.findByText("2 rows replace a document already in ROUTIQ. The old ones stay in the history.")).toBeTruthy();
+    cleanup();
+    show(openImport({ differing: 2 }));
+    expect(await screen.findByText("2 rows do not say the same as ROUTIQ: the remark is in Rows.")).toBeTruthy();
+  });
+
+  it("names a column by the document the company gave it for", async () => {
+    resetSearch({ step: "rows" });
+    const papers = openImport({
+      kind: "DOCUMENTS",
+      totals: [],
+      questions: [],
+      groups: [],
+      fields: [{ code: "expiresAt.INSURANCE", type: "date", label: { labelFr: "Assurance (valable jusqu'au)", labelEn: "Insurance (valid until)" } }],
+    });
+    show(papers, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "expiresAt.INSURANCE", value: "2026-12-31" }] })] });
+    expect((await screen.findAllByText(/^Insurance \(valid until\): replaces the document in ROUTIQ, which expires on /)).length).toBeGreaterThan(0);
+  });
+});

@@ -176,6 +176,8 @@ export const importResponse = /* @__PURE__ */ (() =>
     fields: z.array(
       z.object({
         code: z.string(),
+        /** Only for a field the company's own categories make. */
+        label: z.object({ labelFr: z.string(), labelEn: z.string() }).optional(),
         type: z.enum(["text", "amount", "whole", "year", "distance", "decimal", "date", "choice"]),
         required: z.literal(true).optional(),
         /** Worked out from the other fields, so it cannot be typed. */
@@ -201,6 +203,8 @@ export const importResponse = /* @__PURE__ */ (() =>
     blankLines: count,
     /** Totals, notes and repeated headings: lines of the file that are nobody's record. */
     otherLines: count,
+    /** Ready rows that say something else than a record already there: they go in, and the person knows it before agreeing. */
+    differing: count,
     totals: z.array(
       z.object({
         field: z.string(),
@@ -237,7 +241,7 @@ export const importResponse = /* @__PURE__ */ (() =>
         lines: z.array(place),
       }),
     ),
-    /** The ready rows counted by what they become, such as the branch and the vehicle type. */
+    /** The ready rows counted by what they become, such as the branch and the vehicle type. A row that becomes several records counts once for each. */
     groups: z.array(z.object({ values: z.record(z.string(), z.string()), rows: count })),
     /** The rows that stay out, by why. */
     behind: z.array(namedRows.extend({ why: z.enum(IMPORT_BEHIND_REASONS) })),

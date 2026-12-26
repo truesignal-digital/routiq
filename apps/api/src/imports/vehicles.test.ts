@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { evaluateImport, type EvaluatedRowInput } from "./evaluate.js";
 import { readImportFile } from "./file/read-file.js";
 import { prepareSheets } from "./prepare.js";
-import { tidyPlate, vehicleKind, type VehicleRefs } from "./vehicles.js";
+import { tidyPlate } from "./company.js";
+import { vehicleKind, type VehicleRefs } from "./vehicles.js";
 
 const branch = (code: string, name: string) => ({ code, labelFr: name, labelEn: name });
 const REFS: VehicleRefs = {

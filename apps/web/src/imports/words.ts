@@ -37,7 +37,10 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
   const own = `imports.kinds.${kind}`;
   const read = sheets.filter((sheet) => sheet.included);
 
-  const field = (code: string) => t(`${own}.fields.${code}`);
+  const field = (code: string) => {
+    const label = known.get(code)?.label;
+    return label === undefined ? t(`${own}.fields.${code}`) : localizedLabel(label, i18n.language);
+  };
 
   const choiceLabel = (choices: ImportField["choices"], code: string) => {
     const choice = choices?.find((candidate) => candidate.code === code);
@@ -85,7 +88,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
   };
 
   const note: ImportWords["note"] = ({ code, field: about = "", heading = "", value: other }) =>
-    t(`imports.notes.${code === "RECORD_SAYS" && other === undefined ? "RECORD_EMPTY" : code}`, {
+    t(code === "RECORD_SAYS" && i18n.exists(`${own}.says`) ? `${own}.says` : `imports.notes.${code === "RECORD_SAYS" && other === undefined ? "RECORD_EMPTY" : code}`, {
       field: about === "" ? "" : field(about),
       heading,
       value: other === undefined ? "" : value(about, other),
@@ -113,7 +116,7 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     lines,
     issue: (issue) => {
       const words = issue.other !== undefined && ABOUT_ANOTHER_LINE.has(issue.code)
-        ? t(`imports.problems.${issue.code}`, { line: line(issue.other) })
+        ? t(i18n.exists(`${own}.problems.${issue.code}`) ? `${own}.problems.${issue.code}` : `imports.problems.${issue.code}`, { line: line(issue.other) })
         : problem(issue.code, issue.field);
       return issue.field === undefined ? words : t("commandForm.issue", { field: field(issue.field), message: words });
     },

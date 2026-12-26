@@ -198,7 +198,9 @@
         "calculation": "Worked out",
         "answer": "Your answer",
         "file": "Taken from the file"
-      }
+      },
+      "notSaid": "Not said",
+      "differing": "{count, plural, one {# row does not say the same as ROUTIQ} other {# rows do not say the same as ROUTIQ}}: the remark is in Rows."
     },
     "result": {
       "running": "Import running",
@@ -338,6 +340,108 @@
           }
         },
         "records": "Vehicles"
+      },
+      "READINGS": {
+        "title": "Km readings",
+        "heading": "Import km readings",
+        "confirm": "Import {count, plural, one {# reading} other {# readings}}",
+        "toCreate": "Readings to create",
+        "saved": "{count, plural, one {# reading saved} other {# readings saved}}",
+        "openList": "See the vehicles",
+        "fields": {
+          "vehicle": "Vehicle",
+          "readingDate": "Date of the reading",
+          "value": "Km"
+        },
+        "questions": {
+          "readingDate": {
+            "title": "On which day were these odometers read?",
+            "help": "Without a date, a reading cannot be compared with the next one. The answer covers every row."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "no vehicle in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this vehicle has left the fleet",
+          "REPEAT_DIFFERS": "Same vehicle and same day as line {line}, with other km"
+        },
+        "says": "ROUTIQ already has {value} on another date. One of the two readings needs checking",
+        "records": "Readings",
+        "differing": "{count, plural, one {# reading contradicts a reading already in ROUTIQ. It will be saved} other {# readings contradict a reading already in ROUTIQ. They will be saved}}: the remark is in Rows."
+      },
+      "DOCUMENTS": {
+        "title": "Vehicle documents",
+        "heading": "Import vehicle documents",
+        "confirm": "Import {count, plural, one {# row of documents} other {# rows of documents}}",
+        "toCreate": "Rows to import",
+        "saved": "{count, plural, one {# row of documents saved} other {# rows of documents saved}}",
+        "openList": "See the documents to renew",
+        "fields": {
+          "vehicle": "Vehicle",
+          "documentType": "Document type",
+          "documentNumber": "Number",
+          "issuedAt": "Issued",
+          "expiresAt": "Expires"
+        },
+        "questions": {
+          "documentType": {
+            "title": "Which document does “{heading}” hold?",
+            "help": "Your file does not say. The answer covers every row of this sheet."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "no vehicle in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this vehicle has left the fleet",
+          "NO_PAPER": "No document on this row",
+          "BEFORE_ISSUE": "before the date it was issued",
+          "OLDER_THAN_RECORD": "ROUTIQ already has a more recent document",
+          "REPEAT_DIFFERS": "Same vehicle and same document as line {line}. Keep the most recent",
+          "DIFFERS_FROM_RECORD": "ROUTIQ already has this document with another number. Add the expiry date of the new one"
+        },
+        "says": "{field}: replaces the document in ROUTIQ, which expires on {value}",
+        "records": "Rows",
+        "differing": "{count, plural, one {# row replaces a document already in ROUTIQ. The old one stays in the history} other {# rows replace a document already in ROUTIQ. The old ones stay in the history}}."
+      },
+      "PEOPLE": {
+        "title": "People",
+        "heading": "Import people",
+        "confirm": "Import {count, plural, one {# person} other {# people}}",
+        "toCreate": "People to create",
+        "saved": "{count, plural, one {# person saved} other {# people saved}}",
+        "openList": "See the people",
+        "fields": {
+          "displayName": "Name",
+          "firstName": "First name",
+          "branch": "Branch",
+          "defaultRole": "Job",
+          "phone": "Phone",
+          "personCode": "Staff number"
+        },
+        "questions": {
+          "branch": {
+            "title": "Which branch do the people in “{heading}” belong to?",
+            "help": "The answer covers this part of the file."
+          },
+          "defaultRole": {
+            "title": "What is the job of the people in “{heading}”?",
+            "help": "Your file does not say. The answer covers every row of this sheet.",
+            "options": {
+              "NOT_SAID": "Leave it out"
+            }
+          },
+          "gone-rows": {
+            "title": "{rows, plural, one {# row speaks of a person who} other {# rows speak of people who}} left the company. Import {rows, plural, one {it} other {them}}?",
+            "help": "ROUTIQ does not record departures. An imported person will show as part of the staff.",
+            "options": {
+              "INCLUDE": "Yes, import like the others",
+              "LEAVE_OUT": "No, leave out"
+            }
+          }
+        },
+        "problems": {
+          "SAME_NAME": "someone in this branch already has this name. Add a staff number, or leave the row out if it is the same person",
+          "TAKEN": "someone else already has this staff number"
+        },
+        "records": "People"
       },
       "SUPPLIERS": {
         "title": "Suppliers",

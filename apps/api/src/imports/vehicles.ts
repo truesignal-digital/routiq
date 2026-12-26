@@ -1,14 +1,14 @@
 import {
   CHASSIS_NUMBER_MAX_LENGTH,
-  plateKey,
   REGISTRATION_NUMBER_MAX_LENGTH,
   TEMPLATE_CODES,
   TEMPLATE_FIELDS,
   type TemplateCode,
 } from "@routiq/contracts";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { assets, branches, categories, commands, importRows } from "../db/schema.js";
+import { assets, categories, commands, importRows } from "../db/schema.js";
 import { enabledPresets } from "../templates/registry.js";
+import { dayStart, loadBranches, plateIdentity, text, tidyPlate, type BranchRefs } from "./company.js";
 import {
   registerImportKind,
   type FieldValues,
@@ -21,12 +21,8 @@ import {
 } from "./kind.js";
 import { plain } from "./values.js";
 
-export interface VehicleRefs {
+export interface VehicleRefs extends BranchRefs {
   assetClasses: readonly ImportChoice[];
-  /** The branches this person may write to. */
-  branches: readonly ImportChoice[];
-  /** The company has one branch, so there is nothing to ask. */
-  onlyBranch: string | undefined;
   presets: readonly TemplateCode[];
   existing: readonly { id: string; assetCode: string; plate: string | null; chassis: string | null }[];
 }
@@ -72,18 +68,6 @@ const COMMON_CLASS_NAMES: Record<string, readonly string[]> = {
 const GONE_WORDS = /\b(vendue?s?|cedee?s?|reformee?s?|rebut|epave|sold|scrapped|written off|hors parc)\b/;
 
 export const NOT_IN_SERVICE = "NOT_YET";
-
-/** "LT.318.EF", "lt318ef" and "LT 318 EF" are one plate, written the usual way. */
-export function tidyPlate(text: string): string {
-  const upper = text.toUpperCase().replace(/[\s.\u00a0-]+/g, " ").trim();
-  const usual = /^([A-Z]{2}) ?(\d{3,4}) ?([A-Z]{1,2})$/.exec(upper);
-  return usual === null ? upper : `${usual[1]} ${usual[2]} ${usual[3]}`;
-}
-
-/** Without dots too: the shared `plateKey` keeps them, and paper files use them. */
-function plateIdentity(plate: string): string {
-  return plateKey(plate.replace(/\./g, ""));
-}
 
 function fields(refs: VehicleRefs): readonly ImportField[] {
   const custom = [...new Map(refs.presets.flatMap((code) => TEMPLATE_FIELDS[code]).map((def) => [def.key, def])).values()];
@@ -203,11 +187,6 @@ function fields(refs: VehicleRefs): readonly ImportField[] {
   ];
 }
 
-function text(values: FieldValues, field: string): string | undefined {
-  const value = values[field];
-  return value === undefined ? undefined : String(value);
-}
-
 /** "camion benne" taken as a truck: "benne" is its body, and is not thrown away. */
 function bodyWords(original: string | undefined, assetClass: string | undefined, refs: VehicleRefs): string | undefined {
   const choice = refs.assetClasses.find((candidate) => candidate.code === assetClass);
@@ -218,17 +197,6 @@ function bodyWords(original: string | undefined, assetClass: string | undefined,
   return rest.length > 0 && rest.length < words.length ? rest.join(" ") : undefined;
 }
 
-/** The day itself at the company's midnight. The time is unknown, and no screen shows one. */
-function dayStart(day: string, timezone: string): string {
-  const utc = new Date(`${day}T00:00:00Z`);
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  }).formatToParts(utc);
-  const part = (type: string) => Number(parts.find((candidate) => candidate.type === type)?.value);
-  const shown = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
-  return new Date(utc.getTime() - (shown - utc.getTime())).toISOString();
-}
-
 export const vehicleKind: ImportKind<VehicleRefs> = {
   code: "VEHICLES",
   module: "ASSETS",
@@ -236,13 +204,6 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
   groupBy: ["branch", "assetClass"],
 
   async load(tx, auth) {
-    const branchRows = await tx
-      .select({ id: branches.id, code: branches.code, name: branches.name })
-      .from(branches)
-      .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.active, true)))
-      .orderBy(asc(branches.name));
-    const scope = auth.branchScope;
-    const allowed = branchRows.filter((branch) => scope === "ALL" || scope.includes(branch.id));
     const classRows = await tx
       .select({ code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
       .from(categories)
@@ -255,8 +216,7 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
       .where(eq(assets.workspaceId, auth.workspaceId));
     return {
       assetClasses: classRows.map((row) => ({ ...row, names: COMMON_CLASS_NAMES[row.code] ?? [] })),
-      branches: allowed.map((branch) => ({ code: branch.code, labelFr: branch.name, labelEn: branch.name })),
-      onlyBranch: branchRows.length === 1 ? allowed[0]?.code : undefined,
+      ...(await loadBranches(tx, auth)),
       presets: await enabledPresets(tx, auth.workspaceId),
       existing,
     };

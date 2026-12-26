@@ -107,6 +107,9 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
                 <li key={note}>{note}</li>
               ))}
               {counts.waiting > 0 && <li>{t("imports.check.waiting", { count: counts.waiting })}</li>}
+              {record.differing > 0 && (
+                <li>{t(i18n.exists(`${own}.differing`) ? `${own}.differing` : "imports.check.differing", { count: record.differing })}</li>
+              )}
               {record.otherLines > 0 && <li>{t("imports.check.otherLines", { count: record.otherLines })}</li>}
               {sheetsLeft.length > 0 && <li>{t("imports.check.sheetsLeft", { count: sheetsLeft.length, list: sheetsLeft.join(", ") })}</li>}
               {columnsLeft.length > 0 && <li>{t("imports.check.columnsLeft", { count: columnsLeft.length, list: columnsLeft.join(", ") })}</li>}
@@ -158,19 +161,19 @@ function Groups({ record, words }: { record: ImportResponse; words: ImportWords 
       byField.set(field, seen.set(value, (seen.get(value) ?? 0) + rows));
     }
   }
-  if (byField.size === 0) return null;
+  if (![...byField.values()].some((values) => [...values.keys()].some((value) => value !== ""))) return null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("imports.check.groups")}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
-        {[...byField].map(([field, values]) => (
+        {[...byField].filter(([, values]) => [...values.keys()].some((value) => value !== "")).map(([field, values]) => (
           <dl key={field} className="flex flex-col gap-1">
             <dt className="text-muted-foreground">{words.field(field)}</dt>
             {[...values].sort((left, right) => right[1] - left[1]).map(([value, rows]) => (
               <dd key={value} className="flex justify-between gap-4">
-                <span>{words.value(field, value)}</span>
+                <span>{value === "" ? t("imports.check.notSaid") : words.value(field, value)}</span>
                 <span className="tabular-nums">{formatCount(rows)}</span>
               </dd>
             ))}

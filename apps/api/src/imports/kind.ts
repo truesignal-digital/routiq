@@ -13,6 +13,8 @@ export interface ImportChoice {
 
 export interface ImportField {
   code: string;
+  /** Only for a field the company's own categories make: the others have their words on the screen. */
+  label?: { labelFr: string; labelEn: string };
   type: "text" | "amount" | "whole" | "year" | "distance" | "decimal" | "date" | "choice";
   required?: true;
   maxLength?: number;
@@ -36,6 +38,8 @@ export interface ImportField {
   names: readonly string[];
   /** Headings that probably mean it. The person is asked to confirm. */
   guesses?: readonly string[];
+  /** Headings that probably mean it with nothing beside them: "Assurance", and not "Compagnie d'assurance". */
+  alone?: readonly string[];
 }
 
 /** One line of the file. Its number is only unique inside its sheet. */
@@ -104,6 +108,8 @@ export interface QuestionInput<Refs> extends KindContext<Refs> {
   titleDates: readonly string[];
   /** The sheets those rows come from, in order. */
   sheets: readonly (SheetName & { rows: number })[];
+  /** The headings those rows stand under, in order. */
+  groups: readonly (RowGroup & { rows: number })[];
 }
 
 export interface SheetName {
@@ -111,9 +117,17 @@ export interface SheetName {
   name: string;
 }
 
+/** Rows under a line of their own, such as "AGENCE DE DOUALA". Before any such line, the sheet is the group. */
+export interface RowGroup {
+  /** The sheet, and the line of the heading when there is one. */
+  code: string;
+  heading: string;
+}
+
 /** What a row says, beside the values that could be read. */
 export interface RowInFile {
   sheet: SheetName;
+  group: RowGroup;
   /** The file's own words, by field. */
   original: Readonly<Record<string, string>>;
   /** Fields whose value could not be read, already a problem of their own. */
@@ -161,6 +175,8 @@ export interface ImportKind<Refs = unknown> {
   plan(values: FieldValues, recordId: string, context: KindContext<Refs>, sharedBy?: string): readonly PlannedCommand[];
   /** Fields the check screen counts the new records by. */
   groupBy: readonly string[];
+  /** For a row that becomes several records: one group each, in place of `groupBy`. */
+  groupsOf?(values: FieldValues): readonly Record<string, string>[];
   /** Counted from the records themselves, never from what the runner says it did. */
   saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number> }>;
 }

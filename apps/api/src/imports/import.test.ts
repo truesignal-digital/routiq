@@ -9,12 +9,15 @@ import {
   assets,
   backgroundJobs,
   branches,
+  categories,
   commands,
+  documents,
   financialEntries,
   inventoryItems,
   memberships,
   meterReadings,
   parties,
+  persons,
   stockMovements,
   workspaceModules,
 } from "../db/schema.js";
@@ -534,21 +537,91 @@ describe("importing vehicles", () => {
     expect(await vehicles()).toHaveLength(12);
   });
 
+  async function startKind(kind: string, name: string) {
+    const { importId, response } = await start(name, undefined, director, workspaceId, kind);
+    return { importId, response, body: response.json() };
+  }
+  async function opened(kind: string, name: string, given: Record<string, string> = {}) {
+    const { importId, response } = await startKind(kind, name);
+    expect(response.statusCode, response.body).toBe(200);
+    await answerAll(importId, given);
+    return importId;
+  }
+
+  describe("people, odometer readings and vehicle papers", () => {
+    const seedVehicle = async (registrationNumber: string) => {
+      const assetId = randomUUID();
+      await ok(send("register-asset", { assetId, assetCode: registrationNumber, branchCode: "DLA", assetClassCode: "TRUCK", templateCode: "TRUCKING", registrationNumber }));
+      return assetId;
+    };
+
+    it("saves the people in the branch each heading names, and finds them all when the list comes back", async () => {
+      const given = { "branch.0.4": "DLA", "branch.0.13": "YDE", "branch.0.20": "BFS", "gone-rows": "LEAVE_OUT" };
+      const importId = await opened("PEOPLE", "05-personnel.xlsx", given);
+      expect((await read(importId)).counts).toMatchObject({ total: 18, ready: 15, toFix: 2, leftOut: 1 });
+      await ok(confirm(importId));
+      await runAll();
+      expect(await read(importId)).toMatchObject({ result: { records: 15, agreedRecords: 15 }, left: 2 });
+      const stored = await ctx.db.select().from(persons).where(eq(persons.workspaceId, workspaceId));
+      expect(stored).toHaveLength(15);
+      expect(new Set(stored.map((person) => person.branchId)).size).toBe(3);
+      expect(JSON.stringify(stored)).not.toMatch(/FICTIF|95000/);
+
+      const list = ["Nom;Agence;Téléphone", "Baobab Zéphyrin;Douala;600000200", "Nouvelle Mangue;Douala;600000299"].join("\n");
+      const second = await start("copie.csv", Buffer.from(list), director, workspaceId, "PEOPLE");
+      expect(second.response.statusCode, second.response.body).toBe(200);
+      expect((await rows(second.importId)).map((row) => row.state)).toEqual(["EXISTING", "READY"]);
+    });
+
+    it("saves each reading on its own day, and none twice", async () => {
+      const assetId = await seedVehicle("LT 318 EF");
+      const file = Buffer.from("Immatriculation;Date du relevé;Kilométrage\nLT-318-EF;17/01/2026;122 560\nlt318ef;28/03/2026;130 360 km\n");
+      const { importId, response } = await start("releves.csv", file, director, workspaceId, "READINGS");
+      expect(response.statusCode, response.body).toBe(200);
+      await ok(confirm(importId));
+      await runAll();
+      expect(await read(importId)).toMatchObject({ run: { state: "FINISHED", done: 2, refused: 0 }, result: { records: 2, agreedRecords: 2 } });
+      const stored = await ctx.db.select().from(meterReadings).where(eq(meterReadings.assetId, assetId)).orderBy(meterReadings.value);
+      expect(stored.map(({ value, observedAt }) => [Number(value), observedAt.toISOString()])).toEqual([
+        [122560, "2026-01-16T23:00:00.000Z"],
+        [130360, "2026-03-27T23:00:00.000Z"],
+      ]);
+
+      const again = await start("encore.csv", Buffer.concat([file, Buffer.from("LT 318 EF;04/04/2026;129 000\n")]), director, workspaceId, "READINGS");
+      expect((await read(again.importId)).counts).toMatchObject({ ready: 1, existing: 2 });
+      expect((await rows(again.importId)).find((row) => row.line === 4)?.notes).toEqual([{ code: "RECORD_SAYS", field: "value", value: 130360 }]);
+    });
+
+    it("saves each paper of a vehicle, replaces the older one, and counts the vehicles it was told", async () => {
+      await ctx.db.insert(categories).values(
+        [["INSURANCE", "Assurance", "Insurance"], ["VISITE_TECHNIQUE", "Visite technique", "Roadworthiness test"], ["CARTE_GRISE", "Carte grise", "Vehicle registration"], ["PERMIT", "Permis", "Permit"]].map(
+          ([code = "", labelFr = "", labelEn = ""]) => ({ workspaceId, kind: "DOCUMENT_TYPE" as const, code, labelFr, labelEn }),
+        ),
+      ).onConflictDoNothing();
+      const [assetId] = [await seedVehicle("LT 318 EF"), await seedVehicle("CE 204 AB"), await seedVehicle("LT 441 GH"), await seedVehicle("OU 117 BC")];
+      const older = randomUUID();
+      await ok(send("add-or-renew-document", { documentId: older, assetId, documentTypeCode: "INSURANCE", expiresAt: "2026-01-31" }));
+
+      const importId = await opened("DOCUMENTS", "13-papiers-par-vehicule.csv");
+      const before = await read(importId);
+      expect(before.counts).toMatchObject({ total: 4, ready: 2, toFix: 2 });
+      expect(before).toMatchObject({ differing: 1 });
+      expect(before.groups.reduce((papers, { rows: ofType }) => papers + ofType, 0)).toBe(4 + 3);
+      expect(before.fields.find((field) => field.code === "expiresAt.INSURANCE")?.label).toEqual({ labelFr: "Assurance (valable jusqu'au)", labelEn: "Insurance (valid until)" });
+      await ok(confirm(importId));
+      await runAll();
+      expect(await read(importId)).toMatchObject({ run: { state: "FINISHED", done: 2, refused: 0 }, result: { records: 2, agreedRecords: 2 } });
+      const stored = await ctx.db.select().from(documents).where(eq(documents.workspaceId, workspaceId));
+      expect(stored).toHaveLength(1 + 4 + 3);
+      expect(stored.find((paper) => paper.supersedesDocumentId === older)).toMatchObject({ assetId, documentNumber: "AS-2026-0118", expiresAt: "2027-01-31" });
+    });
+  });
+
   describe("suppliers and opening stock", () => {
     const SUPPLIERS = "04-fournisseurs-texte-unicode.csv";
     const STOCK = "03-stock-magasins.xlsx";
     const COUNTED = { "branch.0": "BFS", "branch.1": "YDE", "stock-date": "2026-11-30", "hidden-rows": "INCLUDE" };
 
-    async function startKind(kind: string, name: string) {
-      const { importId, response } = await start(name, undefined, director, workspaceId, kind);
-      return { importId, response, body: response.json() };
-    }
-    async function opened(kind: string, name: string, given: Record<string, string> = {}) {
-      const { importId, response } = await startKind(kind, name);
-      expect(response.statusCode, response.body).toBe(200);
-      await answerAll(importId, given);
-      return importId;
-    }
     const items = () => ctx.db.select().from(inventoryItems).where(eq(inventoryItems.workspaceId, workspaceId));
     const movements = () => ctx.db.select().from(stockMovements).where(eq(stockMovements.workspaceId, workspaceId));
 

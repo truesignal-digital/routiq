@@ -1,8 +1,8 @@
 # Import test files
 
-Eleven invented files. Every company, person, phone number, plate and amount is made up. They imitate the layout habits we expect in small transport companies; they are not copies of a real customer's file.
+Thirteen invented files. Every company, person, phone number, plate and amount is made up. They imitate the layout habits we expect in small transport companies; they are not copies of a real customer's file.
 
-`expected.json` holds the same expected numbers for a test to read. The files are written by `../import-tools/generate.py <folder>` with a fixed random seed. `../import-tools/verify.py <folder>` opens each file from disk, recounts it with its own cleaning rules and compares with `expected.json`. Last run on 2026-12-25: 11 files opened, all checks matched.
+`expected.json` holds the same expected numbers for a test to read. Files 01 to 11 are written by `../import-tools/generate.py <folder>` with a fixed random seed. `../import-tools/verify.py <folder>` opens each file from disk, recounts it with its own cleaning rules and compares with `expected.json`. Last run on 2026-12-25: 11 files opened, all checks matched. Files 12 and 13 are written by hand, and `documents.test.ts` holds what is expected of them.
 
 ## Rules the expected numbers assume
 
@@ -61,3 +61,11 @@ Eleven invented files. Every company, person, phone number, plate and amount is 
 
 ### 11-formules-sans-resultat.xlsx
 - Trap: formulas saved by a program that never calculated them, so 10 cells have no result. 8 parts, quantity 44, value 874 900 once calculated. The amounts must be reported as missing, never as 0.
+
+### 12-papiers-liste.csv
+- Traps: a title and a blank row above the header on row 3; the vehicle is written once above its papers; plates in five styles; two insurances of different years for one vehicle; a type ROUTIQ does not have (Vignette); an end date before the start date; a vehicle in no list; a type with nothing beside it; a row without a type.
+- Correct result once the vehicle is copied down: 12 rows, 7 ready, 5 to fix.
+
+### 13-papiers-par-vehicule.csv
+- Traps: one row per vehicle and one column per type of paper, some with a date and some with a number; "en cours" where a date is expected; a vehicle without any paper.
+- Correct result: 4 rows, 2 ready with 7 papers, 2 to fix.

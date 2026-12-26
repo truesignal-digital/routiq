@@ -34,6 +34,7 @@ interface FieldNames {
   code: string;
   exact: ReadonlySet<string>;
   loose: readonly string[];
+  alone: ReadonlySet<string>;
 }
 
 function fieldNames(fields: readonly ImportField[]): FieldNames[] {
@@ -41,6 +42,7 @@ function fieldNames(fields: readonly ImportField[]): FieldNames[] {
     code: field.code,
     exact: new Set(field.names.map(headingWords)),
     loose: [...(field.guesses ?? []), ...field.names].map(headingWords).filter((name) => name.length >= 4),
+    alone: new Set((field.alone ?? []).map(headingWords)),
   }));
 }
 
@@ -68,7 +70,7 @@ export function matchColumns(header: readonly (Cell | null)[], fields: readonly 
     if (words === "") continue;
     const found = names
       .filter((name) => !taken.has(name.code))
-      .flatMap((name) => name.loose.filter((loose) => containsWords(words, loose)).map((loose) => ({ code: name.code, loose })))
+      .flatMap((name) => [...name.loose.filter((loose) => containsWords(words, loose)), ...(name.alone.has(words) ? [words] : [])].map((loose) => ({ code: name.code, loose })))
       .sort((left, right) => right.loose.length - left.loose.length)[0];
     if (found) claim(column, found.code, false);
   }

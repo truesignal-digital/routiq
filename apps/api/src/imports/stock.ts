@@ -2,6 +2,7 @@ import { inventoryItemNameKey, INVENTORY_UNITS, OPENING_STOCK_REASON, STOCK_QUAN
 import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { stillInStore } from "../commands/opening-stock.js";
 import { branches, categories, commands, importRows, inventoryItems, stockLocations, stockMovements } from "../db/schema.js";
+import { choiceInName, loadBranches, type BranchRefs } from "./company.js";
 import {
   registerImportKind,
   type FieldValues,
@@ -14,10 +15,8 @@ import {
 } from "./kind.js";
 import { plain } from "./values.js";
 
-export interface StockRefs {
-  /** The branches this person may write to: one store each. */
-  branches: readonly ImportChoice[];
-  onlyBranch: string | undefined;
+/** One store for each branch. */
+export interface StockRefs extends BranchRefs {
   categories: readonly ImportChoice[];
   items: readonly { id: string; name: string; unit: string; category: string | null; minimumQuantity: number | null }[];
   /** By `item id|branch code`, every store that already had something of the item, and the quantity it opened with, if it did. */
@@ -117,13 +116,6 @@ function itemNamed(refs: StockRefs, key: string | undefined) {
   return key === undefined ? undefined : refs.items.find((item) => inventoryItemNameKey(item.name) === key);
 }
 
-/** "Magasin Douala" names one branch. Two, or none, is no suggestion. */
-function branchInName(sheet: string, choices: readonly ImportChoice[]): string | undefined {
-  const words = ` ${plain(sheet)} `;
-  const found = choices.filter((branch) => [branch.labelFr, branch.code].some((name) => words.includes(` ${plain(name)} `)));
-  return found.length === 1 ? found[0]?.code : undefined;
-}
-
 /** The parts on the shelves on the day a company starts: each line opens its item, once, and puts its quantity in one store. */
 export const stockKind: ImportKind<StockRefs> = {
   code: "STOCK",
@@ -132,13 +124,6 @@ export const stockKind: ImportKind<StockRefs> = {
   groupBy: ["branch"],
 
   async load(tx, auth) {
-    const branchRows = await tx
-      .select({ id: branches.id, code: branches.code, name: branches.name })
-      .from(branches)
-      .where(and(eq(branches.workspaceId, auth.workspaceId), eq(branches.active, true)))
-      .orderBy(asc(branches.name));
-    const scope = auth.branchScope;
-    const allowed = branchRows.filter((branch) => scope === "ALL" || scope.includes(branch.id));
     const categoryRows = await tx
       .select({ code: categories.code, labelFr: categories.labelFr, labelEn: categories.labelEn })
       .from(categories)
@@ -161,8 +146,7 @@ export const stockKind: ImportKind<StockRefs> = {
       .where(stillInStore(auth.workspaceId))
       .groupBy(stockMovements.itemId, branches.code);
     return {
-      branches: allowed.map((branch) => ({ code: branch.code, labelFr: branch.name, labelEn: branch.name })),
-      onlyBranch: branchRows.length === 1 ? allowed[0]?.code : undefined,
+      ...(await loadBranches(tx, auth)),
       categories: categoryRows,
       items,
       held: new Map(held.map(({ itemId, branch, opened }) => [`${itemId}|${branch}`, opened])),
@@ -175,7 +159,7 @@ export const stockKind: ImportKind<StockRefs> = {
     const questions: ImportQuestion[] = [];
     if (!matched.has("branch") && refs.onlyBranch === undefined) {
       for (const sheet of sheets) {
-        const suggestion = branchInName(sheet.name, refs.branches);
+        const suggestion = choiceInName(sheet.name, refs.branches);
         questions.push({
           code: `branch.${sheet.position}`,
           type: "choice",

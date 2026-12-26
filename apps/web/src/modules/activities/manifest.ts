@@ -51,4 +51,5 @@ export const activitiesManifest: WebModuleManifest = {
     // A whole trip is a long form, so it keeps its page.
     trip: { to: "/activities/record", needs: ["ASSETS"] },
   },
+  importKinds: { PEOPLE: { icon: UserRound, listPath: "/more/persons" } },
 };

@@ -9,7 +9,7 @@ export interface SupplierRefs {
   existing: readonly { id: string; name: string; supplierKind: string | null; phone: string | null }[];
 }
 
-const PHONE_MAX_LENGTH = 40;
+export const PHONE_MAX_LENGTH = 40;
 
 const KINDS: Record<SupplierKind, Omit<ImportChoice, "code">> = {
   GARAGE: { labelFr: "Garage", labelEn: "Garage", names: ["Garages", "Atelier", "Mécanique", "Workshop"] },

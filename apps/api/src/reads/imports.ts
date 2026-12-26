@@ -93,8 +93,9 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
           ...summary(record, preparer?.name ?? "", loaded.run),
           rowVersion: record.rowVersion,
           sheets: loaded.sheets.map((sheet) => sheetView(loaded, sheet)),
-          fields: loaded.fields.map(({ code, type, required, derived, choices }) => ({
+          fields: loaded.fields.map(({ code, label, type, required, derived, choices }) => ({
             code,
+            ...(label === undefined ? {} : { label }),
             type,
             ...(required === undefined ? {} : { required }),
             ...(derived === undefined ? {} : { derived }),
@@ -110,6 +111,7 @@ export function registerImportReadRoutes(app: FastifyInstance, db: Db, requireAu
           counts: { ...evaluation.counts, waiting: loaded.waiting.size },
           blankLines: evaluation.blankLines,
           otherLines: evaluation.rows.filter((row) => !isRecord(row)).length,
+          differing: evaluation.rows.filter((row) => row.state === "READY" && row.notes.some(({ code }) => code === "RECORD_SAYS")).length,
           totals: [...evaluation.totals],
           behind: rowsBehind(evaluation),
           compared: rowViews(loaded, rowsToCompare(evaluation)),
@@ -258,11 +260,12 @@ function groups({ evaluation, kind }: LoadedImport): ImportResponse["groups"] {
   const counted = new Map<string, ImportResponse["groups"][number]>();
   for (const row of evaluation.rows) {
     if (row.state !== "READY") continue;
-    const values = Object.fromEntries(kind.groupBy.map((field) => [field, String(row.values[field] ?? "")]));
-    const key = JSON.stringify(values);
-    const group = counted.get(key) ?? { values, rows: 0 };
-    group.rows += 1;
-    counted.set(key, group);
+    for (const values of kind.groupsOf?.(row.values) ?? [Object.fromEntries(kind.groupBy.map((field) => [field, String(row.values[field] ?? "")]))]) {
+      const key = JSON.stringify(values);
+      const group = counted.get(key) ?? { values, rows: 0 };
+      group.rows += 1;
+      counted.set(key, group);
+    }
   }
   return [...counted.values()].sort((left, right) => right.rows - left.rows);
 }
