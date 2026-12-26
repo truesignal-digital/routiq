@@ -19,9 +19,9 @@ const ROW = "lg:grid lg:grid-cols-3 lg:items-start lg:gap-6";
 
 const rowId = (sheet: ImportSheet, column: ImportColumn) => `column-${sheet.position}-${column.index}`;
 
-/** An answer about how a column writes its dates holds for that column only. */
-const withoutDateOrders = (answers: Drafts["answers"]) =>
-  Object.fromEntries(Object.entries(answers).filter(([code]) => !code.startsWith("date-order.")));
+/** An answer about how one column is written holds for that column only. */
+const withoutColumnAnswers = (answers: Drafts["answers"]) =>
+  Object.fromEntries(Object.entries(answers).filter(([code]) => !/^(?:date-order|fill-down)\./.test(code)));
 
 /** Which column of the file holds what. Guesses are marked until the person agrees to them. */
 export function ColumnsStep({ record, words, write, onNext, drafts, onDrafts }: DraftStepProps) {
@@ -49,7 +49,7 @@ export function ColumnsStep({ record, words, write, onNext, drafts, onDrafts }: 
 
   async function send(sheets: SetImportColumnsPayload["sheets"]) {
     const fresh = await write.submit("set-import-columns", { importId: record.id, sheets });
-    if (fresh !== undefined) onDrafts((before) => ({ ...before, answers: withoutDateOrders(before.answers) }));
+    if (fresh !== undefined) onDrafts((before) => ({ ...before, answers: withoutColumnAnswers(before.answers) }));
     return fresh;
   }
 

@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 900394,
+    "ceiling": 900476,
     "raises": [
       {
         "date": "2026-10-06",
@@ -431,14 +431,8 @@
       {
         "date": "2026-12-26",
         "from": 878660,
-        "to": 896796,
-        "reason": "Vehicle import (#919): seven import screens and their fr/en words in place of the old browser import, loaded only when someone opens Import"
-      },
-      {
-        "date": "2026-12-26",
-        "from": 896796,
-        "to": 900394,
-        "reason": "Supplier and stock import (#920): their fr/en words, the total of each sheet, and the rows left out with their reasons, loaded only when someone opens Import"
+        "to": 900476,
+        "reason": "Vehicle import (#919) and supplier and stock import (#920): the import pages, their checks and their French and English words, loaded only when someone opens Import"
       }
     ]
   },

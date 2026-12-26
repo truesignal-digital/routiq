@@ -3,6 +3,7 @@ import {
   assertWithinLimits,
   ImportFileError,
   MAX_COLUMNS,
+  MAX_OPENED_BYTES,
   MAX_SHEETS,
   textCell,
   trimRow,
@@ -10,9 +11,6 @@ import {
   type Sheet,
 } from "./cell.js";
 import { attribute, walkXml } from "./xml.js";
-
-/** What the parts we read may add up to once unzipped, so a small file cannot fill the memory. */
-const MAX_UNZIPPED_BYTES = 40_000_000;
 
 const READ_PARTS = /^(?:_rels\/\.rels|.*\.rels|.*workbook[^/]*\.xml|.*sharedStrings[^/]*\.xml|.*styles[^/]*\.xml|.*worksheets\/[^/]+\.xml)$/i;
 
@@ -70,8 +68,8 @@ function unzipParts(bytes: Uint8Array): Map<string, string> {
     filter(file) {
       if (!READ_PARTS.test(file.name)) return false;
       total += file.originalSize;
-      if (total > MAX_UNZIPPED_BYTES) {
-        throw new ImportFileError("IMPORT_FILE_TOO_LARGE", { maxMegabytes: MAX_UNZIPPED_BYTES / 1_000_000 });
+      if (total > MAX_OPENED_BYTES) {
+        throw new ImportFileError("IMPORT_FILE_TOO_LARGE", { maxMegabytes: MAX_OPENED_BYTES / 1_000_000 });
       }
       return true;
     },

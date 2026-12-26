@@ -135,6 +135,32 @@ describe("a CSV exported from Excel", () => {
     expect(result.line(14)?.values["acquisitionDate"]).toBe("2020-02-29");
   });
 
+  it("asks before it copies a purchase date down into the empty cells under it", () => {
+    // Lines 5 and 6 leave their date empty. Line 6 is corrected by hand.
+    const emptied = (row: EvaluatedRowInput) =>
+      row.line === 5 || row.line === 6
+        ? {
+            cells: row.cells.map((cell, index) => (index === dates ? null : cell)),
+            ...(row.line === 6 ? { corrections: { acquisitionDate: "15/06/2021" } } : {}),
+          }
+        : {};
+    const whole = run("02-vehicules-export-excel.csv", { answers: answered });
+    expect(whole.questions.filter((question) => question.code.startsWith("fill-down."))).toEqual([]);
+    const dates = whole.sheets[0]?.columns.find((column) => column.field === "acquisitionDate")?.index;
+
+    const asked = run("02-vehicules-export-excel.csv", { answers: answered, change: emptied });
+    const question = asked.questions.find((candidate) => candidate.code.startsWith("fill-down."));
+    expect(question).toMatchObject({ rows: 1, options: [{ code: "COPY" }, { code: "LEAVE_EMPTY" }] });
+    expect(question?.answer).toBeUndefined();
+    expect(asked.line(5)?.values).not.toHaveProperty("acquisitionDate");
+
+    const answer = (code: string) =>
+      run("02-vehicules-export-excel.csv", { answers: { ...answered, [question?.code ?? ""]: code }, change: emptied });
+    expect(answer("COPY").line(5)?.values["acquisitionDate"]).toBe(whole.line(4)?.values["acquisitionDate"]);
+    expect(answer("COPY").line(6)?.values["acquisitionDate"]).toBe("2021-06-15");
+    expect(answer("LEAVE_EMPTY").line(5)?.values).not.toHaveProperty("acquisitionDate");
+  });
+
   it("asks for the branch instead of choosing one", () => {
     const result = run("02-vehicules-export-excel.csv");
     expect(result.questions.filter((question) => question.answer === undefined).map((question) => question.code)).toEqual([

@@ -25,6 +25,10 @@ export interface Sheet {
 export const MAX_SHEET_ROWS = 2000;
 export const MAX_COLUMNS = 200;
 export const MAX_SHEETS = 40;
+/** What a file may hold once it is opened, so a small one cannot fill the memory or the database. */
+export const MAX_OPENED_BYTES = 40_000_000;
+/** What a cell takes up in the database besides its text. */
+const CELL_BYTES = 30;
 
 export type ImportFileProblem =
   | "IMPORT_FILE_OLD_FORMAT"
@@ -55,6 +59,21 @@ export function assertWithinLimits(sheet: Sheet): void {
   const columns = sheet.rows.reduce((most, row) => Math.max(most, row.cells.length), 0);
   if (columns > MAX_COLUMNS) {
     throw new ImportFileError("IMPORT_FILE_TOO_LARGE", { sheet: sheet.name, columns, maxColumns: MAX_COLUMNS });
+  }
+}
+
+/** An Excel file writes a text once, however many cells show it. An import keeps it for every one of them. */
+export function assertStorable(sheets: readonly Sheet[]): void {
+  let bytes = 0;
+  for (const sheet of sheets) {
+    for (const row of sheet.rows) {
+      for (const cell of row.cells) {
+        bytes += CELL_BYTES + (cell !== null && "text" in cell ? Buffer.byteLength(cell.text) : 0);
+        if (bytes > MAX_OPENED_BYTES) {
+          throw new ImportFileError("IMPORT_FILE_TOO_LARGE", { maxMegabytes: MAX_OPENED_BYTES / 1_000_000 });
+        }
+      }
+    }
   }
 }
 
