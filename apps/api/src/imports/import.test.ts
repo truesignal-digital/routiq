@@ -208,6 +208,18 @@ describe("importing vehicles", () => {
     expect(new Set(receipts.map((receipt) => receipt.origin))).toEqual(new Set(["CSV_IMPORT"]));
   });
 
+  it("still matches what was confirmed after somebody corrects an imported price", async () => {
+    const importId = await readyToConfirm();
+    await ok(confirm(importId));
+    await runAll();
+    const [vehicle] = await vehicles();
+    await ok(send("update-asset-details", { assetId: vehicle!.id, acquisitionAmountMinor: 1 }, { expectedVersion: vehicle!.rowVersion }));
+    expect((await read(importId)).result).toMatchObject({
+      totals: { acquisitionAmount: 311_400_000 },
+      agreedTotals: { acquisitionAmount: 311_400_000 },
+    });
+  });
+
   it("carries on after row 7 when the server stopped, without saving a vehicle twice", async () => {
     const importId = await readyToConfirm();
     await ok(confirm(importId));
@@ -1012,6 +1024,20 @@ describe("importing vehicles", () => {
       expect(moved?.month).not.toBe("2026-03");
     });
 
+    it("still matches what was confirmed after a waiting expense is corrected", async () => {
+      await ctx.db.delete(approvalRules).where(and(eq(approvalRules.workspaceId, workspaceId), eq(approvalRules.commandType, "record-expense")));
+      await ctx.db.insert(approvalRules).values({ workspaceId, commandType: "record-expense", requiredRole: "ADMIN" });
+      const importId = await openedLines(MARCH.slice(0, 1));
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await runAll();
+      const [entry] = await entries();
+      const corrected = { entryId: entry?.id, categoryCode: "FUEL", economicDate: "2026-03-12", amountMinor: 1, paymentMethod: "CASH", postings: [{ amountMinor: 1 }] };
+      await ok(send("update-pending-entry", corrected, { expectedVersion: 1 }));
+      expect((await entries()).map(({ amount }) => Number(amount))).toEqual([1]);
+      expect((await read(importId)).result).toMatchObject({ totals: { amountMinor: 45_000 }, agreedTotals: { amountMinor: 45_000 } });
+    });
+
     it("cancels an imported expense in its own month only", async () => {
       const importId = await openedLines(MARCH.slice(0, 1));
       await answerAll(importId);
@@ -1091,6 +1117,21 @@ describe("importing vehicles", () => {
       expect(await read(importId)).toMatchObject({ run: { state: "FINISHED", done: 2, refused: 0 }, result: { records: 2, waiting: 1 } });
       const saved = await ctx.db.select().from(financialEntries).where(eq(financialEntries.workspaceId, workspaceId)).orderBy(financialEntries.economicDate);
       expect(saved.map(({ litres, status }) => [Number(litres), status])).toEqual([[150, "SUBMITTED"], [45.5, "POSTED"]]);
+
+      // Once corrected it fits the tank and no longer waits; what the import saved stays the same.
+      const before = (await read(importId)).result;
+      const corrected = { entryId: saved[0]?.id, categoryCode: "FUEL", economicDate: saved[0]?.economicDate, amountMinor: 1, litres: 1, paymentMethod: "CASH", postings: [{ amountMinor: 1 }] };
+      await ok(
+        ctx.app.inject({
+          method: "POST",
+          url: "/v1/commands/update-pending-entry",
+          headers: { authorization: `Bearer ${director}` },
+          payload: { version: 2, envelope: { commandId: randomUUID(), idempotencyKey: `idem-${randomUUID()}`, origin: "HUMAN_UI", expectedVersion: 1 }, payload: corrected },
+        }),
+      );
+      const [now] = await ctx.db.select().from(financialEntries).where(eq(financialEntries.id, saved[0]!.id));
+      expect([Number(now?.litres), Number(now?.amountMinor)]).toEqual([1, 1]);
+      expect((await read(importId)).result).toEqual({ ...before, waiting: 0 });
     });
   });
 });

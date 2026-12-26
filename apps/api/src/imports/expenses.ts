@@ -1,6 +1,6 @@
 import { FUEL_CATEGORY_CODE, STOCK_ONLY_CATEGORY_CODES } from "@routiq/contracts";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { categories, commands, financialEntries, financialPostings, importRows, importSheets, postingPeriods, workspaces } from "../db/schema.js";
+import { auditEvents, categories, commands, financialEntries, financialPostings, importRows, importSheets, postingPeriods, workspaces } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
 import { choiceInName, loadBranches, loadFleet, loadSuppliers, settleVehicle, text, vehicleNamed, VEHICLE_NAMES, type BranchRefs, type FleetVehicle } from "./company.js";
 import {
@@ -385,12 +385,17 @@ export async function savedEntries(tx: TenantTx, workspaceId: string, importId: 
     .select({
       records: sql<number>`count(*)::int`,
       waiting: sql<number>`(count(*) filter (where ${financialEntries.status} = 'SUBMITTED'))::int`,
-      spent: sql<number>`coalesce(sum(${financialEntries.amountMinor}) filter (where ${financialEntries.direction} = 'EXPENSE'), 0)::float8`,
-      back: sql<number>`coalesce(sum(${financialEntries.amountMinor}) filter (where ${financialEntries.direction} = 'REVENUE'), 0)::float8`,
-      litres: sql<number>`coalesce(sum(${financialEntries.litres}), 0)::float8`,
+      // As the import saved them: an entry still waiting can be corrected afterwards.
+      spent: sql<number>`coalesce(sum((${auditEvents.afterState}->>'amountMinor')::bigint) filter (where ${financialEntries.direction} = 'EXPENSE'), 0)::float8`,
+      back: sql<number>`coalesce(sum((${auditEvents.afterState}->>'amountMinor')::bigint) filter (where ${financialEntries.direction} = 'REVENUE'), 0)::float8`,
+      litres: sql<number>`coalesce(sum((${auditEvents.afterState}->>'litres')::numeric), 0)::float8`,
     })
     .from(financialEntries)
     .innerJoin(commands, and(eq(commands.workspaceId, financialEntries.workspaceId), eq(commands.id, financialEntries.createdByCommandId)))
+    .innerJoin(
+      auditEvents,
+      and(eq(auditEvents.workspaceId, commands.workspaceId), eq(auditEvents.commandId, commands.id), eq(auditEvents.entityId, financialEntries.id)),
+    )
     .innerJoin(importRows, and(eq(importRows.workspaceId, commands.workspaceId), eq(importRows.id, commands.importRowId)))
     .where(and(eq(financialEntries.workspaceId, workspaceId), eq(importRows.importId, importId), isNull(financialEntries.reversesEntryId)));
   const sheets = await tx

@@ -6,7 +6,7 @@ import {
   type TemplateCode,
 } from "@routiq/contracts";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { assets, categories, commands, importRows } from "../db/schema.js";
+import { assets, auditEvents, categories, commands, importRows } from "../db/schema.js";
 import { enabledPresets } from "../templates/registry.js";
 import { dayStart, loadBranches, plateIdentity, text, tidyPlate, type BranchRefs } from "./company.js";
 import {
@@ -444,10 +444,15 @@ export const vehicleKind: ImportKind<VehicleRefs> = {
     const [row] = await tx
       .select({
         records: sql<number>`count(*)::int`,
-        amount: sql<string>`coalesce(sum(${assets.acquisitionAmountMinor}), 0)::text`,
+        // The price as the import saved it: a vehicle's details can be corrected afterwards.
+        amount: sql<string>`coalesce(sum((${auditEvents.afterState}->>'acquisitionAmountMinor')::bigint), 0)::text`,
       })
       .from(assets)
       .innerJoin(commands, and(eq(commands.workspaceId, assets.workspaceId), eq(commands.id, assets.createdByCommandId)))
+      .innerJoin(
+        auditEvents,
+        and(eq(auditEvents.workspaceId, commands.workspaceId), eq(auditEvents.commandId, commands.id), eq(auditEvents.entityId, assets.id)),
+      )
       .innerJoin(importRows, and(eq(importRows.workspaceId, commands.workspaceId), eq(importRows.id, commands.importRowId)))
       .where(and(eq(assets.workspaceId, workspaceId), eq(importRows.importId, importId)));
     return { records: row?.records ?? 0, totals: { acquisitionAmount: Number(row?.amount ?? 0) } };
