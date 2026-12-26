@@ -111,7 +111,7 @@ function NotificationPanel({
 
   return (
     <>
-      <div className="flex min-h-11 items-center justify-between gap-2 border-b pr-1 pl-3">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b pr-2 pl-3">
         <PopoverTitle className="font-semibold">{t("notifications.title")}</PopoverTitle>
         {newest !== undefined && items?.some((item) => item.status === "UNREAD") && (
           <Button
@@ -161,7 +161,7 @@ function NotificationPanel({
               <div key={row} className="flex gap-3">
                 <Skeleton className="size-4 shrink-0" />
                 <div className="flex flex-1 flex-col gap-2">
-                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-3 w-1/2" />
                 </div>
               </div>
