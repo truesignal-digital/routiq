@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import { ConsoleError } from "../lib/request";
 
-/** What to tell the person; a code no screen here expects reads like a console that did not answer. */
+/** What to tell the person; a code no screen here expects reads like a fault of the console. */
 export function errorText(t: TFunction, error: unknown): string {
-  if (!(error instanceof ConsoleError)) return t("errors.UNREACHABLE");
+  if (!(error instanceof ConsoleError)) return t("errors.INTERNAL");
   switch (error.code) {
     case "SIGN_IN_REFUSED":
       return t("errors.SIGN_IN_REFUSED");
@@ -25,7 +25,9 @@ export function errorText(t: TFunction, error: unknown): string {
       return t("errors.MODULE_STILL_REQUIRED");
     case "MODULE_DEPENDENCY_DISABLED":
       return t("errors.MODULE_DEPENDENCY_DISABLED");
-    default:
+    case "UNREACHABLE":
       return t("errors.UNREACHABLE");
+    default:
+      return t("errors.INTERNAL");
   }
 }

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { TopBar } from "./TopBar";
+import { useTabTitle } from "./tab-title";
 
 /** The frame of every page outside the app: sign-in, setup and notices. */
 export function SignedOutPage({ title, lead, children }: { title: string; lead?: ReactNode; children?: ReactNode }) {
+  useTabTitle(title);
   return (
     <div className="min-h-dvh">
       <TopBar end={<LanguageSwitch />} />

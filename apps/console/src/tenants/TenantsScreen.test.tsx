@@ -33,17 +33,23 @@ describe("the companies", () => {
     open("/");
     const first = within(await screen.findByRole("row", { name: /^Voyages Kamer/ }));
     expect(first.getByRole("link", { name: "Voyages Kamer" }).getAttribute("href")).toBe("/companies/voyages-kamer");
-    expect(first.getAllByRole("cell").map((cell) => cell.lastChild?.textContent)).toEqual([
-      "voyages-kamer",
+    expect(first.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "Voyages Kamervoyages-kamer",
       fr.types.PASSENGER_TRANSPORT,
-      "Véhicules, Finances et Stock",
       "Douala",
+      "Véhicules, Finances et Stock",
     ]);
+    expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+      fr.companies.company,
+      fr.companies.type,
+      fr.companies.agencies,
+      fr.companies.modules,
+    ]);
+    expect(document.title).toBe("Entreprises · Console ROUTIQ");
     const second = within(screen.getByRole("row", { name: /^Transports Exemple/ }));
     expect(second.getByText(fr.types.none)).toBeTruthy();
     expect(second.getByText("Douala, Yaoundé, Garoua et 2 autres")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /^Vide/ })).getByText(fr.companies.noAgency)).toBeTruthy();
-    expect(screen.getAllByRole("columnheader")).toHaveLength(4);
   });
 
   it("open on their own page", async () => {
@@ -54,6 +60,8 @@ describe("the companies", () => {
     await user.click(await screen.findByRole("link", { name: "Voyages Kamer" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Voyages Kamer" })).toBeTruthy();
     expect(window.location.pathname).toBe("/companies/voyages-kamer");
+    const menu = within(screen.getByRole("navigation", { name: fr.shell.navigation }));
+    expect(menu.getByRole("link", { name: fr.companies.title }).getAttribute("aria-current")).toBe("true");
     expect(await screen.findByText(fr.company.changes.empty)).toBeTruthy();
   });
 
@@ -82,7 +90,7 @@ describe("the companies", () => {
   it("offer a retry when they cannot be read", async () => {
     answers[LIST] = refusal(500, "INTERNAL");
     const user = open("/");
-    expect((await screen.findByRole("alert")).textContent).toContain(fr.errors.UNREACHABLE);
+    expect((await screen.findByRole("alert")).textContent).toContain(fr.errors.INTERNAL);
     expect(screen.queryByText(fr.companies.empty)).toBeNull();
     answers[LIST] = page([company()]);
     await user.click(button(fr.common.retry));

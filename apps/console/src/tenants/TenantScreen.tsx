@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "../lib/format";
 import { ConsoleError } from "../lib/request";
+import { useTabTitle } from "../shell/tab-title";
 import { Changes } from "./Changes";
 import { typeText } from "./labels";
 import { ModuleSwitches } from "./ModuleSwitches";
@@ -22,6 +23,7 @@ function Tenant({ slug }: { slug: string }) {
   const setup = useQuery(workspaceQuery(slug));
   const changes = useInfiniteQuery(changesQuery(slug));
   const company = setup.data;
+  useTabTitle(company?.name ?? slug);
 
   if (setup.error instanceof ConsoleError && setup.error.code === "WORKSPACE_NOT_FOUND") {
     return <UnknownCompany slug={slug} />;

@@ -6,7 +6,8 @@
   },
   "brand": {
     "badge": "Platform",
-    "console": "Platform console"
+    "console": "Platform console",
+    "tab": "{page} · ROUTIQ Console"
   },
   "language": {
     "label": "Language",
@@ -114,10 +115,10 @@
         "MODULE_STILL_REQUIRED": "Turn off {modules} first: {count, plural, one {it needs} other {they need}} this module.",
         "MODULE_DEPENDENCY_DISABLED": "Turn on {modules} first: this module needs {count, plural, one {it} other {them}}."
       },
-      "recordedOn": "Recorded: turned on by {by}, {date}.",
-      "recordedOff": "Recorded: turned off by {by}, {date}.",
+      "recordedOn": "Recorded: turned on by {by} on {date} at {time}.",
+      "recordedOff": "Recorded: turned off by {by} on {date} at {time}.",
       "notReadBack": "The change was accepted, but this page could not read it back.",
-      "readAgain": "Read again"
+      "readAgain": "Refresh"
     },
     "agencies": {
       "title": "Agencies",
@@ -141,6 +142,13 @@
     "reason": "Reason",
     "reasonHint": "The company can read this reason in its own history.",
     "unanswered": "No answer: the change may already be recorded. Try again, it will not be recorded twice.",
+    "failed": "The console ran into an error: the change may already be recorded. Try again, it will not be recorded twice.",
+    "leave": {
+      "title": "Discard what you wrote?",
+      "body": "The reason you wrote will be lost.",
+      "stay": "Keep writing",
+      "leave": "Discard"
+    },
     "on": {
       "title": "Turn on {module} for {company}?",
       "body": "The module appears in the company's app, for the roles that use it.",
@@ -219,6 +227,7 @@
     "MODULE_ALWAYS_ON": "This module always stays on.",
     "MODULE_STILL_REQUIRED": "Another module that is on needs this one. Turn that one off first.",
     "MODULE_DEPENDENCY_DISABLED": "This module needs a module that is off. Turn that one on first.",
-    "UNREACHABLE": "The console is not answering. Check your internet connection. If it works, try again in a few minutes."
+    "UNREACHABLE": "The console is not answering. Check your internet connection. If it works, try again in a few minutes.",
+    "INTERNAL": "The console ran into an error. Try again. If it continues, tell a colleague with access to the server."
   }
 }

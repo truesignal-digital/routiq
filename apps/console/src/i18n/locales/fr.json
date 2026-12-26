@@ -6,7 +6,8 @@
   },
   "brand": {
     "badge": "Plateforme",
-    "console": "Console de la plateforme"
+    "console": "Console de la plateforme",
+    "tab": "{page} · Console ROUTIQ"
   },
   "language": {
     "label": "Langue",
@@ -114,10 +115,10 @@
         "MODULE_STILL_REQUIRED": "Désactivez d'abord {modules}, {count, plural, one {qui en a besoin} other {qui en ont besoin}}.",
         "MODULE_DEPENDENCY_DISABLED": "Activez d'abord {modules} : ce module en a besoin."
       },
-      "recordedOn": "Enregistré : activé par {by}, {date}.",
-      "recordedOff": "Enregistré : désactivé par {by}, {date}.",
+      "recordedOn": "Enregistré : activé par {by} le {date} à {time}.",
+      "recordedOff": "Enregistré : désactivé par {by} le {date} à {time}.",
       "notReadBack": "Le changement est accepté, mais cette page n'a pas pu le relire.",
-      "readAgain": "Relire"
+      "readAgain": "Actualiser"
     },
     "agencies": {
       "title": "Agences",
@@ -141,6 +142,13 @@
     "reason": "Motif",
     "reasonHint": "L'entreprise peut lire ce motif dans son propre historique.",
     "unanswered": "Pas de réponse : le changement est peut-être déjà enregistré. Réessayez, il ne sera pas enregistré deux fois.",
+    "failed": "La console a rencontré une erreur : le changement est peut-être déjà enregistré. Réessayez, il ne sera pas enregistré deux fois.",
+    "leave": {
+      "title": "Abandonner la saisie ?",
+      "body": "Le motif que vous avez écrit sera perdu.",
+      "stay": "Continuer la saisie",
+      "leave": "Abandonner"
+    },
     "on": {
       "title": "Activer le module {module} pour {company} ?",
       "body": "Le module apparaît dans l'application de l'entreprise, pour les rôles qui l'utilisent.",
@@ -171,7 +179,7 @@
     },
     "ACTIVITIES": {
       "name": "Trajets",
-      "about": "Les trajets, leur équipage et leurs étapes"
+      "about": "Les trajets (« voyages » pour le transport de voyageurs), leur équipage et leurs étapes"
     },
     "MAINTENANCE": {
       "name": "Maintenance",
@@ -219,6 +227,7 @@
     "MODULE_ALWAYS_ON": "Ce module reste toujours activé.",
     "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
     "MODULE_DEPENDENCY_DISABLED": "Ce module a besoin d'un module qui n'est pas activé. Activez celui-là d'abord.",
-    "UNREACHABLE": "La console ne répond pas. Vérifiez votre connexion internet. Si elle fonctionne, réessayez dans quelques minutes."
+    "UNREACHABLE": "La console ne répond pas. Vérifiez votre connexion internet. Si elle fonctionne, réessayez dans quelques minutes.",
+    "INTERNAL": "La console a rencontré une erreur. Réessayez. Si elle continue, prévenez un collègue qui a accès au serveur."
   }
 }

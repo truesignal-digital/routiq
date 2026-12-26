@@ -4,7 +4,7 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { formatDateTime } from "../lib/format";
+import { formatDate, formatTime } from "../lib/format";
 import { lockText, type ConsoleModule } from "./labels";
 import { Section } from "./parts";
 import { workspaceKey } from "./queries";
@@ -16,7 +16,7 @@ type Accepted = Ask & { commandId: string };
 
 export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace; changes: ConsoleChange[] }) {
   const { t } = useTranslation();
-  const [ask, setAsk] = useState<Ask>();
+  const [ask, setAsk] = useState<Ask & { turn: number }>();
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState<Accepted>();
   return (
@@ -30,7 +30,7 @@ export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace
             accepted={accepted?.code === module.code ? accepted : undefined}
             change={changes.find(({ commandId }) => commandId === accepted?.commandId)}
             onAsk={() => {
-              setAsk({ code: module.code, enabled: !module.enabled });
+              setAsk((before) => ({ code: module.code, enabled: !module.enabled, turn: (before?.turn ?? 0) + 1 }));
               setOpen(true);
             }}
           />
@@ -38,12 +38,13 @@ export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace
       </ul>
       {ask !== undefined && (
         <SwitchDialog
+          key={ask.turn}
           company={company}
           ask={ask}
           open={open}
           onClose={() => setOpen(false)}
           onAccepted={(commandId) => {
-            setAccepted({ ...ask, commandId });
+            setAccepted({ code: ask.code, enabled: ask.enabled, commandId });
             setOpen(false);
           }}
         />
@@ -68,6 +69,7 @@ function Module({
   const { t, i18n } = useTranslation();
   const id = useId();
   const [name, about] = [`${id}-name`, `${id}-about`];
+  const alwaysOn = module.lock?.code === "MODULE_ALWAYS_ON";
   const readBack = accepted !== undefined && module.enabled === accepted.enabled ? change : undefined;
   return (
     <li className="py-3 first:pt-0 last:pb-0">
@@ -78,7 +80,7 @@ function Module({
           </p>
           <div id={about} className="text-muted-foreground">
             <p>{t(`modules.${module.code}.about`)}</p>
-            {module.lock !== null && (
+            {module.lock !== null && !alwaysOn && (
               <p className="mt-1 flex items-start gap-1.5 text-foreground">
                 <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                 {lockText(t, module.lock, i18n.language)}
@@ -86,18 +88,25 @@ function Module({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <span aria-hidden className="text-right">
-            {module.enabled ? t("company.modules.on") : t("company.modules.off")}
-          </span>
-          <Switch
-            on={module.enabled}
-            disabled={module.lock !== null}
-            labelledBy={name}
-            describedBy={about}
-            onAsk={onAsk}
-          />
-        </div>
+        {module.lock !== null && alwaysOn ? (
+          <p className="flex shrink-0 items-center gap-1.5">
+            <Lock aria-hidden className="size-3.5" />
+            {lockText(t, module.lock, i18n.language)}
+          </p>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1">
+            <span aria-hidden className="text-right">
+              {module.enabled ? t("company.modules.on") : t("company.modules.off")}
+            </span>
+            <Switch
+              on={module.enabled}
+              held={module.lock !== null}
+              labelledBy={name}
+              describedBy={about}
+              onAsk={onAsk}
+            />
+          </div>
+        )}
       </div>
       <div role="status">
         {accepted !== undefined && (
@@ -106,7 +115,8 @@ function Module({
               ? t("company.modules.notReadBack")
               : t(readBack.change.enabled ? "company.modules.recordedOn" : "company.modules.recordedOff", {
                   by: readBack.by ?? t("company.changes.commandLine"),
-                  date: formatDateTime(readBack.occurredAt, i18n.language),
+                  date: formatDate(readBack.occurredAt, i18n.language),
+                  time: formatTime(readBack.occurredAt, i18n.language),
                 })}
           </p>
         )}

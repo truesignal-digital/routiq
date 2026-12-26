@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import type { ConsoleWorkspace } from "@routiq/contracts/console";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { formatList } from "../lib/format";
+import { useTabTitle } from "../shell/tab-title";
 import { moduleNames, typeText } from "./labels";
 import { Loading, MoreOf, ReadFailed } from "./parts";
 import { workspacesQuery } from "./queries";
@@ -15,6 +17,7 @@ const AGENCIES_SHOWN = 3;
 export function TenantsScreen() {
   const { t } = useTranslation();
   const companies = useInfiniteQuery(workspacesQuery);
+  useTabTitle(t("companies.title"));
   const items = companies.data?.pages.flatMap((page) => page.items);
   return (
     <>
@@ -57,8 +60,8 @@ function Companies({ items }: { items: ConsoleWorkspace[] }) {
           <TableRow role="row" className="hover:bg-transparent">
             <Head className="md:w-1/4">{t("companies.company")}</Head>
             <Head className="md:w-1/6">{t("companies.type")}</Head>
-            <Head>{t("companies.modules")}</Head>
             <Head className="md:w-1/4">{t("companies.agencies")}</Head>
+            <Head>{t("companies.modules")}</Head>
           </TableRow>
         </TableHeader>
         <TableBody role="rowgroup" className="block md:table-row-group">
@@ -85,8 +88,8 @@ function Company({ company }: { company: ConsoleWorkspace }) {
   const agencies = company.branches.filter((branch) => branch.active).map(({ name }) => name);
   const hidden = agencies.length - AGENCIES_SHOWN;
   return (
-    <TableRow role="row" className="relative grid gap-3 p-4 md:table-row md:p-0">
-      <Cell>
+    <TableRow role="row" className="relative block p-4 pr-10 md:table-row md:p-0">
+      <Cell className="block md:table-cell">
         <Link
           to="/companies/$slug"
           params={{ slug: company.slug }}
@@ -94,29 +97,30 @@ function Company({ company }: { company: ConsoleWorkspace }) {
         >
           {company.name}
         </Link>
-        <p className="text-xs text-muted-foreground">{company.slug}</p>
+        <p className="mb-1 text-xs text-muted-foreground md:mb-0">{company.slug}</p>
+        <ChevronRight
+          aria-hidden
+          className="absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground md:hidden"
+        />
       </Cell>
-      <Cell label={t("companies.type")}>{typeText(t, company.presets, i18n.language)}</Cell>
-      <Cell label={t("companies.modules")}>{moduleNames(t, on, i18n.language)}</Cell>
-      <Cell label={t("companies.agencies")}>
+      <Cell className="inline md:table-cell">{typeText(t, company.presets, i18n.language)}</Cell>
+      <Cell className="inline before:content-['_·_'] md:table-cell md:before:content-none">
         {agencies.length === 0
           ? t("companies.noAgency")
           : hidden > 0
             ? t("companies.agenciesAndMore", { names: agencies.slice(0, AGENCIES_SHOWN).join(", "), count: hidden })
             : formatList(agencies, i18n.language)}
       </Cell>
+      <Cell className="mt-1 block text-muted-foreground md:table-cell md:text-foreground">
+        {moduleNames(t, on, i18n.language)}
+      </Cell>
     </TableRow>
   );
 }
 
-function Cell({ label, children }: { label?: string; children: ReactNode }) {
+function Cell({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <TableCell role="cell" className="p-0 align-top break-words whitespace-normal md:px-4 md:py-3">
-      {label !== undefined && (
-        <span aria-hidden className="block text-xs text-muted-foreground md:hidden">
-          {label}
-        </span>
-      )}
+    <TableCell role="cell" className={cn("p-0 align-top break-words whitespace-normal md:px-4 md:py-3", className)}>
       {children}
     </TableCell>
   );

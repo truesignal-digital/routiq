@@ -50,8 +50,9 @@ beforeEach(() => {
   answers[DISABLE] = accept(false);
 });
 
-const moduleSwitch = (name: string) => screen.findByRole<HTMLButtonElement>("switch", { name });
+const moduleSwitch = (name: string) => screen.findByRole("switch", { name });
 const isOn = (element: HTMLElement) => element.getAttribute("aria-checked") === "true";
+const isHeld = (element: HTMLElement) => element.getAttribute("aria-disabled") === "true";
 /** French puts no-break spaces around its punctuation; these compare the words. */
 const plain = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ");
 const names = (text: string, values: Record<string, string>) =>
@@ -70,6 +71,7 @@ describe("one company", () => {
     history = [change()];
     open(PAGE);
     expect(await screen.findByRole("heading", { level: 1, name: "Voyages Kamer" })).toBeTruthy();
+    expect(document.title).toBe("Voyages Kamer · Console ROUTIQ");
     expect(document.body.textContent).toContain(fr.types.PASSENGER_TRANSPORT);
     expect(plain(document.body.textContent)).toContain("Code : voyages-kamer");
     expect(document.body.textContent).toContain("Créée le 29 juillet 2026");
@@ -143,12 +145,14 @@ describe("a module switch", () => {
     expect(plain(dialog.getByRole("heading").textContent)).toBe(
       names(fr.switch.on.title, { module: fr.modules.INVENTORY.name, company: "Voyages Kamer" }),
     );
+    expect(plain(dialog.getByText(/^Code/).textContent)).toBe("Code : voyages-kamer");
     expect(dialog.getByText(fr.switch.reasonHint)).toBeTruthy();
+    expect(dialog.getByLabelText(fr.switch.reason).getAttribute("aria-required")).toBe("true");
     expect(callsTo(ENABLE)).toHaveLength(0);
 
     await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
     await user.click(dialog.getByRole("button", { name: "Activer Stock" }));
-    expect(await screen.findByText(/^Enregistré : activé par Awa Ndongo, 24 décembre 2026/)).toBeTruthy();
+    expect(await screen.findByText(/^Enregistré : activé par Awa Ndongo le 24 décembre 2026 à \d\d:\d\d\.$/)).toBeTruthy();
     expect(callsTo(ENABLE)).toHaveLength(1);
     expect(callsTo(DISABLE)).toHaveLength(0);
     expect(callsTo(ENABLE)[0]?.body).toMatchObject({
@@ -178,21 +182,57 @@ describe("a module switch", () => {
   });
 
   it("does not move while another module holds it, and says what to do first", async () => {
-    lockWith({ code: "ASSETS", lock: { code: "MODULE_ALWAYS_ON", modules: [] } });
     lockWith({ code: "FINANCE", lock: { code: "MODULE_STILL_REQUIRED", modules: ["INVENTORY", "PURCHASING"] } });
     lockWith({ code: "SCHEDULING", enabled: false, lock: { code: "MODULE_DEPENDENCY_DISABLED", modules: ["ACTIVITIES"] } });
     const user = open(PAGE);
     for (const [name, why] of [
-      [fr.modules.ASSETS.name, "Toujours activé"],
       [fr.modules.FINANCE.name, "Désactivez d'abord Stock et Achats, qui en ont besoin."],
       [fr.modules.SCHEDULING.name, "Activez d'abord Trajets : ce module en a besoin."],
     ] as const) {
       const held = await moduleSwitch(name);
-      expect(held.disabled, name).toBe(true);
+      expect(isHeld(held), name).toBe(true);
       expect(plain(document.getElementById(held.getAttribute("aria-describedby") ?? "")?.textContent), name).toContain(why);
       await user.click(held);
+      act(() => held.focus());
+      await user.keyboard("{Enter} ");
+      expect(document.activeElement, name).toBe(held);
       expect(screen.queryByRole("dialog"), name).toBeNull();
     }
+  });
+
+  it("is not there for a module that is always on", async () => {
+    lockWith({ code: "ASSETS", lock: { code: "MODULE_ALWAYS_ON", modules: [] } });
+    open(PAGE);
+    const row = within((await screen.findByText(fr.modules.ASSETS.name)).closest("li") as HTMLElement);
+    expect(row.getByText(fr.company.modules.lock.MODULE_ALWAYS_ON)).toBeTruthy();
+    expect(row.queryByRole("switch")).toBeNull();
+  });
+
+  it("asks before it drops a reason somebody wrote, and starts empty the next time", async () => {
+    const user = open(PAGE);
+    const dialog = await askFor(user, fr.modules.INVENTORY.name);
+    const reason = dialog.getByLabelText<HTMLTextAreaElement>(fr.switch.reason);
+    await user.type(reason, REASON);
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: fr.switch.leave.stay }));
+    await waitFor(() => expect(screen.queryByText(fr.switch.leave.body)).toBeNull());
+    expect(reason.value).toBe(REASON);
+
+    await user.click(await screen.findByRole("button", { name: fr.switch.on.cancel }));
+    await user.click(await screen.findByRole("button", { name: fr.switch.leave.leave }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(callsTo(ENABLE)).toHaveLength(0);
+    const again = await askFor(user, fr.modules.INVENTORY.name);
+    expect(again.getByLabelText<HTMLTextAreaElement>(fr.switch.reason).value).toBe("");
+  });
+
+  it("says the change may be recorded when the server failed without refusing", async () => {
+    answers[DISABLE] = refusal(500, "INTERNAL");
+    const user = open(PAGE);
+    const dialog = await askFor(user, fr.modules.FINANCE.name);
+    await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
+    await user.click(dialog.getByRole("button", { name: "Désactiver Finances" }));
+    expect((await dialog.findByRole("alert")).textContent).toContain(fr.switch.failed);
   });
 
   it("shows why the server refused, and the lock somebody else's change put on", async () => {
@@ -206,7 +246,9 @@ describe("a module switch", () => {
     await user.click(dialog.getByRole("button", { name: "Désactiver Finances" }));
     expect((await dialog.findByRole("alert")).textContent).toContain(fr.errors.MODULE_STILL_REQUIRED);
     await user.click(dialog.getByRole("button", { name: fr.switch.off.cancel }));
-    await waitFor(async () => expect((await moduleSwitch(fr.modules.FINANCE.name)).disabled).toBe(true));
+    await user.click(await screen.findByRole("button", { name: fr.switch.leave.leave }));
+    await waitFor(async () => expect(isHeld(await moduleSwitch(fr.modules.FINANCE.name))).toBe(true));
+    await waitFor(async () => expect(document.activeElement).toBe(await moduleSwitch(fr.modules.FINANCE.name)));
     expect(isOn(await moduleSwitch(fr.modules.FINANCE.name))).toBe(true);
     expect(screen.queryByText(/^Enregistré/)).toBeNull();
   });

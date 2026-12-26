@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { Building, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorBanner } from "@/components/error-banner";
@@ -17,6 +17,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { t, i18n } = useTranslation();
   const { operator, expiresAt } = useSession();
+  const { slug } = useParams({ strict: false });
   return (
     <div className="flex h-full flex-col gap-6 p-3">
       <div className="px-2 pt-2">
@@ -26,8 +27,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <nav aria-label={t("shell.navigation")}>
         <Link
           to="/"
+          aria-current={slug === undefined ? undefined : "true"}
           {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
-          className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium [&_svg]:size-4"
+          className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-[current]:bg-accent aria-[current]:font-medium [&_svg]:size-4"
         >
           <Building aria-hidden />
           {t("companies.title")}
