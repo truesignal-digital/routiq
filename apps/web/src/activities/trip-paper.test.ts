@@ -63,8 +63,8 @@ afterAll(() => i18n.changeLanguage("fr-CM"));
 describe("tripPaper", () => {
   it("leaves lines for what the road will tell", async () => {
     const paper = tripPaper(trip(), noMoney, await paperIn("fr"));
-    expect(paper).toMatchObject({ number: "DLA-2026-00042", branch: "Douala", notice: undefined });
-    expect(factsOf(paper)).toMatchObject({ Chauffeur: null, "Date et heure d'arrivée": null, Client: null });
+    expect(paper).toMatchObject({ responsible: null, number: "DLA-2026-00042", branch: "Douala", notice: undefined });
+    expect(factsOf(paper)).toMatchObject({ "Date et heure d'arrivée": null, Client: null });
     const [legs, expenses] = tablesOf(paper);
     expect(legs?.blankRows).toBe(3);
     expect(expenses).toMatchObject({ title: "Dépenses de route", rows: [], blankRows: 3 });

@@ -26,8 +26,9 @@ export function purchaseOrderPaper(order: PurchaseOrderDetail, context: PaperCon
   return {
     title: t("titles.purchaseOrder"),
     number: orderNumberText(order, t),
-    date: { label: t("date"), value: day(current?.submittedAt ?? order.submittedAt) },
+    date: day(current?.submittedAt ?? order.submittedAt),
     branch: order.branch.name,
+    responsible: order.requester.displayName,
     notice: orderNotice(order, context),
     blocks: [
       {
@@ -35,8 +36,7 @@ export function purchaseOrderPaper(order: PurchaseOrderDetail, context: PaperCon
         facts: [
           { label: t("stock.orders.form.supplier"), value: order.supplier.name },
           { label: t("stock.orders.form.branch"), value: `${order.store.name}, ${order.branch.name}` },
-          { label: t("order.deliveryDate"), value: null },
-          { label: t("order.deliveryNote"), value: null },
+          { label: t("order.deliveryDate"), value: null, wide: true },
         ],
       },
       {
@@ -104,16 +104,16 @@ export function deliveryPaper(order: PurchaseOrderDetail, delivery: PurchaseDeli
   return {
     title: t("titles.stockReceipt"),
     number: t("stock.ofOrder", { order: number, rank: String(rank) }),
-    date: { label: t("stock.receive.date"), value: formatDate(delivery.economicDate, locale) },
+    date: formatDate(delivery.economicDate, locale),
     branch: order.branch.name,
+    responsible: delivery.receivedBy.displayName,
     blocks: [
       {
         kind: "facts",
         facts: [
           { label: t("stock.orders.form.supplier"), value: order.supplier.name },
           { label: t("stock.receipt.store"), value: order.store.name },
-          { label: t("stock.receipt.order"), value: number },
-          { label: t("order.deliveryNote"), value: delivery.deliveryNoteNumber },
+          { label: t("order.deliveryNote"), value: delivery.deliveryNoteNumber, wide: true },
         ],
       },
       ...(delivery.accepted.length === 0

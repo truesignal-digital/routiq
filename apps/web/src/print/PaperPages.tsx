@@ -7,7 +7,7 @@ export interface PaperFrame {
   company: string;
   /** Ready to draw; null when the company has none or it could not be read. */
   logo: { source: string; width: number; height: number; darkGround: boolean } | null;
-  labels: { number: string; branch: string; name: string; date: string; signature: string };
+  labels: { number: string; branch: string; responsible: string; name: string; date: string; signature: string };
   /** "Printed from ROUTIQ by Awa Ndiaye on 25 December 2026, 14:05". */
   printed: string;
   page: (page: number, pages: number) => string;
@@ -170,7 +170,6 @@ export function PaperHead({ paper, frame, first }: { paper: Paper; frame: PaperF
         <div className="paper-company">
           {picture !== false && (logo?.darkGround === true ? <div className="paper-logo-dark">{picture}</div> : picture)}
           <div className="paper-company-name">{frame.company}</div>
-          {written(paper.branch) ? <div>{paper.branch}</div> : <LineLabel label={labels.branch} />}
         </div>
         <div className="paper-name">
           <h1 className="paper-title">{paper.title}</h1>
@@ -179,14 +178,15 @@ export function PaperHead({ paper, frame, first }: { paper: Paper; frame: PaperF
           ) : (
             paper.number !== undefined && <LineLabel label={labels.number} />
           )}
-          {written(paper.date.value) ? (
-            <div>
-              {paper.date.label} {paper.date.value}
-            </div>
-          ) : (
-            <LineLabel label={paper.date.label} />
-          )}
         </div>
+      </div>
+      <div className="paper-strip">
+        {(["date", "branch", "responsible"] as const).map((field) => (
+          <div key={field} className="paper-strip-cell">
+            <div>{labels[field]}</div>
+            {written(paper[field]) ? <div className="paper-strip-value">{paper[field]}</div> : <Line />}
+          </div>
+        ))}
       </div>
       {paper.notice !== undefined && (
         <div className="paper-notice">

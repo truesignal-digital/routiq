@@ -138,7 +138,7 @@ describe("countSheetPaper", () => {
     expect(rowsOf(tablesOf(paper)[0])).toEqual([["1", "Filtre à huile", expect.any(String), null, null]]);
     expect(wordsOf(paper)).not.toContain("73");
     expect(tablesOf(paper)[0]?.blankRows).toBe(3);
-    expect(paper).toMatchObject({ number: null, branch: "Douala", date: { value: null } });
+    expect(paper).toMatchObject({ number: null, branch: "Douala", date: null, responsible: null });
   });
 
   it("says that it lists every branch when none is chosen", async () => {

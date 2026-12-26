@@ -2,6 +2,7 @@
   "frame": {
     "number": "N°",
     "branch": "Agence",
+    "responsible": "Responsable",
     "name": "Nom",
     "date": "Date",
     "signature": "Signature",
@@ -79,7 +80,6 @@
     "items": "Articles à transférer"
   },
   "work": {
-    "openedOn": "Ouvert le",
     "job": "Travaux demandés",
     "partsUsed": "Pièces pas encore saisies dans ROUTIQ",
     "part": "Pièce",
@@ -132,7 +132,6 @@
     "movement": "N° de sortie"
   },
   "count": {
-    "on": "Compté le",
     "how": "Comment compter",
     "shelf": "Articles du magasin",
     "unit": "Unité",

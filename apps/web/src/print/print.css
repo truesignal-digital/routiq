@@ -65,6 +65,7 @@
 }
 
 #print-root .paper-identity,
+#print-root .paper-strip,
 #print-root .paper-facts,
 #print-root .paper-row,
 #print-root .paper-total {
@@ -73,9 +74,28 @@
 }
 
 #print-root .paper-identity {
-  min-height: 26mm;
+  min-height: 23mm;
   padding-bottom: 3mm;
   border-bottom-width: 0.5mm;
+}
+
+/* As tall written on as printed, so the body starts at the same height on every document. */
+#print-root .paper-strip {
+  min-height: 12.5mm;
+  padding-top: 1.8mm;
+  padding-bottom: 1.8mm;
+  border-bottom-width: 0.2mm;
+}
+
+#print-root .paper-strip-cell {
+  grid-column: span 4;
+  padding-right: 4mm;
+  overflow-wrap: anywhere;
+}
+
+#print-root .paper-strip-value {
+  font-size: 10.5pt;
+  font-weight: 700;
 }
 
 #print-root .paper-company,

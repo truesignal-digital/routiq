@@ -9,8 +9,8 @@ import type { SlotState } from "../stack.js";
 /**
  * Printed copies (#928): opens each record or list, taps Print, and makes the
  * PDF the browser would print. Every sheet must be A4, carry its number of
- * pages, keep its rows whole and put its frame, its amounts and its signature
- * boxes in the same place as every other document. The first run writes what
+ * pages, keep its rows whole and put its frame, its date, branch and person, its
+ * amounts and its signature boxes in the same place as every other document. The first run writes what
  * the seed lacks (long lists, long names, a cancelled order, a payment).
  * As a technician it checks that no paper carries an amount the screen hides;
  * as Direction it prints under each kind of company logo, then removes it.
@@ -268,9 +268,11 @@ async function measure(page: Page) {
     const named = (name: string) => pieces.filter((piece) => piece.classes.split(" ").includes(name));
     const signatures = named("paper-signature").map((piece) => piece.place);
     const head = named("paper-identity")[0]?.place;
+    const strip = named("paper-strip-cell").map((piece) => piece.place.slice(0, 3));
     const foot = named("paper-foot")[0];
     return {
       head: head?.slice(0, 3),
+      strip,
       foot: foot === undefined ? undefined : [foot.place[0], foot.place[1], foot.place[3]],
       footText: foot?.text ?? "",
       signatures,
@@ -378,7 +380,7 @@ const flow: DriveScript = async (ctx: DriveContext) => {
       check(sheet.totals.every((right) => right === 1950), `page ${index + 1} has amounts ending at ${sheet.totals.join(", ")}`);
       const last = index === pages.length - 1;
       check(last === sheet.signatures.length > 0, `page ${index + 1} ${last ? "has no" : "has"} signature boxes`);
-      for (const [part, place] of Object.entries({ head: sheet.head, foot: sheet.foot, ...(last ? { signatures: sheet.signatures } : {}) })) {
+      for (const [part, place] of Object.entries({ head: sheet.head, strip: sheet.strip, foot: sheet.foot, ...(last ? { signatures: sheet.signatures } : {}) })) {
         const now = JSON.stringify(place);
         const before = frames.get(part) ?? now;
         frames.set(part, before);

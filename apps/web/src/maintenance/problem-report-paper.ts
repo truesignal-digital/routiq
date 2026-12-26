@@ -5,16 +5,16 @@ export function problemReportPaper(kinds: readonly string[], { t, currentBranch 
   return {
     title: t("titles.problemReport"),
     number: null,
-    date: { label: t("date"), value: null },
+    date: null,
     branch: currentBranch?.name ?? null,
+    responsible: null,
     blocks: [
       {
         kind: "facts",
         facts: [
           { label: t("maintenance.fields.asset") },
-          { label: t("trip.driver") },
           { label: t("problem.odometer") },
-          { label: t("problem.place") },
+          { label: t("problem.place"), wide: true },
         ],
       },
       { kind: "text", title: t("maintenance.report.what"), lines: 7 },

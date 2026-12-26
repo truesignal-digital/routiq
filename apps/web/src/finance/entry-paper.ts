@@ -35,8 +35,9 @@ export function entryPaper(entry: FinancialEntryDetail, context: PaperContext): 
       ? t("finance.entries.detail.amountKind", { kind: amountKind(entry) })
       : t(expense ? "titles.expenseVoucher" : "titles.revenueVoucher"),
     number: entry.entryNumber,
-    date: { label: t("date"), value: day(entry.economicDate) },
+    date: day(entry.economicDate),
     branch: context.branchName({ id: entry.branchId }),
+    responsible: entry.recordedBy.displayName,
     notice: entryNotice(entry, context),
     blocks: [
       {

@@ -127,6 +127,7 @@ export async function printPaper(request: PrintRequest): Promise<void> {
     labels: {
       number: t("frame.number"),
       branch: t("frame.branch"),
+      responsible: t("frame.responsible"),
       name: t("frame.name"),
       date: t("frame.date"),
       signature: t("frame.signature"),

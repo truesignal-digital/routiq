@@ -125,7 +125,7 @@ describe("workOrderPaper", () => {
 describe("problemReportPaper", () => {
   it("is all lines and boxes, with the company's own kinds of problem", async () => {
     const paper = problemReportPaper(["Freins", "Moteur", "Autre"], await paperIn("fr"));
-    expect(paper).toMatchObject({ title: "Fiche de problème", number: null, branch: "Douala", date: { value: null } });
+    expect(paper).toMatchObject({ title: "Fiche de problème", number: null, branch: "Douala", date: null, responsible: null });
     expect(Object.values(factsOf(paper)).every((value) => value === null)).toBe(true);
     expect(wordsOf(paper)).toContain('"choices":["Freins","Moteur","Autre"]');
   });

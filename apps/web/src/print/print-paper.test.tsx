@@ -13,8 +13,9 @@ import { paperWords, printPaper } from "./print-paper.js";
 const paper: Paper = {
   title: "Bon de commande",
   number: "BC-0042",
-  date: { label: "Date", value: null },
+  date: null,
   branch: "Douala",
+  responsible: "Hervé Nkoulou",
   notice: { title: "Pas encore approuvé" },
   blocks: [
     { kind: "facts", facts: [{ label: "Fournisseur", value: "Garage Akwa" }, { label: "Livraison" }] },
@@ -84,6 +85,13 @@ describe("printPaper", () => {
     const values = [...(printed?.querySelectorAll(".paper-fact-value") ?? [])];
     expect(values.map((value) => value.textContent)).toEqual(["Garage Akwa", ""]);
     expect(values[1]?.querySelector(".paper-line")).not.toBeNull();
+  });
+
+  it("says the date, the branch and who is responsible under the same words on every document", async () => {
+    await run();
+    const strip = [...(printed?.querySelectorAll(".paper-strip-cell") ?? [])];
+    expect(strip.map((cell) => cell.textContent)).toEqual(["Date", "AgenceDouala", "ResponsableHervé Nkoulou"]);
+    expect(strip[0]?.querySelector(".paper-line")).not.toBeNull();
   });
 
   it("leaves out the number line of a document that has no number", async () => {

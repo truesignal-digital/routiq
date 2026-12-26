@@ -25,8 +25,9 @@ export function transferOrderPaper(transfer: TransferOrderDetail, context: Paper
   return {
     title: t("titles.transferOrder"),
     number: recordNumberText(t, "transfer_order", transfer.transferNumber),
-    date: { label: t("date"), value: day(transfer.createdAt) },
+    date: day(transfer.createdAt),
     branch: transfer.source.branch.name,
+    responsible: transfer.requester.displayName,
     notice: transferNotice(transfer, context),
     blocks: [
       {
@@ -34,7 +35,6 @@ export function transferOrderPaper(transfer: TransferOrderDetail, context: Paper
         facts: [
           { label: t("stock.transfers.form.from"), value: place(transfer.source) },
           { label: t("stock.transfers.form.to"), value: place(transfer.destination) },
-          { label: t("signatures.requestedBy"), value: transfer.requester.displayName, wide: true },
           { label: t("stock.issue.vehicle"), value: null },
           { label: t("trip.driver"), value: null },
         ],

@@ -46,8 +46,9 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
   return {
     title: t("activities.sheetTitle"),
     number: trip.activityNumber,
-    date: { label: t("date"), value: formatDate(leaves, locale) || null },
+    date: formatDate(leaves, locale) || null,
     branch: context.branchName({ id: trip.branchId, code: trip.branchCode }),
+    responsible: driver,
     notice: tripNotice(trip, context),
     blocks: [
       {
@@ -56,8 +57,7 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
         facts: [
           { label: t("activities.detail.truck"), value: vehicles.join(", ") || trip.plannedAsset?.assetCode },
           { label: t("trip.trailer"), value: trailers.join(", ") },
-          { label: t("trip.driver"), value: driver },
-          { label: t("trip.crew"), value: others.join(", ") },
+          { label: t("trip.crew"), value: others.join(", "), wide: true },
           ...(planned
             ? [
                 { label: t("trip.plannedDeparture"), value: when(trip.plannedStartAt) },
@@ -244,8 +244,9 @@ export function blankTripPaper(context: PaperContext): Paper {
   return {
     title: t("activities.sheetTitle"),
     number: null,
-    date: { label: t("date"), value: null },
+    date: null,
     branch: currentBranch?.name ?? null,
+    responsible: null,
     blocks: [
       {
         kind: "facts",
@@ -253,8 +254,7 @@ export function blankTripPaper(context: PaperContext): Paper {
         facts: [
           { label: t("activities.detail.truck") },
           { label: t("trip.trailer") },
-          { label: t("trip.driver") },
-          { label: t("trip.crew") },
+          { label: t("trip.crew"), wide: true },
           { label: t("trip.departure") },
           { label: t("trip.arrival") },
           { label: t("activities.detail.startKm") },

@@ -77,9 +77,14 @@ export interface Paper {
   title: string;
   /** Null on a blank form: ROUTIQ gives the number when the form is typed in. Undefined for a document that has none. */
   number: string | null | undefined;
-  date: { label: string; value: string | null };
-  /** Null when no branch is chosen: a line to write it on. */
+  /**
+   * The three things every document says in the same place, under the same
+   * words, whatever it is: its day, its branch, and who answers for it. Null
+   * when nobody recorded it: the paper leaves a line to write it on.
+   */
+  date: string | null;
   branch: string | null;
+  responsible: string | null;
   /** Set when the paper is not what it looks like: not approved yet, refused, cancelled. */
   notice?: PaperNotice | undefined;
   blocks: readonly PaperBlock[];

@@ -103,6 +103,7 @@ describe("stock movement reads", () => {
       warrantyEndDate: null,
       reversedByMovementId: null,
       location: { name: "Magasin principal" },
+      recordedBy: { principalId: technician.principalId, scope: "WORKSPACE" },
     });
     expect(original).toMatchObject({
       id: first.movementId,

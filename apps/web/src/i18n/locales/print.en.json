@@ -2,6 +2,7 @@
   "frame": {
     "number": "No.",
     "branch": "Branch",
+    "responsible": "Responsible",
     "name": "Name",
     "date": "Date",
     "signature": "Signature",
@@ -79,7 +80,6 @@
     "items": "Items to transfer"
   },
   "work": {
-    "openedOn": "Opened on",
     "job": "Work asked for",
     "partsUsed": "Parts not yet recorded in ROUTIQ",
     "part": "Part",
@@ -132,7 +132,6 @@
     "movement": "Movement no."
   },
   "count": {
-    "on": "Counted on",
     "how": "How to count",
     "shelf": "Items of the store",
     "unit": "Unit",

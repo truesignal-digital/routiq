@@ -26,8 +26,9 @@ export function paymentPaper(printed: PrintedPayment, context: PaperContext): Pa
   return {
     title: t(back ? "titles.paymentBack" : "titles.payment"),
     number: undefined,
-    date: { label: t("date"), value: day(payment.paidOn) },
+    date: day(payment.paidOn),
     branch: context.branchName({ id: settlement.branchId }),
+    responsible: payment.recordedBy.displayName,
     notice:
       cancellation === undefined
         ? undefined

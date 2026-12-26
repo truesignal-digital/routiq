@@ -16,8 +16,9 @@ export function receiptPaper(receipt: StockMovementDetail, context: PaperContext
   return {
     title: cancels ? t("stock.receipt.reversalTitle") : opening ? t("stock.opening.title") : t("titles.stockReceipt"),
     number: `#${receipt.movementNumber}`,
-    date: { label: opening ? t("stock.opening.date") : t("stock.receive.date"), value: day(receipt.economicDate) },
+    date: day(receipt.economicDate),
     branch: context.branchName({ id: receipt.location.branchId }),
+    responsible: receipt.recordedBy?.displayName ?? null,
     notice: receiptNotice(receipt, context),
     blocks: [
       {

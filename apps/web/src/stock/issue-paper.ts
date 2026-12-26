@@ -6,7 +6,7 @@ import { quantityText } from "./quantity-text.js";
 
 type Issued = Pick<
   StockIssueListItem | StockLedgerItem,
-  "movementNumber" | "item" | "quantity" | "returnedQuantity" | "economicDate" | "location" | "asset" | "workOrder"
+  "movementNumber" | "recordedBy" | "item" | "quantity" | "returnedQuantity" | "economicDate" | "location" | "asset" | "workOrder"
 >;
 
 /**
@@ -17,12 +17,14 @@ function sheet(rows: readonly Issued[], number: string, date: string, context: P
   const { t } = context;
   const [first] = rows;
   const stores = [...new Set(rows.map((row) => row.location.name))];
+  const people = [...new Set(rows.flatMap((row) => row.recordedBy?.displayName ?? []))];
   const takenBack = rows.every((row) => (row.returnedQuantity ?? 0) >= -row.quantity);
   return {
     title: t("titles.stockIssue"),
     number,
-    date: { label: t("date"), value: date },
+    date,
     branch: context.branchName({ id: first?.location.branchId }),
+    responsible: people.join(", ") || null,
     notice: takenBack ? { title: t("notice.issueReturned") } : undefined,
     blocks: [
       {

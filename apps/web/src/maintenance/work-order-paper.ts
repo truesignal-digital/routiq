@@ -28,8 +28,9 @@ export function workOrderPaper(order: WorkOrderDetail, shown: WorkOrderPaperMone
   return {
     title: t("titles.workOrder"),
     number: recordNumberText(t, "work_order", order.number),
-    date: { label: t("work.openedOn"), value: day(order.createdAt) },
+    date: day(order.createdAt),
     branch: order.branch.name,
+    responsible: worker?.displayName ?? null,
     notice: workOrderNotice(order, context),
     blocks: [
       {
@@ -42,7 +43,6 @@ export function workOrderPaper(order: WorkOrderDetail, shown: WorkOrderPaperMone
           ...(order.issue === null
             ? []
             : [{ label: t("maintenance.fields.issue"), value: recordNumberText(t, "issue", order.issue.number) }]),
-          { label: t("maintenance.workOrders.columns.takenBy"), value: worker?.displayName },
           ...(shown.estimate
             ? [
                 {

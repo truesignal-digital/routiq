@@ -32,6 +32,7 @@ import {
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { commandActors } from "./actors.js";
 import { decodeKeysetCursor, encodeKeysetCursor } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
@@ -212,6 +213,9 @@ function countsOfAdjustments(tx: TenantTx, auth: AuthContext, rows: readonly Mov
   );
 }
 
+const recorders = (tx: TenantTx, auth: AuthContext, rows: readonly Pick<MovementRow, "createdByCommandId">[]) =>
+  commandActors(tx, auth.workspaceId, rows.map((row) => row.createdByCommandId));
+
 /** Newest first: by date, then by number within a day (the later recorded first). */
 const NEWEST_FIRST: ListSort<"date"> = { field: "date", direction: "desc" };
 const INT4_MAX = 2_147_483_647;
@@ -289,9 +293,10 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
         const counts = await countsOfAdjustments(tx, auth, page);
+        const people = await recorders(tx, auth, page);
         const showValue = seesStockValue(auth.role);
         return stockMovementListResponse.parse({
-          items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null })),
+          items: page.map((row) => ({ ...toListItem(row, showValue), count: counts.get(row.id) ?? null, recordedBy: people.get(row.createdByCommandId) })),
           nextCursor,
         });
       });
@@ -338,12 +343,14 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
             ? encodeKeysetCursor(NEWEST_FIRST, `${last.economicDate}#${last.movementNumber}`, last.id)
             : null;
         const counts = await countsOfAdjustments(tx, auth, page);
+        const people = await recorders(tx, auth, page);
         return stockLedgerResponse.parse({
           valueShown,
           nextCursor,
           items: page.map((row) => ({
             ...toListItem(row, valueShown),
             count: counts.get(row.id) ?? null,
+            recordedBy: people.get(row.createdByCommandId),
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });
@@ -411,9 +418,11 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         }
 
         const files = await commandArtifacts(tx, auth.workspaceId, [row.createdByCommandId]);
+        const people = await recorders(tx, auth, [row]);
         return stockMovementDetail.parse({
           ...toListItem(row, seesStockValue(auth.role)),
           item,
+          recordedBy: people.get(row.createdByCommandId),
           warrantyStartDate: row.warrantyStartDate,
           warrantyKmLimit: row.warrantyKmLimit,
           reasonCode: row.reasonCode,
@@ -476,10 +485,12 @@ export function registerStockIssueReadRoutes(app: FastifyInstance, db: Db, requi
           )
           .orderBy(sql`${stockMovements.economicDate} desc`, sql`${stockMovements.movementNumber} desc`)
           .limit(200);
+        const people = await recorders(tx, auth, rows);
         const showValue = seesStockValue(auth.role);
         return stockIssueListResponse.parse({
           items: rows.map((row) => ({
             ...toListItem(row, showValue),
+            recordedBy: people.get(row.createdByCommandId),
             item: { id: row.itemId, name: row.itemName, unit: row.itemUnit },
           })),
         });
