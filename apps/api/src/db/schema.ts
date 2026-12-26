@@ -35,6 +35,7 @@ import {
   bigint,
   boolean,
   char,
+  check,
   date,
   index,
   integer,
@@ -503,6 +504,44 @@ export const documents = pgTable(
   ],
 );
 
+/**
+ * A supplier's cover on one vehicle (#767). Append-only like documents: a
+ * correction, or an early end (`end_reason`), is a new row that supersedes the
+ * one before it. Whether a warranty is in force is worked out when it is read.
+ */
+export const vehicleWarranties = pgTable(
+  "vehicle_warranties",
+  {
+    id: uuid("id").primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    kmLimit: integer("km_limit"),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references((): AnyPgColumn => parties.id),
+    /** The supplier's name as it stood when this was written. */
+    supplierName: text("supplier_name").notNull(),
+    note: text("note"),
+    endReason: text("end_reason"),
+    supersedesWarrantyId: uuid("supersedes_warranty_id").references((): AnyPgColumn => vehicleWarranties.id),
+    createdByCommandId: uuid("created_by_command_id")
+      .notNull()
+      .references(() => commands.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("vehicle_warranties_ws_id_uq").on(t.workspaceId, t.id),
+    uniqueIndex("vehicle_warranties_supersedes_uq").on(t.workspaceId, t.supersedesWarrantyId),
+    index("vehicle_warranties_ws_asset_idx").on(t.workspaceId, t.assetId),
+  ],
+);
+
 /** Immutable, hashed evidence blobs (§3.4). No update path exists by design. */
 export const sourceArtifacts = pgTable("source_artifacts", {
   id: uuid("id").primaryKey(),
@@ -626,7 +665,7 @@ export const financialEntries = pgTable(
     /**
      * The answer to "who paid?" the cost was recorded with (ADR-0019). Null on
      * an entry that was never asked, which reads as neither paid nor owed. Set
-     * once at insert; a reversal copies its original's (migration 0073).
+     * once at insert; a reversal copies its original's (migration 0075).
      */
     settlementId: uuid("settlement_id").references((): AnyPgColumn => expenseSettlements.id),
     /** MoMo/OM transaction refs count as evidence (§5.4). */
@@ -784,7 +823,7 @@ export const parties = pgTable(
     partyType: text("party_type", { enum: ["COMPANY", "INDIVIDUAL"] })
       .notNull()
       .default("COMPANY"),
-    /** The supplier role: the code of the company's SUPPLIER_TYPE category (0069). */
+    /** The supplier role: the code of the company's SUPPLIER_TYPE category (0071). */
     supplierKind: text("supplier_kind"),
     contactName: text("contact_name"),
     phone: text("phone"),
@@ -1293,7 +1332,7 @@ export const operationalIssues = pgTable(
     dismissReason: text("dismiss_reason"),
     /**
      * Who is on it (take-issue, #885), and since when: both set or both null
-     * (a CHECK in migration 0068).
+     * (a CHECK in migration 0070).
      * It reserves nothing, and stays after the problem closes as who dealt
      * with it; the audit events keep everyone who was on it before.
      */
@@ -1302,7 +1341,7 @@ export const operationalIssues = pgTable(
     /**
      * The last time a repair of this problem was sent back (#764, #885): when,
      * why, which order, and by which command, whose photos show it. All set or
-     * all null (a CHECK in migration 0068), and never cleared: a repair
+     * all null (a CHECK in migration 0070), and never cleared: a repair
      * finished after `sent_back_at` answers it, one finished before does not.
      */
     sentBackAt: timestamp("sent_back_at", { withTimezone: true }),
@@ -1704,6 +1743,105 @@ export const telemetryEvents = telemetry.table(
     index("telemetry_events_received_idx").on(t.receivedAt),
     index("telemetry_events_kind_name_idx").on(t.kind, t.name, t.receivedAt),
   ],
+);
+
+/**
+ * Our own staff's sign-in to the Console (ADR-0020). Its own schema because it
+ * belongs to no company: no command writes it, `routiq_app` cannot use it, and
+ * `db/console-grants.test.ts` lists what the Console's role may do here.
+ * Every write goes through `auth/operators.ts`.
+ */
+export const platform = pgSchema("platform");
+
+/** One named account per person. A reset keeps the row; a disabled one is never reopened. */
+export const operators = platform.table(
+  "operators",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The VENDOR_OPERATOR principal that signs this person's module changes. */
+    principalId: uuid("principal_id")
+      .notNull()
+      .unique()
+      .references(() => principals.id),
+    username: text("username").notNull(),
+    displayName: text("display_name").notNull(),
+    passwordHash: text("password_hash"),
+    /** Encrypted with the Console's key (`auth/totp.ts`), so a copy of the database gives no codes. */
+    totpSecret: text("totp_secret"),
+    /** The 30-second step of the last accepted code: that code and older ones are refused. */
+    totpLastStep: bigint("totp_last_step", { mode: "number" }),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    /** Wrong codes of the last 30 days. A good sign-in does not clear them. */
+    wrongCodesAt: timestamp("wrong_codes_at", { withTimezone: true })
+      .array()
+      .notNull()
+      .default(sql`'{}'::timestamptz[]`),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    /** Null until the person finishes the setup link, and again after a reset. */
+    activatedAt: timestamp("activated_at", { withTimezone: true }),
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    setupTokenHash: text("setup_token_hash").unique(),
+    setupExpiresAt: timestamp("setup_expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("operators_username_uq")
+      .on(t.username)
+      .where(sql`${t.disabledAt} is null`),
+    check(
+      "operators_activated_check",
+      sql`${t.activatedAt} is null or (${t.passwordHash} is not null and ${t.totpSecret} is not null)`,
+    ),
+  ],
+);
+
+/** The step between the password and the code. It opens nothing. */
+export const operatorChallenges = platform.table("operator_challenges", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  operatorId: uuid("operator_id")
+    .notNull()
+    .references(() => operators.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const operatorSessions = platform.table("operator_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  operatorId: uuid("operator_id")
+    .notNull()
+    .references(() => operators.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+});
+
+export const OPERATOR_EVENT_KINDS = [
+  "ACCOUNT_CREATED",
+  "ACCOUNT_RESET",
+  "ACCOUNT_DISABLED",
+  "SETUP_COMPLETED",
+  "PASSWORD_REFUSED",
+  "CODE_REFUSED",
+  "ACCOUNT_LOCKED",
+  "ACCOUNT_CLOSED",
+  "SIGNED_IN",
+  "SIGNED_OUT",
+] as const;
+
+/** Append-only: `routiq_console` may add a line and can neither read, edit nor remove one. */
+export const operatorEvents = platform.table(
+  "operator_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    operatorId: uuid("operator_id")
+      .notNull()
+      .references(() => operators.id),
+    kind: text("kind", { enum: OPERATOR_EVENT_KINDS }).notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("operator_events_operator_idx").on(t.operatorId, t.occurredAt)],
 );
 
 /**

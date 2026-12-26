@@ -117,6 +117,9 @@
       "one": {
         "hint": "Collez ce code dans le camion. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter."
       }
+    },
+    "warranties": {
+      "kmPassed": "Le compteur a dépassé {km, number} km : cette garantie ne couvre plus le camion."
     }
   },
   "documents": {
@@ -488,6 +491,9 @@
       },
       "issue-stock": {
         "description": "Des articles du magasin vont sur ce camion."
+      },
+      "add-warranty": {
+        "description": "Qui couvre le camion, et jusqu'à quand."
       }
     },
     "attention": {

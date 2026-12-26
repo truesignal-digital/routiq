@@ -41,6 +41,8 @@ export const STEP_ICONS: Record<StepKey, LucideIcon> = {
   "edit-entry": Pencil,
   "add-cost": ReceiptText,
   "acknowledge-note": Eye,
+  "correct-warranty": Pencil,
+  "end-warranty": CircleX,
 };
 
 /**
@@ -85,6 +87,9 @@ export const STEP_COMMANDS: Record<Exclude<StepKey, "review-entry">, CommandLabe
   "edit-entry": "update-pending-entry",
   "add-cost": "record-expense",
   "acknowledge-note": "acknowledge-note",
+  "add-warranty": "record-warranty",
+  "correct-warranty": { command: "record-warranty", intent: "correct" },
+  "end-warranty": "end-warranty",
 };
 
 /** Steps that refuse or cancel: their buttons take the destructive variant. */
@@ -96,6 +101,7 @@ export const DESTRUCTIVE_STEPS: ReadonlySet<StepKey> = new Set([
   "lower-severity",
   "reject-entry",
   "reverse-entry",
+  "end-warranty",
 ]);
 
 const ONE_TAP: Record<OneTapStepKey, TakeIssuePayload["action"]> = {

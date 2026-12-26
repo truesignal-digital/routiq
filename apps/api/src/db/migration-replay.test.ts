@@ -34,9 +34,9 @@ import { createTestApp } from "../test/fixture.js";
  * rows still without one, moves counters forward only and replaces its trigger.
  * 0049 (#661, first numbered 0047) inserts two document types with ON CONFLICT
  * DO NOTHING.
- * 0069 (#888, supplier types) guards its columns, inserts four categories with
+ * 0071 (#888, supplier types) guards its columns, inserts four categories with
  * ON CONFLICT DO NOTHING and replaces its constraint.
- * 0073 (#891, repair payments) guards its tables, column, constraints, indexes
+ * 0075 (#891, repair payments) guards its tables, column, constraints, indexes
  * and policies, replaces its function and inserts its rules with NOT EXISTS.
  *
  * The file's own database has already had all of them applied by the migrator, so
@@ -60,10 +60,10 @@ const MIGRATIONS = [
   "0049_document_types_visite_carte_grise",
   "0060_stock_count_bucket_version",
   "0061_stock_value_only_adjustment",
-  "0069_supplier_types",
-  "0070_company_logo",
-  "0072_dashboard_layouts",
-  "0073_repair_payments",
+  "0071_supplier_types",
+  "0072_company_logo",
+  "0074_dashboard_layouts",
+  "0075_repair_payments",
 ];
 
 function statementsOf(migration: string): string[] {

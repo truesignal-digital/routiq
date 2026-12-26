@@ -14,7 +14,7 @@ const TAG_SUFFIX = "_company_logo";
 const COMMANDS = ["update-company-details", "set-company-logo", "remove-company-logo", "set-company-theme"] as const;
 
 /**
- * Migration 0070 (#889) on a workspace that predates it: Direction and the
+ * Migration 0072 (#889) on a workspace that predates it: Direction and the
  * Administrators get the catalog's rule for each command, the files already
  * stored stay evidence, and a second run adds nothing. Located by tag, so a
  * renumber does not break it. Its own database (guard T1).

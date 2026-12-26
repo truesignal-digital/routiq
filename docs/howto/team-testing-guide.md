@@ -25,6 +25,7 @@ Then press **Sign in** [Se connecter].
 - a screenshot,
 - the username and company you were logged in as,
 - the page (copy the address bar),
+- the version (the last line of **My settings** [Mes réglages], for example `v0.5.0`),
 - what you did, what you expected, and what happened.
 
 **Shared demo.** Everyone tests on the same data. What you record, others see. Use odd amounts (for example 123,456) so you can find your own entries.

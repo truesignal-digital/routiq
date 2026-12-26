@@ -28,6 +28,8 @@ const MATRIX: Readonly<Record<string, Row>> = {
   "add-note":                            [x, x, x, x, x, x],
   "acknowledge-note":                    [x, x, x, x, x, x], // Direction's notes; never their author (#98)
   "add-or-renew-document":               [x, x, x, _, _, _],
+  "record-warranty":                     [x, x, x, _, _, _],
+  "end-warranty":                        [x, x, x, _, _, _],
   // Maintenance
   "report-issue":                        [x, x, _, _, x, x],
   "create-work-order":                   [x, x, _, _, x, _],

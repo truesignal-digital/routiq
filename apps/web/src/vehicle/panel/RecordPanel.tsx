@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { FormDialog, RecordSheet } from "@/components/command-form.js";
-import { contributes } from "@/modules/manifest.js";
+import { contributes, moduleRecordView } from "@/modules/manifest.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import { samePanel, type PanelRef } from "../model.js";
@@ -11,7 +12,7 @@ import { EntryRecord } from "./EntryRecord.js";
 import { IssueRecord } from "./IssueRecord.js";
 import { NoteRecord } from "./NoteRecord.js";
 import { ReadingsRecord } from "./ReadingsRecord.js";
-import { PanelMissing } from "./shared.js";
+import { PanelLoading, PanelMissing } from "./shared.js";
 import { StandaloneForm } from "./StandaloneForm.js";
 import { TripRecord } from "./TripRecord.js";
 import { WorkOrderRecord } from "./WorkOrderRecord.js";
@@ -105,5 +106,15 @@ function RecordView({ record, form }: { record: PanelRef; form: PanelForm | unde
       return <NoteRecord id={record.id} form={form} />;
     case "readings":
       return <ReadingsRecord form={form} />;
+    default: {
+      const ModuleRecord = moduleRecordView(record.kind);
+      return ModuleRecord === undefined ? (
+        <PanelMissing />
+      ) : (
+        <Suspense fallback={<PanelLoading />}>
+          <ModuleRecord id={record.id} form={form} />
+        </Suspense>
+      );
+    }
   }
 }

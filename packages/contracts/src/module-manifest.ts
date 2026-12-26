@@ -72,9 +72,11 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     commands: [
       "assign-asset",
       "commission-asset",
+      "end-warranty",
       // A reading is the vehicle's own fact: fuel, workshop and problem forms
       // ask for it, so it cannot depend on Trips (#755).
       "record-meter-reading",
+      "record-warranty",
       "register-asset",
       "update-asset-details",
     ],
@@ -86,6 +88,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/assets/:assetId/history",
       "/v1/assets/:assetId/readings",
       "/v1/assets/:assetId/stories",
+      "/v1/assets/:assetId/warranties",
       "/v1/assets/codes",
       "/v1/assets/lookup",
       "/v1/assets/overview",

@@ -1,16 +1,32 @@
 import {
   OPENING_STOCK_REASON,
   recordOpeningStockPayload,
+  type CommandWarningCode,
   type RecordOpeningStockPayload,
 } from "@routiq/contracts";
 import { receiveStock } from "@routiq/domain";
 import { and, eq } from "drizzle-orm";
 import { inventoryItems, stockMovements } from "../db/schema.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
-import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
+import {
+  appendAuditEvent,
+  CommandError,
+  registerCommand,
+  type CommandDefinition,
+  type CommandOutcomeChild,
+} from "./dispatcher.js";
 import { nextStockMovementNumber } from "./numbering.js";
 import { ensureDefaultStockLocation } from "./stock-locations.js";
-import { bucketOf, bucketState, lockBucket, movementState, saveBucket, valuate } from "./stock-receipts.js";
+import {
+  bucketOf,
+  bucketState,
+  lockBucket,
+  movementState,
+  postValueCorrection,
+  saveBucket,
+  valuate,
+  writeValueCorrection,
+} from "./stock-receipts.js";
 
 /**
  * `record-opening-stock.v1` (docs/specs/stock.md, owner decision 2026-12-15
@@ -21,6 +37,8 @@ import { bucketOf, bucketState, lockBucket, movementState, saveBucket, valuate }
  * paid for before ROUTIQ, so `financial_entry_id` stays null and there is no
  * supplier (`stock_movements_opening_ck`). A later issue still moves their
  * cost from the store (STOCK_PURCHASE) to the vehicle (PARTS) like any part.
+ * On a store already below zero the shortfall closes at the opening price, and
+ * that value correction is the one thing it posts.
  *
  * reverse-stock-receipt takes it back at its own value; with no invoice, it
  * reverses only the stock.
@@ -51,8 +69,22 @@ const recordOpeningStockCommand: CommandDefinition<RecordOpeningStockPayload> = 
     const totalMinor = payload.quantity * payload.unitPriceMinor;
 
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
-    const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
-    const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
+    const arrival = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
+    const bucketVersion = await saveBucket(tx, ctx, bucketRow, arrival.bucket);
+    const warnings = new Set<CommandWarningCode>();
+    const children: CommandOutcomeChild[] = [];
+    const correction = await postValueCorrection(
+      tx,
+      ctx,
+      envelope,
+      {
+        itemId: item.id,
+        locationId: location.id,
+        economicDate: payload.economicDate,
+        correctionMinor: arrival.correctionMinor,
+      },
+      { warnings, children },
+    );
 
     const [movement] = await tx
       .insert(stockMovements)
@@ -84,12 +116,13 @@ const recordOpeningStockCommand: CommandDefinition<RecordOpeningStockPayload> = 
       afterState: {
         ...movementState(movement),
         unitPriceMinor: payload.unitPriceMinor,
-        bucket: bucketState(next, bucketVersion),
+        bucket: bucketState(arrival.bucket, bucketVersion),
       },
       changedFields: ["kind", "quantity", "valueMinor", "reasonCode", "bucket"],
     });
+    await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movement.id });
 
-    return { recordId: movement.id, rowVersion: 1, recordStatus: "RECEIVED", warnings: [] };
+    return { recordId: movement.id, rowVersion: 1, recordStatus: "RECEIVED", warnings: [...warnings], children };
   },
 };
 

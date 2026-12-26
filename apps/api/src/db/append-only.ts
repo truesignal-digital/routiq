@@ -21,13 +21,14 @@
  * Not here, deliberately: tables whose rows have a lifecycle but are never
  * deleted (financial_entries, work_orders, asset_availability_intervals,
  * operational_issues, workspace_templates), principals, whose name alone may be
- * corrected (0071), and sessions and workspaces, which take no UPDATE but are
+ * corrected (0073), and sessions and workspaces, which take no UPDATE but are
  * removed by PIN reset and seed reset.
  */
 export const APPEND_ONLY_TABLES = {
   auditEvents: { update: [], delete: "never" },
   notes: { update: [], delete: "never" },
   documents: { update: [], delete: "never" },
+  vehicleWarranties: { update: [], delete: "never" },
   sourceArtifacts: { update: [], delete: "never" },
   commandSourceArtifacts: { update: [], delete: "never" },
   approvalRuleChanges: { update: [], delete: "never" },
@@ -56,7 +57,7 @@ export const APPEND_ONLY_TABLES = {
   transferConfirmations: { update: [], delete: "never" },
   transferConfirmationLines: { update: [], delete: "never" },
   transferSettlements: { update: [], delete: "never" },
-  /** Who paid for a cost, and the money that changed hands since (0073). */
+  /** Who paid for a cost, and the money that changed hands since (0075). */
   expenseSettlements: { update: [], delete: "never" },
   payments: { update: [], delete: "never" },
   /**

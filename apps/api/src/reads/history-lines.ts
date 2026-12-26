@@ -45,6 +45,7 @@ import {
   principals,
   stockLocations,
   stockMovements,
+  vehicleWarranties,
   workOrders,
   workspaces,
 } from "../db/schema.js";
@@ -353,6 +354,22 @@ const SOURCES: readonly HistorySource[] = [
         : undefined,
   },
   {
+    entityType: "vehicle_warranty",
+    // LIFECYCLE: a warranty is a fact of the vehicle, so it stays with Documents off.
+    kind: "LIFECYCLE",
+    kinds: ["LIFECYCLE"],
+    visibleTo: canReadDocuments,
+    subjects: ({ auth, scope }) =>
+      scope.of === "vehicle"
+        ? sql`
+          select 'vehicle_warranty'::text, ${vehicleWarranties.id}, 'LIFECYCLE'::text, null::text, ${NO_MONEY},
+            'vehicle_warranty:' || ${vehicleWarranties.id}, ${NO_SUMS}, ${daysOf()}
+          from ${vehicleWarranties}
+          where ${vehicleWarranties.workspaceId} = ${auth.workspaceId}
+            and ${vehicleWarranties.assetId} = ${scope.assetId}`
+        : undefined,
+  },
+  {
     entityType: "financial_entry",
     kind: "MONEY",
     kinds: ["MONEY"],
@@ -595,6 +612,8 @@ function recordSubjects(auth: AuthContext, entityType: HistoryEntityType, entity
       return [own({ days: INTERVAL_DAYS, from: itself(assetAvailabilityIntervals) })];
     case "document":
       return [own({ number: sql`${documents.documentNumber}`, from: itself(documents) })];
+    case "vehicle_warranty":
+      return [own({ from: itself(vehicleWarranties) })];
     default:
       return [own({})];
   }
@@ -920,7 +939,12 @@ async function toLines(tx: TenantTx, { auth, modules }: HistoryContext, rows: re
 }
 
 /** The records whose own read already gives out every file of the call that wrote them. */
-const FILES_OF_THEIR_OWN: readonly HistoryEntityType[] = ["document", "financial_entry", "stock_movement"];
+const FILES_OF_THEIR_OWN: readonly HistoryEntityType[] = [
+  "document",
+  "financial_entry",
+  "stock_movement",
+  "vehicle_warranty",
+];
 const FILES_BESIDE: readonly HistoryEntityType[] = ["meter_reading", "operational_issue", "work_order"];
 
 /**
@@ -1140,6 +1164,21 @@ export async function subjectParams(
         documentNumber: row.documentNumber,
         expiresAt: row.expiresAt,
       });
+    }
+  }
+
+  const warrantyIds = idsOf("vehicle_warranty");
+  if (warrantyIds.length > 0) {
+    for (const row of await tx
+      .select({
+        id: vehicleWarranties.id,
+        supplierName: vehicleWarranties.supplierName,
+        endDate: vehicleWarranties.endDate,
+        kmLimit: vehicleWarranties.kmLimit,
+      })
+      .from(vehicleWarranties)
+      .where(and(eq(vehicleWarranties.workspaceId, workspaceId), inArray(vehicleWarranties.id, warrantyIds)))) {
+      bySubject.set(row.id, { supplierName: row.supplierName, endDate: row.endDate, kmLimit: row.kmLimit });
     }
   }
 

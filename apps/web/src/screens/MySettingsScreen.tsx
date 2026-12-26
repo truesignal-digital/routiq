@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Role } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
+import { RoutiqMark } from "@/components/brand/routiq-logo";
 import { PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { Fact } from "@/components/record-page.js";
@@ -18,6 +19,7 @@ import { useBranchScopeLabel } from "@/members/BranchScopeField.js";
 import { ChangeMyPinForm } from "@/members/ChangeMyPinForm.js";
 import { IdentityHeader } from "@/members/IdentityHeader.js";
 import { useAssetRegistrationReference } from "@/reference/asset-registration.js";
+import { appVersion } from "@/telemetry/index.js";
 
 // The language names stay in their own language, whatever the UI is in.
 const LANGUAGES = [
@@ -128,6 +130,13 @@ export function MySettingsScreen() {
           </SettingsCard>
         </div>
       </div>
+
+      <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+        <RoutiqMark className="size-4" />
+        <span>
+          {t("brand.poweredBy")} · {appVersion()}
+        </span>
+      </p>
 
       {changingPin && <ChangeMyPinForm kind="quick-entry" onDismiss={() => setChangingPin(false)} />}
     </PageContainer>

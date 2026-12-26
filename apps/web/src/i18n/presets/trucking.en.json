@@ -117,6 +117,9 @@
       "one": {
         "hint": "Stick this code in the truck. Scan it with a phone to open its page; you need to sign in."
       }
+    },
+    "warranties": {
+      "kmPassed": "The truck has passed {km, number} km: this warranty no longer covers it."
     }
   },
   "documents": {
@@ -473,6 +476,9 @@
       },
       "issue-stock": {
         "description": "Items from the store go on this truck."
+      },
+      "add-warranty": {
+        "description": "Who covers the truck, and until when."
       }
     },
     "attention": {

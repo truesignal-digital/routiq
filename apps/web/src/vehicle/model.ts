@@ -9,6 +9,7 @@ export const PANEL_RECORD_KINDS = [
   "entry",
   "trip",
   "document",
+  "warranty",
   "note",
 ] as const;
 export type PanelRecordKind = (typeof PANEL_RECORD_KINDS)[number];
@@ -17,7 +18,7 @@ export type PanelRef = { kind: PanelRecordKind; id: string } | { kind: "readings
 
 /** What `?panel=` accepts; anything else is dropped rather than failing the route. */
 export const PANEL_PATTERN =
-  /^(work_order|issue|entry|trip|document|note):[0-9a-f-]{36}$|^readings$/;
+  /^(work_order|issue|entry|trip|document|warranty|note):[0-9a-f-]{36}$|^readings$/;
 
 export function parsePanel(value: string | undefined): PanelRef | undefined {
   if (value === undefined || !PANEL_PATTERN.test(value)) return undefined;
@@ -55,6 +56,7 @@ export const VEHICLE_ACTION_KEYS = [
   "transfer-branch",
   "add-document",
   "renew-document",
+  "add-warranty",
   "record-revenue",
   "review-entry",
   "reverse-entry",
@@ -83,7 +85,9 @@ export type StepKey =
   | "reject-entry"
   | "edit-entry"
   | "add-cost"
-  | "acknowledge-note";
+  | "acknowledge-note"
+  | "correct-warranty"
+  | "end-warranty";
 
 /** One thing to do, on the record it is done to. */
 export interface Step {

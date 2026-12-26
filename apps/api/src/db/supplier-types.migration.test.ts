@@ -13,7 +13,7 @@ const MIGRATIONS = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const TAG_SUFFIX = "_supplier_types";
 
 /**
- * 0069 (#888) on companies that already have suppliers: every supplier keeps
+ * 0071 (#888) on companies that already have suppliers: every supplier keeps
  * the type it had, each of the four types becomes a category the company can
  * reword, and a second run changes nothing. Its own database inside the
  * suite's container (guard T1). Located by tag, so a renumber does not break it.
@@ -64,7 +64,7 @@ describe("supplier types migration", () => {
     await writeFile(journalPath, JSON.stringify(journal));
     await migrate(drizzle(pool), { migrationsFolder: truncatedFolder });
 
-    await pool.query(`INSERT INTO workspaces (id, slug, name) VALUES ($1, 'pre-0069', 'Transports Ngwa')`, [workspaceId]);
+    await pool.query(`INSERT INTO workspaces (id, slug, name) VALUES ($1, 'pre-0071', 'Transports Ngwa')`, [workspaceId]);
     await pool.query(`INSERT INTO principals (id, principal_type, display_name) VALUES ($1, 'HUMAN', 'Awa')`, [principalId]);
     await pool.query(
       `INSERT INTO memberships (workspace_id, principal_id, role, all_branches) VALUES ($1, $2, 'DIRECTOR', true)`,

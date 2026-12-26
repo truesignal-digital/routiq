@@ -188,7 +188,7 @@ An instruction to move parts between two **Stores** of the same company. Dispatc
 _Avoid_: purchase order, vehicle transfer
 
 **Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
-The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the correction: of the quantity after an approved count, or of the store's value alone, which no count made. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
 _Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
 
 **Count** (fr: **Inventaire**):
@@ -284,11 +284,11 @@ The vendor-only act of creating a Workspace: workspace + its branches (one or ma
 _Avoid_: signup, self-service onboarding
 
 **Vendor Operator**:
-The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and through the **Console** once it is built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account, and the CLI then gets an identity of its own. Never a tenant user; never used for tenant business commands.
+The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and from the **Console** once its module screens are built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account; the CLI has an identity of its own. Never a tenant user; never used for tenant business commands.
 _Avoid_: super admin (implies an in-app tenant role), root user
 
 **Console**:
-The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Decided, not built.
+The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Only its sign-in is built.
 _Avoid_: admin panel, back office, super admin console
 
 **Branch**:

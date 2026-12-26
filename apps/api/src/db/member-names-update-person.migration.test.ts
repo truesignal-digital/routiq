@@ -13,7 +13,7 @@ const MIGRATIONS = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const TAG_SUFFIX = "_member_names_update_person";
 
 /**
- * 0071 (#887) on a workspace that predates it: both roles that may correct a
+ * 0073 (#887) on a workspace that predates it: both roles that may correct a
  * person get the rule a new workspace's catalog gives them, and the runtime
  * role may set a principal's name and nothing else on that row. Its own
  * database inside the suite's container (guard T1).

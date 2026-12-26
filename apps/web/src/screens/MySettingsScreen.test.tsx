@@ -85,6 +85,17 @@ describe("My settings", () => {
     ]);
   });
 
+  it("names the version at the foot, so a tester can say which one they used", async () => {
+    const meta = Object.assign(document.createElement("meta"), { name: "routiq-version", content: "v0.5.0" });
+    document.head.append(meta);
+    try {
+      renderSettings();
+      expect(await screen.findByText("par ROUTIQ · v0.5.0")).toBeTruthy();
+    } finally {
+      meta.remove();
+    }
+  });
+
   it("has no Sign out of its own: that lives in the name menu", async () => {
     await i18n.changeLanguage("en");
     renderSettings();

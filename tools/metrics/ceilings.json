@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 878660,
+    "ceiling": 887521,
     "raises": [
       {
         "date": "2026-10-06",
@@ -427,6 +427,18 @@
         "from": 867233,
         "to": 878660,
         "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 878660,
+        "to": 886470,
+        "reason": "Vehicle warranties (#767): on first load, +1.5 kB gzip, nearly all of it the French and English words for the form, the record and the history; in total, +7.8 kB for the add, correct and end forms, the record and the card, each fetched on demand. CI's measured numbers for 44897c02"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 886470,
+        "to": 887521,
+        "reason": "Stock value corrections (#946, #947, #948): the same sentences plus the count form that keeps the quantity it showed, the correction rows in stock history and the warning on cancelling a receipt, +1051 B gzip, about 5 ms if a phone loaded all of it; the stock screens load only when opened"
       }
     ]
   },
@@ -556,7 +568,7 @@
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 318850,
+    "ceiling": 320878,
     "raises": [
       {
         "date": "2026-10-06",
@@ -929,6 +941,18 @@
         "from": 317007,
         "to": 318850,
         "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-25",
+        "from": 318850,
+        "to": 320367,
+        "reason": "Vehicle warranties (#767): on first load, +1.5 kB gzip, nearly all of it the French and English words for the form, the record and the history; in total, +7.8 kB for the add, correct and end forms, the record and the card, each fetched on demand. CI's measured numbers for 44897c02"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 320367,
+        "to": 320878,
+        "reason": "Stock value corrections (#946, #947, #948): the French and English sentences that explain a value correction, a refused count and a cancelled receipt load with the first screen, +511 B gzip, about 3 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

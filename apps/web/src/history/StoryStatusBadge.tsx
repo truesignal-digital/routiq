@@ -90,7 +90,9 @@ export function StoryIcon({ story, small = false }: { story: VehicleStory; small
       ? (REPAIR_ICON[story.state] ?? Wrench)
       : story.kind === "MONEY" && story.params["direction"] === "REVENUE"
         ? Banknote
-        : KIND_ICON[story.kind];
+        : story.root.entityType === "vehicle_warranty"
+          ? ShieldCheck
+          : KIND_ICON[story.kind];
   return (
     <span
       aria-hidden

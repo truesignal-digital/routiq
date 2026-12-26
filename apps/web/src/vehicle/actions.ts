@@ -22,6 +22,7 @@ import {
   Receipt,
   Route,
   ShieldCheck,
+  ShieldPlus,
   StickyNote,
   TriangleAlert,
   Undo2,
@@ -131,6 +132,7 @@ export const VEHICLE_ACTIONS: readonly VehicleActionDef[] = [
   },
   { key: "add-document", group: "documents", icon: FilePlus2, roles: DOCUMENT_KEEPERS, open: "form" },
   { key: "renew-document", group: "documents", icon: FileCheck2, roles: DOCUMENT_KEEPERS, open: "record-form" },
+  { key: "add-warranty", group: "documents", icon: ShieldPlus, roles: DOCUMENT_KEEPERS, open: "form" },
   { key: "record-revenue", group: "money", icon: CircleDollarSign, roles: REVENUE_WRITERS, open: "form" },
   { key: "review-entry", group: "money", icon: BadgeCheck, roles: ENTRY_DECIDERS, open: "record" },
   { key: "reverse-entry", group: "money", icon: Undo2, roles: ENTRY_DECIDERS, open: "navigate" },
@@ -316,6 +318,7 @@ export function actionAvailability(
     case "change-custodian":
     case "transfer-branch":
     case "add-document":
+    case "add-warranty":
     case "reverse-entry":
     case "issue-stock":
       return enabled();

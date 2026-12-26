@@ -119,6 +119,7 @@ const SCOPE_TARGETS: readonly ScopeTargetDeclaration[] = [
       "receive-stock.v2",
       "record-opening-stock.v1",
       "count-stock.v1",
+      "count-stock.v2",
       "submit-purchase-order.v1",
     ],
     meaning: "the branch the record is filed under or moved to; branchAuthorization checks it against the caller's scope",

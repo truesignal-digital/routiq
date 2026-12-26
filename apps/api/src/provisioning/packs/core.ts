@@ -112,6 +112,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     ),
 
     ...wildcard(["add-or-renew-document"], ["DIRECTOR", "ADMIN", "FINANCE"]),
+    ...wildcard(["record-warranty", "end-warranty"], ["DIRECTOR", "ADMIN", "FINANCE"]),
 
     // Suppliers (ADR-0016, migration 0053): every role that records expenses
     // creates one, so the picker can add one without leaving the form; the
@@ -151,7 +152,7 @@ function defaultApprovalRules(): ApprovalRuleDefault[] {
     // moves both decisions).
     ...banded(["approve-entry", "reject-entry"], ["FINANCE", "DIRECTOR"], ENTRY_DECISION_BAND),
     ...wildcard(["approve-entry", "reject-entry"], ["DIRECTOR"]),
-    // Paying what is owed (ADR-0019, migration 0073). The cash desk gives and
+    // Paying what is owed (ADR-0019, migration 0075). The cash desk gives and
     // takes back cash; undoing a payment is Finance's and Direction's.
     ...wildcard(["record-payment"], ["DIRECTOR", "FINANCE", "CASHIER"]),
     ...wildcard(["reverse-payment"], ["DIRECTOR", "FINANCE"]),
@@ -302,7 +303,7 @@ export const corePack: {
       labelEn: "Carte grise",
     },
     // What suppliers are (#888); the company adds its own from the supplier
-    // form. Mirrored for existing workspaces by migration 0069.
+    // form. Mirrored for existing workspaces by migration 0071.
     {
       kind: "SUPPLIER_TYPE",
       code: "GARAGE",

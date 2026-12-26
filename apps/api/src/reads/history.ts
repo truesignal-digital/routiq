@@ -33,6 +33,7 @@ import {
   persons,
   stockLocations,
   stockMovements,
+  vehicleWarranties,
   workOrders,
   workspaces,
 } from "../db/schema.js";
@@ -102,7 +103,8 @@ function viaAsset(
     | typeof workOrders
     | typeof operationalIssues
     | typeof assetAvailabilityIntervals
-    | typeof notes,
+    | typeof notes
+    | typeof vehicleWarranties,
 ): BranchOf {
   return (tx, workspaceId, entityId) =>
     first(
@@ -202,6 +204,7 @@ const HISTORY_BRANCH_SCOPE: Record<HistoryEntityType, BranchOf | "WORKSPACE"> = 
   stock_movement: byStockMovement,
   /** A garage serves every branch, as in the supplier list. */
   supplier: "WORKSPACE",
+  vehicle_warranty: viaAsset(vehicleWarranties),
   work_order: viaAsset(workOrders),
   workspace: "WORKSPACE",
   workspace_module: "WORKSPACE",
@@ -273,7 +276,8 @@ export async function canReadHistory(
   }
   // Whoever may read an expense may read what was paid for it, and nobody else (ADR-0019).
   if (entityType === "payment") return canReadPayment(tx, auth, entityId);
-  if (entityType === "document") return canReadDocuments(auth.role);
+  // A warranty carries its papers, so it follows the same roles.
+  if (entityType === "document" || entityType === "vehicle_warranty") return canReadDocuments(auth.role);
   const tripOf = HISTORY_TRIP_OF[entityType];
   if (tripOf !== undefined && readsOwnTripsOnly(auth.role)) {
     // A driver's own trips only (#545), by the rule the trip reads apply.

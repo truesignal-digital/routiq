@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { HistoryActor, HistoryLine, HistoryParams } from "@routiq/contracts";
-import { formatMoney, localizedLabel } from "@/lib/format.js";
+import { formatDate, formatMoney, localizedLabel } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 
 /**
@@ -49,6 +49,8 @@ export function recordTitle(entityType: string, p: HistoryParams, t: TFunction, 
       return label(p["documentTypeLabelFr"], p["documentTypeLabelEn"]);
     case "financial_entry":
       return label(p["categoryLabelFr"], p["categoryLabelEn"]) ?? text(p["entryNumber"]);
+    case "vehicle_warranty":
+      return text(p["supplierName"]);
     case "stock_movement":
       return stockText(p, t);
     default:
@@ -83,6 +85,8 @@ export function sentenceValues(line: HistoryLineView, who: string, t: TFunction,
   const money = { currency: line.currency ?? "XAF", locale, sign: { context: "record" } } as const;
   const amount = line.amountMinor ?? null;
   const left = number(p["leftMinor"]);
+  const until = text(p["endDate"]);
+  const km = number(p["kmLimit"]);
   return {
     who,
     has: what === null ? "no" : "yes",
@@ -102,6 +106,9 @@ export function sentenceValues(line: HistoryLineView, who: string, t: TFunction,
     party: text(p["partyName"]) ?? "",
     rest: left === null ? "unknown" : left === 0 ? "none" : "some",
     left: formatMoney(left ?? 0, money),
+    ends: until === null ? "unknown" : km === null ? "date" : "km",
+    until: until === null ? "" : formatDate(until, locale),
+    km: km ?? 0,
   };
 }
 
@@ -143,6 +150,7 @@ export function recordName(line: HistoryLineView, t: TFunction): string | null {
     const kind = subject.entityType === "work_order" ? "work_order" : "issue";
     return t(`history.record.${kind}`, { number: recordNumberText(t, kind, value) });
   }
+  if (subject.entityType === "vehicle_warranty") return t("history.record.vehicle_warranty");
   if (subject.number === null) return null;
   return subject.entityType === "stock_movement"
     ? t("history.record.stock_movement", { number: subject.number })

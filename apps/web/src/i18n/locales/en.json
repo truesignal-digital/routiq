@@ -101,6 +101,7 @@
     }
   },
   "errors": {
+    "WARRANTY_NOT_CURRENT": "This warranty was already corrected or ended. Open its latest version.",
     "AUTH_INVALID_CREDENTIALS": "Incorrect username or PIN.",
     "VALIDATION_FAILED": "Please check the entered fields.",
     "NETWORK_ERROR": "Could not connect. Check your network and try again.",
@@ -211,6 +212,7 @@
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Fewer units than that are still in transit. Refresh the page and check the quantity.",
     "TRANSFER_OVER_AVAILABLE": "The sending store does not have enough of one of these items once other transfers are counted. Check the quantities and try again.",
     "TRANSFER_DISPATCH_OVER_LIMIT": "A line is above what was approved or what the store holds. Nothing was dispatched: check the quantities.",
+    "countStoreChanged": "The quantity in the store changed while you were counting, so your count was not saved. Count the shelf again, check the number, then save.",
     "REPAIR_ALREADY_SENT_BACK": "This repair was already sent back to the workshop.",
     "PERSON_CODE_TAKEN": "Another person already has this staff number.",
     "ENTRY_HAS_PAYMENTS": "Money was already handed over for this expense. Cancel the payment first.",
@@ -221,6 +223,43 @@
     "PAYMENT_ALREADY_CANCELLED": "This payment is already cancelled."
   },
   "assets": {
+    "warranties": {
+      "title": "Warranties",
+      "one": "Warranty",
+      "supplier": "Supplier",
+      "startDate": "Warranty starts",
+      "endDate": "Warranty ends",
+      "kmLimit": "Km limit",
+      "kmLimitHelp": "The km reading at which the warranty stops. Leave empty if there is no limit.",
+      "noKmLimit": "No limit",
+      "km": "{km, number} km",
+      "note": "What is covered",
+      "noteHelp": "For example: engine and gearbox.",
+      "files": "Warranty papers",
+      "filesKept": "Without a new file, the ones already attached are kept.",
+      "noFiles": "No file attached.",
+      "endBeforeStart": "The end cannot be before the start.",
+      "endReason": "Reason for ending it",
+      "endedDate": "Ended on",
+      "plannedEnd": "Planned end",
+      "endHint": "The warranty from {supplier} ends today. It stays in the history.",
+      "until": "Until {date}",
+      "untilOrKm": "Until {date} or {km, number} km, whichever comes first",
+      "endedOn": "Ended on {date}",
+      "kmUnknown": "No km reading yet, so only the dates count. Record one to check the km limit.",
+      "kmUnknownShort": "No km reading yet: only the dates count.",
+      "kmPassed": "The vehicle has passed {km, number} km: this warranty no longer covers it.",
+      "replaced": "Replaced",
+      "replacedNote": "This version was replaced. It is kept unchanged.",
+      "loadFailed": "Could not load the warranties.",
+      "state": {
+        "IN_FORCE": "In force",
+        "NOT_STARTED": "Not started yet",
+        "EXPIRED": "Expired",
+        "KM_PASSED": "Km limit passed",
+        "ENDED": "Ended"
+      }
+    },
     "lookup": {
       "example": "E.g. VH003 or LT 482 AB",
       "label": "Open a vehicle by its code or plate",
@@ -250,6 +289,9 @@
     },
     "notify": {
       "success": {
+        "warrantyRecorded": "Warranty saved",
+        "warrantyCorrected": "Warranty corrected",
+        "warrantyEnded": "Warranty ended",
         "registered": "Asset registered",
         "commissioned": "Asset put into service",
         "assigned": "Asset assigned",
@@ -1360,7 +1402,7 @@
     "VEHICLE_GROUNDED": "This vehicle is off the road right now. It must be put back on the road before it leaves.",
     "TRIP_STARTED_OFF_PLAN": "Started with a vehicle or driver other than the one planned.",
     "TRIP_STARTED_AFTER_CANCELLATION": "This activity had been cancelled, but it was started offline. It is running again.",
-    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Count the shelf and receive what is missing.",
+    "STOCK_NEGATIVE_BALANCE": "The store had fewer than that, so its balance is below zero. Receive the items that were not recorded, then count the shelf.",
     "PURCHASE_RECEIPT_OVER_ORDER": "More came than the order still expected. The extra was not added to the store.",
     "TRANSFER_DISPATCH_OVER_STOCK": "You loaded more than was approved or more than the store held on record. The extra is noted, but it did not leave the stock. Count the store.",
     "TRANSFER_ARRIVAL_OVER_DISPATCH": "More arrived than was in transit. The extra is noted, but it did not enter the stock. Count the store.",
@@ -2337,7 +2379,8 @@
       "description": "Takes {quantity} × {part} back out of the store at {total}, and cancels the invoice in Money. The receipt stays in the history.",
       "reason": "Reason",
       "otherReason": "Reason in your words",
-      "openingDescription": "Takes {quantity} × {part} back out of the store at {total}. Opening stock has no invoice in Money, so nothing changes there. The opening stock stays in the history."
+      "openingDescription": "Takes {quantity} × {part} back out of the store at {total}. Opening stock has no invoice in Money, so nothing changes there. The opening stock stays in the history.",
+      "belowBalance": "This receipt added {quantity}, and the store's stock is now {balance}. Cancelling it puts the stock at {after}. If the items did arrive, receive them again, then count the shelf."
     },
     "opening": {
       "kind": "Opening stock",
@@ -2396,6 +2439,8 @@
       "reasonText": "Say what happened",
       "reasonRequired": "The count differs from the system: choose a reason.",
       "reasonTextRequired": "Say what happened.",
+      "systemUnknown": "What the store holds is not shown yet. Wait until it appears, then save.",
+      "systemFailed": "Could not load what the store holds. Check the connection, then try again.",
       "reasons": {
         "DAMAGED": "Damaged",
         "LOST": "Lost",
@@ -2536,7 +2581,7 @@
         "RETURN": "Returns",
         "TRANSFER_OUT": "Transfers sent",
         "TRANSFER_IN": "Transfers received",
-        "ADJUSTMENT": "Counts"
+        "ADJUSTMENT": "Adjustments"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Loading movements…",
@@ -2544,7 +2589,11 @@
       "empty": "No movements yet.",
       "emptyFiltered": "No movement matches these filters.",
       "counted": "{counted} counted, {system} in the system",
-      "supplierOrder": "{order} · {supplier}"
+      "supplierOrder": "{order} · {supplier}",
+      "valueCorrected": "Value corrected",
+      "valueCorrectedWhy": "The prices of what came in and what went out no longer matched. The store's value is corrected; the quantity stays the same.",
+      "valueCorrectedBy": "The prices of what came in and what went out no longer matched. The store's value is corrected by {amount}; the quantity stays the same.",
+      "quantityUnchanged": "Quantity unchanged"
     },
     "orders": {
       "loading": "Loading purchase orders…",
@@ -3180,6 +3229,9 @@
       "unavailable": "Not available"
     },
     "event": {
+      "warranty-recorded": "{who} added a warranty{has, select, yes { from {what}} other {}}{ends, select, date { until {until}} km { until {until} or {km, number} km} other {}}",
+      "warranty-corrected": "{who} corrected the warranty{has, select, yes { from {what}} other {}}{ends, select, date { until {until}} km { until {until} or {km, number} km} other {}}",
+      "warranty-ended": "{who} ended the warranty{has, select, yes { from {what}} other {}}",
       "other": "{who} made another change",
       "activity-created": "{who} created the activity",
       "activity-planned": "{who} planned the activity",
@@ -3313,6 +3365,10 @@
       "transfer_order-discrepancy_settled": "{who} settled the missing units"
     },
     "field": {
+      "startDate": "start",
+      "endDate": "end",
+      "kmLimit": "km limit",
+      "supplierName": "supplier",
       "status": "status",
       "completeness": "completeness",
       "completenessCodes": "completeness reasons",
@@ -3582,6 +3638,7 @@
       "work_order": "Work order {number}",
       "issue": "Problem {number}",
       "stock_movement": "Stock movement {number}",
+      "vehicle_warranty": "Warranty",
       "open": "Open {name}"
     },
     "fieldValue": "{field}:",
@@ -3700,6 +3757,23 @@
     }
   },
   "commands": {
+    "record-warranty": {
+      "label": "Add a warranty",
+      "short": "Warranty",
+      "submit": "Save the warranty",
+      "submitting": "Saving…",
+      "correct": {
+        "label": "Correct the warranty",
+        "short": "Correct",
+        "submit": "Save the correction"
+      }
+    },
+    "end-warranty": {
+      "label": "End the warranty",
+      "short": "End",
+      "submit": "End the warranty",
+      "submitting": "Saving…"
+    },
     "register-asset": {
       "label": "Register an asset",
       "submit": "Register asset",
@@ -4789,7 +4863,7 @@
       "notFoundHint": "This record does not exist, is outside your branches, or is not something your role reads.",
       "retry": "Try again",
       "moreActions": "More actions",
-      "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the activity} document {Back to the document} note {Back to the note} other {Back to the readings}}",
+      "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the activity} document {Back to the document} warranty {Back to the warranty} note {Back to the note} other {Back to the readings}}",
       "workOrderTitle": "Work order {ref}",
       "workOrderEyebrow": "Work order {ref}",
       "issueTitle": "Problem {ref}",
@@ -4897,6 +4971,9 @@
       }
     },
     "actions": {
+      "add-warranty": {
+        "description": "Who covers the vehicle, and until when."
+      },
       "log-fuel": {
         "description": "Fuel paid for this vehicle, with the km.",
         "descriptionWithoutReading": "Fuel paid for this vehicle."

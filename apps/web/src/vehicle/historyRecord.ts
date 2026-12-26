@@ -17,6 +17,9 @@ export function historyRecord(subject: { entityType: string; id: string }, gates
       return gates.maintenance ? { kind: "issue", id } : null;
     case "work_order":
       return gates.maintenance ? { kind: "work_order", id } : null;
+    // The server sends these only to the roles that read warranties.
+    case "vehicle_warranty":
+      return { kind: "warranty", id };
     case "note":
       return { kind: "note", id };
     default:

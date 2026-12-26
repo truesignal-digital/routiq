@@ -17,6 +17,7 @@ import type { Paper, PaperContext, PaperSource } from "../print/paper.js";
 import type { LazyScreen } from "../shell/lazy-screen.js";
 import type { ShellSection } from "../shell/sections.js";
 import type { VehicleTab } from "../vehicle/VehicleTabsNav.js";
+import type { PanelForm } from "../vehicle/context.js";
 import type { PanelRef, VehicleActionKey } from "../vehicle/model.js";
 
 /**
@@ -87,6 +88,12 @@ export interface ModuleNavCount {
 }
 
 export type PanelKind = PanelRef["kind"];
+
+/** What the vehicle's panel gives a record a module draws; `form` is the step open on it. */
+export interface RecordViewProps {
+  id: string;
+  form: PanelForm | undefined;
+}
 
 /** What Action gives the form it opens. A form that needs no more than this can be a choice as it is. */
 export interface ActionFormProps {
@@ -177,6 +184,8 @@ export interface WebModuleManifest {
    * vehicle from the vehicle context. Lazy, like the forms.
    */
   vehicleStatus?: ComponentType | undefined;
+  /** The record in the vehicle's panel for a kind in `recordPanels`, when no core file draws it. */
+  recordViews?: Partial<Record<PanelKind, LazyScreen<RecordViewProps>>> | undefined;
   /** A card at the end of the vehicle's Details tab. It reads the vehicle from the vehicle context. */
   vehicleCard?: LazyScreen | undefined;
 }
@@ -271,6 +280,15 @@ export function moduleVehicleStatus(enabledModules: readonly ModuleCode[]): read
   );
 }
 
+/** The record a module draws in the vehicle's panel; undefined when core draws it. */
+export function moduleRecordView(kind: PanelKind): LazyScreen<RecordViewProps> | undefined {
+  for (const manifest of installed) {
+    const view = manifest.recordViews?.[kind];
+    if (view !== undefined) return view;
+  }
+  return undefined;
+}
+
 /** The Details cards of the modules that are on. */
 export function moduleVehicleCards(enabledModules: readonly ModuleCode[]): { code: ToggleableModuleCode; Card: LazyScreen }[] {
   return installed.flatMap(({ code, vehicleCard }) =>
@@ -296,10 +314,11 @@ export function modulePrintForm(key: PrintFormKey): PrintForm | undefined {
   return undefined;
 }
 
-/** Every form the Action list opens and every vehicle card, for the background fetch of their code. */
+/** Every form the Action list opens, every record a module draws and every vehicle card, for the background fetch of their code. */
 export function moduleParts(): Pick<LazyScreen, "preload">[] {
-  return installed.flatMap(({ actions, vehicleCard }) => [
+  return installed.flatMap(({ actions, recordViews, vehicleCard }) => [
     ...Object.values(actions).flatMap((opens) => ("form" in opens ? [opens.form] : [])),
+    ...Object.values(recordViews ?? {}),
     ...(vehicleCard === undefined ? [] : [vehicleCard]),
   ]);
 }

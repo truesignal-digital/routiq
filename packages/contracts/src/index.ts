@@ -117,3 +117,5 @@ export * from "./commands/purchase-receipt.js";
 export * from "./reads/purchase-orders.js";
 export * from "./commands/transfer-order.js";
 export * from "./reads/transfer-orders.js";
+export * from "./commands/warranty.js";
+export * from "./reads/warranties.js";

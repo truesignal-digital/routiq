@@ -101,6 +101,7 @@
     }
   },
   "errors": {
+    "WARRANTY_NOT_CURRENT": "Cette garantie a déjà été corrigée ou arrêtée. Ouvrez la version la plus récente.",
     "AUTH_INVALID_CREDENTIALS": "Nom d'utilisateur ou code PIN incorrect.",
     "VALIDATION_FAILED": "Veuillez vérifier les champs saisis.",
     "NETWORK_ERROR": "Connexion impossible. Vérifiez votre réseau et réessayez.",
@@ -211,6 +212,7 @@
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
     "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "countStoreChanged": "La quantité en magasin a changé pendant que vous comptiez : votre inventaire n'a pas été enregistré. Recomptez l'étagère, vérifiez le nombre, puis enregistrez.",
     "REPAIR_ALREADY_SENT_BACK": "Cette réparation est déjà renvoyée à l'atelier.",
     "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne.",
     "ENTRY_HAS_PAYMENTS": "De l'argent a déjà été remis pour cette dépense. Annulez d'abord le paiement.",
@@ -221,6 +223,43 @@
     "PAYMENT_ALREADY_CANCELLED": "Ce paiement est déjà annulé."
   },
   "assets": {
+    "warranties": {
+      "title": "Garanties",
+      "one": "Garantie",
+      "supplier": "Fournisseur",
+      "startDate": "Début de garantie",
+      "endDate": "Fin de garantie",
+      "kmLimit": "Limite en km",
+      "kmLimitHelp": "Le kilométrage au compteur où la garantie s'arrête. Laissez vide s'il n'y a pas de limite.",
+      "noKmLimit": "Pas de limite",
+      "km": "{km, number} km",
+      "note": "Ce qui est couvert",
+      "noteHelp": "Par exemple : moteur et boîte de vitesses.",
+      "files": "Papiers de la garantie",
+      "filesKept": "Sans nouveau fichier, ceux déjà joints sont gardés.",
+      "noFiles": "Aucun fichier joint.",
+      "endBeforeStart": "La fin ne peut pas être avant le début.",
+      "endReason": "Motif de l'arrêt",
+      "endedDate": "Arrêtée le",
+      "plannedEnd": "Fin prévue",
+      "endHint": "La garantie de {supplier} s'arrête aujourd'hui. Elle reste dans l'historique.",
+      "until": "Jusqu'au {date}",
+      "untilOrKm": "Jusqu'au {date} ou {km, number} km, au premier des deux",
+      "endedOn": "Arrêtée le {date}",
+      "kmUnknown": "Aucun relevé de compteur : seules les dates comptent. Relevez le compteur pour vérifier la limite en km.",
+      "kmUnknownShort": "Aucun relevé de compteur : seules les dates comptent.",
+      "kmPassed": "Le compteur a dépassé {km, number} km : cette garantie ne couvre plus le véhicule.",
+      "replaced": "Remplacée",
+      "replacedNote": "Cette version a été remplacée. Elle est gardée telle quelle.",
+      "loadFailed": "Impossible de charger les garanties.",
+      "state": {
+        "IN_FORCE": "En cours",
+        "NOT_STARTED": "Pas encore commencée",
+        "EXPIRED": "Expirée",
+        "KM_PASSED": "Limite en km dépassée",
+        "ENDED": "Arrêtée"
+      }
+    },
     "lookup": {
       "example": "Ex. : VH003 ou LT 482 AB",
       "label": "Ouvrir un véhicule par son code ou sa plaque",
@@ -250,6 +289,9 @@
     },
     "notify": {
       "success": {
+        "warrantyRecorded": "Garantie enregistrée",
+        "warrantyCorrected": "Garantie corrigée",
+        "warrantyEnded": "Garantie arrêtée",
         "registered": "Actif enregistré",
         "commissioned": "Actif mis en service",
         "assigned": "Actif affecté",
@@ -1360,7 +1402,7 @@
     "VEHICLE_GROUNDED": "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Recevez les articles qui n'ont pas été enregistrés, puis comptez l'étagère.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
     "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin.",
@@ -2337,7 +2379,8 @@
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
       "reason": "Motif",
       "otherReason": "Motif en vos mots",
-      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique."
+      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique.",
+      "belowBalance": "Cette réception a ajouté {quantity}, et le stock du magasin est maintenant de {balance}. L'annuler met ce stock à {after}. Si les articles sont bien arrivés, recevez-les de nouveau, puis comptez l'étagère."
     },
     "opening": {
       "kind": "Stock d'ouverture",
@@ -2396,6 +2439,8 @@
       "reasonText": "Dites ce qui s'est passé",
       "reasonRequired": "Le comptage diffère du système : choisissez un motif.",
       "reasonTextRequired": "Dites ce qui s'est passé.",
+      "systemUnknown": "La quantité en magasin n'est pas encore affichée. Attendez qu'elle apparaisse, puis enregistrez.",
+      "systemFailed": "Impossible de charger la quantité en magasin. Vérifiez la connexion, puis réessayez.",
       "reasons": {
         "DAMAGED": "Abîmé",
         "LOST": "Perdu",
@@ -2536,7 +2581,7 @@
         "RETURN": "Retours",
         "TRANSFER_OUT": "Transferts expédiés",
         "TRANSFER_IN": "Transferts reçus",
-        "ADJUSTMENT": "Inventaires"
+        "ADJUSTMENT": "Ajustements"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
@@ -2544,7 +2589,11 @@
       "empty": "Aucun mouvement pour l’instant.",
       "emptyFiltered": "Aucun mouvement ne correspond à ces filtres.",
       "counted": "Compté : {counted}. Dans le système : {system}",
-      "supplierOrder": "{order} · {supplier}"
+      "supplierOrder": "{order} · {supplier}",
+      "valueCorrected": "Valeur corrigée",
+      "valueCorrectedWhy": "Les articles reçus et les articles sortis n'avaient plus le même prix. La valeur du magasin est corrigée ; la quantité ne change pas.",
+      "valueCorrectedBy": "Les articles reçus et les articles sortis n'avaient plus le même prix. La valeur du magasin est corrigée de {amount} ; la quantité ne change pas.",
+      "quantityUnchanged": "Quantité inchangée"
     },
     "orders": {
       "loading": "Chargement des bons de commande…",
@@ -3180,6 +3229,9 @@
       "unavailable": "Non disponible"
     },
     "event": {
+      "warranty-recorded": "{who} a ajouté une garantie{has, select, yes { de {what}} other {}}{ends, select, date { jusqu''au {until}} km { jusqu''au {until} ou {km, number} km} other {}}",
+      "warranty-corrected": "{who} a corrigé la garantie{has, select, yes { de {what}} other {}}{ends, select, date { jusqu''au {until}} km { jusqu''au {until} ou {km, number} km} other {}}",
+      "warranty-ended": "{who} a arrêté la garantie{has, select, yes { de {what}} other {}}",
       "other": "{who} a fait une autre modification",
       "activity-created": "{who} a créé l'activité",
       "activity-planned": "{who} a planifié l'activité",
@@ -3313,6 +3365,10 @@
       "transfer_order-discrepancy_settled": "{who} a réglé les unités manquantes"
     },
     "field": {
+      "startDate": "début",
+      "endDate": "fin",
+      "kmLimit": "limite en km",
+      "supplierName": "fournisseur",
       "status": "statut",
       "completeness": "complétude",
       "completenessCodes": "motifs de complétude",
@@ -3582,6 +3638,7 @@
       "work_order": "Ordre de travail {number}",
       "issue": "Problème {number}",
       "stock_movement": "Mouvement de stock {number}",
+      "vehicle_warranty": "Garantie",
       "open": "Ouvrir {name}"
     },
     "fieldValue": "{field} :",
@@ -3700,6 +3757,23 @@
     }
   },
   "commands": {
+    "record-warranty": {
+      "label": "Ajouter une garantie",
+      "short": "Garantie",
+      "submit": "Enregistrer la garantie",
+      "submitting": "Enregistrement…",
+      "correct": {
+        "label": "Corriger la garantie",
+        "short": "Corriger",
+        "submit": "Enregistrer la correction"
+      }
+    },
+    "end-warranty": {
+      "label": "Mettre fin à la garantie",
+      "short": "Mettre fin",
+      "submit": "Mettre fin à la garantie",
+      "submitting": "Enregistrement…"
+    },
     "register-asset": {
       "label": "Enregistrer un actif",
       "submit": "Enregistrer l'actif",
@@ -4789,7 +4863,7 @@
       "notFoundHint": "Cet enregistrement n'existe pas, est hors de vos agences ou n'est pas consultable avec votre rôle.",
       "retry": "Réessayer",
       "moreActions": "Autres actions",
-      "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
+      "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} warranty {Retour à la garantie} note {Retour à la note} other {Retour aux relevés}}",
       "workOrderTitle": "Ordre de travail {ref}",
       "workOrderEyebrow": "Ordre de travail {ref}",
       "issueTitle": "Problème {ref}",
@@ -4897,6 +4971,9 @@
       }
     },
     "actions": {
+      "add-warranty": {
+        "description": "Qui couvre le véhicule, et jusqu'à quand."
+      },
       "log-fuel": {
         "description": "Le carburant payé pour ce véhicule, avec le compteur.",
         "descriptionWithoutReading": "Le carburant payé pour ce véhicule."

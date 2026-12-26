@@ -52,14 +52,23 @@ export function formatSignedCount(quantity: number): string {
 
 export const OPENS_RECEIPT: ReadonlySet<StockMovementKind> = new Set(["RECEIPT", "RECEIPT_REVERSAL"]);
 
+/** The store's value put right by a receipt, a return or a take-out: no quantity, and no count behind it. */
+export function isValueCorrection(row: Pick<StockMovementListItem, "kind" | "quantity" | "count">): boolean {
+  return row.kind === "ADJUSTMENT" && row.quantity === 0 && row.count == null;
+}
+
 /** What happened, in words. An opening receipt reads "Opening stock"; its reversal stays "Receipt cancelled". */
-export function movementTitle(row: Pick<StockMovementListItem, "kind" | "opening">, t: Translate): string {
+export function movementTitle(
+  row: Pick<StockMovementListItem, "kind" | "opening" | "quantity" | "count">,
+  t: Translate,
+): string {
+  if (isValueCorrection(row)) return t("stock.movements.valueCorrected");
   return row.opening && row.kind === "RECEIPT" ? t("stock.opening.kind") : t(`stock.movements.kinds.${row.kind}`);
 }
 
 /**
  * Why the stock changed: the transfer, the vehicle and work order of an issue,
- * the supplier and order of a receipt, or what was counted.
+ * the supplier and order of a receipt, what was counted, or a value put right.
  */
 export function whyText(row: StockMovementListItem, t: Translate): string | null {
   if (row.transferOrder !== null) return recordNumberText(t, "transfer_order", row.transferOrder.transferNumber);
@@ -74,6 +83,7 @@ export function whyText(row: StockMovementListItem, t: Translate): string | null
   // Opening stock came from no supplier: the receipt's title says "Opening
   // stock", and its reversal says where the parts it took back came from.
   if (row.opening) return row.kind === "RECEIPT_REVERSAL" ? t("stock.opening.kind") : null;
+  if (isValueCorrection(row)) return t("stock.movements.valueCorrectedWhy");
   if (row.count != null) {
     return t("stock.movements.counted", { counted: row.count.countedQuantity, system: row.count.systemQuantity });
   }
@@ -100,6 +110,7 @@ export function movementSource(row: StockMovementListItem, me: MeContext | undef
       ? { to: `/assets/${row.asset.id}/maintenance`, search: { panel: `work_order:${row.workOrder.id}` } }
       : { to: `/assets/${row.asset.id}` };
   }
+  if (isValueCorrection(row)) return undefined;
   if (row.kind === "ADJUSTMENT") {
     return canReadCounts(me?.role) ? { to: "/stock/counts", search: { status: "APPROVED" } } : undefined;
   }
@@ -113,6 +124,7 @@ function Why({ row }: { row: StockLedgerItem }) {
   const { t } = useTranslation();
   const source = movementSource(row, useMeContext());
   const text = whyText(row, t);
+  if (isValueCorrection(row)) return <span className="block max-w-72 min-w-40 whitespace-normal">{text}</span>;
   if (text === null || source === undefined) return text;
   return (
     <Link
@@ -205,7 +217,8 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
           phone: "meta",
           phoneOrder: 3,
           label: t("stock.movements.columns.why"),
-          phoneText: (row) => whyText(row, t),
+          // The phone's one line cuts a sentence, and what it cuts is that the quantity stays.
+          phoneText: (row) => (isValueCorrection(row) ? t("stock.movements.quantityUnchanged") : whyText(row, t)),
           exportValue: (row) => whyText(row, t),
         },
         cell: ({ row }) => <Why row={row.original} />,
