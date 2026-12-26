@@ -93,14 +93,26 @@ export function parseAmount(cell: Cell): Parsed<number> {
   return wholeFromText(cell.text.replace(/\s*(f\s*\.?\s*cfa|fcfa|xaf|cfa|f)\.?\s*$/i, "").replace(/^\s*(fcfa|xaf|cfa)\s*/i, ""));
 }
 
-/** A count of something else than francs, so a fraction is named without the franc. */
+const TWO_WAYS = /^\d{1,3}[.,]\d{3}$/;
+
+function withoutUnit(cell: Cell, unit: RegExp | undefined): Cell {
+  return cell.kind === "text" && unit !== undefined ? { ...cell, text: cell.text.replace(unit, "") } : cell;
+}
+
+/** A count. "2,500" could be 2.5 kg or 2 500 pieces, so it is asked. */
 export function parseWhole(cell: Cell, unit?: RegExp): Parsed<number> {
-  const parsed = parseAmount(cell.kind === "text" && unit !== undefined ? { ...cell, text: cell.text.replace(unit, "") } : cell);
+  const bare = withoutUnit(cell, unit);
+  return bare.kind === "text" && TWO_WAYS.test(bare.text.replace(SPACES, "")) ? no("AMBIGUOUS") : wholeOf(bare);
+}
+
+/** Something else than francs, so a fraction is named without the franc. */
+function wholeOf(cell: Cell): Parsed<number> {
+  const parsed = parseAmount(cell);
   return !parsed.ok && parsed.problem === "FRACTION" ? no("NOT_WHOLE") : parsed;
 }
 
 export function parseDistance(cell: Cell): Parsed<number> {
-  return parseWhole(cell, /\s*(kms?|kilom[eè]tres?)\.?\s*$/i);
+  return wholeOf(withoutUnit(cell, /\s*(kms?|kilom[eè]tres?)\.?\s*$/i));
 }
 
 /** A number that may have decimals. "1.500" could be 1.5 or 1 500, so it is asked. */
@@ -110,7 +122,7 @@ export function parseDecimal(cell: Cell): Parsed<number> {
   if (cell.kind === "number") return cell.number < 0 ? no("NEGATIVE") : ok(cell.number);
   if (cell.kind !== "text") return no("UNREADABLE");
   const compact = cell.text.replace(SPACES, "");
-  if (/^\d{1,3}[.,]\d{3}$/.test(compact)) return no("AMBIGUOUS");
+  if (TWO_WAYS.test(compact)) return no("AMBIGUOUS");
   if (!/^\d+([.,]\d+)?$/.test(compact)) return no("UNREADABLE");
   return ok(Number(compact.replace(",", ".")));
 }

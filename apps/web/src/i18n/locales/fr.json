@@ -112,6 +112,7 @@
     "IMPORT_ALREADY_RUNNING": "Une importation est déjà en cours dans votre entreprise. Attendez qu'elle se termine.",
     "IMPORT_ALREADY_CONFIRMED": "Cette importation a déjà été confirmée.",
     "IMPORT_ROW_SAVED": "Cette ligne est déjà enregistrée dans ROUTIQ. Corrigez-la sur sa propre fiche.",
+    "STOCK_ALREADY_IN_STORE": "Ce magasin contient déjà cet article. La ligne n'y a pas été ajoutée.",
     "IMPORT_ROW_FAILED": "Cette ligne n'a pas pu être enregistrée. Reprenez l'importation pour réessayer.",
     "IMPORT_RECEIPT_MISSING": "Cette ligne n'a pas pu être vérifiée. Contactez votre administrateur.",
     "IMPORT_NOT_FOUND": "Cette importation n'existe plus.",

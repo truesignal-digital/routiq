@@ -513,6 +513,26 @@ describe("a stock list of two stores", () => {
     expect(await screen.findByRole("heading", { name: "Line 7 (Magasin Yaoundé)" })).toBeTruthy();
   });
 
+  it("names the sheet of two columns with one heading, in the questions and in what was chosen", async () => {
+    const ask = (sheet: number, answer?: string) => ({
+      code: `fill-down.${sheet}.1`,
+      type: "choice" as const,
+      options: [{ code: "COPY" }, { code: "LEAVE_EMPTY" }],
+      rows: 3,
+      heading: "Famille",
+      ...(answer === undefined ? {} : { answer }),
+    });
+    resetSearch({ step: "questions" });
+    show(stock({ questions: [ask(0), ask(1)] }));
+    expect(await screen.findByText(/“Famille \(Magasin Douala\)”/)).toBeTruthy();
+    expect(screen.getByText(/“Famille \(Magasin Yaoundé\)”/)).toBeTruthy();
+    cleanup();
+    resetSearch({ step: "check" });
+    show(stock({ questions: [ask(0, "COPY"), ask(1, "COPY")] }));
+    expect(await screen.findByText(/Famille \(Magasin Douala\)/)).toBeTruthy();
+    expect(screen.getByText(/Famille \(Magasin Yaoundé\)/)).toBeTruthy();
+  });
+
   it("compares what an answer added, and says each column left behind once", async () => {
     resetSearch({ step: "check" });
     const left = { index: 2, heading: "Réf.", field: null, sure: true, examples: ["FH-01"] };

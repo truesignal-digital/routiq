@@ -4,13 +4,22 @@ import {
   type RecordOpeningStockPayload,
 } from "@routiq/contracts";
 import { receiveStock } from "@routiq/domain";
-import { and, eq } from "drizzle-orm";
-import { inventoryItems, stockMovements } from "../db/schema.js";
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import { inventoryItems, stockLocations, stockMovements } from "../db/schema.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
 import { appendAuditEvent, CommandError, registerCommand, type CommandDefinition } from "./dispatcher.js";
 import { nextStockMovementNumber } from "./numbering.js";
 import { ensureDefaultStockLocation } from "./stock-locations.js";
 import { bucketOf, bucketState, lockBucket, movementState, saveBucket, valuate } from "./stock-receipts.js";
+
+/** What a store received and kept: a receipt taken back leaves the store as if it never came. */
+export function stillInStore(workspaceId: string): SQL | undefined {
+  return and(
+    eq(stockMovements.workspaceId, workspaceId),
+    sql`${stockMovements.reversesMovementId} is null`,
+    sql`not exists (select 1 from ${stockMovements} back where back.workspace_id = ${stockMovements.workspaceId} and back.reverses_movement_id = ${stockMovements.id})`,
+  );
+}
 
 /**
  * `record-opening-stock.v1` (docs/specs/stock.md, owner decision 2026-12-15
@@ -51,6 +60,16 @@ const recordOpeningStockCommand: CommandDefinition<RecordOpeningStockPayload> = 
     const totalMinor = payload.quantity * payload.unitPriceMinor;
 
     const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
+    // An import was confirmed before this row is saved (ADR-0021). The bucket's lock makes a receipt that came first visible here.
+    if (envelope.origin === "CSV_IMPORT") {
+      const [held] = await tx
+        .select({ id: stockMovements.id })
+        .from(stockMovements)
+        .innerJoin(stockLocations, and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)))
+        .where(and(stillInStore(ctx.workspaceId), eq(stockMovements.itemId, item.id), eq(stockLocations.branchId, branch.id)))
+        .limit(1);
+      if (held !== undefined) throw new CommandError(409, "STOCK_ALREADY_IN_STORE");
+    }
     const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
     const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
 

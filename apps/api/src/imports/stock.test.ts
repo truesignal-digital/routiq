@@ -136,7 +136,7 @@ describe("a stock list of two stores", () => {
 });
 
 describe("stock that is already in ROUTIQ", () => {
-  const items = [{ id: "a", name: "Filtre à huile", unit: "PIECE" }, { id: "b", name: "Graisse", unit: "LITRE" }];
+  const items = [{ id: "a", name: "Filtre à huile", unit: "PIECE", category: null, minimumQuantity: null }, { id: "b", name: "Graisse", unit: "LITRE", category: null, minimumQuantity: null }];
 
   it("leaves out a line whose store already holds the item, and keeps the other store's", () => {
     const { line } = run(FILE, { answers: ANSWERS, known: { items, held: new Map([["a|DLA", 40]]) } });
@@ -151,7 +151,25 @@ describe("stock that is already in ROUTIQ", () => {
   });
 });
 
+describe("what the item in ROUTIQ keeps", () => {
+  const categories = [{ code: "FILTERS", labelFr: "Filtres", labelEn: "Filters" }];
+  const item = { id: "a", name: "Filtre à huile", unit: "PIECE", category: "OTHER", minimumQuantity: null };
+
+  it("says it beside a line that adds to a new store, and beside one already there", () => {
+    const change: SampleSetup["change"] = ({ line }) => (line === 3 || line === 5 ? { corrections: { category: "FILTERS" } } : {});
+    const { line } = run(FILE, { answers: ANSWERS, change, known: { categories, items: [item], held: new Map([["a|DLA", null]]) } });
+    const kept = [{ code: "RECORD_SAYS", field: "category", value: "OTHER" }];
+    expect(line(5, DOUALA)).toMatchObject({ state: "EXISTING", notes: kept });
+    expect(line(3, YAOUNDE)).toMatchObject({ state: "READY", notes: kept });
+  });
+});
+
 describe("the cells of a stock list", () => {
+  it("does not guess whether 2,500 is thousands or decimals", () => {
+    const { line } = run(FILE, { answers: ANSWERS, change: ({ sheet, line }) => (sheet === YAOUNDE && line === 3 ? { corrections: { quantity: "2,500" } } : {}) });
+    expect(line(3, YAOUNDE)?.issues).toEqual([{ field: "quantity", code: "AMBIGUOUS" }]);
+  });
+
   it("opens an item without stock when its quantity is 0", () => {
     const result = run(FILE, { answers: ANSWERS, change: ({ sheet, line }) => (sheet === DOUALA && line === 5 ? { corrections: { quantity: "0" } } : {}) });
     expect(result.line(5, DOUALA)).toMatchObject({ values: { quantity: 0, value: 0 } });

@@ -1,5 +1,6 @@
 import { inventoryItemNameKey, INVENTORY_UNITS, OPENING_STOCK_REASON, STOCK_QUANTITY_MAX, type InventoryUnit } from "@routiq/contracts";
 import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
+import { stillInStore } from "../commands/opening-stock.js";
 import { branches, categories, commands, importRows, inventoryItems, stockLocations, stockMovements } from "../db/schema.js";
 import {
   registerImportKind,
@@ -18,7 +19,7 @@ export interface StockRefs {
   branches: readonly ImportChoice[];
   onlyBranch: string | undefined;
   categories: readonly ImportChoice[];
-  items: readonly { id: string; name: string; unit: string }[];
+  items: readonly { id: string; name: string; unit: string; category: string | null; minimumQuantity: number | null }[];
   /** By `item id|branch code`, every store that already had something of the item, and the quantity it opened with, if it did. */
   held: ReadonlyMap<string, number | null>;
 }
@@ -144,10 +145,10 @@ export const stockKind: ImportKind<StockRefs> = {
       .where(and(eq(categories.workspaceId, auth.workspaceId), eq(categories.kind, "PART_CATEGORY"), eq(categories.active, true)))
       .orderBy(asc(categories.code));
     const items = await tx
-      .select({ id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit })
+      .select({ id: inventoryItems.id, name: inventoryItems.name, unit: inventoryItems.unit, category: categories.code, minimumQuantity: inventoryItems.minimumQuantity })
       .from(inventoryItems)
+      .leftJoin(categories, and(eq(categories.workspaceId, inventoryItems.workspaceId), eq(categories.id, inventoryItems.categoryId)))
       .where(eq(inventoryItems.workspaceId, auth.workspaceId));
-    // A receipt taken back leaves the store as if it never came.
     const held = await tx
       .select({
         itemId: stockMovements.itemId,
@@ -157,13 +158,7 @@ export const stockKind: ImportKind<StockRefs> = {
       .from(stockMovements)
       .innerJoin(stockLocations, and(eq(stockLocations.workspaceId, stockMovements.workspaceId), eq(stockLocations.id, stockMovements.locationId)))
       .innerJoin(branches, and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)))
-      .where(
-        and(
-          eq(stockMovements.workspaceId, auth.workspaceId),
-          sql`${stockMovements.reversesMovementId} is null`,
-          sql`not exists (select 1 from ${stockMovements} back where back.workspace_id = ${stockMovements.workspaceId} and back.reverses_movement_id = ${stockMovements.id})`,
-        ),
-      )
+      .where(stillInStore(auth.workspaceId))
       .groupBy(stockMovements.itemId, branches.code);
     return {
       branches: allowed.map((branch) => ({ code: branch.code, labelFr: branch.name, labelEn: branch.name })),
@@ -238,12 +233,15 @@ export const stockKind: ImportKind<StockRefs> = {
     const item = itemNamed(refs, itemKey(values));
     if (item === undefined) return undefined;
     const opened = refs.held.get(`${item.id}|${values["branch"]}`);
+    const kept = (["category", "minimumQuantity"] as const).flatMap((field) =>
+      values[field] === undefined || values[field] === item[field] ? [] : [{ field, ...(item[field] === null ? {} : { value: item[field] }) }],
+    );
     if (values["quantity"] === 0 || opened !== undefined) {
       const quantity = values["quantity"];
-      const differs = typeof opened === "number" && quantity !== undefined && opened !== quantity;
-      return { recordId: item.id, ...(differs ? { differs: [{ field: "quantity", value: opened }] } : {}) };
+      const count = typeof opened === "number" && quantity !== undefined && opened !== quantity ? [{ field: "quantity", value: opened }] : [];
+      return { recordId: item.id, differs: [...count, ...kept] };
     }
-    return values["unit"] !== undefined && values["unit"] !== item.unit ? { field: "unit", code: "DIFFERS_FROM_RECORD" } : undefined;
+    return values["unit"] !== undefined && values["unit"] !== item.unit ? { field: "unit", code: "DIFFERS_FROM_RECORD" } : { differs: kept };
   },
 
   shared(values) {

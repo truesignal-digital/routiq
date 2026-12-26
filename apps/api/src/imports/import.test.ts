@@ -618,6 +618,24 @@ describe("importing vehicles", () => {
       expect(await movements()).toHaveLength(before.length);
     });
 
+    it("does not add to a store that received the part after the confirmation", async () => {
+      await setModule(ctx.db, workspaceId, "INVENTORY", true);
+      const itemId = randomUUID();
+      await ok(send("create-inventory-item", { id: itemId, name: "Filtre à huile", unit: "PIECE" }));
+      const lines = ["Désignation;Agence;Quantité;Unité;Prix unitaire", "Filtre à huile;Bafoussam;10;pièce;5000", "Filtre à huile;Yaoundé;4;pièce;5000"];
+      const { importId, response } = await start("stock.csv", Buffer.from(lines.join("\n")), director, workspaceId, "STOCK");
+      expect(response.statusCode, response.body).toBe(200);
+      await answerAll(importId, COUNTED);
+      expect((await read(importId)).counts).toMatchObject({ ready: 2 });
+      await ok(confirm(importId));
+      const byHand = { movementId: randomUUID(), itemId, branchCode: "BFS", quantity: 10, unitPriceMinor: 5000, economicDate: "2026-11-30" };
+      await ok(send("record-opening-stock", byHand));
+      await runAll();
+      expect((await movements()).map((movement) => movement.quantity).sort()).toEqual([10, 4]);
+      expect((await read(importId)).run).toMatchObject({ state: "FINISHED", done: 1, refused: 1 });
+      expect((await rows(importId)).find((row) => row.line === 2)).toMatchObject({ state: "EXISTING", failure: "STOCK_ALREADY_IN_STORE" });
+    });
+
     it("says that Stock is off before it reads the file", async () => {
       const { response, body } = await startKind("STOCK", STOCK);
       expect([response.statusCode, body.error.code]).toEqual([403, "MODULE_DISABLED"]);

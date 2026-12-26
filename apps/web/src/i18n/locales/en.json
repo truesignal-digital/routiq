@@ -112,6 +112,7 @@
     "IMPORT_ALREADY_RUNNING": "An import is already running in your company. Wait until it has finished.",
     "IMPORT_ALREADY_CONFIRMED": "This import was already confirmed.",
     "IMPORT_ROW_SAVED": "This row is already saved in ROUTIQ. Correct it on its own page.",
+    "STOCK_ALREADY_IN_STORE": "This store already holds this item. The row was not added to it.",
     "IMPORT_ROW_FAILED": "This row could not be saved. Continue the import to try again.",
     "IMPORT_RECEIPT_MISSING": "This row could not be verified. Contact your administrator.",
     "IMPORT_NOT_FOUND": "This import no longer exists.",

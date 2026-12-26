@@ -8,6 +8,8 @@ import type { ImportField, ImportQuestion } from "./useImports.js";
 export interface ImportWords {
   field: (code: string) => string;
   value: (code: string, value: string | number) => string;
+  /** The column or sheet a question is about, with its sheet as soon as the import reads two. */
+  heading: (question: ImportQuestion) => string;
   question: (question: ImportQuestion) => { title: string; help: string | undefined };
   option: (question: ImportQuestion, code: string) => string;
   problem: (code: string, field?: string) => string;
@@ -65,9 +67,13 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     return i18n.exists(`imports.problems.${code}`) ? t(`imports.problems.${code}`) : t("imports.problems.other", { code });
   };
 
-  const withSheet = (numbers: string, sheet: number) => {
+  const withSheet = (text: string, sheet: number) => {
     const name = read.length > 1 ? read.find((one) => one.position === sheet)?.name : undefined;
-    return name === undefined ? numbers : `${numbers} (${name})`;
+    return name === undefined ? text : `${text} (${name})`;
+  };
+  const heading: ImportWords["heading"] = ({ code, heading: about = "" }) => {
+    const [name = code, sheet] = code.split(".");
+    return SHARED_QUESTIONS.has(name) && sheet !== undefined ? withSheet(about, Number(sheet)) : about;
   };
   const line: ImportWords["line"] = (place) => withSheet(String(place.line), place.sheet);
 
@@ -94,9 +100,10 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     asWritten,
     field,
     value,
+    heading,
     question: (question) => {
       const key = questionKey(question.code);
-      const values = { rows: question.rows, heading: question.heading ?? "" };
+      const values = { rows: question.rows, heading: heading(question) };
       return { title: t(`${key}.title`, values), help: i18n.exists(`${key}.help`) ? t(`${key}.help`, values) : undefined };
     },
     option: (question, code) =>

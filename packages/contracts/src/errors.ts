@@ -392,6 +392,11 @@ export const COMMAND_ERROR_CODES = [
   "IMPORT_ALREADY_CONFIRMED",
   /** Correcting a row that is already a record. The record itself is where it is corrected now. */
   "IMPORT_ROW_SAVED",
+  /**
+   * An imported opening stock whose store received the part between the
+   * confirmation and the save. Adding both would count the shelf twice.
+   */
+  "STOCK_ALREADY_IN_STORE",
 ] as const;
 
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];

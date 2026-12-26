@@ -1,5 +1,5 @@
 import type { Cell, SheetRow } from "./file/cell.js";
-import type { ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
+import type { AddsToRecord, ExistingRecord, FieldValues, ImportField, ImportKind, ImportQuestion, KindContext, RowIssue, RowPlace } from "./kind.js";
 import { datesAbove, notARecord, type LeftOutReason, type SheetColumn } from "./layout.js";
 import { amountInFile, LINES_NAMED, totalOf, type CellAmount, type FieldTotal } from "./totals.js";
 import {
@@ -98,7 +98,7 @@ interface Draft {
   values: FieldValues;
   issues: RowIssue[];
   /** The record that is already there, or what stands in the way of a new one. */
-  existing: ExistingRecord | RowIssue | undefined;
+  existing: ExistingRecord | AddsToRecord | RowIssue | undefined;
   notes: RowNote[];
   row?: EvaluatedRow;
 }
@@ -378,7 +378,7 @@ function notesOn(row: EvaluatedRowInput, known: readonly KnownColumn[], values: 
       if (own !== undefined && values[field.code] !== undefined && own !== values[field.code]) notes.push({ code: "FILE_SAYS", field: field.code, value: own });
     }
   }
-  if (isExisting(existing)) notes.push(...(existing.differs ?? []).map((differs) => ({ code: "RECORD_SAYS" as const, ...differs })));
+  if (existing !== undefined && "differs" in existing) notes.push(...(existing.differs ?? []).map((differs) => ({ code: "RECORD_SAYS" as const, ...differs })));
   return notes;
 }
 
@@ -586,7 +586,7 @@ function settle(draft: Draft, refusal: Refusal | undefined): EvaluatedRow {
   if (isExisting(existing)) {
     return { ...base, state: "EXISTING", existingId: existing.recordId, issues: [] };
   }
-  const issues = existing === undefined ? [...draft.issues] : [...draft.issues, existing];
+  const issues = existing !== undefined && "code" in existing ? [...draft.issues, existing] : [...draft.issues];
   if (issues.length === 0 && refusal !== undefined) issues.push({ code: refusal });
   return { ...base, state: issues.length > 0 ? "TO_FIX" : "READY", issues };
 }
