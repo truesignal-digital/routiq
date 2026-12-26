@@ -17,6 +17,8 @@ const NO_LOADER: Record<string, string> = {
   "/app/assets/$assetId/details": "reads only the vehicle, which its parent loads",
   "/app/more": "redirects to Home before it loads (#316)",
   "/app/finance/approvals": "redirects to the Money page's waiting view before it loads (#314)",
+  "/app/forms": "reads nothing: the modules on and the member's role decide what it lists (#942)",
+  "/app/forms/$form": "the list belongs to the form's module, which the router may not import, and starts its own reads (#942)",
   "/app/my-settings": "reads only the member and branches, which the shell loads",
   "/app/activities/$activityId": "not yet: #504",
   "/app/activities/record": "not yet: #504",
