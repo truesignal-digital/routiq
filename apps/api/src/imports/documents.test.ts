@@ -79,6 +79,7 @@ describe("a list with one vehicle on each line", () => {
     const { line, context } = run(BY_VEHICLE, { papers });
     expect(line(2)).toMatchObject({ state: "READY", notes: [] });
     expect(documentKind.plan(line(2)?.values ?? {}, RECORD, context).map(({ payload }) => payload["documentTypeCode"])).toEqual(["VISITE_TECHNIQUE", "CARTE_GRISE"]);
+    expect(documentKind.groupsOf?.(line(2)?.values ?? {}, context.refs)).toEqual([{ documentType: "VISITE_TECHNIQUE" }, { documentType: "CARTE_GRISE" }]);
   });
 });
 
@@ -99,9 +100,28 @@ describe("a paper ROUTIQ already has", () => {
     expect(first({ expiresAt: "2028-01-31" }).line(4)?.issues).toEqual([{ field: "expiresAt", code: "OLDER_THAN_RECORD" }]);
   });
 
+  it("is replaced with a word to the person when it has no expiry date itself", () => {
+    const { line, context } = first({ number: "AS-2025-0001" });
+    expect(line(4)).toMatchObject({ state: "READY", notes: [{ code: "RECORD_SAYS", field: "expiresAt" }] });
+    expect(line(4)?.notes[0]).not.toHaveProperty("value");
+    expect(documentKind.plan(line(4)?.values ?? {}, RECORD, context)[0]?.payload).toMatchObject({ supersedesDocumentId: "a" });
+  });
+
+  it.each([null, "2026-01-31"])("is told apart by the number of a registration card, which never expires (%s in ROUTIQ)", (expiresAt) => {
+    const { line, context } = first({ type: "CARTE_GRISE", number: "CG-11111", expiresAt });
+    expect(line(6)).toMatchObject({ state: "READY", notes: [expiresAt === null ? { field: "documentNumber" } : { field: "expiresAt", value: expiresAt }] });
+    expect(documentKind.plan(line(6)?.values ?? {}, RECORD, context)[0]?.payload).toMatchObject({ supersedesDocumentId: "a" });
+  });
+
+  const typed = (values: Record<string, string>, paper: Partial<Saved>) =>
+    documentKind.existing({ vehicle: "LT 318 EF", documentType: "INSURANCE", ...values }, { fleet, types, papers: [saved(paper)] }, undefined);
+
   it("is a question when the row has no date to tell them apart", () => {
-    const { line } = first({ type: "CARTE_GRISE", number: "CG-11111" });
-    expect(line(6)?.issues).toEqual([{ field: "expiresAt", code: "DIFFERS_FROM_RECORD" }]);
+    expect(typed({ documentNumber: "B" }, { number: "A", expiresAt: "2026-01-31" })).toEqual({ field: "expiresAt", code: "DIFFERS_FROM_RECORD" });
+  });
+
+  it("is not contradicted by a row that only names it", () => {
+    expect(typed({}, { number: "A", expiresAt: "2026-01-31" })).toEqual({ recordId: "a" });
   });
 
   it("only counts the last of a chain of renewals", () => {

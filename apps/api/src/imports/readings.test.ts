@@ -42,6 +42,7 @@ describe("odometer readings", () => {
   it.each([
     ["higher before", { id: "a", day: "2026-01-10", value: 125000 }, [{ code: "RECORD_SAYS", field: "value", value: 125000 }]],
     ["lower after", { id: "a", day: "2026-01-20", value: 90000 }, [{ code: "RECORD_SAYS", field: "value", value: 90000 }]],
+    ["another one of the same day", { id: "a", day: "2026-01-17", value: 122000 }, [{ code: "RECORD_SAYS", field: "value", value: 122000 }]],
     ["lower before", { id: "a", day: "2026-01-10", value: 90000 }, []],
   ])("warns about a reading that is %s, and still takes the row", (_what, known, notes) => {
     expect(run(WORKBOOK, { known: [known] }).line(4, FUEL)).toMatchObject({ state: "READY", notes });

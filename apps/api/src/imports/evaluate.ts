@@ -522,7 +522,7 @@ function settleRepeats<Refs>(drafts: readonly Draft[], kind: ImportKind<Refs>, s
   const firsts = new Map<string, Draft>();
   for (const draft of drafts) {
     const keys = kind.keys(draft.values);
-    const first = keys.map((key) => firsts.get(key)).find((candidate) => candidate !== undefined);
+    const first = keys.map((key) => firsts.get(key)).find((candidate) => candidate !== undefined && kind.distinct?.(candidate.values, draft.values) !== true);
     if (first === undefined) {
       for (const key of keys) firsts.set(key, draft);
       continue;

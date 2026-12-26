@@ -158,9 +158,16 @@ export const peopleKind: ImportKind<PeopleRefs> = {
   keys(values) {
     const name = nameKey(text(values, "displayName"));
     const [code, branch, phone] = [text(values, "personCode"), text(values, "branch"), text(values, "phone")];
-    if (code !== undefined) return [`code:${plain(code)}`];
-    if (name === "") return [];
-    return [...(branch === undefined ? [] : [`branch:${name}|${branch}`]), ...(phone === undefined ? [] : [`phone:${name}|${phone}`])];
+    return [
+      ...(code === undefined ? [] : [`code:${plain(code)}`]),
+      ...(name === "" || phone === undefined ? [] : [`phone:${name}|${phone}`]),
+      ...(name === "" || branch === undefined ? [] : [`branch:${name}|${branch}`]),
+    ];
+  },
+
+  distinct(one, other) {
+    const [left, right] = [text(one, "personCode"), text(other, "personCode")];
+    return left !== undefined && right !== undefined && plain(left) !== plain(right);
   },
 
   existing(values, refs, ownRecordId) {
@@ -179,8 +186,10 @@ export const peopleKind: ImportKind<PeopleRefs> = {
       alike.find((person) => phone !== undefined && phoneOf(person) === phone) ??
       alike.find((person) => person.branch === branch && (phone === undefined || person.phone === null));
     if (same !== undefined) return { recordId: same.id, differs: apart(same) };
-    // Two people may share a name. Only the person who wrote the file can tell.
-    return alike.some((person) => person.branch === branch) ? { field: "displayName", code: "SAME_NAME" } : undefined;
+    const namesake = alike.find((person) => person.branch === branch);
+    if (namesake === undefined) return undefined;
+    // Two people may share a name. Only the person who wrote the file can tell, and a staff number tells.
+    return code === undefined ? { field: "displayName", code: "SAME_NAME" } : { differs: [{ field: "displayName", value: namesake.name }] };
 
     function apart(person: (typeof others)[number]) {
       // What another branch wrote about someone stays with that branch.

@@ -87,7 +87,8 @@ export const readingKind: ImportKind<ReadingRefs> = {
     const same = known.find((reading) => reading.day === day && reading.value === value);
     if (same !== undefined) return { recordId: same.id };
     // A distance that goes down makes the kilometres driven unknown. Said here, and never a reason to refuse the reading.
-    const against = known.find((reading) => (reading.day <= day && reading.value > value) || (reading.day > day && reading.value < value));
+    // A file has no hour, so nothing says which of two readings of one day came first.
+    const against = known.find((reading) => reading.day === day || (reading.day < day ? reading.value > value : reading.value < value));
     return { differs: against === undefined ? [] : [{ field: "value", value: against.value }] };
   },
 

@@ -164,6 +164,8 @@ export interface ImportKind<Refs = unknown> {
   complete(values: FieldValues, context: KindContext<Refs>, row: RowInFile): { values: FieldValues; issues: RowIssue[] };
   /** Two rows with one key in common are the same record. */
   keys(values: FieldValues): readonly string[];
+  /** Two rows that share a key and still say they are two records, such as namesakes with a staff number each. */
+  distinct?(one: FieldValues, other: FieldValues): boolean;
   /** The record that is already in ROUTIQ, or what stands in the way of a new one. */
   existing(values: FieldValues, refs: Refs, ownRecordId: string | undefined): ExistingRecord | AddsToRecord | RowIssue | undefined;
   shared?(values: FieldValues): SharedRecord | undefined;
@@ -176,7 +178,7 @@ export interface ImportKind<Refs = unknown> {
   /** Fields the check screen counts the new records by. */
   groupBy: readonly string[];
   /** For a row that becomes several records: one group each, in place of `groupBy`. */
-  groupsOf?(values: FieldValues): readonly Record<string, string>[];
+  groupsOf?(values: FieldValues, refs: Refs): readonly Record<string, string>[];
   /** Counted from the records themselves, never from what the runner says it did. */
   saved(tx: TenantTx, workspaceId: string, importId: string): Promise<{ records: number; totals: Record<string, number> }>;
 }

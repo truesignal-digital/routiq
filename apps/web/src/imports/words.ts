@@ -87,8 +87,10 @@ export function useImportWords({ kind, fields, sheets }: Pick<ImportResponse, "k
     return t("imports.rows.lines", { rows: some.rows, lines: some.rows > some.lines.length ? t("imports.rows.more", { lines: first }) : first });
   };
 
+  const recordSays = (about: string, empty: boolean) =>
+    [`${own}.saysOf.${about}`, `${own}.${empty ? "saysEmpty" : "says"}`].find((key) => i18n.exists(key)) ?? `imports.notes.${empty ? "RECORD_EMPTY" : "RECORD_SAYS"}`;
   const note: ImportWords["note"] = ({ code, field: about = "", heading = "", value: other }) =>
-    t(code === "RECORD_SAYS" && i18n.exists(`${own}.says`) ? `${own}.says` : `imports.notes.${code === "RECORD_SAYS" && other === undefined ? "RECORD_EMPTY" : code}`, {
+    t(code === "RECORD_SAYS" ? recordSays(about, other === undefined) : `imports.notes.${code}`, {
       field: about === "" ? "" : field(about),
       heading,
       value: other === undefined ? "" : value(about, other),

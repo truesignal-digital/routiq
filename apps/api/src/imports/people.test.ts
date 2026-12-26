@@ -89,6 +89,25 @@ describe("a staff list", () => {
     expect(at({ displayName: "Zéphyrin Baobab", personCode: "M-13", branch: "DLA" }, person({ code: "M-12" }))).toBeUndefined();
   });
 
+  it("takes a namesake once a staff number says it is someone else, and says so", () => {
+    const at = (values: Record<string, string>) =>
+      peopleKind.existing({ displayName: "Zéphyrin Baobab", phone: "600 00 02 00", branch: "DLA", ...values }, { branches: BRANCHES, onlyBranch: undefined, existing: [person({ phone: "699 00 00 00" })] }, undefined);
+    expect(at({})).toEqual({ field: "displayName", code: "SAME_NAME" });
+    expect(at({ personCode: "M-13" })).toEqual({ differs: [{ field: "displayName", value: "Zéphyrin Baobab" }] });
+  });
+
+  it("sees one person in two rows when only one has a staff number, and two people when each has their own", () => {
+    const second = (codes: [string | null, string | null]) =>
+      run(WORKBOOK, {
+        answers: { "branch.2": "DLA", "defaultRole.2": "DRIVER" },
+        change: (row) =>
+          row.sheet === 2 && row.line <= 3 ? { corrections: { displayName: "Zéphyrin Baobab", firstName: null, phone: null, personCode: codes[row.line - 2] ?? null } } : {},
+      }).line(3, 2);
+    expect(second(["M-1", null])).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: { line: 2 } }] });
+    expect(second([null, "M-1"])).toMatchObject({ state: "TO_FIX", issues: [{ code: "REPEAT_DIFFERS", other: { line: 2 } }] });
+    expect(second(["M-1", "M-2"])).toMatchObject({ state: "READY" });
+  });
+
   it("plans what register-person takes", () => {
     const { rows, context } = run(FILE, { answers: ANSWERS, change: guards });
     for (const row of rows.filter((candidate) => candidate.state === "READY")) {

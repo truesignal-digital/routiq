@@ -16,6 +16,8 @@ export interface LoadedImport {
   sheets: readonly (typeof importSheets.$inferSelect)[];
   rows: readonly (typeof importRows.$inferSelect)[];
   kind: ImportKind;
+  /** What the kind read of the company's own records. */
+  refs: unknown;
   fields: readonly ImportField[];
   evaluation: Evaluation;
   /** What each ready row becomes, by row id. */
@@ -109,6 +111,7 @@ export async function loadImport(
     sheets,
     rows,
     kind,
+    refs,
     fields: kind.fields(refs),
     evaluation,
     plans: planned.plans,

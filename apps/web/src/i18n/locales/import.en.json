@@ -364,7 +364,7 @@
           "VEHICLE_GONE": "this vehicle has left the fleet",
           "REPEAT_DIFFERS": "Same vehicle and same day as line {line}, with other km"
         },
-        "says": "ROUTIQ already has {value} on another date. One of the two readings needs checking",
+        "says": "ROUTIQ already has a reading of {value} that does not fit with this one. One of the two needs checking",
         "records": "Readings",
         "differing": "{count, plural, one {# reading contradicts a reading already in ROUTIQ. It will be saved} other {# readings contradict a reading already in ROUTIQ. They will be saved}}: the remark is in Rows."
       },
@@ -398,6 +398,7 @@
           "DIFFERS_FROM_RECORD": "ROUTIQ already has this document with another number. Add the expiry date of the new one"
         },
         "says": "{field}: replaces the document in ROUTIQ, which expires on {value}",
+        "saysEmpty": "{field}: replaces the document in ROUTIQ, which has no expiry date",
         "records": "Rows",
         "differing": "{count, plural, one {# row replaces a document already in ROUTIQ. The old one stays in the history} other {# rows replace a document already in ROUTIQ. The old ones stay in the history}}."
       },
@@ -441,7 +442,11 @@
           "SAME_NAME": "someone in this branch already has this name. Add a staff number, or leave the row out if it is the same person",
           "TAKEN": "someone else already has this staff number"
         },
-        "records": "People"
+        "saysOf": {
+          "displayName": "ROUTIQ already has someone called {value} in this branch, without a staff number and with another phone. Check that it is not the same person"
+        },
+        "records": "People",
+        "differing": "{count, plural, one {# person has the name of someone already in ROUTIQ. They will be created separately} other {# people have the name of someone already in ROUTIQ. They will be created separately}}: the remark is in Rows."
       },
       "SUPPLIERS": {
         "title": "Suppliers",

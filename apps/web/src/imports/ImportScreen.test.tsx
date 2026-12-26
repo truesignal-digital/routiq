@@ -631,7 +631,7 @@ describe("people, km readings and vehicle documents", () => {
     expect((await screen.findAllByText(/Same vehicle and same day as line 4, with other km/)).length).toBeGreaterThan(0);
     cleanup();
     show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000 }] })] });
-    expect((await screen.findAllByText(/ROUTIQ already has 91,000 km on another date/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91,000 km that does not fit with this one/)).length).toBeGreaterThan(0);
   });
 
   it("says before anything is saved that rows contradict or replace what is there", async () => {
@@ -657,5 +657,15 @@ describe("people, km readings and vehicle documents", () => {
     });
     show(papers, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "expiresAt.INSURANCE", value: "2026-12-31" }] })] });
     expect((await screen.findAllByText(/^Insurance \(valid until\): replaces the document in ROUTIQ, which expires on /)).length).toBeGreaterThan(0);
+    cleanup();
+    show(papers, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "expiresAt.INSURANCE" }] })] });
+    expect((await screen.findAllByText("Insurance (valid until): replaces the document in ROUTIQ, which has no expiry date")).length).toBeGreaterThan(0);
+  });
+
+  it("names the person already in ROUTIQ who has the same name", async () => {
+    resetSearch({ step: "rows" });
+    const people = openImport({ kind: "PEOPLE", totals: [], questions: [], groups: [], fields: [{ code: "displayName", type: "text", required: true }] });
+    show(people, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "displayName", value: "Zéphyrin Baobab" }] })] });
+    expect((await screen.findAllByText(/^ROUTIQ already has someone called Zéphyrin Baobab in this branch/)).length).toBeGreaterThan(0);
   });
 });

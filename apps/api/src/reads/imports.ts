@@ -256,11 +256,11 @@ function problems({ evaluation, fields }: LoadedImport): ImportResponse["problem
   return [...found.values()].sort((left, right) => right.rows - left.rows);
 }
 
-function groups({ evaluation, kind }: LoadedImport): ImportResponse["groups"] {
+function groups({ evaluation, kind, refs }: LoadedImport): ImportResponse["groups"] {
   const counted = new Map<string, ImportResponse["groups"][number]>();
   for (const row of evaluation.rows) {
     if (row.state !== "READY") continue;
-    for (const values of kind.groupsOf?.(row.values) ?? [Object.fromEntries(kind.groupBy.map((field) => [field, String(row.values[field] ?? "")]))]) {
+    for (const values of kind.groupsOf?.(row.values, refs) ?? [Object.fromEntries(kind.groupBy.map((field) => [field, String(row.values[field] ?? "")]))]) {
       const key = JSON.stringify(values);
       const group = counted.get(key) ?? { values, rows: 0 };
       group.rows += 1;

@@ -169,7 +169,12 @@ function compare(values: FieldValues, refs: DocumentRefs, ownRecordId: string | 
     const replaced = new Set(known.map((candidate) => candidate.replaces));
     const [current] = known.filter((candidate) => !replaced.has(candidate.id)).sort((left, right) => (right.expiresAt ?? "").localeCompare(left.expiresAt ?? ""));
     if (current === undefined) return { paper };
-    if (paper.expiresAt === undefined) return { paper, issue: { field: paper.fields.expiresAt, code: "DIFFERS_FROM_RECORD" } };
+    if (paper.expiresAt === undefined) {
+      if (paper.number === undefined && paper.issuedAt === undefined) return { paper, saved: current };
+      // Papers without a last day are only told apart by their number, and a registration card has none.
+      const byNumber = paper.number !== undefined && (current.expiresAt === null || paper.type === "CARTE_GRISE");
+      return byNumber ? { paper, replaces: current } : { paper, issue: { field: paper.fields.expiresAt, code: "DIFFERS_FROM_RECORD" } };
+    }
     // Beside a newer paper it would show as expired, and nobody could clear it.
     if (current.expiresAt !== null && paper.expiresAt <= current.expiresAt) return { paper, issue: { field: paper.fields.expiresAt, code: "OLDER_THAN_RECORD" } };
     return { paper, replaces: current };
@@ -186,7 +191,8 @@ export const documentKind: ImportKind<DocumentRefs> = {
   roles: ["DIRECTOR", "ADMIN"],
   groupBy: ["documentType"],
   // The rows are counted by vehicle, so this is where the person sees how many papers there are.
-  groupsOf: (values) => papersOf(values).map(({ type }) => ({ documentType: type })),
+  groupsOf: (values, refs) =>
+    compare(values, refs, undefined).flatMap(({ paper, saved }) => (saved === undefined ? [{ documentType: paper.type }] : [])),
 
   async load(tx, auth) {
     const types = await tx
@@ -252,7 +258,11 @@ export const documentKind: ImportKind<DocumentRefs> = {
     if (first?.saved !== undefined && verdicts.every((verdict) => verdict.saved !== undefined)) return { recordId: first.saved.id };
     return {
       differs: verdicts.flatMap(({ paper, replaces }) =>
-        replaces?.expiresAt == null ? [] : [{ field: paper.fields.expiresAt, value: replaces.expiresAt }],
+        replaces === undefined
+          ? []
+          : replaces.expiresAt === null
+            ? [{ field: paper.expiresAt === undefined ? paper.fields.number : paper.fields.expiresAt }]
+            : [{ field: paper.fields.expiresAt, value: replaces.expiresAt }],
       ),
     };
   },
