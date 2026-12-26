@@ -10,8 +10,8 @@ import { sessionStore, useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
 
-/** A page left open still learns of a refusal within this time; a hidden tab does not ask. */
-const COUNT_EVERY_MS = 2 * 60_000;
+/** A page left open learns of a refusal within a minute (#756), the answer's own time included; a hidden tab does not ask. */
+const COUNT_EVERY_MS = 45_000;
 
 const KNOWN_EVENTS: Record<keyof typeof NOTIFICATION_FACTS, true> = {
   WORK_ORDER_WAITING: true,

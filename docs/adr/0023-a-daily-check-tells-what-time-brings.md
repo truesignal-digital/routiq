@@ -26,6 +26,9 @@ company's records and writes the notices the bell shows. (Technical decision
   validity. It goes to the people whose To do list shows it, in the vehicle's
   branch. A document recorded with fewer than 30 days left is told at the next
   check; one recorded already expired is not.
+- **A document goes where its vehicle goes.** When the vehicle changes branch,
+  the old branch stops seeing its notices. The next check tells the new branch
+  what came up in the last seven days; the To do list holds the rest.
 - **A missing receipt is told once,** from the day after, to the person who
   recorded the entry and to nobody else.
 - **Imported records tell nobody,** as with every other notice.

@@ -163,6 +163,29 @@ describe("the daily check", () => {
       expect(await told(renewed)).toEqual([]);
     });
 
+    it("goes with its vehicle to the new branch, whose people the next check tells", async () => {
+      const id = await paper(addDays(today, 40));
+      const move = (branchCode: string, expectedVersion: number) =>
+        api.ok(people["finance"]!.token, "assign-asset", { assetId: truck, branchCode }, { expectedVersion });
+      const bellOf = async (who: string) => {
+        const { body } = await api.get(people[who]!.token, "/v1/notifications");
+        return (body as { items: { entityId: string }[] }).items.filter((item) => item.entityId === id).length;
+      };
+      const [douala] = await ctx.db
+        .select()
+        .from(branches)
+        .where(and(eq(branches.workspaceId, workspaceId), eq(branches.code, "DLA")));
+      people["doualaAdmin"] = await seedActor(ctx.db, { workspaceId, role: "ADMIN", branchIds: [douala!.id] });
+
+      await check(addDays(today, 10));
+      expect([await bellOf("doualaAdmin"), await bellOf("yaoundeAdmin")]).toEqual([1, 0]);
+
+      await move("YDE", 1);
+      expect([await bellOf("doualaAdmin"), await bellOf("yaoundeAdmin")]).toEqual([0, 0]);
+      await check(addDays(today, 11));
+      expect([await bellOf("doualaAdmin"), await bellOf("yaoundeAdmin"), await bellOf("director")]).toEqual([0, 1, 1]);
+    });
+
     it("from an import, or with the documents module off, tells nobody", async () => {
       const imported = await paper(addDays(today, 12), undefined, IMPORTED);
       await check(today);

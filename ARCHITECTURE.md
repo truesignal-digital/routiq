@@ -317,6 +317,7 @@ Per-category, with an explicit `NO_RECEIPt_EXPECTED` class: loading labor, parki
 - **One row per person, event, record and moment.** A second refusal of the same repair is a new notice; replaying a command writes nothing twice.
 - **Who is told:** whoever may decide, by the same roles and branches To do uses, or whoever sent the refused work. Never the person who acted, never someone who cannot see the branch. Records that arrive by import tell nobody; To do still lists what waits.
 - **Settled.** When a record moves on, its earlier notices settle: they stay in the list, stop counting and stop asking. The number on the bell is what is neither read nor settled.
+- **A notice follows its record.** A work order or a document is in the branch of its vehicle. When the vehicle changes branch, its notices go with it: the old branch stops seeing them, and whoever decides in the new branch is told. For a document, the next daily check tells them.
 - **Reads:** `GET /v1/notifications` and `/v1/notifications/count` leave out a module that is off and a decision that is no longer the reader's.
 
 **Built: the daily check (#756, [ADR-0023](docs/adr/0023-a-daily-check-tells-what-time-brings.md)).** Once per company per local day, from 06:00, a background job ([ADR-0022](docs/adr/0022-background-work-in-our-own-table.md)) tells what no command causes.

@@ -1425,8 +1425,8 @@ export const approvalRuleAcknowledgements = pgTable(
  * (commands/notices/). `moment` is that command's id, so a second refusal of
  * the same repair is a new row and a replay is none. `facts` holds the words'
  * values as they stood (NOTIFICATION_FACTS). `settled_at` is set when the
- * record moves on and nothing is asked of the reader any more. The runtime
- * role updates `read_at` and `settled_at` only.
+ * record moves on and nothing is asked of the reader any more. `branch_id`
+ * follows a record that moves. The runtime role updates those three only.
  */
 export const notifications = pgTable(
   "notifications",
@@ -1448,7 +1448,7 @@ export const notifications = pgTable(
       .references(() => branches.id),
     moment: text("moment").notNull(),
     facts: jsonb("facts").notNull(),
-    /** Null on a notice ROUTIQ writes itself, from no command. */
+    /** Whose act the reader is told about. Null on a notice ROUTIQ writes itself, from no command. */
     createdByCommandId: uuid("created_by_command_id").references(() => commands.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),

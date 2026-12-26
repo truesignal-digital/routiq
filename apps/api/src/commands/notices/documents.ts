@@ -4,7 +4,7 @@ import { assets, categories, commands, documents } from "../../db/schema.js";
 import { coversBranch } from "../../reads/active-members.js";
 import { addDays } from "../../reads/business-date.js";
 import { DAILY_LOOKBACK_DAYS, registerDailyCheck, type DailyLook, type DailyNotice } from "./daily.js";
-import { registerNoticeRules } from "./registry.js";
+import { registerBranchFollower, registerNoticeRules } from "./registry.js";
 
 /** No new operational records after these (§4.1), so nothing on them waits. */
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
@@ -112,4 +112,16 @@ registerNoticeRules("document", {
       events: ["DOCUMENT_EXPIRING", "DOCUMENT_LAST_DAY"],
     }),
   },
+});
+
+/**
+ * A document is where its vehicle is. The new branch's readers are not asked
+ * here: the next daily check tells them what came up in its look-back.
+ */
+registerBranchFollower("asset", "asset.assigned", async ({ tx, ctx, event }) => {
+  const held = await tx
+    .select({ id: documents.id })
+    .from(documents)
+    .where(and(eq(documents.workspaceId, ctx.workspaceId), eq(documents.assetId, event.entityId)));
+  return held.map(({ id }) => ({ entityType: "document", entityId: id }));
 });
