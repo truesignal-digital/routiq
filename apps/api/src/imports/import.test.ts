@@ -1024,6 +1024,20 @@ describe("importing vehicles", () => {
       expect(moved?.month).not.toBe("2026-03");
     });
 
+    it("still matches what was confirmed after a waiting expense is corrected", async () => {
+      await ctx.db.delete(approvalRules).where(and(eq(approvalRules.workspaceId, workspaceId), eq(approvalRules.commandType, "record-expense")));
+      await ctx.db.insert(approvalRules).values({ workspaceId, commandType: "record-expense", requiredRole: "ADMIN" });
+      const importId = await openedLines(MARCH.slice(0, 1));
+      await answerAll(importId);
+      await ok(confirm(importId));
+      await runAll();
+      const [entry] = await entries();
+      const corrected = { entryId: entry?.id, categoryCode: "FUEL", economicDate: "2026-03-12", amountMinor: 1, paymentMethod: "CASH", postings: [{ amountMinor: 1 }] };
+      await ok(send("update-pending-entry", corrected, { expectedVersion: 1 }));
+      expect((await entries()).map(({ amount }) => Number(amount))).toEqual([1]);
+      expect((await read(importId)).result).toMatchObject({ totals: { amountMinor: 45_000 }, agreedTotals: { amountMinor: 45_000 } });
+    });
+
     it("cancels an imported expense in its own month only", async () => {
       const importId = await openedLines(MARCH.slice(0, 1));
       await answerAll(importId);

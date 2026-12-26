@@ -1,6 +1,6 @@
 import { FUEL_CATEGORY_CODE, STOCK_ONLY_CATEGORY_CODES } from "@routiq/contracts";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { categories, commands, financialEntries, financialPostings, importRows, importSheets, postingPeriods, workspaces } from "../db/schema.js";
+import { auditEvents, categories, commands, financialEntries, financialPostings, importRows, importSheets, postingPeriods, workspaces } from "../db/schema.js";
 import { choiceInName, loadBranches, loadFleet, loadSuppliers, settleVehicle, text, vehicleNamed, VEHICLE_NAMES, type BranchRefs, type FleetVehicle } from "./company.js";
 import {
   registerImportKind,
@@ -417,11 +417,16 @@ export const expenseKind: ImportKind<ExpenseRefs> = {
     const [row] = await tx
       .select({
         records: sql<number>`count(*)::int`,
-        spent: sql<number>`coalesce(sum(${financialEntries.amountMinor}) filter (where ${financialEntries.direction} = 'EXPENSE'), 0)::float8`,
-        back: sql<number>`coalesce(sum(${financialEntries.amountMinor}) filter (where ${financialEntries.direction} = 'REVENUE'), 0)::float8`,
+        // The amounts as the import saved them: an entry still waiting can be corrected afterwards.
+        spent: sql<number>`coalesce(sum((${auditEvents.afterState}->>'amountMinor')::bigint) filter (where ${financialEntries.direction} = 'EXPENSE'), 0)::float8`,
+        back: sql<number>`coalesce(sum((${auditEvents.afterState}->>'amountMinor')::bigint) filter (where ${financialEntries.direction} = 'REVENUE'), 0)::float8`,
       })
       .from(financialEntries)
       .innerJoin(commands, and(eq(commands.workspaceId, financialEntries.workspaceId), eq(commands.id, financialEntries.createdByCommandId)))
+      .innerJoin(
+        auditEvents,
+        and(eq(auditEvents.workspaceId, commands.workspaceId), eq(auditEvents.commandId, commands.id), eq(auditEvents.entityId, financialEntries.id)),
+      )
       .innerJoin(importRows, and(eq(importRows.workspaceId, commands.workspaceId), eq(importRows.id, commands.importRowId)))
       .where(and(eq(financialEntries.workspaceId, workspaceId), eq(importRows.importId, importId), isNull(financialEntries.reversesEntryId)));
     const sheets = await tx
