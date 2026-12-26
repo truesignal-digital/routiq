@@ -1,6 +1,6 @@
 # Review and merge workflow
 
-Feature PRs target `develop`. Release PRs target `main`. The repo stays public; this change buys no plan and changes no deployment or Sentry credentials.
+Feature PRs target `develop`. Release PRs target `main` from a `release/vX.Y.Z` branch, with a summary for the testers ([releasing.md](../howto/releasing.md)). The repo stays public; this change buys no plan and changes no deployment or Sentry credentials.
 
 ## Before opening or merging a PR
 
