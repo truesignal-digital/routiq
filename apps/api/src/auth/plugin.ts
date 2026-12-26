@@ -59,9 +59,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db) {
       return reply.status(401).send({
         error: {
           code: result.code,
-          ...(result.retryAfterSeconds === undefined
-            ? {}
-            : { metadata: { retryAfterSeconds: result.retryAfterSeconds } }),
+          ...("retryAfterSeconds" in result ? { metadata: { retryAfterSeconds: result.retryAfterSeconds } } : {}),
         },
       });
     }

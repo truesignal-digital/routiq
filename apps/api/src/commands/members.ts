@@ -18,6 +18,7 @@ import {
   type UpdateMemberRolePayload,
 } from "@routiq/contracts";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { clearDeviceLocks } from "../auth/local.js";
 import { hashPin } from "../auth/pin.js";
 import { branches, credentials, memberships, principals, sessions } from "../db/schema.js";
 import {
@@ -623,6 +624,7 @@ registerCommand<ResetMemberPinPayload>({
         pinChangeRequired: true,
       })
       .where(eq(credentials.id, credential.id));
+    await clearDeviceLocks(tx, { workspaceId: ctx.workspaceId, principalId: payload.principalId });
     await revokeSessions(tx, ctx, payload.principalId);
 
     await appendAuditEvent(tx, ctx, envelope, {

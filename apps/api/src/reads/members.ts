@@ -6,12 +6,12 @@ import {
   type MemberListSortField,
   type MemberStatus,
 } from "@routiq/contracts";
-import { and, arrayContained, eq, isNull, type SQL } from "drizzle-orm";
+import { and, arrayContained, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { Db } from "../db/client.js";
-import { credentials, memberships, principals } from "../db/schema.js";
+import { credentials, memberships, principals, signInDevices } from "../db/schema.js";
 import {
   afterKeyset,
   bindText,
@@ -107,7 +107,7 @@ export function registerMemberReadRoutes(
               allBranches: memberships.allBranches,
               branchIds: memberships.branchIds,
               deactivatedAt: memberships.deactivatedAt,
-              lockedUntil: credentials.lockedUntil,
+              lockedUntil: memberLockedUntil,
               rowVersion: memberships.rowVersion,
               createdAt: memberships.createdAt,
             })
@@ -155,8 +155,18 @@ export function registerMemberReadRoutes(
 }
 
 /**
+ * The latest lock this person has anywhere: on their login, or on one device
+ * they use (#962). Either way a PIN reset is what lifts it.
+ */
+const memberLockedUntil = sql<Date | null>`greatest(${credentials.lockedUntil}, (
+  select max(${signInDevices.lockedUntil}) from ${signInDevices}
+  where ${signInDevices.workspaceId} = ${memberships.workspaceId}
+    and ${signInDevices.principalId} = ${memberships.principalId}
+))`.mapWith(credentials.lockedUntil);
+
+/**
  * Deactivation outranks a lockout: a revoked member who was also locked out is
- * revoked, and showing "Verrouillé" would suggest waiting fifteen minutes fixes
+ * revoked, and showing "Verrouillé" would suggest waiting or a new PIN fixes
  * it. A lockout is read off `locked_until` rather than stored, so it lapses on
  * its own with nothing to sweep.
  */

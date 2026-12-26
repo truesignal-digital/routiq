@@ -158,6 +158,10 @@ describe("login form", () => {
   });
 
   it.each([
+    [24 * 3600, "Try again in 24 hours,"],
+    [3601, "Try again in 2 hours,"],
+    [3600, "Try again in 1 hour,"],
+    [3540, "Try again in 59 minutes,"],
     [61, "Try again in 2 minutes"],
     [60, "Try again in 1 minute,"],
     [5, "Try again in 1 minute,"],
@@ -174,6 +178,21 @@ describe("login form", () => {
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain(wait);
     expect(banner.textContent).toContain("ask an administrator to reset your PIN");
+  });
+
+  it("says when a new phone may try again, and that a known one still works, while the company waits", async () => {
+    mocks.login.mockResolvedValue({ ok: false, code: "AUTH_TOO_MANY_ATTEMPTS", retryAfterSeconds: 1500 });
+    const user = userEvent.setup();
+    renderLogin();
+
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
+    await user.type(screen.getByLabelText("Username"), "amina");
+    await user.type(screen.getByLabelText("PIN code"), "1234");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    const banner = await screen.findByRole("alert");
+    expect(banner.textContent).toContain("On this phone, try again in 25 minutes.");
+    expect(banner.textContent).toContain("a phone you have already signed in on still works");
   });
 
   it("says the last session ended when a 401 sent the member here", () => {

@@ -12,6 +12,15 @@ export const loginRequest = z.object({
   workspaceSlug: z.string().min(1).max(80),
   username: z.string().min(1).max(80),
   pin: z.string().min(4).max(64),
+  /**
+   * 32 random bytes the device made for itself, base64url. Once it has signed in
+   * as someone, their wrong PINs on it are counted apart from everyone else's.
+   * Optional: a device that cannot keep one signs in as a new device each time.
+   */
+  deviceKey: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional(),
 });
 
 export type LoginRequest = z.infer<typeof loginRequest>;

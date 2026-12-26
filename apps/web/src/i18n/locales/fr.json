@@ -82,7 +82,12 @@
     "signIn": "Se connecter",
     "signingIn": "Connexion…",
     "sessionEnded": "Votre session est terminée. Reconnectez-vous.",
-    "lockedFor": "Compte verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}, ou demandez à un administrateur de réinitialiser votre code PIN.",
+    "lockedFor": "Compte verrouillé après plusieurs tentatives. Réessayez dans {wait}, ou demandez à un administrateur de réinitialiser votre code PIN.",
+    "newDeviceWait": "Trop de codes PIN incorrects ont été saisis pour votre entreprise. Sur ce téléphone, réessayez dans {wait}. En attendant, un téléphone déjà utilisé avec votre identifiant fonctionne toujours.",
+    "wait": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "hours": "{count, plural, one {# heure} other {# heures}}"
+    },
     "showPin": "Afficher le code",
     "hidePin": "Masquer le code"
   },
@@ -118,6 +123,7 @@
     "READ_FAILED": "Impossible de charger les données. Réessayez.",
     "AUTH_REQUIRED": "Connexion requise. Veuillez vous reconnecter.",
     "AUTH_INVALID_TOKEN": "Session expirée. Veuillez vous reconnecter.",
+    "AUTH_TOO_MANY_ATTEMPTS": "Trop de codes PIN incorrects ont été saisis pour votre entreprise. Réessayez plus tard, ou utilisez un téléphone qui a déjà servi avec votre identifiant.",
     "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "COMMAND_NOT_FOUND": "Action inconnue. Mettez l'application à jour puis réessayez.",
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre entreprise.",
