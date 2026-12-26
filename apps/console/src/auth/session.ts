@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { QueryCache, QueryClient, queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ConsoleError, readSession } from "./api";
+import { ConsoleError } from "../lib/request";
+import { readSession } from "./api";
 
 export const sessionQuery = queryOptions({
   queryKey: ["session"],

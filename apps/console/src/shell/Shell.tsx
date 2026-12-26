@@ -7,10 +7,10 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { SignedIn } from "../auth/SignedIn";
 import { PlatformBadge } from "./PlatformBadge";
 import { Sidebar } from "./Sidebar";
+import { Trail } from "./Trail";
 import { TopBar } from "./TopBar";
 
 export function Shell() {
-  const { t } = useTranslation();
   return (
     <SignedIn>
       <div className="min-h-dvh md:pl-60">
@@ -19,10 +19,10 @@ export function Shell() {
           <Sidebar />
         </aside>
         <div className="hidden min-h-12 items-center gap-3 border-b px-6 text-sm md:flex">
-          <span className="font-semibold">{t("shell.home")}</span>
+          <Trail />
           <PlatformBadge />
         </div>
-        <main className="w-full max-w-5xl px-4 py-6 md:p-6">
+        <main className="mx-auto w-full max-w-[1248px] px-4 py-6 sm:px-6">
           <Outlet />
         </main>
       </div>

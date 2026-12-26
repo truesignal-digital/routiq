@@ -2,6 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   consoleChangeList,
   consoleCommand,
+  consoleCommandName,
   consoleCommandResult,
   consolePageQuery,
   consoleSession,
@@ -162,24 +163,29 @@ export function buildConsoleServer({
     },
   );
 
-  app.post("/v1/commands", { config: { consoleAccess: "session", returns: consoleCommandResult } }, async (req, reply) => {
-    if (!req.operator) return refuse(reply, "SESSION_REQUIRED");
-    const command = consoleCommand.safeParse(req.body);
-    if (!command.success) return refuse(reply, "VALIDATION_FAILED");
+  app.post<{ Params: { name: string } }>(
+    "/v1/commands/:name",
+    { config: { consoleAccess: "session", returns: consoleCommandResult } },
+    async (req, reply) => {
+      if (!req.operator) return refuse(reply, "SESSION_REQUIRED");
+      const name = consoleCommandName.safeParse(req.params.name);
+      const command = consoleCommand.safeParse(req.body);
+      if (!name.success || !command.success) return refuse(reply, "VALIDATION_FAILED");
 
-    const { principalId, displayName } = req.operator;
-    const { body } = await dispatchCommand(
-      platformDb(db),
-      { kind: "platform", principalId, principalType: "VENDOR_OPERATOR", displayName },
-      command.data,
-      { error: ({ err, ...rest }: { err?: unknown }) => req.log.error({ ...rest, error: loggable(err) }) },
-    );
-    if (!("error" in body)) return { commandId: body.commandId } satisfies ConsoleCommandResult;
-    const refusal = COMMAND_REFUSALS[body.error.code];
-    if (refusal !== undefined) return refuse(reply, refusal);
-    req.log.error({ event: "console.command_failed", code: body.error.code });
-    return refuse(reply, "INTERNAL");
-  });
+      const { principalId, displayName } = req.operator;
+      const { body } = await dispatchCommand(
+        platformDb(db),
+        { kind: "platform", principalId, principalType: "VENDOR_OPERATOR", displayName },
+        { name: name.data, ...command.data },
+        { error: ({ err, ...rest }: { err?: unknown }) => req.log.error({ ...rest, error: loggable(err) }) },
+      );
+      if (!("error" in body)) return { commandId: body.commandId } satisfies ConsoleCommandResult;
+      const refusal = COMMAND_REFUSALS[body.error.code];
+      if (refusal !== undefined) return refuse(reply, refusal);
+      req.log.error({ event: "console.command_failed", code: body.error.code });
+      return refuse(reply, "INTERNAL");
+    },
+  );
 
   app.post("/v1/sign-in/password", { config: { consoleAccess: "public" } }, async (req, reply) => {
     const input = operatorPasswordRequest.safeParse(req.body);

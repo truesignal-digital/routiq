@@ -49,8 +49,7 @@ describe("enable-module / disable-module", () => {
     moduleCode: string,
     over: { version?: number; envelope?: object; payload?: object } = {},
   ) {
-    return ours.post("/v1/commands", {
-      name,
+    return ours.post(`/v1/commands/${name}`, {
       version: over.version ?? 3,
       envelope: { commandId: randomUUID(), idempotencyKey: `console-${randomUUID()}`, origin: "HUMAN_UI", ...over.envelope },
       payload: { workspaceSlug, moduleCode, reason: "Asked by phone", ...over.payload },
@@ -389,8 +388,7 @@ describe("enable-module / disable-module", () => {
       await press("disable-module", a.slug, "DOCUMENTS", { envelope: { sourceArtifactIds: [] } }),
       await press("disable-module", a.slug, "DOCUMENTS", { payload: { workspaceId: a.id } }),
       await press("disable-module", a.slug, "CORE"),
-      await ours.post("/v1/commands", {
-        name: "set-template-preset",
+      await ours.post("/v1/commands/set-template-preset", {
         version: 2,
         envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
         payload: { workspaceSlug: a.slug, presetCode: "TRUCKING", enabled: false },

@@ -76,16 +76,124 @@
   "shell": {
     "menu": "Ouvrir le menu",
     "navigation": "Navigation",
-    "home": "Accueil",
     "signedInAs": "Compte : {username}",
     "signOut": "Se déconnecter",
-    "signingOut": "Déconnexion…"
+    "signingOut": "Déconnexion…",
+    "sessionUntil": "Session jusqu'à {time}"
   },
-  "home": {
-    "greeting": "Bonjour {name}",
-    "account": "Compte",
-    "ends": "Fin de la session",
-    "endsHint": "Vous devrez alors vous reconnecter avec votre mot de passe et un code."
+  "breadcrumb": {
+    "label": "Fil d'Ariane"
+  },
+  "companies": {
+    "title": "Entreprises",
+    "lead": "Toutes les entreprises sur ROUTIQ, et les modules activés pour chacune.",
+    "company": "Entreprise",
+    "type": "Type",
+    "modules": "Modules activés",
+    "agencies": "Agences",
+    "noAgency": "Aucune agence",
+    "agenciesAndMore": "{names} et {count, plural, one {# autre} other {# autres}}",
+    "more": "Afficher plus d'entreprises",
+    "empty": "Aucune entreprise pour l'instant",
+    "emptyHint": "Une entreprise se crée en ligne de commande, sur le serveur."
+  },
+  "company": {
+    "code": "Code : {code}",
+    "created": "Créée le {date}",
+    "unknown": {
+      "title": "Entreprise introuvable",
+      "body": "Aucune entreprise n'a le code « {code} »."
+    },
+    "modules": {
+      "title": "Modules",
+      "lead": "Un module désactivé disparaît de l'application de l'entreprise. Ses données sont conservées.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "lock": {
+        "MODULE_ALWAYS_ON": "Toujours activé",
+        "MODULE_STILL_REQUIRED": "Désactivez d'abord {modules}, {count, plural, one {qui en a besoin} other {qui en ont besoin}}.",
+        "MODULE_DEPENDENCY_DISABLED": "Activez d'abord {modules} : ce module en a besoin."
+      },
+      "recordedOn": "Enregistré : activé par {by}, {date}.",
+      "recordedOff": "Enregistré : désactivé par {by}, {date}.",
+      "notReadBack": "Le changement est accepté, mais cette page n'a pas pu le relire.",
+      "readAgain": "Relire"
+    },
+    "agencies": {
+      "title": "Agences",
+      "inactive": "Inactive"
+    },
+    "changes": {
+      "title": "Historique",
+      "lead": "Ce que notre équipe a changé pour cette entreprise.",
+      "empty": "Notre équipe n'a encore rien changé.",
+      "moduleOn": "Module {module} activé",
+      "moduleOff": "Module {module} désactivé",
+      "typeAdded": "Type « {type} » ajouté",
+      "typeRemoved": "Type « {type} » retiré",
+      "noReason": "Aucun motif enregistré",
+      "byAt": "{by} · {date}",
+      "commandLine": "Ligne de commande",
+      "more": "Afficher plus de changements"
+    }
+  },
+  "switch": {
+    "reason": "Motif",
+    "reasonHint": "L'entreprise peut lire ce motif dans son propre historique.",
+    "unanswered": "Pas de réponse : le changement est peut-être déjà enregistré. Réessayez, il ne sera pas enregistré deux fois.",
+    "on": {
+      "title": "Activer le module {module} pour {company} ?",
+      "body": "Le module apparaît dans l'application de l'entreprise, pour les rôles qui l'utilisent.",
+      "cancel": "Laisser désactivé",
+      "confirm": "Activer {module}",
+      "sending": "Activation…"
+    },
+    "off": {
+      "title": "Désactiver le module {module} pour {company} ?",
+      "body": "Le module disparaît de l'application de l'entreprise. Ses données sont conservées et reviennent si vous le réactivez.",
+      "cancel": "Garder activé",
+      "confirm": "Désactiver {module}",
+      "sending": "Désactivation…"
+    }
+  },
+  "modules": {
+    "ASSETS": {
+      "name": "Véhicules",
+      "about": "Les véhicules, leurs relevés de compteur et leur chauffeur attitré"
+    },
+    "DOCUMENTS": {
+      "name": "Documents",
+      "about": "Les papiers et leurs dates d'expiration"
+    },
+    "FINANCE": {
+      "name": "Finances",
+      "about": "Les dépenses, les recettes et la clôture des périodes"
+    },
+    "ACTIVITIES": {
+      "name": "Trajets",
+      "about": "Les trajets, leur équipage et leurs étapes"
+    },
+    "MAINTENANCE": {
+      "name": "Maintenance",
+      "about": "Les pannes signalées, les réparations et l'entretien"
+    },
+    "SCHEDULING": {
+      "name": "Planification",
+      "about": "Les trajets prévus à l'avance"
+    },
+    "INVENTORY": {
+      "name": "Stock",
+      "about": "Les pièces de chaque magasin et leurs mouvements"
+    },
+    "PURCHASING": {
+      "name": "Achats",
+      "about": "Les commandes aux fournisseurs"
+    }
+  },
+  "types": {
+    "none": "Type non défini",
+    "TRUCKING": "Transport de marchandises",
+    "PASSENGER_TRANSPORT": "Transport de voyageurs"
   },
   "unreachable": {
     "title": "Console injoignable"
@@ -98,7 +206,7 @@
   "notFound": {
     "title": "Page introuvable",
     "body": "Cette adresse ne correspond à aucune page de la console.",
-    "home": "Aller à l'accueil"
+    "companies": "Aller aux entreprises"
   },
   "errors": {
     "SIGN_IN_REFUSED": "Connexion refusée. Vérifiez votre nom d'utilisateur et votre mot de passe. Après plusieurs tentatives, un compte est verrouillé pendant quelques minutes. Si le refus continue, demandez de l'aide à un collègue qui a accès au serveur.",
@@ -107,6 +215,10 @@
     "ACCOUNT_LOCKED": "Ce compte est verrouillé après plusieurs tentatives. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
     "ACCOUNT_LOCKED_FOR_NOW": "Ce compte est verrouillé après plusieurs tentatives. Réessayez plus tard.",
     "ACCOUNT_CLOSED": "Ce compte est fermé après trop de codes refusés. Un collègue doit le réinitialiser sur le serveur.",
+    "WORKSPACE_NOT_FOUND": "Cette entreprise est introuvable.",
+    "MODULE_ALWAYS_ON": "Ce module reste toujours activé.",
+    "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
+    "MODULE_DEPENDENCY_DISABLED": "Ce module a besoin d'un module qui n'est pas activé. Activez celui-là d'abord.",
     "UNREACHABLE": "La console ne répond pas. Vérifiez votre connexion internet. Si elle fonctionne, réessayez dans quelques minutes."
   }
 }

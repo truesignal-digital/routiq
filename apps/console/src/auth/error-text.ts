@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { ConsoleError } from "./api";
+import { ConsoleError } from "../lib/request";
 
 /** What to tell the person; a code no screen here expects reads like a console that did not answer. */
 export function errorText(t: TFunction, error: unknown): string {
@@ -17,6 +17,14 @@ export function errorText(t: TFunction, error: unknown): string {
       return error.retryAfterSeconds === undefined
         ? t("errors.ACCOUNT_LOCKED_FOR_NOW")
         : t("errors.ACCOUNT_LOCKED", { minutes: Math.ceil(error.retryAfterSeconds / 60) });
+    case "WORKSPACE_NOT_FOUND":
+      return t("errors.WORKSPACE_NOT_FOUND");
+    case "MODULE_ALWAYS_ON":
+      return t("errors.MODULE_ALWAYS_ON");
+    case "MODULE_STILL_REQUIRED":
+      return t("errors.MODULE_STILL_REQUIRED");
+    case "MODULE_DEPENDENCY_DISABLED":
+      return t("errors.MODULE_DEPENDENCY_DISABLED");
     default:
       return t("errors.UNREACHABLE");
   }

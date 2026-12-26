@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { House, LogOut } from "lucide-react";
+import { Building, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorBanner } from "@/components/error-banner";
 import { RoutiqLogo } from "@/components/brand/routiq-logo";
 import { Button } from "@/components/ui/button";
-import { ConsoleError, signOut } from "../auth/api";
+import { signOut } from "../auth/api";
 import { errorText } from "../auth/error-text";
 import { useLeave } from "../auth/session";
 import { useSession } from "../auth/SignedIn";
+import { formatTime } from "../lib/format";
+import { ConsoleError } from "../lib/request";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** The same content beside the page on a wide screen and behind the menu on a phone. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { t } = useTranslation();
-  const { operator } = useSession();
+  const { t, i18n } = useTranslation();
+  const { operator, expiresAt } = useSession();
   return (
     <div className="flex h-full flex-col gap-6 p-3">
       <div className="px-2 pt-2">
@@ -27,8 +29,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
           className="flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium [&_svg]:size-4"
         >
-          <House aria-hidden />
-          {t("shell.home")}
+          <Building aria-hidden />
+          {t("companies.title")}
         </Link>
       </nav>
       <div className="mt-auto grid gap-3">
@@ -37,6 +39,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <p className="font-medium break-words">{operator.displayName}</p>
           <p className="break-words text-xs text-muted-foreground">
             {t("shell.signedInAs", { username: operator.username })}
+          </p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {t("shell.sessionUntil", { time: formatTime(expiresAt, i18n.language) })}
           </p>
         </div>
         <SignOutButton />

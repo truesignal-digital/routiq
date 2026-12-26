@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { moduleToggleV3Payload } from "./commands/module-toggle.js";
+import { MODULE_TOGGLE_REASON_MAX, moduleToggleV3Payload } from "./commands/module-toggle.js";
 import { commandEnvelope } from "./envelope.js";
 import { TOGGLEABLE_MODULE_CODES } from "./modules.js";
 import { TEMPLATE_CODES } from "./templates.js";
@@ -138,9 +138,15 @@ export const consoleChangeList = z.object({
 });
 export type ConsoleChangeList = z.infer<typeof consoleChangeList>;
 
-/** The only two writes the Console has besides signing in, and only with a reason. */
+export const CONSOLE_REASON_MAX = MODULE_TOGGLE_REASON_MAX;
+/** The one thing a person types for a switch. */
+export const consoleReason = moduleToggleV3Payload.pick({ reason: true });
+
+/** The only two writes the Console has besides signing in, and only with a reason. The name is in the address. */
+export const consoleCommandName = z.enum(["enable-module", "disable-module"]);
+export type ConsoleCommandName = z.infer<typeof consoleCommandName>;
+
 export const consoleCommand = z.strictObject({
-  name: z.enum(["enable-module", "disable-module"]),
   version: z.literal(3),
   envelope: z.strictObject({
     commandId: commandEnvelope.shape.commandId,

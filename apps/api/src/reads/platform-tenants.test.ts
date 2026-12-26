@@ -67,8 +67,7 @@ describe("the Console's company reads", () => {
       description: "Phare cassé à Édéa",
       safetyCritical: false,
     });
-    await ours.post("/v1/commands", {
-      name: "disable-module",
+    await ours.post("/v1/commands/disable-module", {
       version: 3,
       envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
       payload: { workspaceSlug: ngwa.slug, moduleCode: "FINANCE", reason: "They keep their books elsewhere" },
@@ -145,8 +144,7 @@ describe("the Console's company reads", () => {
       PURCHASING: null,
     });
 
-    const refused = await ours.post("/v1/commands", {
-      name: "disable-module",
+    const refused = await ours.post("/v1/commands/disable-module", {
       version: 3,
       envelope: { commandId: randomUUID(), idempotencyKey: randomUUID(), origin: "HUMAN_UI" },
       payload: { workspaceSlug: slug, moduleCode: "FINANCE", reason: "Test" },

@@ -76,16 +76,124 @@
   "shell": {
     "menu": "Open the menu",
     "navigation": "Navigation",
-    "home": "Home",
     "signedInAs": "Account: {username}",
     "signOut": "Sign out",
-    "signingOut": "Signing out…"
+    "signingOut": "Signing out…",
+    "sessionUntil": "Session until {time}"
   },
-  "home": {
-    "greeting": "Hello {name}",
-    "account": "Account",
-    "ends": "Session ends",
-    "endsHint": "You will then need to sign in again with your password and a code."
+  "breadcrumb": {
+    "label": "Breadcrumb"
+  },
+  "companies": {
+    "title": "Companies",
+    "lead": "Every company on ROUTIQ, and the modules switched on for each one.",
+    "company": "Company",
+    "type": "Type",
+    "modules": "Modules on",
+    "agencies": "Agencies",
+    "noAgency": "No agency",
+    "agenciesAndMore": "{names} and {count, plural, one {# other} other {# others}}",
+    "more": "Show more companies",
+    "empty": "No company yet",
+    "emptyHint": "A company is created on the server's command line."
+  },
+  "company": {
+    "code": "Code: {code}",
+    "created": "Created on {date}",
+    "unknown": {
+      "title": "Company not found",
+      "body": "No company has the code “{code}”."
+    },
+    "modules": {
+      "title": "Modules",
+      "lead": "A module that is off disappears from the company's app. Its data is kept.",
+      "on": "On",
+      "off": "Off",
+      "lock": {
+        "MODULE_ALWAYS_ON": "Always on",
+        "MODULE_STILL_REQUIRED": "Turn off {modules} first: {count, plural, one {it needs} other {they need}} this module.",
+        "MODULE_DEPENDENCY_DISABLED": "Turn on {modules} first: this module needs {count, plural, one {it} other {them}}."
+      },
+      "recordedOn": "Recorded: turned on by {by}, {date}.",
+      "recordedOff": "Recorded: turned off by {by}, {date}.",
+      "notReadBack": "The change was accepted, but this page could not read it back.",
+      "readAgain": "Read again"
+    },
+    "agencies": {
+      "title": "Agencies",
+      "inactive": "Inactive"
+    },
+    "changes": {
+      "title": "History",
+      "lead": "What our team has changed for this company.",
+      "empty": "Our team has not changed anything yet.",
+      "moduleOn": "{module} turned on",
+      "moduleOff": "{module} turned off",
+      "typeAdded": "Type “{type}” added",
+      "typeRemoved": "Type “{type}” removed",
+      "noReason": "No reason recorded",
+      "byAt": "{by} · {date}",
+      "commandLine": "Command line",
+      "more": "Show more changes"
+    }
+  },
+  "switch": {
+    "reason": "Reason",
+    "reasonHint": "The company can read this reason in its own history.",
+    "unanswered": "No answer: the change may already be recorded. Try again, it will not be recorded twice.",
+    "on": {
+      "title": "Turn on {module} for {company}?",
+      "body": "The module appears in the company's app, for the roles that use it.",
+      "cancel": "Keep it off",
+      "confirm": "Turn on {module}",
+      "sending": "Turning on…"
+    },
+    "off": {
+      "title": "Turn off {module} for {company}?",
+      "body": "The module disappears from the company's app. Its data is kept and comes back if you turn it on again.",
+      "cancel": "Keep it on",
+      "confirm": "Turn off {module}",
+      "sending": "Turning off…"
+    }
+  },
+  "modules": {
+    "ASSETS": {
+      "name": "Vehicles",
+      "about": "Vehicles, their meter readings and assigned driver"
+    },
+    "DOCUMENTS": {
+      "name": "Documents",
+      "about": "Papers and their expiry dates"
+    },
+    "FINANCE": {
+      "name": "Finance",
+      "about": "Expenses, revenue and closing periods"
+    },
+    "ACTIVITIES": {
+      "name": "Trips",
+      "about": "Trips, their crew and their stages"
+    },
+    "MAINTENANCE": {
+      "name": "Maintenance",
+      "about": "Reported problems, repairs and servicing"
+    },
+    "SCHEDULING": {
+      "name": "Scheduling",
+      "about": "Trips planned ahead"
+    },
+    "INVENTORY": {
+      "name": "Stock",
+      "about": "The parts in each store and their movements"
+    },
+    "PURCHASING": {
+      "name": "Purchasing",
+      "about": "Orders to suppliers"
+    }
+  },
+  "types": {
+    "none": "No type set",
+    "TRUCKING": "Trucking",
+    "PASSENGER_TRANSPORT": "Passenger transport"
   },
   "unreachable": {
     "title": "Console unreachable"
@@ -98,7 +206,7 @@
   "notFound": {
     "title": "Page not found",
     "body": "This address does not match any page of the console.",
-    "home": "Go to home"
+    "companies": "Go to companies"
   },
   "errors": {
     "SIGN_IN_REFUSED": "Sign-in refused. Check your username and password. After several failed tries, an account is locked for a few minutes. If it is still refused, ask a colleague with access to the server for help.",
@@ -107,6 +215,10 @@
     "ACCOUNT_LOCKED": "This account is locked after several failed tries. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "ACCOUNT_LOCKED_FOR_NOW": "This account is locked after several failed tries. Try again later.",
     "ACCOUNT_CLOSED": "This account is closed after too many refused codes. A colleague must reset it on the server.",
+    "WORKSPACE_NOT_FOUND": "This company was not found.",
+    "MODULE_ALWAYS_ON": "This module always stays on.",
+    "MODULE_STILL_REQUIRED": "Another module that is on needs this one. Turn that one off first.",
+    "MODULE_DEPENDENCY_DISABLED": "This module needs a module that is off. Turn that one on first.",
     "UNREACHABLE": "The console is not answering. Check your internet connection. If it works, try again in a few minutes."
   }
 }
