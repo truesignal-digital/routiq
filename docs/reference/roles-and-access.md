@@ -138,7 +138,7 @@ whatever its access says.
 | People | Link a person to their login, change or unlink it (#569) | ✓ every role but Direction | ✓ Chauffeur, Technicien, Caissier only, people of their branches | — | — | — | — |
 | Settings | Branches, categories | ✓ | — | — | — | — | — |
 | Settings | Company settings: approval thresholds; the company's rule, whatever the Administrator's branches (ADR-0013, #711) | ✓ | ✓ | — | — | — | — |
-| Settings | Modules and template presets | vendor only (ADR-0005, confirmed 2026-10-08; `pnpm --filter @routiq/api entitlement`, #362) | — | — | — | — | — |
+| Settings | Modules and template presets | vendor only (ADR-0005, confirmed 2026-10-08): modules in the Console (#366), modules and presets with `pnpm --filter @routiq/api entitlement` (#362) | — | — | — | — | — |
 | Any | Approve something you submitted | — | — | — | — | — | — |
 
 ## Migration from the built roles
@@ -164,8 +164,9 @@ A plain map that promotes nobody (owner, 2026-10-04). Nobody becomes Direction a
 - **Decided 2026-10-08: who turns modules on and off?** The vendor only,
   per ADR-0005: modules and template presets are entitlements the vendor
   grants. The owner confirmed this on 2026-10-08. #362 enforces it: every
-  tenant role, Direction included, is refused, and the vendor changes them
-  with `pnpm --filter @routiq/api entitlement`.
+  tenant role, Direction included, is refused. The vendor changes modules in
+  the Console (#366) or with `pnpm --filter @routiq/api entitlement`, each time
+  with a reason the company can read; presets with the command only.
 - **Open question: may a Finance member limited to some branches lock the
   month for the whole company?** A month is one per company, not per branch,
   so a lock stops posting into that month in every branch. Today any Finance

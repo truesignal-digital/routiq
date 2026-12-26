@@ -2,7 +2,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
  * Receive parts into the store and cancel the receipt (#757). Precondition:
- * Stock on for transports-ngwa (`entitlement --enable-module INVENTORY`,
+ * Stock on for transports-ngwa (`entitlement --enable-module INVENTORY --reason "test"`,
  * features/settings.md) and a part named "Filtre à huile", created with
  * `create-inventory-item` through `pnpm verify api`. As the Administrateur
  * (or Direction): pick "Filtre à huile" with "fil", Receive from it, 10

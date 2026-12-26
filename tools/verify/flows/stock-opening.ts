@@ -17,7 +17,7 @@ type Entries = { items?: Array<{ id: string }> };
  * on the shelf at go-live enter the store at a price, with nothing in Money.
  * Preconditions after `pnpm verify up --reseed`, through real commands: Stock on
  * for transports-ngwa (`pnpm --filter @routiq/api entitlement --workspace
- * transports-ngwa --enable-module INVENTORY` against the slot's database) and a
+ * transports-ngwa --enable-module INVENTORY --reason "test"` against the slot's database) and a
  * part "Filtre à huile" (`create-inventory-item` through `pnpm verify api`),
  * with nothing in the store.
  *

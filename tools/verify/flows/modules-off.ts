@@ -9,8 +9,8 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * off module refused MODULE_DISABLED.
  *
  * Precondition (vendor CLI, see features/settings.md), for example:
- *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module FINANCE
- * Turn modules back on with --enable-module, or `pnpm verify up --reseed`.
+ *   pnpm --filter @routiq/api entitlement --workspace transports-ngwa --disable-module FINANCE --reason "test"
+ * Turn modules back on with --enable-module (and a --reason), or `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:modules-off --role director --lang en
  *      pnpm verify drive flow:modules-off --role driver --lang fr --viewport 390x844
  */

@@ -7,7 +7,7 @@ import { listRow, openListRow } from "../list-row.js";
 /**
  * Ask to buy and approve (docs/specs/stock-management.md). Preconditions:
  * Stock and Purchasing on for transports-ngwa on this slot only
- * (`entitlement --enable-module INVENTORY`, then `PURCHASING`), the items
+ * (`entitlement --enable-module INVENTORY --reason "test"`, then `PURCHASING`), the items
  * "Pneu 315/80 R22.5" and "Filtre à huile" and the supplier "Garage Akwa",
  * created with `create-inventory-item` and `register-supplier` through
  * `pnpm verify api`. The Technicien orders 8 tires at 150 000 and 10 filters

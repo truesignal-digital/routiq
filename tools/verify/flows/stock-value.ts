@@ -8,8 +8,8 @@ type Ledger = { items: Array<{ kind: string; quantity: number; valueMinor: numbe
 /**
  * The value of the parts in the store (#760) and the Movements tab. Preconditions after
  * `pnpm verify up --reseed`, all through real commands: Stock on for transports-ngwa
- * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa --enable-module INVENTORY`
- * against the slot's database), parts "Filtre à huile" and "Balais d'essuie-glace"
+ * (`pnpm --filter @routiq/api entitlement --workspace transports-ngwa --enable-module INVENTORY
+ * --reason "test"` against the slot's database), parts "Filtre à huile" and "Balais d'essuie-glace"
  * (`create-inventory-item`), a supplier "Garage Akwa" (`register-supplier`), and 2 Balais taken out straight to VH003 with none in the
  * store (`issue-stock`), so that part is below zero and worth 0.
  *
