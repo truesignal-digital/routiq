@@ -172,7 +172,7 @@ describe("ItemPanel", () => {
   ])("says what a corrected value of %s changed, after its date and store", async (valueMinor, sentence) => {
     show("DIRECTOR", {}, [{ ...issue, kind: "ADJUSTMENT", quantity: 0, valueMinor, asset: null, returnedQuantity: null }]);
     await waitFor(() => expect(panel()).toContain("Value corrected"));
-    expect(panel()).toContain(`14 Dec 2026 · Magasin DoualaItems were taken out at a price that has since changed. ${sentence}`);
+    expect(panel()).toContain(`14 Dec 2026 · Magasin DoualaThe prices of what came in and what went out no longer matched. ${sentence}`);
   });
 
   it("puts back what is left of an issue from its line", async () => {

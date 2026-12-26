@@ -189,6 +189,50 @@ describe("CountStockForm (#759)", () => {
     expect(seen[1]?.envelope.idempotencyKey).not.toBe(seen[0]?.envelope.idempotencyKey);
   });
 
+  it("keeps the number it showed when the store is read again, so a reason never covers another difference", async () => {
+    const store = serveQuantity(8);
+    const client = fakeClient();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CountStockForm part={filter} branchCode="DLA" client={client} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    const shelf = screen.getByLabelText(/^Counted on the shelf/);
+    await user.type(shelf, "7");
+    await waitFor(() => expect(systemLine()).toMatch(/8 pieces/));
+    await openSelect(user, screen.getByRole("combobox", { name: /Reason for the difference/ }));
+    await user.click(await screen.findByRole("option", { name: "Lost" }));
+
+    store.quantity = 6;
+    await act(() => queryClient.refetchQueries());
+    expect(JSON.stringify(queryClient.getQueriesData({}))).toContain('"quantity":6');
+    expect(systemLine()).toMatch(/8 pieces/);
+    await user.clear(shelf);
+    await user.type(shelf, "7");
+    expect(document.querySelector("[data-slot=count-difference]")?.textContent).toMatch(/−1/);
+
+    await user.click(screen.getByRole("button", { name: "Save the count" }));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]?.payload).toMatchObject({ countedQuantity: 7, shownQuantity: 8, reasonCode: "LOST" });
+  });
+
+  it("shows the newest number when the store is read again before a count is typed", async () => {
+    const store = serveQuantity(8);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CountStockForm part={filter} branchCode="DLA" client={fakeClient()} onDismiss={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(JSON.stringify(queryClient.getQueriesData({}))).toContain('"quantity":8'));
+    store.quantity = 6;
+    await act(() => queryClient.refetchQueries());
+    await userEvent.setup().type(screen.getByLabelText(/^Counted on the shelf/), "6");
+    await waitFor(() => expect(systemLine()).toMatch(/6 pieces/));
+  });
+
   it("sends nothing until it shows what the store holds, and offers to load it again", async () => {
     const store = serveQuantity(9);
     store.down = true;

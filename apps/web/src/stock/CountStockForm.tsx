@@ -27,8 +27,8 @@ import { unitWord } from "./unit-word.js";
 import { stockQueryKey, useInventoryItem } from "./useInventoryItems.js";
 
 /**
- * The count as the form holds it. `systemQuantity` is what the store holds as
- * the form shows it, so the form can ask for a reason as soon as the count
+ * The count as the form holds it. `systemQuantity` is what the form shows the
+ * store to hold, so the form can ask for a reason as soon as the count
  * differs. It is sent with the count: the server refuses the count when the
  * store holds something else by then (STOCK_COUNT_STALE).
  */
@@ -100,9 +100,10 @@ export interface CountStockFormProps {
  * differ, why. The system's number stays hidden until then, so nobody copies
  * it instead of counting. A count that differs waits for an Administrateur; the balance
  * changes only when it is approved. A count equal to the system is recorded
- * as checked. A count of a store that changed in the meantime is not saved: the
- * form keeps the number without its reason, shows what the store holds now and asks
- * to count again.
+ * as checked. The system's number, once shown, stays: a read that finds the
+ * store changed must not turn "one lost" into "one found" under the person. The
+ * server then refuses the count, and the form keeps the number without its
+ * reason, shows what the store holds now and asks to count again.
  */
 export function CountStockForm({ part, branchCode, surface, client = commandClient, onDone, onDismiss }: CountStockFormProps) {
   const { t } = useTranslation();
@@ -117,8 +118,8 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
   const [countId] = useState(() => crypto.randomUUID());
   const intent = useRef<CommandIntent<CountStockPayloadV2> | undefined>(undefined);
   const item = useInventoryItem(chosen?.id);
-  // What a refusal said the store holds, for as long as the read behind it is not newer.
-  const [refused, setRefused] = useState<{ read: unknown; branchCode: string; quantity: number } | undefined>(undefined);
+  // The system's number the person counts against, until the server refuses it.
+  const [shown, setShown] = useState<{ itemId: string; branchCode: string; quantity: number } | undefined>(undefined);
 
   async function send(values: CountPartsValues): Promise<CommandFormSent> {
     const { systemQuantity } = values;
@@ -128,7 +129,7 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
     if (!result.ok && result.code !== "STOCK_COUNT_STALE") return result;
     if (!result.ok) {
       const onHand = result.metadata?.["onHandQuantity"];
-      if (typeof onHand === "number") setRefused({ read: item.data, branchCode: values.branchCode, quantity: onHand });
+      if (typeof onHand === "number") setShown({ itemId: values.itemId, branchCode: values.branchCode, quantity: onHand });
       // The reason explained a difference that no longer exists.
       state.form.setValue("reasonCode", undefined);
       state.form.setValue("reasonText", undefined);
@@ -164,14 +165,20 @@ export function CountStockForm({ part, branchCode, surface, client = commandClie
   const reasonCode = state.form.watch("reasonCode");
   // Unknown until both the part and the store's branch are chosen.
   const known = chosen !== null && branchField !== "";
+  const itemId = chosen?.id;
   const system = !known
     ? undefined
-    : refused !== undefined && refused.read === item.data && refused.branchCode === branchField
-      ? refused.quantity
+    : shown !== undefined && shown.itemId === itemId && shown.branchCode === branchField
+      ? shown.quantity
       : storeBalance(item.data?.onHand, branchField);
   const typed = typeof counted === "number" ? counted : undefined;
   const difference = system === undefined || typed === undefined ? undefined : typed - system;
   const asksReason = difference !== undefined && difference !== 0;
+
+  const showing = typed !== undefined;
+  useEffect(() => {
+    if (showing && itemId !== undefined && system !== undefined) setShown({ itemId, branchCode: branchField, quantity: system });
+  }, [showing, itemId, branchField, system]);
 
   const { setValue, trigger } = state.form;
   const waited = state.form.formState.errors.countedQuantity !== undefined;

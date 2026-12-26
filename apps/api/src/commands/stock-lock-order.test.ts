@@ -36,16 +36,16 @@ describe("stock commands sent at the same moment", () => {
     await ctx.close();
   });
 
-  async function stocked(quantity: number, unitPriceMinor: number): Promise<string> {
+  async function stocked(quantity: number, unitPriceMinor: number, movementId?: string): Promise<string> {
     const itemId = randomUUID();
     await api.ok(director.token, "create-inventory-item", { id: itemId, name: `Filtre ${itemId}`, unit: "PIECE" });
-    await receive(director, itemId, quantity, unitPriceMinor);
+    await receive(director, itemId, quantity, unitPriceMinor, movementId);
     return itemId;
   }
 
-  function receive(actor: Actor, itemId: string, quantity: number, unitPriceMinor: number) {
+  function receive(actor: Actor, itemId: string, quantity: number, unitPriceMinor: number, movementId: string = randomUUID()) {
     return api.send(actor.token, "receive-stock", {
-      movementId: randomUUID(),
+      movementId,
       entryId: randomUUID(),
       itemId,
       branchCode: "DLA",
@@ -85,11 +85,21 @@ describe("stock commands sent at the same moment", () => {
     await allSucceed(() => [receive(technician, itemIds[next]!, 1, 150_000), takeOut(others[next++ % 5]!)]);
   });
 
-  it("a receipt waits for the item in the store before it draws a number", async () => {
-    const itemId = await stocked(1, 1_000);
+  it.each([
+    ["a receipt", (itemId: string) => receive(director, itemId, 1, 1_200)],
+    [
+      "a cancelled receipt",
+      (_itemId: string, receiptMovementId: string) =>
+        api.send(director.token, "reverse-stock-receipt", {
+          receiptMovementId, reversalMovementId: randomUUID(), reversalEntryId: randomUUID(), reasonCode: "ENTERED_TWICE",
+        }),
+    ],
+  ])("%s waits for the item in the store before it draws a number", async (_what, send) => {
+    const movementId = randomUUID();
+    const itemId = await stocked(1, 1_000, movementId);
     const { sending, free } = await ctx.db.transaction(async (tx) => {
       await tx.select().from(stockBuckets).where(eq(stockBuckets.itemId, itemId)).for("update");
-      const sending = receive(director, itemId, 1, 1_200);
+      const sending = send(itemId, movementId);
       await expect
         .poll(async () => {
           const blocked = await tx.execute(

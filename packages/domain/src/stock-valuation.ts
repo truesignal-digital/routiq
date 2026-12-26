@@ -56,7 +56,7 @@ export function roundHalfEven(numerator: bigint, denominator: bigint): bigint {
   return tie && quotient % 2n === 0n ? quotient : quotient + step;
 }
 
-const atLeastZero = (value: bigint): bigint => (value < 0n ? 0n : value);
+const atLeastZero = (value: bigint): bigint => (value < 1n ? 0n : value);
 
 /** The next bucket, with the last unit cost refreshed when it holds stock. */
 function settle(previous: StockBucket, qtyOnHand: bigint, totalValueMinor: bigint): StockBucket {
@@ -93,8 +93,8 @@ export interface StockArrival {
  */
 function arrive(bucket: StockBucket, qty: bigint, valueMinor: bigint): StockArrival {
   const { qtyOnHand, totalValueMinor } = bucket;
-  const shortfall = qtyOnHand < 0n ? -qtyOnHand : 0n;
-  const covered = qty < shortfall ? qty : shortfall;
+  const shortfall = atLeastZero(-qtyOnHand);
+  const covered = qty - atLeastZero(qty - shortfall);
   const booked = covered === 0n ? 0n : roundHalfEven(-totalValueMinor * covered, shortfall);
   const actual = roundHalfEven(valueMinor * covered, qty);
   const nextQty = qtyOnHand + qty;
@@ -253,11 +253,9 @@ export function adjustStock(bucket: StockBucket, countedQty: bigint): StockAdjus
   const deltaQty = countedQty - qtyOnHand;
   const held = soundValue(bucket);
   const countedValueMinor =
-    countedQty === 0n
-      ? 0n
-      : qtyOnHand > 0n
-        ? held + roundHalfEven(held * deltaQty, qtyOnHand)
-        : atLeastZero(bucket.lastUnitCostMinor) * countedQty;
+    qtyOnHand > 0n
+      ? held + roundHalfEven(held * deltaQty, qtyOnHand)
+      : atLeastZero(bucket.lastUnitCostMinor) * countedQty;
   return {
     deltaQty,
     valueDeltaMinor: countedValueMinor - bucket.totalValueMinor,

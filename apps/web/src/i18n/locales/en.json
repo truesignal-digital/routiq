@@ -2131,7 +2131,7 @@
         "RETURN": "Returns",
         "TRANSFER_OUT": "Transfers sent",
         "TRANSFER_IN": "Transfers received",
-        "ADJUSTMENT": "Corrections"
+        "ADJUSTMENT": "Adjustments"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Loading movements…",
@@ -2140,8 +2140,8 @@
       "counted": "{counted} counted, {system} in the system",
       "supplierOrder": "{order} · {supplier}",
       "valueCorrected": "Value corrected",
-      "valueCorrectedWhy": "Items were taken out at a price that has since changed. The store's value is corrected; the quantity stays the same.",
-      "valueCorrectedBy": "Items were taken out at a price that has since changed. The store's value is corrected by {amount}; the quantity stays the same.",
+      "valueCorrectedWhy": "The prices of what came in and what went out no longer matched. The store's value is corrected; the quantity stays the same.",
+      "valueCorrectedBy": "The prices of what came in and what went out no longer matched. The store's value is corrected by {amount}; the quantity stays the same.",
       "quantityUnchanged": "Quantity unchanged"
     },
     "orders": {

@@ -56,8 +56,8 @@ describe("a value correction in the movements", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
 
   describe.each([
-    ["en", "Value corrected", "Items were taken out at a price that has since changed. The store's value is corrected; the quantity stays the same."],
-    ["fr-CM", "Valeur corrigée", "Des articles sont sortis à un prix qui a changé depuis. La valeur du magasin est corrigée ; la quantité ne change pas."],
+    ["en", "Value corrected", "The prices of what came in and what went out no longer matched. The store's value is corrected; the quantity stays the same."],
+    ["fr-CM", "Valeur corrigée", "Les articles reçus et les articles sortis n'avaient plus le même prix. La valeur du magasin est corrigée ; la quantité ne change pas."],
   ])("in %s", (language, kind, why) => {
     beforeAll(() => i18n.changeLanguage(language));
 

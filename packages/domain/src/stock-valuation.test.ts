@@ -209,6 +209,16 @@ describe("issueStock", () => {
     expect(fromNegative.bucket).toEqual(bucket(-3n, -3_000n, 1_000n));
   });
 
+  it("leaves what an empty bin owes for the next arrival to clear", () => {
+    const owing = issueStock(bucket(0n, -500n, 1_000n), 1n);
+    expect(owing.correctionMinor).toBe(0n);
+    expect(owing.bucket).toEqual(bucket(-1n, -1_500n, 1_000n));
+    expect(receiveStock(owing.bucket, 2n, 2_400n)).toEqual({
+      correctionMinor: 300n,
+      bucket: bucket(1n, 1_200n, 1_200n),
+    });
+  });
+
   it("refuses a quantity that is not positive", () => {
     expect(() => issueStock(filters, 0n)).toThrow(
       new RangeError("issued quantity must be a positive whole number, got 0"),
@@ -393,6 +403,13 @@ describe("reverseStockReceipt", () => {
     const reversal = reverseStockReceipt(issued, { qty: 10n, costMinor: 50_000n });
     expect(reversal).toMatchObject({ valueDeltaMinor: -50_000n, negativeBalance: false, correctionMinor: 5_000n });
     expect(reversal.bucket).toEqual(bucket(5n, 0n, 0n));
+  });
+
+  it("leaves an empty bin owing what the receipt cost beyond the store's average", () => {
+    // 10 at 1 000 and 10 at 5 000, 10 issued at the 3 000 average, then the dearer receipt is cancelled.
+    const reversal = reverseStockReceipt(bucket(10n, 30_000n, 3_000n), { qty: 10n, costMinor: 50_000n });
+    expect(reversal).toMatchObject({ negativeBalance: false, correctionMinor: 0n });
+    expect(reversal.bucket).toEqual(bucket(0n, -20_000n, 3_000n));
   });
 
   it("does not reopen the shortfall a receipt closed: units bought since stay too cheap (stock.md, known limit)", () => {

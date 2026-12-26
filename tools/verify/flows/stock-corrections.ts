@@ -137,7 +137,7 @@ const flow: DriveScript = async (ctx) => {
   if (!before) await page.getByText(t("Valeur corrigée", "Value corrected"), { exact: true }).first().waitFor();
   await quiet();
   await shot("movements", {
-    caption: before ? "Movements, filtered to the counts: nothing explains the value" : "Movements › Corrections lists it with its amount",
+    caption: before ? "Movements, filtered to the counts: nothing explains the value" : "Movements › Adjustments lists it with its amount",
     highlight: before ? page.locator("[data-slot='stock-movements']") : page.locator("tr, [data-slot='data-table-row']").filter({ hasText: alternator.name }).first(),
   });
 
