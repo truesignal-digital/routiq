@@ -87,7 +87,7 @@ const script: DriveScript = async ({ page, state, nav, quiet, shot, t, log, expe
   // 4. A shared phone.
   for (const next of [clarisse, herve]) {
     await signedOut();
-    if (await button("Choisir un nom", "Choose a name").isVisible()) await button("Choisir un nom", "Choose a name").click();
+    if (await button("Retour aux noms", "Back to the names").isVisible()) await button("Retour aux noms", "Back to the names").click();
     await someoneElse.click();
     if ((await companyCode.count()) !== 0) throw new Error("the company is asked again for a colleague");
     await username.fill(next.username);
@@ -126,10 +126,9 @@ const script: DriveScript = async ({ page, state, nav, quiet, shot, t, log, expe
 
   // 6. Someone leaves.
   await signedOut();
-  await button("Retirer une personne de ce téléphone", "Remove someone from this phone").click();
-  await shot("remove-someone", { caption: "Someone who no longer uses this phone can be taken off it" });
+  await button("Retirer un nom de la liste", "Remove a name from the list").click();
+  await shot("remove-someone", { caption: "Someone who no longer uses this phone can be taken off the list" });
   await button(`Retirer ${herve.displayName}`, `Remove ${herve.displayName}`).click();
-  await button("Terminé", "Done").click();
   if ((await person(herve).count()) !== 0) throw new Error("the removed person is still offered");
   await shot("removed", { caption: "Hervé is no longer offered; the account has not changed" });
 };

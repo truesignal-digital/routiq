@@ -276,6 +276,8 @@ function PeopleOnThisPhone({
 }) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState(false);
+  // By name, not latest first: on a shared phone people learn where their own is.
+  const listed = [...people].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const companies = [...new Set(people.map((person) => person.workspaceSlug))];
   /** Two people of one company with the same name are told apart by their username. */
   const isShared = (person: RememberedPerson) =>
@@ -284,39 +286,59 @@ function PeopleOnThisPhone({
   return (
     <div className="mt-8 flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold">{t("login.who")}</h2>
+        <h2 className="text-lg font-semibold">{t(removing ? "login.removeWho" : "login.who")}</h2>
         {removing && <p className="mt-1 text-sm text-muted-foreground">{t("login.removeHint")}</p>}
       </div>
       {companies.map((slug) => (
         <section key={slug} className="flex flex-col gap-2">
           <h3 className="text-sm text-muted-foreground">{companyNamed(slug)}</h3>
           <ul className="divide-y overflow-hidden rounded-xl border">
-            {people
+            {listed
               .filter((person) => person.workspaceSlug === slug)
-              .map((person) => (
-                <li key={person.username}>
-                  <button
-                    type="button"
-                    aria-label={removing ? t("login.remove", { name: nameOf(person) }) : undefined}
-                    onClick={() => (removing ? onRemove(person) : onChoose(person))}
-                    className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  >
+              .map((person) => {
+                const who = (
+                  <>
                     <Initials name={nameOf(person)} className="size-9 text-xs" />
                     <TwoLines name={nameOf(person)} detail={isShared(person) ? person.username : undefined} />
+                  </>
+                );
+                return (
+                  <li key={person.username}>
                     {removing ? (
-                      <Trash2 aria-hidden className="size-4 shrink-0 text-destructive" />
+                      <div className="flex min-h-14 items-center gap-3 px-3 py-2">
+                        {who}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("login.remove", { name: nameOf(person) })}
+                          onClick={() => {
+                            onRemove(person);
+                            setRemoving(false);
+                          }}
+                        >
+                          <Trash2 aria-hidden className="size-4 text-destructive" />
+                        </Button>
+                      </div>
                     ) : (
-                      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                      <button
+                        type="button"
+                        onClick={() => onChoose(person)}
+                        className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      >
+                        {who}
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                      </button>
                     )}
-                  </button>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}
       {removing ? (
-        <Button type="button" onClick={() => setRemoving(false)}>
-          {t("login.removeDone")}
+        <Button type="button" variant="outline" onClick={() => setRemoving(false)}>
+          {t("login.cancel")}
         </Button>
       ) : (
         <>

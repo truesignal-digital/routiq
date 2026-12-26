@@ -283,8 +283,8 @@ describe("the people this phone knows", () => {
 
     await user.click(screen.getByRole("button", { name: "Hervé Talla" }));
     await user.type(screen.getByLabelText("PIN code"), "1234{Enter}");
-    expect((await screen.findByRole("alert")).textContent).toContain("Incorrect username or PIN.");
-    await user.click(screen.getByRole("button", { name: "Choose a name" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Sign-in refused. Check your PIN.");
+    await user.click(screen.getByRole("button", { name: "Back to the names" }));
     await user.click(screen.getByRole("button", { name: "Amina Bello" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>("PIN code").value).toBe("");
@@ -314,17 +314,34 @@ describe("the people this phone knows", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.click(screen.getByRole("button", { name: "Remove someone from this phone" }));
+    await user.click(screen.getByRole("button", { name: "Remove a name from the list" }));
+    expect(screen.getByRole("heading", { name: "Who do you want to remove?" })).toBeTruthy();
+    // Only the bin removes: a tap on the name itself must not.
+    expect(screen.queryByRole("button", { name: "Hervé Talla" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Remove Hervé Talla" }));
     expect(sessionStore.getPeople().map((person) => person.username)).toEqual(["amina"]);
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    // One removal at a time: the names sign in again straight afterwards.
     expect(screen.getByRole("button", { name: "Amina Bello" })).toBeTruthy();
     expect(screen.queryByText("Hervé Talla")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Remove someone from this phone" }));
+    await user.click(screen.getByRole("button", { name: "Remove a name from the list" }));
     await user.click(screen.getByRole("button", { name: "Remove Amina Bello" }));
     expect(screen.getByLabelText("Username")).toBeTruthy();
     expect(mocks.login).not.toHaveBeenCalled();
+  });
+
+  it("lists people by name, so a name keeps its place whoever signed in last", () => {
+    wasHere("herve", "Hervé Talla");
+    wasHere("amina", "Amina Bello");
+    wasHere("jean", "Jean Fotso");
+    renderLogin();
+
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(names.map((name) => ["Amina Bello", "Hervé Talla", "Jean Fotso"].find((known) => name?.includes(known)))).toEqual([
+      "Amina Bello",
+      "Hervé Talla",
+      "Jean Fotso",
+    ]);
   });
 
   it("does not open the page a removed person left for whoever signs in next", async () => {
@@ -335,8 +352,8 @@ describe("the people this phone knows", () => {
     renderLogin();
 
     await user.click(screen.getByRole("button", { name: "Someone else" }));
-    await user.click(screen.getByRole("button", { name: "Choose a name" }));
-    await user.click(screen.getByRole("button", { name: "Remove someone from this phone" }));
+    await user.click(screen.getByRole("button", { name: "Back to the names" }));
+    await user.click(screen.getByRole("button", { name: "Remove a name from the list" }));
     await user.click(screen.getByRole("button", { name: "Remove Amina Bello" }));
     await user.type(screen.getByLabelText("Username"), "herve");
     await user.type(screen.getByLabelText("PIN code"), "1234{Enter}");
@@ -364,7 +381,7 @@ describe("the people this phone knows", () => {
     const user = userEvent.setup();
     renderLogin();
     await user.click(screen.getByRole("button", { name: "Forgot your PIN?" }));
-    expect(screen.getByText(/Ask Direction, or the administrator of your branch/)).toBeTruthy();
+    expect(screen.getByText(/Ask your branch's administrator or a Director/)).toBeTruthy();
   });
 });
 
