@@ -141,6 +141,11 @@ export function notifyPrintFailed(): void {
   toast.add({ type: "error", title: i18n.t("common.printFailed") });
 }
 
+/** The other language did not download; the app stays in this one. Returns the toast's id: a new try makes it out of date. */
+export function notifyLanguageFailed(): string {
+  return toast.add({ type: "error", title: i18n.t("mySettings.languageFailed") });
+}
+
 export function closeToast(id: string): void {
   toast.close(id);
 }
