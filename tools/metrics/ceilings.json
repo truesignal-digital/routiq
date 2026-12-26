@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 875816,
+    "ceiling": 878776,
     "raises": [
       {
         "date": "2026-10-06",
@@ -419,32 +419,14 @@
       {
         "date": "2026-12-25",
         "from": 864273,
-        "to": 864965,
-        "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
+        "to": 867233,
+        "reason": "Fuel litres (#766): the litres field, the fuel type and tank size on the vehicle form, and litres per 100 km on the Money tab, +2,960 B gzip across all screens. Loading one language at a time (#602) is the planned saving"
       },
       {
         "date": "2026-12-25",
-        "from": 864965,
-        "to": 874500,
-        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 864273,
-        "to": 874500,
-        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 874500,
-        "to": 875816,
-        "reason": "Open a vehicle by typing its code or plate (#768): the texts and the field above the Trucks page, about 0.3 kB gzip on the first load and 1.3 kB in all, under 2 ms on a pilot phone at about 5 ms per kB"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 864273,
-        "to": 875816,
-        "reason": "Opening a scanned vehicle (#927), printing the QR codes (#931) and opening a vehicle by its number (#935) together, as develop will see them until the first two merge; each part's own reason stands in its own record"
+        "from": 867233,
+        "to": 878776,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
       }
     ]
   },
@@ -569,12 +551,12 @@
         "date": "2026-12-25",
         "from": 24576,
         "to": 24860,
-        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 317918,
+    "ceiling": 318658,
     "raises": [
       {
         "date": "2026-10-06",
@@ -939,32 +921,14 @@
       {
         "date": "2026-12-25",
         "from": 316267,
-        "to": 316669,
-        "reason": "#768: a scanned vehicle opens after sign-in: the check on the kept address, the company code it fills in and the sentence for another company, +402 B in the first load and +692 B in all, as CI measured them on e01e9377; about 2 ms on a pilot phone at about 5 ms per kB"
+        "to": 317007,
+        "reason": "Fuel litres (#766): the litres, fuel type and tank size contracts and their fr/en strings load with the first screen, +740 B gzip, about 4 ms on a pilot phone at about 5 ms per kB. Loading one language at a time (#602) is the planned saving"
       },
       {
         "date": "2026-12-25",
-        "from": 316669,
-        "to": 317572,
-        "reason": "Print a QR code for every vehicle (#768): on the first load only the page's address, its menu entry and the print styles, about 0.9 kB of code and 0.3 kB of CSS gzip, under 7 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 8.6 kB, load when they are opened"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 316267,
-        "to": 317572,
-        "reason": "Opening a scanned vehicle (#927) and printing the QR codes (#931) together, as develop will see them until #927 merges; each part's own reason stands in its own record"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 317572,
-        "to": 317918,
-        "reason": "Open a vehicle by typing its code or plate (#768): the texts and the field above the Trucks page, about 0.3 kB gzip on the first load and 1.3 kB in all, under 2 ms on a pilot phone at about 5 ms per kB"
-      },
-      {
-        "date": "2026-12-25",
-        "from": 316267,
-        "to": 317918,
-        "reason": "Opening a scanned vehicle (#927), printing the QR codes (#931) and opening a vehicle by its number (#935) together, as develop will see them until the first two merge; each part's own reason stands in its own record"
+        "from": 317007,
+        "to": 318658,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
       }
     ]
   }

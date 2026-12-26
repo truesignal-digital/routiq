@@ -18,6 +18,9 @@ export interface DetailsFormValues {
   model: string;
   modelYear: string;
   chassisNumber: string;
+  /** A code of the workspace's fuel types; empty when nobody recorded it. */
+  fuelTypeCode: string;
+  tankLitres: string;
   acquisitionDate: string;
   acquisitionAmount: string;
   customValues: Record<string, string>;
@@ -33,6 +36,7 @@ export type DetailsProblem =
   | "amountWhole"
   | "amountNeedsDate"
   | "chassisTooLong"
+  | "wholeLitres"
   | "notANumber"
   | "invalid";
 
@@ -61,6 +65,8 @@ export function formValuesOf(asset: AssetDetail, locale: string): DetailsFormVal
     model: text(asset.model),
     modelYear: asset.modelYear === null ? "" : String(asset.modelYear),
     chassisNumber: text(asset.chassisNumber),
+    fuelTypeCode: text(asset.fuelType?.code),
+    tankLitres: asset.tankLitres === null ? "" : String(asset.tankLitres),
     acquisitionDate: text(asset.acquisitionDate),
     acquisitionAmount:
       asset.acquisitionAmountMinor === null
@@ -133,6 +139,14 @@ export function detailsProblems(
     problems.push({ field: "chassisNumber", problem: "chassisTooLong" });
   }
 
+  const tank = parseWholeAmount(values.tankLitres, context.locale);
+  if (
+    tank.kind === "invalid" ||
+    (tank.kind === "amount" && !assetDetailFields.tankLitres.safeParse(tank.minor).success)
+  ) {
+    problems.push({ field: "tankLitres", problem: "wholeLitres" });
+  }
+
   if (values.acquisitionDate !== "" && values.acquisitionDate > context.today) {
     problems.push({ field: "acquisitionDate", problem: "dateInFuture" });
   }
@@ -183,6 +197,13 @@ export function changedDetails(
   }
   const year = values.modelYear.trim() === "" ? null : Number(values.modelYear.trim());
   if (changed("modelYear") && year !== asset.modelYear) changes.modelYear = year;
+  const fuelType = trimmedOrNull(values.fuelTypeCode);
+  if (changed("fuelTypeCode") && fuelType !== (asset.fuelType?.code ?? null)) changes.fuelTypeCode = fuelType;
+  if (changed("tankLitres")) {
+    const tank = parseWholeAmount(values.tankLitres, context.locale);
+    const next = tank.kind === "amount" ? tank.minor : null;
+    if (next !== asset.tankLitres) changes.tankLitres = next;
+  }
   const date = values.acquisitionDate === "" ? null : values.acquisitionDate;
   if (changed("acquisitionDate") && date !== asset.acquisitionDate) changes.acquisitionDate = date;
   if (context.money && changed("acquisitionAmount")) {

@@ -309,6 +309,10 @@ export const assetDetail = assetListItem.omit({ grounded: true, mine: true }).ex
   templateVersion: z.number().int().positive(),
   chassisNumber: z.string().nullable(),
   modelYear: z.number().int().nullable(),
+  /** From the workspace's FUEL_TYPE list; still named when that row was turned off since (#766). */
+  fuelType: z.object({ code: z.string(), labelFr: z.string(), labelEn: z.string() }).nullable(),
+  /** What the tanks hold together, in litres; null when nobody recorded it. */
+  tankLitres: z.number().int().positive().nullable(),
   acquisitionDate: z.iso.date().nullable(),
   /** The purchase price. Null when unknown, and for whoever may not read `finance` below (#121). */
   acquisitionAmountMinor: z.number().int().nullable(),

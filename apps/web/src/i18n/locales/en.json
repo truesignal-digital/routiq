@@ -546,6 +546,7 @@
       "min": "Must be at least {min}.",
       "max": "Must not exceed {max}.",
       "invalid": "Invalid value.",
+      "oneDecimal": "One decimal at most, for example 45.5.",
       "tooShort": "At least {min} characters.",
       "tooLong": "At most {max} characters.",
       "above": "Must be more than {min}."
@@ -657,6 +658,7 @@
         "generic": "The action completed with a warning ({code}).",
         "EVIDENCE_MISSING": "Attach the receipt when you have it.",
         "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
+        "LITRES_ABOVE_TANK": "More litres than the tank holds: someone will check this entry.",
         "PERIOD_HAS_SUBMITTED_ENTRIES": "This month has entries to approve."
       },
       "errors": {
@@ -718,7 +720,9 @@
       "receiptLabel": "{direction, select, REVENUE {Photo of the proof of payment} other {Photo of the receipt}}",
       "whenEmpty": "{value} if you leave this empty.",
       "foldSummary": "Date: {date} · Payment: {method}",
-      "receiptOnHome": "The receipt is still missing. You can add it from the Dashboard, under “{list}”."
+      "receiptOnHome": "The receipt is still missing. You can add it from the Dashboard, under “{list}”.",
+      "litresLabel": "Litres",
+      "aboveTank": "More than the tank holds ({tank}). Check the litres. You can still save: someone will check it."
     },
     "entries": {
       "title": "Money",
@@ -780,6 +784,7 @@
           "waiting": "To approve",
           "waitingYou": "For you to approve",
           "waitingFollow": "{approver, select, DIRECTION_APPROVES {The Director decides.} FINANCE_PEER_APPROVES {Another Finance member or the Director decides.} other {Finance decides.}} Until then it is not counted.",
+          "aboveTank": "{litres} is more than the tank holds ({tank}).",
           "rejected": "{named, select, yes {Rejected by {name}} other {Rejected}}",
           "rejectedFollow": "It is not counted.",
           "rejectedReason": "Reason: “{reason}”. It is not counted.",
@@ -1032,6 +1037,7 @@
   "warnings": {
     "EVIDENCE_MISSING": "No receipt attached to this expense.",
     "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
+    "LITRES_ABOVE_TANK": "More litres than the tank holds: someone will check this entry.",
     "PERIOD_HAS_SUBMITTED_ENTRIES": "This month still has entries to approve.",
     "ACTIVITY_MISSING_START_READING": "Km at departure missing",
     "ACTIVITY_MISSING_END_READING": "Km on arrival missing",
@@ -1290,6 +1296,7 @@
         "METER_READING_DECREASED": "The reading is lower than the previous one",
         "EVIDENCE_MISSING": "No receipt attached to this expense.",
         "LATE_POSTING": "The month of this date is closed, so the entry counts in the current month. It keeps its own date.",
+        "LITRES_ABOVE_TANK": "More litres than the tank holds: someone will check this entry.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "The month is closed, so the entry waits for approval before it counts."
       },
       "pendingEntries": "{count, plural, one {# entry has to be approved before it counts.} other {# entries have to be approved before they count.}} Open {count, plural, one {it} other {them}} on this page to see who approves."
@@ -2799,6 +2806,9 @@
       "assetClassCode": "vehicle type",
       "registrationNumber": "registration",
       "chassisNumber": "chassis no.",
+      "fuelTypeCode": "fuel type",
+      "tankLitres": "tank size",
+      "litres": "litres",
       "manufacturer": "manufacturer",
       "model": "model",
       "lifecycleStatus": "status",
@@ -2946,7 +2956,8 @@
         "EXPENSE_CATEGORY": "Expense category",
         "DOCUMENT_TYPE": "Document type",
         "ISSUE_TYPE": "Problem type",
-        "PART_CATEGORY": "Item category"
+        "PART_CATEGORY": "Item category",
+        "FUEL_TYPE": "Fuel type"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Receipt expected",
@@ -3698,6 +3709,8 @@
       "year": "Year",
       "class": "Type",
       "chassis": "Chassis number",
+      "fuelType": "Fuel type",
+      "tank": "Tank size",
       "acquired": "Acquired",
       "acquiredWithAmount": "{date} · {amount}",
       "noSpecifications": "No specifications for this template.",
@@ -3717,9 +3730,11 @@
           "amountWhole": "Enter the amount in whole francs, without decimals.",
           "amountNeedsDate": "Add the date bought to record a price.",
           "chassisTooLong": "The chassis number is too long ({max} characters at most).",
+          "wholeLitres": "Enter whole litres, for example 400.",
           "notANumber": "Enter a number.",
           "fixFields": "Fix the fields in red, then save again."
-        }
+        },
+        "tankLitres": "Tank size (litres)"
       },
       "missing": "Not recorded: {names}."
     },
@@ -3957,7 +3972,9 @@
       "info": "This vehicle's share of each entry. What waits for approval is never added to it.",
       "emptyMonth": "No money recorded this month. This vehicle's expenses and revenue will show here.",
       "lifetimeInfo": "Everything recorded in ROUTIQ since this vehicle was registered. It is not cash paid, and taxes and loan repayments are not in it.",
-      "sixMonthsTo": "6 months to {month}"
+      "sixMonthsTo": "6 months to {month}",
+      "fuelUse": "{litres} per 100 km",
+      "fuelUseUnknown": "Litres per 100 km: not known"
     },
     "layers": {
       "DIRECT": "Direct",

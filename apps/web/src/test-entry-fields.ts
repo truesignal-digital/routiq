@@ -10,6 +10,8 @@ export const entryVehicleFields = {
   assetShareMinor: null,
   assetLinks: null,
   description: null,
+  litres: null,
+  litresAboveTank: null,
   assetCodes: [] as string[],
   links: {
     activityId: null,

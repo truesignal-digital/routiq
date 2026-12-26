@@ -35,6 +35,7 @@ export function StandaloneForm({ stepKey }: { stepKey: StepKey }) {
           assetLabel={pinnedLabel}
           branchCode={asset.branch.code}
           lastReading={lastReading}
+          tankLitres={asset.tankLitres ?? undefined}
           onDone={done}
           onDismiss={dismiss}
         />

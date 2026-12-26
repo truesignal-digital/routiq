@@ -51,10 +51,10 @@ describe("record-expense versions", () => {
     postings: [{ amountMinor: 25000 }],
   };
 
-  it("v2 carries a supplier", () => {
+  it("carries a supplier", () => {
     const parsed = recordExpenseCommand.parse({
       name: "record-expense",
-      version: 2,
+      version: 3,
       envelope,
       payload: { ...payload, supplierId },
     });
