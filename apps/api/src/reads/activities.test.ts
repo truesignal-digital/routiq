@@ -300,6 +300,17 @@ describe("activity, person and place reads", () => {
     });
   });
 
+  it("finds a trip by its number, its customer or its vehicle's code", async () => {
+    const found = async (search: string) =>
+      (await list(`search=${encodeURIComponent(search)}`)).items.map((item) => item.id);
+    const [open] = (await list("status=OPEN")).items;
+    expect(await found(open!.activityNumber)).toEqual([openActivityId]);
+    expect(await found("open cust")).toEqual([openActivityId]);
+    expect(await found("act-tractor")).toContain(openActivityId);
+    expect(await found("nobody")).toEqual([]);
+    expect(await found("%")).toEqual([]);
+  });
+
   it("filters by status, completeness, branch, segment asset, type and dates", async () => {
     expect((await list("status=CLOSED")).items.map((item) => item.id)).toEqual([
       closedActivityId,

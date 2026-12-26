@@ -172,6 +172,38 @@ export const owedDetailResponse = /* @__PURE__ */ (() =>
   }))();
 export type OwedDetailResponse = z.infer<typeof owedDetailResponse>;
 
+/** One payment and what it was for. A cancelled one stays listed and says so. */
+export const paymentListItem = /* @__PURE__ */ (() =>
+  z.object({
+    id: z.uuid(),
+    settlementId: z.uuid(),
+    direction: z.enum(PAYMENT_DIRECTIONS),
+    amountMinor: moneyMinor,
+    currency: z.string().length(3),
+    method: z.enum(PAYMENT_METHODS),
+    paidOn: z.iso.date(),
+    party: settlementParty,
+    branchId: z.uuid(),
+    cancelled: z.boolean(),
+    asset: owedItem.shape.asset,
+    workOrder: owedItem.shape.workOrder,
+  }))();
+export type PaymentListItem = z.infer<typeof paymentListItem>;
+
+/**
+ * `GET /v1/finance/payments`: the payments on the settlements the caller may
+ * read, the last recorded first. `search` reads the name, the vehicle's code,
+ * the repair and the payment's reference.
+ */
+export const paymentListQuery = /* @__PURE__ */ (() =>
+  listQuery(
+    { search: z.string().trim().max(80).optional(), branchId: z.uuid().optional() },
+    { defaultLimit: 50 },
+  ))();
+export const paymentListResponse = /* @__PURE__ */ (() => listResponse(paymentListItem))();
+export type PaymentListQuery = z.output<typeof paymentListQuery>;
+export type PaymentListResponse = z.infer<typeof paymentListResponse>;
+
 /** `GET /v1/finance/settlement-people`: who may have paid, the caller apart. */
 export const settlementPeopleResponse = /* @__PURE__ */ (() =>
   z.object({

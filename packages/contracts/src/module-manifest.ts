@@ -128,6 +128,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
       "/v1/finance/overview",
       "/v1/finance/owed",
       "/v1/finance/owed/:settlementId",
+      "/v1/finance/payments",
       "/v1/finance/periods",
       "/v1/finance/periods/:periodCode",
       "/v1/finance/settlement-people",
@@ -275,6 +276,7 @@ export const MODULE_MANIFESTS: readonly ModuleManifest[] = [
     ],
     reads: [
       "/v1/purchase-orders",
+      "/v1/purchase-orders/deliveries",
       "/v1/purchase-orders/expected",
       "/v1/purchase-orders/last-prices",
       "/v1/purchase-orders/:orderId",

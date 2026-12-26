@@ -3,6 +3,7 @@ import {
   financialEntryDetail,
   owedDetailResponse,
   owedResponse,
+  paymentListResponse,
   settlementPeopleResponse,
   todoResponse,
   workOrderDetail,
@@ -754,6 +755,55 @@ describe("paying for a repair", () => {
       expect(ids).not.toContain(garage.settlementId);
       expect((await api.get(driver.token, "/v1/finance/owed")).status).toBe(403);
       expect((await api.get(herve.token, `/v1/finance/owed/${garage.settlementId}`)).status).toBe(404);
+    });
+
+    it("lists the payments themselves, the last recorded first, and says which were cancelled", async () => {
+      const name = `Garage ${randomUUID().slice(0, 6)}`;
+      const { settlementId, workOrderId } = await finish({ paidBy: "NOT_PAID", payeeName: name });
+      const [early, late] = [randomUUID(), randomUUID()];
+      expect((await pay(nadege, settlementId, 20_000, { paymentId: early, method: "BANK", reference: "VIR-88" })).status).toBe(200);
+      expect((await pay(nadege, settlementId, 15_000, { paymentId: late })).status).toBe(200);
+      const undo = { reversalPaymentId: randomUUID(), originalPaymentId: late, reasonCode: "WRONG_DETAILS" };
+      expect((await api.send(nadege.token, "reverse-payment", undo)).status).toBe(200);
+
+      const page = async (actor: Actor, query: string) => {
+        const response = await api.get(actor.token, `/v1/finance/payments?${query}`);
+        expect(response.status).toBe(200);
+        return paymentListResponse.parse(response.body);
+      };
+      const search = `search=${encodeURIComponent(name)}`;
+      const found = await page(nadege, search);
+      expect(found.items).toMatchObject([
+        { id: late, settlementId, amountMinor: 15_000, cancelled: true },
+        { id: early, amountMinor: 20_000, method: "BANK", paidOn: TODAY, cancelled: false, workOrder: { id: workOrderId } },
+      ]);
+      expect(found.items).toHaveLength(2);
+      expect((await page(nadege, "search=vir-88")).items.map(({ id }) => id)).toEqual([early]);
+
+      const one = await page(nadege, `${search}&limit=1`);
+      const two = await page(nadege, `${search}&limit=1&cursor=${encodeURIComponent(one.nextCursor!)}`);
+      expect([one.items[0]!.id, two.items[0]!.id, two.nextCursor]).toEqual([late, early, null]);
+      expect((await api.get(nadege.token, "/v1/finance/payments?cursor=nope")).status).toBe(400);
+
+      // A garage paid is not the technician's own money.
+      expect((await page(herve, search)).items).toEqual([]);
+      expect((await api.get(driver.token, "/v1/finance/payments")).status).toBe(403);
+      const other = (await seedWorkspace(db)).workspace.id;
+      const stranger = await seedActor(db, { workspaceId: other, role: "DIRECTOR" });
+      expect((await page(stranger, "")).items).toEqual([]);
+      const branchId = randomUUID();
+      await api.ok(director.token, "create-branch", { branchId, code: "KRI", name: "Kribi" });
+      const elsewhere = await seedActor(db, { workspaceId, role: "FINANCE", branchIds: [branchId] });
+      expect((await page(elsewhere, "")).items).toEqual([]);
+      expect((await page(nadege, `${search}&branchId=${branchId}`)).items).toEqual([]);
+    });
+
+    it("a technician finds the payment they were given back", async () => {
+      const { settlementId } = await finish({ paidBy: "PERSON" });
+      const paymentId = randomUUID();
+      expect((await pay(clarisse, settlementId, 35_000, { paymentId })).status).toBe(200);
+      const response = await api.get(herve.token, "/v1/finance/payments?limit=100");
+      expect(paymentListResponse.parse(response.body).items.map(({ id }) => id)).toContain(paymentId);
     });
 
     it("offers the people of the company to whoever says who paid", async () => {

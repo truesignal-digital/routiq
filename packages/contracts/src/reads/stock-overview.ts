@@ -126,12 +126,14 @@ export const stockLevelListResponse = listResponse(stockLevel).extend({
 /**
  * `GET /v1/stock/movements` (the Movements tab): every movement of the
  * caller's stores, newest first, by date then number, filterable by kind,
- * part and branch.
+ * part and branch. `search` takes a movement's number ("42", "#42") or part of
+ * the part's name.
  */
 export const stockLedgerQuery = listQuery(
   {
     kind: z.enum(STOCK_MOVEMENT_KINDS).optional(),
     itemId: z.uuid().optional(),
+    search: z.string().trim().max(160).optional(),
     branchId,
   },
   { defaultLimit: 50 },

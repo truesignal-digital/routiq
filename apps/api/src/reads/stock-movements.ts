@@ -11,7 +11,7 @@ import {
   stockMovementListResponse,
   type ListSort,
 } from "@routiq/contracts";
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -36,6 +36,7 @@ import { commandActors } from "./actors.js";
 import { decodeKeysetCursor, encodeKeysetCursor } from "./cursor.js";
 import { defineRead } from "./define-read.js";
 import { STOCK_READER_ROLES } from "./inventory-items.js";
+import { likePattern } from "./like-pattern.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { commandArtifacts } from "./record-artifacts.js";
 import { countsOfMovements } from "./stock-counts.js";
@@ -155,6 +156,13 @@ function selectMovements(tx: TenantTx) {
       workOrders,
       and(eq(workOrders.workspaceId, stockMovements.workspaceId), eq(workOrders.id, stockMovements.workOrderId)),
     );
+}
+
+/** "42" and "#42" name a movement; anything else is a part's name. */
+function matches(search: string): SQL {
+  const number = /^#?0*(\d{1,9})$/.exec(search)?.[1];
+  const byName = ilike(inventoryItems.name, likePattern(search));
+  return number === undefined ? byName : or(eq(stockMovements.movementNumber, Number(number)), byName)!;
 }
 
 type MovementRow = Awaited<ReturnType<ReturnType<typeof selectMovements>["where"]>>[number];
@@ -315,7 +323,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
     async ({ req, auth, read }) => {
       const parsed = stockLedgerQuery.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { cursor, limit, kind, itemId, branchId } = parsed.data;
+      const { cursor, limit, kind, itemId, search, branchId } = parsed.data;
       const decoded = cursor === undefined ? undefined : decodeKeysetCursor(cursor, NEWEST_FIRST);
       if (cursor !== undefined && !cursorValue.safeParse(decoded?.value).success) throw invalidRequest();
       // Proposed 2: the Technicien reads quantities, not what they are worth.
@@ -325,6 +333,7 @@ export function registerStockMovementReadRoutes(app: FastifyInstance, db: Db, re
         const conditions: SQL[] = [eq(stockMovements.workspaceId, auth.workspaceId), storeInScope(auth, branchId)];
         if (kind !== undefined) conditions.push(eq(stockMovements.kind, kind));
         if (itemId !== undefined) conditions.push(eq(stockMovements.itemId, itemId));
+        if (search !== undefined && search !== "") conditions.push(matches(search));
         if (decoded !== undefined) {
           const [date, number] = String(decoded.value).split("#");
           conditions.push(

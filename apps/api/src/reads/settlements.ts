@@ -156,7 +156,7 @@ export function settlementFacts(
       since: expenseSettlements.createdAt,
       sinceKey: sql<string>`to_char(${expenseSettlements.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       concernedPrincipalId: concerned,
-      partyName,
+      partyName: partyName.as("party_name"),
     })
     .from(expenseSettlements)
     .innerJoin(costs, eq(costs.settlementId, expenseSettlements.id))

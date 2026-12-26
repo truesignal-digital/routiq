@@ -294,6 +294,7 @@ export function registerActivityReadRoutes(
           from,
           to,
           missing,
+          search,
           cursor,
           limit,
         } = parsedQuery.data;
@@ -322,6 +323,16 @@ export function registerActivityReadRoutes(
           }
           // CLOSED trips only; with another `status`, both apply and nothing lists.
           if (missing) conditions.push(missingSql(missing));
+          if (search) {
+            const pattern = likePattern(search);
+            conditions.push(
+              or(
+                ilike(activities.activityNumber, pattern),
+                ilike(activities.customerName, pattern),
+                sql`${primaryAssetSql(assets.assetCode)} ilike ${pattern}`,
+              )!,
+            );
+          }
           if (activityTypeCode) {
             conditions.push(eq(categories.code, activityTypeCode));
           }

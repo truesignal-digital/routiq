@@ -53,6 +53,8 @@ export const activityListQuery = listQuery(
      * counted, so not filterable.
      */
     missing: z.enum(["fuel", "km"]).optional(),
+    /** Part of the trip's number, its customer or the vehicle's code. */
+    search: z.string().trim().max(160).optional(),
   },
   { sortFields: activityListSortFields },
 ).refine(

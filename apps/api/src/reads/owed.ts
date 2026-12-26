@@ -4,12 +4,16 @@ import {
   owedDetailResponse,
   owedQuery,
   owedResponse,
+  paymentListQuery,
+  paymentListResponse,
   SETTLEMENT_RECORDER_ROLES,
   settlementPeopleResponse,
   type OwedKind,
   type OwedQuery,
+  type PaymentListQuery,
 } from "@routiq/contracts";
-import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
@@ -21,16 +25,19 @@ import {
   financialEntries,
   financialPostings,
   memberships,
+  payments,
   persons,
   principals,
   workOrders,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
-import { afterKeyset, decodeColumnCursor, encodeKeysetCursor, keysetOrderBy, timestampKeyset } from "./cursor.js";
+import { afterKeyset, decodeColumnCursor, encodeKeysetCursor, keysetOrderBy, microsecondKey, timestampKeyset } from "./cursor.js";
 import { defineRead } from "./define-read.js";
+import { likePattern } from "./like-pattern.js";
 import { invalidRequest, notFound } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 import {
+  loadSettlementFacts,
   owedKind,
   presentSettlement,
   readableSettlementSql,
@@ -40,6 +47,9 @@ import {
 } from "./settlements.js";
 
 const SINCE = timestampKeyset(expenseSettlements.createdAt);
+const RECORDED = timestampKeyset(payments.createdAt);
+const LAST_RECORDED_FIRST = { field: "recordedAt", direction: "desc" } as const;
+const cancellations = alias(payments, "payment_cancellations");
 
 export interface SettledRepair {
   entryId: string;
@@ -114,8 +124,6 @@ export async function settledRepairs(
   );
 }
 
-const contains = (search: string) => `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-
 /** On one of the settlement's cost lines; `condition` reads `posting`, `job` and `vehicle`. */
 function onACostLine(condition: SQL): SQL {
   return sql`exists (
@@ -154,8 +162,8 @@ async function loadOwed(tx: TenantTx, auth: AuthContext, query: OwedQuery) {
     ...(query.q === undefined
       ? []
       : [
-          sql`(${partyName} ilike ${contains(query.q)} or ${onACostLine(
-            sql`(vehicle.asset_code ilike ${contains(query.q)} or job.description ilike ${contains(query.q)})`,
+          sql`(${partyName} ilike ${likePattern(query.q)} or ${onACostLine(
+            sql`(vehicle.asset_code ilike ${likePattern(query.q)} or job.description ilike ${likePattern(query.q)})`,
           )})`,
         ]),
   );
@@ -186,6 +194,77 @@ async function loadOwed(tx: TenantTx, auth: AuthContext, query: OwedQuery) {
     totals: [...totals.values()]
       .sort((a, b) => OWED_KINDS.indexOf(a.kind) - OWED_KINDS.indexOf(b.kind) || a.currency.localeCompare(b.currency))
       .map(({ amount, ...total }) => ({ ...total, amountMinor: serializeMinor(amount) })),
+  };
+}
+
+/** The payments themselves, without the rows that cancel one: those only mark the payment they cancel. */
+async function loadPayments(tx: TenantTx, auth: AuthContext, query: PaymentListQuery) {
+  const cursor =
+    query.cursor === undefined ? undefined : decodeColumnCursor(query.cursor, LAST_RECORDED_FIRST, RECORDED);
+  if (query.cursor !== undefined && cursor === undefined) throw invalidRequest();
+  const { query: facts, concerned, scope } = settlementFacts(tx, auth.workspaceId);
+  const readable = facts.where(and(scope, readableSettlementSql(auth, concerned))).as("readable_settlement");
+  const pattern = query.search === undefined || query.search === "" ? undefined : likePattern(query.search);
+  const rows = await tx
+    .select({
+      payment: payments,
+      recordedKey: microsecondKey(payments.createdAt),
+      cancelled: sql<boolean>`${isNotNull(cancellations.id)}`,
+    })
+    .from(payments)
+    .innerJoin(
+      expenseSettlements,
+      and(eq(expenseSettlements.workspaceId, payments.workspaceId), eq(expenseSettlements.id, payments.settlementId)),
+    )
+    .innerJoin(readable, eq(readable.id, payments.settlementId))
+    .leftJoin(
+      cancellations,
+      and(eq(cancellations.workspaceId, payments.workspaceId), eq(cancellations.reversesPaymentId, payments.id)),
+    )
+    .where(
+      and(
+        eq(payments.workspaceId, auth.workspaceId),
+        isNull(payments.reversesPaymentId),
+        query.branchId === undefined ? undefined : eq(expenseSettlements.branchId, query.branchId),
+        pattern === undefined
+          ? undefined
+          : or(
+              ilike(readable.partyName, pattern),
+              ilike(payments.reference, pattern),
+              onACostLine(sql`(vehicle.asset_code ilike ${pattern} or job.description ilike ${pattern})`),
+            ),
+        cursor === undefined ? undefined : afterKeyset(RECORDED, "desc", payments.id, cursor),
+      ),
+    )
+    .orderBy(...keysetOrderBy(RECORDED, "desc", payments.id))
+    .limit(query.limit + 1);
+  const shown = rows.slice(0, query.limit);
+  const last = shown.at(-1);
+  const settlementIds = [...new Set(shown.map(({ payment }) => payment.settlementId))];
+  const settlements = await loadSettlementFacts(tx, auth.workspaceId, settlementIds);
+  const repairs = await settledRepairs(tx, auth.workspaceId, settlementIds);
+  return {
+    items: shown.map(({ payment, cancelled }) => {
+      const { asset, workOrder } = repairs.get(payment.settlementId)!;
+      return {
+        id: payment.id,
+        settlementId: payment.settlementId,
+        direction: payment.direction,
+        amountMinor: serializeMinor(payment.amountMinor),
+        currency: payment.currency,
+        method: payment.method,
+        paidOn: payment.paidOn,
+        party: settlements.get(payment.settlementId)!.party,
+        branchId: payment.branchId,
+        cancelled,
+        asset,
+        workOrder,
+      };
+    }),
+    nextCursor:
+      rows.length > query.limit && last
+        ? encodeKeysetCursor(LAST_RECORDED_FIRST, last.recordedKey, last.payment.id)
+        : null,
   };
 }
 
@@ -259,6 +338,17 @@ export function registerOwedReadRoutes(app: FastifyInstance, db: Db, requireAuth
           return { ...state, ...repair };
         }),
       );
+    },
+  );
+
+  defineRead(
+    app,
+    { db, requireAuth },
+    { path: "/v1/finance/payments", module: "FINANCE", roles: OWED_READER_ROLES, branchScope: "per-record" },
+    async ({ req, auth, read }) => {
+      const query = paymentListQuery.safeParse(req.query);
+      if (!query.success) throw invalidRequest();
+      return paymentListResponse.parse(await read((tx) => loadPayments(tx, auth, query.data)));
     },
   );
 

@@ -1,4 +1,6 @@
 import {
+  purchaseDeliveryListQuery,
+  purchaseDeliveryListResponse,
   purchaseExpectedListQuery,
   purchaseExpectedListResponse,
   purchaseLastPriceListQuery,
@@ -273,7 +275,7 @@ const BY_ITEM: ListSort<"itemId"> = { field: "itemId", direction: "asc" };
 const orderParams = z.object({ orderId: z.uuid() });
 
 /**
- * `GET /v1/purchase-orders`, `GET /v1/purchase-orders/last-prices`,
+ * `GET /v1/purchase-orders`, `GET /v1/purchase-orders/deliveries`, `GET /v1/purchase-orders/last-prices`,
  * `GET /v1/purchase-orders/expected` and `GET /v1/purchase-orders/:orderId`: the orders delivered to the stores of the
  * caller's branches, under the prices the supplier quoted. An order of another
  * branch does not exist for the caller, and neither does its price.
@@ -310,6 +312,76 @@ export function registerPurchaseOrderReadRoutes(app: FastifyInstance, db: Db, re
           nextCursor:
             rows.length > limit && last !== undefined
               ? encodeKeysetCursor(NEWEST_FIRST, last.cursorKey, last.order.id)
+              : null,
+        });
+      });
+    },
+  );
+
+  defineRead(
+    app,
+    { db, requireAuth },
+    {
+      path: "/v1/purchase-orders/deliveries",
+      module: "PURCHASING",
+      roles: PURCHASE_ORDER_READER_ROLES,
+      branchScope: "per-record",
+    },
+    async ({ req, auth, read }) => {
+      const parsed = purchaseDeliveryListQuery.safeParse(req.query);
+      if (!parsed.success) throw invalidRequest();
+      const { cursor, limit, search, branchId } = parsed.data;
+      const decoded = cursor === undefined ? undefined : decodeTimestampCursor(cursor, NEWEST_FIRST);
+      if (cursor !== undefined && decoded === undefined) throw invalidRequest();
+
+      return read(async (tx) => {
+        const rows = await tx
+          .select({
+            receipt: purchaseReceipts,
+            cursorKey: microsecondKey(purchaseReceipts.createdAt),
+            orderNumber: purchaseOrders.orderNumber,
+            supplierName: purchaseOrderRevisions.supplierName,
+            branch: { id: branches.id, code: branches.code, name: branches.name },
+            receiverName: receivers.displayName,
+          })
+          .from(purchaseReceipts)
+          .innerJoin(
+            purchaseOrders,
+            and(eq(purchaseOrders.workspaceId, purchaseReceipts.workspaceId), eq(purchaseOrders.id, purchaseReceipts.orderId)),
+          )
+          .innerJoin(purchaseOrderRevisions, latestRevision)
+          .innerJoin(branches, and(eq(branches.workspaceId, purchaseOrders.workspaceId), eq(branches.id, purchaseOrders.branchId)))
+          .leftJoin(receivers, eq(receivers.id, purchaseReceipts.receivedByPrincipalId))
+          .where(
+            and(
+              eq(purchaseReceipts.workspaceId, auth.workspaceId),
+              branchInScope(purchaseOrders.branchId, auth, branchId),
+              search === undefined || search === ""
+                ? undefined
+                : or(matches(search), ilike(purchaseReceipts.deliveryNoteNumber, likePattern(search))),
+              decoded === undefined
+                ? undefined
+                : sql`(${purchaseReceipts.createdAt}, ${purchaseReceipts.id}) < (${decoded.value}::timestamptz, ${decoded.id}::uuid)`,
+            ),
+          )
+          .orderBy(desc(purchaseReceipts.createdAt), desc(purchaseReceipts.id))
+          .limit(limit + 1);
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return purchaseDeliveryListResponse.parse({
+          items: page.map(({ receipt, orderNumber, supplierName, branch, receiverName }) => ({
+            id: receipt.id,
+            order: { id: receipt.orderId, orderNumber },
+            supplierName,
+            branch,
+            economicDate: receipt.economicDate,
+            receivedBy: actor(receipt.receivedByPrincipalId, receiverName),
+            receivedAt: receipt.createdAt.toISOString(),
+            deliveryNoteNumber: receipt.deliveryNoteNumber,
+          })),
+          nextCursor:
+            rows.length > limit && last !== undefined
+              ? encodeKeysetCursor(NEWEST_FIRST, last.cursorKey, last.receipt.id)
               : null,
         });
       });

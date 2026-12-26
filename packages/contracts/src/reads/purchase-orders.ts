@@ -111,6 +111,31 @@ export const purchaseOrderListQuery = listQuery(
 );
 export const purchaseOrderListResponse = listResponse(purchaseOrderListItem);
 
+/** A delivery and the order it came on. The order's own page holds its lines. */
+export const purchaseDeliveryListItem = z.object({
+  id: z.uuid(),
+  order: z.object({ id: z.uuid(), orderNumber: z.number().int().positive() }),
+  /** The supplier of the version that holds now, as on the order. */
+  supplierName: z.string(),
+  branch: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+  economicDate: z.iso.date(),
+  receivedBy: historyActor,
+  receivedAt: timestamp,
+  deliveryNoteNumber: z.string().nullable(),
+});
+
+/**
+ * `GET /v1/purchase-orders/deliveries?search=&branchId=`: every delivery on
+ * the orders the caller may read, newest first, keyset paged. `search` takes
+ * an order number as the orders list does, part of the supplier's name, or
+ * part of the delivery note's number.
+ */
+export const purchaseDeliveryListQuery = listQuery(
+  { search: z.string().trim().max(160).optional(), branchId: z.uuid().optional() },
+  { defaultLimit: 50 },
+);
+export const purchaseDeliveryListResponse = listResponse(purchaseDeliveryListItem);
+
 /** What an item cost on the latest approved order to a supplier. */
 export const purchaseLastPrice = z.object({
   itemId: z.uuid(),
@@ -156,6 +181,8 @@ export type PurchaseOrderRevisionView = z.infer<typeof purchaseOrderRevisionView
 export type PurchaseOrderDetail = z.infer<typeof purchaseOrderDetail>;
 export type PurchaseOrderListQuery = z.input<typeof purchaseOrderListQuery>;
 export type PurchaseOrderListResponse = z.infer<typeof purchaseOrderListResponse>;
+export type PurchaseDeliveryListItem = z.infer<typeof purchaseDeliveryListItem>;
+export type PurchaseDeliveryListResponse = z.infer<typeof purchaseDeliveryListResponse>;
 export type PurchaseLastPrice = z.infer<typeof purchaseLastPrice>;
 export type PurchaseLastPriceListResponse = z.infer<typeof purchaseLastPriceListResponse>;
 export type PurchaseExpectedItem = z.infer<typeof purchaseExpectedItem>;
