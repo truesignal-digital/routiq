@@ -131,10 +131,13 @@ export function describeEvent(
         detail:
           [
             text(p["supplierName"]),
-            text(p["endDate"]) === null
+            // One that was stopped is not "until" its planned end.
+            item.eventType === "warranty.ended" || text(p["endDate"]) === null
               ? null
-              : t("assets.warranties.until", { date: formatDate(String(p["endDate"]), locale) }),
-            typeof p["kmLimit"] === "number" ? t("assets.warranties.untilKm", { km: p["kmLimit"] }) : null,
+              : t(typeof p["kmLimit"] === "number" ? "assets.warranties.untilOrKm" : "assets.warranties.until", {
+                  date: formatDate(String(p["endDate"]), locale),
+                  km: p["kmLimit"],
+                }),
           ]
             .filter((part): part is string => part !== null)
             .join(" · ") || null,

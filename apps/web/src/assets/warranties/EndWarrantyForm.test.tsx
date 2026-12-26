@@ -40,7 +40,7 @@ describeCommandForm("EndWarrantyForm", {
     expect(screen.getByText("DLA-T-001")).toBeTruthy();
     expect(screen.getByText(/Concession Akwa/)).toBeTruthy();
   },
-  fill: (user) => user.type(screen.getByRole("textbox", { name: "Why it ends" }), "Repaired elsewhere"),
+  fill: (user) => user.type(screen.getByRole("textbox", { name: "Reason for ending it" }), "Repaired elsewhere"),
   payload: {
     warrantyId: expect.any(String),
     assetId: ASSET_ID,

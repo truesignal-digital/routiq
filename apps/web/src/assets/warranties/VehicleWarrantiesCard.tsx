@@ -1,12 +1,12 @@
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/lib/format.js";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useVehicle } from "../../vehicle/context.js";
 import { RecordRow, RowIcon } from "../../vehicle/parts.js";
 import { canViewWarranties } from "../permissions.js";
-import { latestWarranties } from "./model.js";
+import { latestWarranties, warrantyCover } from "./model.js";
 import { useAssetWarranties } from "./useAssetWarranties.js";
 import { WarrantyStatusBadge } from "./WarrantyStatusBadge.js";
 
@@ -18,7 +18,7 @@ export function VehicleWarrantiesCard() {
 
 function WarrantiesCard({ assetId }: { assetId: string }) {
   const { t, i18n } = useTranslation();
-  const { panel } = useVehicle();
+  const { panel, can, availability, runAction } = useVehicle();
   const query = useAssetWarranties(assetId);
   const warranties = latestWarranties(query.data?.warranties ?? []);
   if (!query.isError && warranties.length === 0) return null;
@@ -29,6 +29,13 @@ function WarrantiesCard({ assetId }: { assetId: string }) {
         <CardTitle>
           <h3>{t("assets.warranties.title")}</h3>
         </CardTitle>
+        {can("add-warranty") && availability("add-warranty").state === "enabled" && (
+          <CardAction>
+            <Button variant="outline" className="desktop:h-9" onClick={() => runAction("add-warranty")}>
+              {t("commands.record-warranty.label")}
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       {query.isError ? (
         <CardContent className="pb-4">
@@ -47,21 +54,12 @@ function WarrantiesCard({ assetId }: { assetId: string }) {
               title={warranty.supplier.name}
               detail={
                 <>
+                  <p>{warrantyCover(t, i18n.language, warranty)}</p>
                   {warranty.note !== null && <p className="line-clamp-2">{warranty.note}</p>}
                   {warranty.kmUnknown && <p>{t("assets.warranties.kmUnknownShort")}</p>}
                 </>
               }
               status={<WarrantyStatusBadge state={warranty.state} />}
-              aside={
-                <>
-                  <p>{t("assets.warranties.until", { date: formatDate(warranty.endDate, i18n.language) })}</p>
-                  {warranty.kmLimit !== null && (
-                    <p className="text-xs text-muted-foreground">
-                      {t("assets.warranties.untilKm", { km: warranty.kmLimit })}
-                    </p>
-                  )}
-                </>
-              }
               muted={warranty.state !== "IN_FORCE" && warranty.state !== "NOT_STARTED"}
               onOpen={() => panel.openRecord({ kind: "warranty", id: warranty.id })}
             />

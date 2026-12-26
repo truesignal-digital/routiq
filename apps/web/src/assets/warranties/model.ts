@@ -1,4 +1,6 @@
+import type { TFunction } from "i18next";
 import type { AssetWarrantyRead, WarrantyState } from "@routiq/contracts";
+import { formatDate } from "@/lib/format.js";
 
 const ORDER: Record<WarrantyState, number> = { IN_FORCE: 0, NOT_STARTED: 1, KM_PASSED: 2, EXPIRED: 2, ENDED: 2 };
 
@@ -19,4 +21,17 @@ export function earlierWarranties(warranty: AssetWarrantyRead, all: readonly Ass
     next = next.supersedesWarrantyId === null ? undefined : byId.get(next.supersedesWarrantyId);
   }
   return out;
+}
+
+/** "Until 31 December 2027 or 100,000 km"; one that was stopped says when instead. */
+export function warrantyCover(
+  t: TFunction,
+  locale: string,
+  { state, endDate, kmLimit, createdAt }: Pick<AssetWarrantyRead, "state" | "endDate" | "kmLimit" | "createdAt">,
+): string {
+  if (state === "ENDED") return t("assets.warranties.endedOn", { date: formatDate(createdAt, locale) });
+  const date = formatDate(endDate, locale);
+  return kmLimit === null
+    ? t("assets.warranties.until", { date })
+    : t("assets.warranties.untilOrKm", { date, km: kmLimit });
 }

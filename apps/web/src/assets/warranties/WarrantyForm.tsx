@@ -6,8 +6,8 @@ import { WARRANTY_KM_MAX, type AssetWarrantyRead, type RecordWarrantyPayload } f
 import { useCommandLabel } from "@/commands/labels.js";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { DateField } from "@/components/form/date-fields.js";
-import { FileField, NoteField, QuantityField } from "@/components/form/fields.js";
-import { FormLayout, FormOptional, FormPair } from "@/components/form/form-layout.js";
+import { FileField, QuantityField, TextField } from "@/components/form/fields.js";
+import { FormLayout, FormPair } from "@/components/form/form-layout.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { useActiveSession } from "../../auth/store.js";
 import { commandClient, type CommandClient } from "../../commands/instance.js";
@@ -122,6 +122,12 @@ export function WarrantyForm({
         selected={corrects && { id: corrects.supplier.id, displayName: corrects.supplier.name }}
         client={client}
       />
+      <TextField
+        name="note"
+        label={t("assets.warranties.note")}
+        help={t("assets.warranties.noteHelp")}
+        maxLength={500}
+      />
       <FormPair pair="issued-expires">
         <DateField name="startDate" label={t("assets.warranties.startDate")} quickDays={false} />
         <DateField name="endDate" label={t("assets.warranties.endDate")} quickDays={false} />
@@ -134,14 +140,11 @@ export function WarrantyForm({
       />
       <FileField
         name="files"
-        label={t("vehicle.forms.evidence.files")}
+        label={t("assets.warranties.files")}
         help={corrects !== undefined && corrects.artifacts.length > 0 ? t("assets.warranties.filesKept") : undefined}
         accept="image/jpeg,image/png,image/webp,application/pdf"
         camera
       />
-      <FormOptional>
-        <NoteField name="note" label={t("assets.warranties.note")} maxLength={500} />
-      </FormOptional>
     </FormLayout>
   );
 }

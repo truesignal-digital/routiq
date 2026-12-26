@@ -20,8 +20,8 @@ export const assetWarrantyRead = z.object({
   /** Null once another row replaced it: only the latest version has a state. */
   state: warrantyState.nullable(),
   /**
-   * True where the warranty has a km limit and the vehicle has no odometer
-   * reading: it is judged by its dates alone, and the screen says so.
+   * True where a warranty that is not over has a km limit and the vehicle has
+   * no odometer reading: it is judged by its dates alone, and the screen says so.
    */
   kmUnknown: z.boolean(),
   endReason: z.string().nullable(),

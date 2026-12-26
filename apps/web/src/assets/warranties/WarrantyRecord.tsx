@@ -10,7 +10,7 @@ import { DetailHeader, DetailSection, FactList, Note } from "../../vehicle/parts
 import { PanelFooter, PanelLoading, PanelMissing, useFormHost } from "../../vehicle/panel/shared.js";
 import { canViewWarranties } from "../permissions.js";
 import { EndWarrantyForm } from "./EndWarrantyForm.js";
-import { earlierWarranties } from "./model.js";
+import { earlierWarranties, warrantyCover } from "./model.js";
 import { useAssetWarranties } from "./useAssetWarranties.js";
 import { WarrantyForm } from "./WarrantyForm.js";
 import { WarrantyStatusBadge } from "./WarrantyStatusBadge.js";
@@ -52,8 +52,8 @@ function WarrantyRecordBody({ id, form }: RecordViewProps) {
       open && can("add-warranty") && !isDisposed(asset.lifecycleStatus)
         ? [
             { step: { key: "correct-warranty", record } },
-            // Past its last day there is nothing left to stop.
-            ...(warranty.state === "EXPIRED" ? [] : [{ step: { key: "end-warranty", record } } as const]),
+            // Past its last day or its km there is nothing left to stop.
+            ...(warranty.state === "EXPIRED" || warranty.state === "KM_PASSED" ? [] : [{ step: { key: "end-warranty", record } } as const]),
           ]
         : [],
   };
@@ -76,15 +76,20 @@ function WarrantyTerms({ warranty, all }: { warranty: AssetWarrantyRead; all: re
   const { asset, panel } = useVehicle();
   const locale = i18n.language;
   const earlier = earlierWarranties(warranty, all);
+  const ended = warranty.state === "ENDED";
 
   return (
     <div className="space-y-6 p-4">
       {warranty.state === null && <Note>{t("assets.warranties.replacedNote")}</Note>}
       {warranty.kmUnknown && <Note tone="warning">{t("assets.warranties.kmUnknown")}</Note>}
+      {warranty.state === "KM_PASSED" && warranty.kmLimit !== null && (
+        <Note tone="warning">{t("assets.warranties.kmPassed", { km: warranty.kmLimit })}</Note>
+      )}
       <FactList
         rows={[
+          ...(ended ? [[t("assets.warranties.endedDate"), formatDate(warranty.createdAt, locale)] as const] : []),
           [t("assets.warranties.startDate"), formatDate(warranty.startDate, locale)],
-          [t("assets.warranties.endDate"), formatDate(warranty.endDate, locale)],
+          [t(ended ? "assets.warranties.plannedEnd" : "assets.warranties.endDate"), formatDate(warranty.endDate, locale)],
           [
             t("assets.warranties.kmLimit"),
             warranty.kmLimit === null
@@ -121,12 +126,10 @@ function WarrantyTerms({ warranty, all }: { warranty: AssetWarrantyRead; all: re
                 <button
                   type="button"
                   onClick={() => panel.openRecord({ kind: "warranty", id: version.id })}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/50 desktop:min-h-0"
+                  className="block min-h-11 w-full px-3 py-2.5 text-left text-sm hover:bg-muted/50 desktop:min-h-0"
                 >
-                  <span className="min-w-0 truncate">{version.supplier.name}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t("assets.warranties.until", { date: formatDate(version.endDate, locale) })}
-                  </span>
+                  <span className="block truncate">{version.supplier.name}</span>
+                  <span className="block text-xs text-muted-foreground">{warrantyCover(t, locale, version)}</span>
                 </button>
               </li>
             ))}

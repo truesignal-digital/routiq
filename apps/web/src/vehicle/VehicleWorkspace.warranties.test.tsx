@@ -83,14 +83,16 @@ describe("a vehicle's warranties", () => {
         warranty({ id: "00000000-0000-4000-8000-0000000a0003", state: "KM_PASSED", supplier: { id: SUPPLIER.id, name: "Atelier Bassa" } }),
         warranty({ kmUnknown: true, supersedesWarrantyId: REPLACED_ID }),
         warranty({ id: REPLACED_ID, state: null, supersededByWarrantyId: WARRANTY_ID, endDate: "2026-06-30" }),
+        warranty({ id: "00000000-0000-4000-8000-0000000a0004", state: "ENDED", createdAt: "2026-12-20T10:00:00.000Z" }),
       ],
     });
     const rows = within(await card()).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]!.textContent).toContain("Ended on 20 December 2026");
     expect(rows[0]!.textContent).toContain("Concession Akwa");
     expect(rows[0]!.textContent).toContain("In force");
-    expect(rows[0]!.textContent).toContain("Until 100,000 km");
-    expect(rows[0]!.textContent).toContain("Odometer not known: judged by its dates.");
+    expect(rows[0]!.textContent).toContain("Until 31 December 2027 or 100,000 km, whichever comes first");
+    expect(rows[0]!.textContent).toContain("No km reading yet: only the dates count.");
     expect(rows[1]!.textContent).toContain("Km limit passed");
   });
 
@@ -152,7 +154,7 @@ describe("a vehicle's warranties", () => {
     const { recorded } = await openVehicle(DETAILS, { role: "ADMIN", warranties: [warranty()] });
     const user = userEvent.setup();
     await user.click(within(await openWarranty(user)).getByRole("button", { name: "End the warranty" }));
-    await user.type(await screen.findByRole("textbox", { name: "Why it ends" }), "Repaired elsewhere");
+    await user.type(await screen.findByRole("textbox", { name: "Reason for ending it" }), "Repaired elsewhere");
     const panel = screen.getByRole("dialog");
     await user.click(within(panel).getByRole("button", { name: "End the warranty" }));
     await waitFor(() => expect(recorded.commands).toHaveLength(1));
@@ -165,10 +167,18 @@ describe("a vehicle's warranties", () => {
     });
   });
 
+  it("says why one past its km limit no longer covers the vehicle, and offers only a correction", async () => {
+    await openVehicle(DETAILS, { role: "ADMIN", warranties: [warranty({ state: "KM_PASSED" })] });
+    const panel = await openWarranty(userEvent.setup());
+    expect(within(panel).getByText("The vehicle has passed 100,000 km: this warranty no longer covers it.")).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Correct the warranty" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "End the warranty" })).toBeNull();
+  });
+
   it("lets a technician read one and offers no change", async () => {
     await openVehicle(DETAILS, { role: "TECHNICIAN", warranties: [warranty({ kmUnknown: true })] });
     const panel = await openWarranty(userEvent.setup());
-    expect(within(panel).getByText(/The vehicle's odometer is not known/)).toBeTruthy();
+    expect(within(panel).getByText(/No km reading yet, so only the dates count/)).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "Correct the warranty" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "End the warranty" })).toBeNull();
   });
@@ -177,6 +187,32 @@ describe("a vehicle's warranties", () => {
     const { recorded } = await openVehicle(DETAILS, { role: "CASHIER", warranties: [warranty()] });
     await waitFor(() => expect(recorded.requests.some(({ url }) => url.pathname === `/v1/assets/${ASSET_ID}`)).toBe(true));
     expect(recorded.requests.some(({ url }) => url.pathname.endsWith("/warranties"))).toBe(false);
+  });
+
+  it("says in its record when one was stopped", async () => {
+    const ended = warranty({ state: "ENDED", endReason: "Repaired elsewhere", createdAt: "2026-12-20T10:00:00.000Z" });
+    await openVehicle(DETAILS, { role: "ADMIN", warranties: [ended] });
+    await userEvent.setup().click(within(await card()).getByRole("button", { name: /Concession Akwa/ }));
+    const panel = await screen.findByRole("dialog");
+    expect((await within(panel).findByText("Ended on")).parentElement!.textContent).toContain("20 December 2026");
+    expect(within(panel).getByText("Planned end").parentElement!.textContent).toContain("31 December 2027");
+  });
+
+  it("does not say \"until\" in the history of one that was stopped", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      warranties: [warranty({ state: "ENDED", endReason: "Repaired elsewhere" })],
+      history: [
+        historyItem({
+          eventType: "warranty.ended",
+          kind: "DOCUMENTS",
+          subject: { entityType: "vehicle_warranty", id: WARRANTY_ID, number: null },
+          params: { supplierName: "Concession Akwa", endDate: "2027-12-31", kmLimit: 100_000 },
+        }),
+      ],
+    });
+    expect(await screen.findByText("Warranty ended")).toBeTruthy();
+    expect(screen.queryByText(/Until 31/)).toBeNull();
   });
 
   it("names the supplier and the end in the history, and opens the warranty from there", async () => {
@@ -193,6 +229,6 @@ describe("a vehicle's warranties", () => {
       ],
     });
     expect(await screen.findByText("Warranty added")).toBeTruthy();
-    expect(screen.getByText(/Concession Akwa · Until 31 Dec(ember)? 2027 · Until 100,000 km/)).toBeTruthy();
+    expect(screen.getByText(/Concession Akwa · Until 31 Dec(ember)? 2027 or 100,000 km/)).toBeTruthy();
   });
 });

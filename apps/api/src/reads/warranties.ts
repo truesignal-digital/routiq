@@ -112,6 +112,7 @@ export function registerWarrantyReadRoutes(app: FastifyInstance, db: Db, require
           assetId,
           warranties: rows.map((row) => {
             const supersededBy = replacedBy.get(row.id) ?? null;
+            const state = supersededBy === null ? warrantyStateOn(row, today, odometer) : null;
             return {
               id: row.id,
               startDate: row.startDate,
@@ -119,8 +120,9 @@ export function registerWarrantyReadRoutes(app: FastifyInstance, db: Db, require
               kmLimit: row.kmLimit,
               supplier: { id: row.supplierId, name: row.supplierName },
               note: row.note,
-              state: supersededBy === null ? warrantyStateOn(row, today, odometer) : null,
-              kmUnknown: row.kmLimit !== null && odometer === null,
+              state,
+              kmUnknown:
+                row.kmLimit !== null && odometer === null && (state === "IN_FORCE" || state === "NOT_STARTED"),
               endReason: row.endReason,
               supersedesWarrantyId: row.supersedesWarrantyId,
               supersededByWarrantyId: supersededBy,

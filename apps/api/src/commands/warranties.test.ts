@@ -178,6 +178,8 @@ describe("vehicle warranties (#767)", () => {
       const dated = await record();
       expect(await one(id)).toMatchObject({ state: "IN_FORCE", kmUnknown: true });
       expect((await one(dated)).kmUnknown).toBe(false);
+      const over = await record({ kmLimit: 100_000, endDate: day(-1) });
+      expect(await one(over)).toMatchObject({ state: "EXPIRED", kmUnknown: false });
     });
 
     it("covers its last day", async () => {

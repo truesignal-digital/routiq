@@ -623,6 +623,26 @@ describe("seed-demo --reset on a populated database (#128)", () => {
        select $1, change.id, member.id, cmd.id from change, member, cmd`,
       [id],
     );
+    // A corrected warranty (#767) holds its supplier, its vehicle and the version it replaced.
+    await owner.query(
+      `with cmd as (select id from commands where workspace_id = $1 limit 1),
+            vehicle as (select id from assets where workspace_id = $1 limit 1),
+            supplier as (
+              insert into parties (id, workspace_id, display_name, normalized_name, supplier_kind, created_by_command_id)
+              select gen_random_uuid(), $1, 'Reset supplier', 'reset supplier', 'GARAGE', cmd.id from cmd returning id
+            ),
+            first as (
+              insert into vehicle_warranties
+                (id, workspace_id, asset_id, start_date, end_date, supplier_id, supplier_name, created_by_command_id)
+              select gen_random_uuid(), $1, vehicle.id, '2026-01-01', '2027-12-31', supplier.id, 'Reset supplier', cmd.id
+                from cmd, vehicle, supplier returning *
+            )
+       insert into vehicle_warranties
+         (id, workspace_id, asset_id, start_date, end_date, supplier_id, supplier_name, supersedes_warranty_id, created_by_command_id)
+       select gen_random_uuid(), $1, asset_id, start_date, '2028-12-31', supplier_id, supplier_name, id, created_by_command_id
+         from first`,
+      [id],
+    );
     countsBefore = await counts(id);
     littoralBefore = await counts(await workspaceId("littoral-voyages"));
     reset = await runSeed("--reset");
