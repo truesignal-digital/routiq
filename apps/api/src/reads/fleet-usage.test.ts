@@ -200,6 +200,8 @@ describe("GET /v1/assets/usage", () => {
       costPerKmMinor: 150,
       fuelPerKmMinor: 150,
       fuelAboveMedianPercent: null,
+      // The fuel was recorded without its litres.
+      litresPer100Km: null,
     });
     expect(vehicle(body, "VH002").money?.fuelPerKmMinor).toBe(120);
     expect(vehicle(body, "VH003").money).toMatchObject({ fuelPerKmMinor: 300, fuelAboveMedianPercent: 100 });

@@ -1,7 +1,10 @@
 import {
+  FUEL_CATEGORY_CODE,
   updatePendingEntryPayload,
+  updatePendingEntryV1Payload,
   type CommandWarningCode,
   type UpdatePendingEntryPayload,
+  type UpdatePendingEntryV1Payload,
 } from "@routiq/contracts";
 import { and, asc, eq } from "drizzle-orm";
 import { categories, commands, financialEntries, financialPostings } from "../db/schema.js";
@@ -95,7 +98,7 @@ function auditLines(rows: Array<PostingRow | PostingInsert>) {
  */
 export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = {
   name: COMMAND,
-  version: 1,
+  version: 2,
   module: "FINANCE",
   allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
   payloadSchema: updatePendingEntryPayload,
@@ -210,7 +213,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       categoryRefType: direction.categoryRefType,
     };
     assertPostingsBalance(facts);
-    const { category, lateWorkOrderCost } = await resolveEntryReferences(
+    const { category, lateWorkOrderCost, litresAboveTank } = await resolveEntryReferences(
       tx,
       ctx,
       facts,
@@ -225,8 +228,9 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       branchId: entry.branchId,
       categoryCode: payload.categoryCode,
       amountMinor: payload.amountMinor,
-      // An edit cannot move a late repair invoice into the auto band (#82).
-      requiresReview: lateWorkOrderCost,
+      // An edit cannot move a late repair invoice (#82) or an impossible
+      // fill-up (#766) into the auto band.
+      requiresReview: lateWorkOrderCost || litresAboveTank,
     });
     const posting = await resolvePostingOrDefer(tx, ctx, envelope, payload.economicDate, approval);
     const postingPeriodId = posting.period?.periodId ?? null;
@@ -262,6 +266,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       paymentReference: entry.paymentReference,
       sourceReference: entry.sourceReference,
       estimateStatus: entry.estimateStatus,
+      litres: entry.litres,
     };
     const after: typeof before = {
       categoryId: category.id,
@@ -274,6 +279,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       paymentReference: payload.paymentReference ?? null,
       sourceReference: payload.sourceReference ?? null,
       estimateStatus: payload.estimateStatus,
+      litres: payload.litres ?? null,
     };
     const changedFacts = (Object.keys(before) as Array<keyof typeof before>).filter(
       (field) => before[field] !== after[field],
@@ -375,6 +381,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     const warnings: CommandWarningCode[] = [...posting.warnings];
     const files = await entryEvidenceFiles(tx, ctx.workspaceId, entry);
     if (evidenceMissing(category, payload, files.length)) warnings.push("EVIDENCE_MISSING");
+    if (litresAboveTank) warnings.push("LITRES_ABOVE_TANK");
     if (posting.period?.isLatePosting === true) warnings.push("LATE_POSTING");
 
     return {
@@ -387,3 +394,32 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
 };
 
 registerCommand(updatePendingEntry);
+// v1, frozen: it has no litres field (#766), so its edit keeps the litres of an
+// entry that stays a fuel expense. Read before the row is locked: another edit
+// in between moves the version, which v2's check refuses.
+registerCommand<UpdatePendingEntryV1Payload>({
+  ...updatePendingEntry,
+  version: 1,
+  payloadSchema: updatePendingEntryV1Payload,
+  async execute(tx, ctx, envelope, payload, approval) {
+    const [stored] =
+      payload.categoryCode === FUEL_CATEGORY_CODE
+        ? await tx
+            .select({ litres: financialEntries.litres })
+            .from(financialEntries)
+            .where(
+              and(
+                eq(financialEntries.workspaceId, ctx.workspaceId),
+                eq(financialEntries.id, payload.entryId),
+              ),
+            )
+        : [];
+    return updatePendingEntry.execute(
+      tx,
+      ctx,
+      envelope,
+      stored?.litres == null ? payload : { ...payload, litres: stored.litres },
+      approval,
+    );
+  },
+});

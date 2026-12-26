@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { isQueueable } from "./queueability.js";
-import { updatePendingEntryCommand, updatePendingEntryPayload } from "./update-pending-entry.js";
+import {
+  updatePendingEntryCommand,
+  updatePendingEntryPayload,
+  updatePendingEntryV1Command,
+  updatePendingEntryV1Payload,
+} from "./update-pending-entry.js";
 
 const payload = {
   entryId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
@@ -25,10 +30,13 @@ describe("update-pending-entry contract", () => {
     expect(parsed.postings[0]?.assetAttribution).toBe("DIRECT");
   });
 
-  it("parses as a named, versioned command with an expected version", () => {
-    const parsed = updatePendingEntryCommand.parse({
+  it.each([
+    { version: 1, command: updatePendingEntryV1Command },
+    { version: 2, command: updatePendingEntryCommand },
+  ])("v$version parses as a named command with an expected version", ({ version, command }) => {
+    const parsed = command.parse({
       name: "update-pending-entry",
-      version: 1,
+      version,
       envelope: {
         commandId: "0d1f7a3c-0b6e-4a5f-9d2c-7e8b1a2c3d4e",
         idempotencyKey: "device1-edit-0001",
@@ -39,6 +47,11 @@ describe("update-pending-entry contract", () => {
     });
 
     expect(parsed.envelope.expectedVersion).toBe(1);
+  });
+
+  it("v2 carries litres; v1 stays as shipped and refuses them", () => {
+    expect(updatePendingEntryPayload.parse({ ...payload, litres: 350.5 }).litres).toBe(350.5);
+    expect(updatePendingEntryV1Payload.safeParse({ ...payload, litres: 350.5 }).success).toBe(false);
   });
 
   it("refuses a branch: the entry stays where it was recorded", () => {

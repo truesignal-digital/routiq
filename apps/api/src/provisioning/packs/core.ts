@@ -428,6 +428,20 @@ export const corePack: {
       labelEn,
       defaultSafetyCritical,
     })),
+    // What a vehicle runs on (#766). Mirrored for existing workspaces by migration 0067.
+    ...(
+      [
+        ["DIESEL", "Gasoil", "Diesel"],
+        ["PETROL", "Essence", "Petrol"],
+        ["OTHER", "Autre", "Other"],
+      ] as const
+    ).map(([code, labelFr, labelEn]) => ({
+      kind: "FUEL_TYPE" as const,
+      code,
+      active: true,
+      labelFr,
+      labelEn,
+    })),
   ],
   approvalRules: defaultApprovalRules(),
 };

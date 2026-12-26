@@ -394,6 +394,11 @@ export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 /** Stable machine-readable warning codes returned by successful commands. */
 export const COMMAND_WARNING_CODES = [
   "EVIDENCE_MISSING",
+  /**
+   * A fuel expense for one vehicle says more litres than its tank holds
+   * (#766). The entry is saved as typed and waits for someone to look at it.
+   */
+  "LITRES_ABOVE_TANK",
   "LATE_POSTING",
   "PERIOD_HAS_SUBMITTED_ENTRIES",
   "ACTIVITY_MISSING_START_READING",
