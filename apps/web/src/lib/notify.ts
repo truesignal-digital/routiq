@@ -12,6 +12,7 @@ export type NotifyNamespace =
   | "branches"
   | "documents"
   | "finance"
+  | "imports"
   | "maintenance"
   | "settings"
   | "stock"

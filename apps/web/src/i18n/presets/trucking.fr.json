@@ -88,13 +88,6 @@
         "IDLE": "Sans trajet depuis 5 jours ou plus"
       }
     },
-    "import": {
-      "title": "Importer des camions",
-      "template": {
-        "hint": "Remplissez une ligne par camion. Écrivez les dates comme 29/07/2026."
-      },
-      "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # camion} other {Importer # camions}}"
-    },
     "documents": {
       "columns": {
         "asset": "Camion"
@@ -608,6 +601,20 @@
       "vehicle": "Camion",
       "vehicleOnly": "Le camion, sans réparation",
       "repairsUnread": "Les réparations en cours sur ce camion n'ont pas pu être lues. Le coût ira sur le camion seulement."
+    }
+  },
+  "imports": {
+    "kinds": {
+      "VEHICLES": {
+        "title": "Camions",
+        "confirm": "Importer {count, plural, one {# camion} other {# camions}}",
+        "toCreate": "Camions à créer",
+        "saved": "{count, plural, one {# camion enregistré} other {# camions enregistrés}}",
+        "openList": "Voir les camions",
+        "fields": {
+          "assetCode": "Code du camion"
+        }
+      }
     }
   }
 }

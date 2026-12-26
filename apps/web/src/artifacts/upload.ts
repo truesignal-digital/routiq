@@ -16,6 +16,8 @@ export async function uploadArtifact(
   fileName: string | undefined,
   token: string,
   fetchImpl: typeof fetch = fetch,
+  /** What the file is for, when it is not proof of a record. The server checks it accordingly. */
+  purpose?: "IMPORT",
 ): Promise<UploadOutcome> {
   const headers = {
     "content-type": "application/json",
@@ -60,6 +62,7 @@ export async function uploadArtifact(
       body: JSON.stringify({
         artifactId,
         ...(fileName === undefined ? {} : { fileName }),
+        ...(purpose === undefined ? {} : { purpose }),
       }),
     });
   } catch {

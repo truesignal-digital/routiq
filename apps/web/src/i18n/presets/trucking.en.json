@@ -88,13 +88,6 @@
         "IDLE": "No trip for 5+ days"
       }
     },
-    "import": {
-      "title": "Import trucks",
-      "template": {
-        "hint": "Fill in one row per truck. Write dates like 29/07/2026."
-      },
-      "confirm": "{count, plural, =0 {No rows to import} one {Import # truck} other {Import # trucks}}"
-    },
     "documents": {
       "columns": {
         "asset": "Truck"
@@ -593,6 +586,20 @@
       "vehicle": "Truck",
       "vehicleOnly": "The truck, no repair",
       "repairsUnread": "The repairs in progress on this truck could not be read. The cost will go on the truck only."
+    }
+  },
+  "imports": {
+    "kinds": {
+      "VEHICLES": {
+        "title": "Trucks",
+        "confirm": "Import {count, plural, one {# truck} other {# trucks}}",
+        "toCreate": "Trucks to create",
+        "saved": "{count, plural, one {# truck saved} other {# trucks saved}}",
+        "openList": "See the trucks",
+        "fields": {
+          "assetCode": "Truck code"
+        }
+      }
     }
   }
 }
