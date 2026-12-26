@@ -36,14 +36,14 @@ export function sheetColumns(
  * reach a table: the file itself keeps them.
  */
 export function prepareSheets(sheets: readonly Sheet[], fields: readonly ImportField[]): PreparedSheet[] {
-  return sheets.map((sheet, position) => {
+  const prepared = sheets.map((sheet, position): PreparedSheet => {
     const withheld = withheldColumns(sheet.rows);
     const headerLine = findHeader(sheet.rows, fields) ?? null;
     return {
       position,
       name: sheet.name,
       hidden: sheet.hidden,
-      included: headerLine !== null && !sheet.hidden,
+      included: false,
       headerLine,
       columns: sheetColumns(sheet.rows, headerLine, fields, withheld),
       rows: sheet.rows.map((row) => ({ ...row, cells: withheld.size === 0 ? row.cells : row.cells.map((cell, index) => keep(cell, index, row.line)) })),
@@ -53,4 +53,10 @@ export function prepareSheets(sheets: readonly Sheet[], fields: readonly ImportF
       return withheld.has(index) && line !== headerLine ? null : cell;
     }
   });
+  // A list of drivers has a name and a phone too. Of several sheets, only those that say the most of what this record needs start chosen.
+  const missing = ({ columns }: PreparedSheet) =>
+    fields.filter((field) => field.required && !columns.some((column) => column.field === field.code)).length;
+  const readable = prepared.filter((sheet) => sheet.headerLine !== null && !sheet.hidden);
+  const least = Math.min(...readable.map(missing));
+  return prepared.map((sheet) => ({ ...sheet, included: readable.includes(sheet) && missing(sheet) === least }));
 }

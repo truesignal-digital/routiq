@@ -1360,6 +1360,23 @@ describe("DataTable", () => {
       );
     });
 
+    it("cuts the line of facts, except where a column says why the row is there", () => {
+      mockDesktop(false);
+      const facts = (phoneWraps: boolean) => {
+        const { container } = render(
+          <DataTable
+            columns={[{ id: "why", header: "Why", cell: () => "Because", meta: { label: "Why", phone: "meta", phoneWraps } }]}
+            data={[data[0]!]}
+          />,
+        );
+        const line = container.querySelector('[data-slot="data-table-row-meta"]');
+        cleanup();
+        return line?.className;
+      };
+      expect(facts(false)).toContain("truncate");
+      expect(facts(true)).not.toContain("truncate");
+    });
+
     it("puts the menu at the end of the phone row", () => {
       mockDesktop(false);
       render(

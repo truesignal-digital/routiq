@@ -28,11 +28,18 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
   // Agreeing holds for what is on the screen: a check that changed is looked at again.
   const [agreedVersion, setAgreedVersion] = useState<number>();
   const agreed = agreedVersion === record.rowVersion;
-  const columnsLeft = record.sheets
-    .filter((sheet) => sheet.included)
-    .flatMap((sheet) => sheet.columns)
-    .filter(({ field, heading, examples, withheld }) => field === null && heading !== "" && (withheld === true || examples.length > 0))
-    .map(({ heading }) => heading);
+  // Two sheets of one workbook repeat the same columns: each name is said once.
+  const columnsLeft = [
+    ...new Set(
+      record.sheets
+        .filter((sheet) => sheet.included)
+        .flatMap((sheet) => sheet.columns)
+        .filter(({ field, heading, examples, withheld }) => field === null && heading !== "" && (withheld === true || examples.length > 0))
+        .map(({ heading }) => heading.replace(/\s*[.:]+$/, "")),
+    ),
+  ];
+
+  const sheetsLeft = record.sheets.filter((sheet) => !sheet.included && sheet.rows > 0).map(({ name }) => name);
 
   const behind = [
     ...(counts.toFix > 0 ? [t("imports.check.toFix", { count: counts.toFix })] : []),
@@ -89,6 +96,7 @@ export function CheckStep({ record, words, write, onNext }: StepProps) {
               ))}
               {counts.waiting > 0 && <li>{t("imports.check.waiting", { count: counts.waiting })}</li>}
               {record.otherLines > 0 && <li>{t("imports.check.otherLines", { count: record.otherLines })}</li>}
+              {sheetsLeft.length > 0 && <li>{t("imports.check.sheetsLeft", { count: sheetsLeft.length, list: sheetsLeft.join(", ") })}</li>}
               {columnsLeft.length > 0 && <li>{t("imports.check.columnsLeft", { count: columnsLeft.length, list: columnsLeft.join(", ") })}</li>}
               <li>{t("imports.check.carriesOn")}</li>
             </ul>
@@ -207,7 +215,9 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
     .sort((left, right) => Number(isCorrected(right)) - Number(isCorrected(left)))
     .slice(0, ROWS_COMPARED);
   if (rows.length === 0) return null;
-  const codes = (row: ImportRow) => record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "");
+  // Also what an answer added: a number taken out of a name, the store of a whole sheet.
+  const codes = (row: ImportRow) =>
+    record.fields.map(({ code }) => code).filter((code) => (row.original[code] ?? "") !== "" || row.values[code] !== undefined);
   return (
     <section>
       <h2 className="mb-3 text-base font-semibold">{t("imports.check.compare")}</h2>
@@ -220,7 +230,7 @@ function Compare({ record, words }: { record: ImportResponse; words: ImportWords
               right={t("imports.check.inRoutiq")}
               rows={codes(row).map((code) => {
                 const value = row.values[code];
-                return { key: code, label: words.field(code), left: row.original[code] ?? null, right: value === undefined ? null : words.value(code, value) };
+                return { key: code, label: words.field(code), left: row.original[code] || t("imports.columns.empty"), right: value === undefined ? null : words.value(code, value) };
               })}
             />
           </li>

@@ -6,7 +6,8 @@ import {
   type ImportRowsResponse,
   type ImportsResponse,
 } from "@routiq/contracts";
-import { queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { queryOptions, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 
@@ -102,10 +103,25 @@ export function useImports() {
 }
 
 export function useImport(importId: string) {
-  return useQuery({
-    ...importQueryOptions(useActiveSession()?.workspaceSlug, importId),
-    refetchInterval: (query) => (query.state.data?.run?.state === "RUNNING" ? WHILE_RUNNING_MS : false),
+  const slug = useActiveSession()?.workspaceSlug;
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...importQueryOptions(slug, importId),
+    refetchInterval: (current) => (current.state.data?.run?.state === "RUNNING" ? WHILE_RUNNING_MS : false),
   });
+  const run = query.data?.run;
+  const saved = run === undefined || run.state === "RUNNING" ? undefined : run.done;
+
+  // The server saved these records, not a form on this device: every list read before them is out of date.
+  useEffect(() => {
+    if (saved === undefined) return;
+    void queryClient.invalidateQueries({
+      queryKey: ["ws", slug],
+      predicate: ({ queryKey }) => queryKey[2] !== "imports",
+      refetchType: "none",
+    });
+  }, [queryClient, slug, importId, saved]);
+  return query;
 }
 
 export function useImportRows(importId: string, state: ImportRowState | undefined) {

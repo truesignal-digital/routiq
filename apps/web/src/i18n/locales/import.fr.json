@@ -182,6 +182,7 @@
       "nothingReady": "Aucune ligne n'est prête à importer.",
       "blocked": "Terminez d'abord les colonnes et les questions, avec leur bouton Continuer.",
       "agree": "J'ai comparé avec mon fichier. Je sais que l'importation ne s'annule pas.",
+      "sheetsLeft": "{count, plural, one {# feuille de votre fichier n'est pas importée} other {# feuilles de votre fichier ne sont pas importées}} : {list}.",
       "columnsLeft": "{count, plural, one {# colonne de votre fichier n'est pas importée} other {# colonnes de votre fichier ne sont pas importées}} : {list}."
     },
     "result": {
@@ -199,7 +200,7 @@
       "match": "Ce que ROUTIQ a enregistré correspond à ce que vous avez confirmé.",
       "differ": "ROUTIQ a enregistré moins que ce que vous avez confirmé. Les lignes refusées sont dans l'onglet Lignes.",
       "refused": "{count, plural, one {# ligne a été refusée} other {# lignes ont été refusées}}. Corrigez puis importez de nouveau : rien n'est enregistré deux fois.",
-      "remaining": "{count, plural, one {# ligne de ce fichier n'est pas importée} other {# lignes de ce fichier ne sont pas importées}}.",
+      "remaining": "{count, plural, one {# ligne reste à importer} other {# lignes restent à importer}}.",
       "others": "Lignes non importées : {list}.",
       "resume": "Reprendre l'importation",
       "again": "Importer un autre fichier"

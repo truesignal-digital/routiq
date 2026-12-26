@@ -182,6 +182,7 @@
       "nothingReady": "No row is ready to import.",
       "blocked": "Finish the columns and the questions first, with their Continue button.",
       "agree": "I compared this with my file. I know the import cannot be undone.",
+      "sheetsLeft": "{count, plural, one {# sheet of your file is not imported} other {# sheets of your file are not imported}}: {list}.",
       "columnsLeft": "{count, plural, one {# column of your file is not imported} other {# columns of your file are not imported}}: {list}."
     },
     "result": {
@@ -199,7 +200,7 @@
       "match": "What ROUTIQ saved is what you confirmed.",
       "differ": "ROUTIQ saved less than you confirmed. The refused rows are in the Rows tab.",
       "refused": "{count, plural, one {# row was refused} other {# rows were refused}}. Correct and import again: nothing is saved twice.",
-      "remaining": "{count, plural, one {# row of this file is not imported} other {# rows of this file are not imported}}.",
+      "remaining": "{count, plural, one {# row is still to import} other {# rows are still to import}}.",
       "others": "Rows not imported: {list}.",
       "resume": "Continue the import",
       "again": "Import another file"

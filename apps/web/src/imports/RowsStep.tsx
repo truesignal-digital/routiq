@@ -105,7 +105,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
         id: "about",
         header: t("imports.rows.note"),
         enableSorting: false,
-        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: 1 },
+        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: 1, phoneWraps: true },
         cell: ({ row }) => <span className="whitespace-normal">{about(row.original)}</span>,
       },
     ];

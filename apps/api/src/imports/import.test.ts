@@ -538,6 +538,14 @@ describe("importing vehicles", () => {
       expect((await read(second.importId)).counts).toMatchObject({ ready: 0 });
     });
 
+    it("takes the suppliers of a workbook that holds everything, and counts the rows of every sheet it leaves", async () => {
+      const importId = await opened("SUPPLIERS", "08-tout-ensemble.xlsx");
+      const { sheets, counts } = await read(importId);
+      expect(sheets.filter((sheet) => sheet.included).map((sheet) => sheet.name)).toEqual(["Fournisseurs"]);
+      expect(counts.total).toBe(8);
+      expect(sheets.filter((sheet) => sheet.rows === 0)).toEqual([]);
+    });
+
     it("puts each quantity in its store, equal to what was confirmed, and writes nothing in Money", async () => {
       await setModule(ctx.db, workspaceId, "INVENTORY", true);
       const importId = await opened("STOCK", STOCK, COUNTED);

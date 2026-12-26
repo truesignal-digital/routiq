@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandSubmission, ImportResponse, ImportRow, Role } from "@routiq/contracts";
@@ -53,7 +53,10 @@ const sent = () => {
   return { name, payload, expectedVersion: envelope.expectedVersion };
 };
 
-function show(record: ImportResponse | undefined, { rows = [], role = "DIRECTOR" }: { rows?: ImportRow[]; role?: Role } = {}) {
+function show(
+  record: ImportResponse | undefined,
+  { rows = [], role = "DIRECTOR", cache = new QueryClient({ defaultOptions: { queries: { retry: false } } }) }: { rows?: ImportRow[]; role?: Role; cache?: QueryClient } = {},
+) {
   served = { record, rows };
   const fetched = vi.fn(async (input: string) => {
     const url = new URL(String(input), "http://routiq");
@@ -65,7 +68,7 @@ function show(record: ImportResponse | undefined, { rows = [], role = "DIRECTOR"
   });
   vi.stubGlobal("fetch", fetched);
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={cache}>
       <MeCtx.Provider value={{ ...viewer, role }}>
         <ImportScreen client={client} />
       </MeCtx.Provider>
@@ -366,8 +369,27 @@ describe("result", () => {
   it("puts what was saved beside what was confirmed", async () => {
     show(finished(41_500_000));
     expect(await screen.findByText("What ROUTIQ saved is what you confirmed.")).toBeTruthy();
-    expect(screen.getByText("1 row of this file is not imported.")).toBeTruthy();
+    expect(screen.getByText("1 row is still to import.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Continue the import" })).toBeTruthy();
+  });
+
+  it("makes every list read before the import be read again, once the rows are saved", async () => {
+    const lists = (cache: QueryClient) => cache.getQueryState(["ws", identity.workspaceSlug, "stock", "parts"])?.isInvalidated;
+    const before = () => {
+      const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      cache.setQueryData(["ws", identity.workspaceSlug, "stock", "parts"], []);
+      return cache;
+    };
+    const done = before();
+    show(finished(41_500_000), { cache: done });
+    await screen.findByText("Import finished");
+    await waitFor(() => expect(lists(done)).toBe(true));
+    cleanup();
+
+    const draft = before();
+    show(settled(), { cache: draft });
+    await screen.findAllByText("Check");
+    expect(lists(draft)).toBe(false);
   });
 
   it("says once that it stopped, and what is saved so far", async () => {
@@ -423,6 +445,16 @@ describe("a stock list of two stores", () => {
     expect((await screen.findAllByText("Unit: line 5 (Magasin Douala) says something else for the same item")).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByText("7 (Magasin Yaoundé)"));
     expect(await screen.findByRole("heading", { name: "Line 7 (Magasin Yaoundé)" })).toBeTruthy();
+  });
+
+  it("compares what an answer added, and says each column left behind once", async () => {
+    resetSearch({ step: "check" });
+    const left = { index: 2, heading: "Réf.", field: null, sure: true, examples: ["FH-01"] };
+    const sheets = stock().sheets.map((sheet) => ({ ...sheet, columns: [...sheet.columns, left] }));
+    show(stock({ sheets: [...sheets, { ...store(2, "Chauffeurs"), included: false }] }), { rows: [row()] });
+    expect(await screen.findByText("1 sheet of your file is not imported: Chauffeurs.")).toBeTruthy();
+    expect(await screen.findByText("1 column of your file is not imported: Réf.")).toBeTruthy();
+    expect(await screen.findByText("5 000 FCFA", { normalizer: (text) => text.replace(/\s/g, " ") })).toBeTruthy();
   });
 
   it("never lets a worked-out value be typed", async () => {

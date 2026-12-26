@@ -1,9 +1,10 @@
+import { NotRecorded } from "@/components/not-recorded.js";
 import { cn } from "@/lib/utils";
 
 export interface SideBySideRow {
   key: string;
   label: string;
-  left: string | null;
+  left: string;
   right: string | null;
   /** The two were meant to be equal and are not. */
   wrong?: boolean;
@@ -37,7 +38,7 @@ export function SideBySide({
         <div role="row" key={row.key} {...(hook === undefined ? {} : { [`data-${hook}`]: row.key })} className={cn(GRID, "border-b border-border py-2 last:border-b-0")}>
           <span role="rowheader" className="col-span-2 text-xs text-muted-foreground sm:col-span-1">{row.label}</span>
           <span role="cell" className="tabular-nums break-words">{row.left}</span>
-          <span role="cell" className={cn("font-medium tabular-nums break-words", row.wrong === true && "text-destructive")}>{row.right}</span>
+          <span role="cell" className={cn("font-medium tabular-nums break-words", row.wrong === true && "text-destructive")}>{row.right ?? <NotRecorded />}</span>
         </div>
       ))}
     </div>

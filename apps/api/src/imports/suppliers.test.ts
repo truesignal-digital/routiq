@@ -59,6 +59,12 @@ describe("a supplier list", () => {
     expect(questions.map((question) => question.code)).not.toContain("phone-in-name");
   });
 
+  it("never takes the drivers of the same workbook for suppliers", () => {
+    const { counts, sheets } = run("08-tout-ensemble.xlsx");
+    expect(sheets.filter((sheet) => sheet.included).map((sheet) => sheet.name)).toEqual(["Fournisseurs"]);
+    expect(counts.total).toBe(8);
+  });
+
   it("plans what register-supplier takes", () => {
     const { rows, context } = run(FILE, { answers: split, change: chosen });
     const ready = rows.filter((row) => row.state === "READY");

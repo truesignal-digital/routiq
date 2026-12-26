@@ -135,7 +135,8 @@ describe("the cells of a stock list", () => {
   });
 
   it("reads the parts sheet of a workbook that holds everything", () => {
-    const { counts, totals, question } = run("08-tout-ensemble.xlsx", { sheets: ["Pièces"], known: { onlyBranch: "DLA" }, answers: { "stock-date": "2026-10-31" } });
+    const { counts, totals, question, sheets } = run("08-tout-ensemble.xlsx", { known: { onlyBranch: "DLA" }, answers: { "stock-date": "2026-10-31" } });
+    expect(sheets.filter((sheet) => sheet.included).map((sheet) => sheet.name)).toEqual(["Pièces"]);
     expect(counts).toMatchObject({ total: 11, ready: 11 });
     expect(totals.find((total) => total.field === "value")).toMatchObject({ ready: 2_727_500 });
     expect(question("stock-date")).toMatchObject({ suggestion: "2026-10-31" });

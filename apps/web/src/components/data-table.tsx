@@ -116,6 +116,8 @@ declare module "@tanstack/react-table" {
      * the part the ellipsis cuts, while the desktop table keeps its order.
      */
     phoneOrder?: number;
+    /** The `meta` line takes as many lines as it needs: it says why the row is there. */
+    phoneWraps?: boolean;
     /** Already-localized display name, used by the column visibility menu. */
     label?: string;
   }
@@ -1001,7 +1003,11 @@ function DataTablePhoneRow<TData>({
               // Cells laid out for the table (flex stacks, wrapping text) still
               // read as one line here, cut with an ellipsis. A row made tall by
               // its buttons has the height to say all of it.
-              className="min-w-0 truncate text-xs text-muted-foreground [&_*]:inline [&_*]:whitespace-nowrap group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:whitespace-normal group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:[&_*]:whitespace-normal"
+              className={cn(
+                "min-w-0 text-xs text-muted-foreground",
+                !meta.some(({ cell }) => cell.column.columnDef.meta?.phoneWraps) &&
+                  "truncate [&_*]:inline [&_*]:whitespace-nowrap group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:whitespace-normal group-has-[[data-slot=data-table-row-status]_[data-slot=button]]/row:[&_*]:whitespace-normal",
+              )}
             >
               {meta.map(({ cell, content }, index) => (
                 <span key={cell.id}>

@@ -195,7 +195,7 @@ function summary(record: LoadedImport["record"], preparedBy: string, run: Import
 
 function sheetView({ rows }: LoadedImport, sheet: LoadedImport["sheets"][number]): ImportResponse["sheets"][number] {
   const own = rows.filter((row) => row.sheetPosition === sheet.position);
-  const below = own.filter((row) => sheet.headerLine !== null && row.line > sheet.headerLine);
+  const below = own.filter((row) => row.line > (sheet.headerLine ?? 0));
   return {
     position: sheet.position,
     name: sheet.name,
