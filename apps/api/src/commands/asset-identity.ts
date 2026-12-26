@@ -1,7 +1,12 @@
 import { plateKey } from "@routiq/contracts";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { assets } from "../db/schema.js";
 import { CommandError, type CommandContext, type Tx } from "./dispatcher.js";
+
+/** `plateKey(column) = plateKey(typed)`: the first side is its SQL twin. */
+export function hasPlateKey(column: AnyColumn, typed: string): SQL {
+  return sql`upper(regexp_replace(${column}, '[[:space:]-]', '', 'g')) = ${plateKey(typed)}`;
+}
 
 /**
  * The workspace half of the vehicle identity rules (#122): a plate another
@@ -26,8 +31,7 @@ export async function assertPlateFree(
       and(
         eq(assets.workspaceId, ctx.workspaceId),
         exceptAssetId === undefined ? undefined : ne(assets.id, exceptAssetId),
-        // The SQL twin of `plateKey`.
-        sql`upper(regexp_replace(${assets.registrationNumber}, '[[:space:]-]', '', 'g')) = ${plateKey(plate)}`,
+        hasPlateKey(assets.registrationNumber, plate),
       ),
     )
     .limit(1);

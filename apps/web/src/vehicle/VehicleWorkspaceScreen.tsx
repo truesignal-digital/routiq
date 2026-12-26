@@ -6,6 +6,7 @@ import type { AssetDetail } from "@routiq/contracts";
 import { canViewActivities } from "@/activities/permissions.js";
 import { useAssetDetail } from "@/assets/useAssetDetail.js";
 import { useMeContext, type MeContext } from "@/auth/me.js";
+import { useActiveSession } from "@/auth/store.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
 import { PermissionDenied } from "@/components/permission-denied.js";
@@ -40,6 +41,8 @@ import { activeTab, tabPath, VehicleTabsNav } from "./VehicleTabsNav.js";
 export function VehicleWorkspaceScreen() {
   const { t } = useTranslation();
   const { assetId } = useParams({ from: "/app/assets/$assetId" });
+  const { company } = useSearch({ from: "/app/assets/$assetId" });
+  const signedInTo = useActiveSession()?.workspaceSlug;
   const me = useMeContext();
   const assetQuery = useAssetDetail(assetId);
 
@@ -57,7 +60,14 @@ export function VehicleWorkspaceScreen() {
     return (
       <PageContainer>
         {notFound ? (
-          <EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("vehicle.page.notFound")} />
+          <EmptyState
+            icon={<Truck className="size-7" aria-hidden />}
+            message={
+              company === undefined || String(company) === signedInTo
+                ? t("vehicle.page.notFound")
+                : t("vehicle.page.otherCompany", { company: String(company) })
+            }
+          />
         ) : (
           <ErrorState
             message={t("assets.detail.loadFailed")}

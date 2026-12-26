@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
+  // Every address is a page here; auth/after-sign-in.test.ts asks the real route tree.
+  useRouter: () => ({ getMatchedRoutes: () => ({ foundRoute: {}, matchedRoutes: [{ id: "/app" }] }) }),
   useSearch: () => mocks.search,
 }));
 
@@ -117,7 +119,7 @@ describe("login form", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+      expect(mocks.navigate).toHaveBeenCalledWith({ href: "/" }),
     );
     expect(client.getQueryData(["ws", "sotrafret", "me"])).toBeUndefined();
     expect(mocks.login).toHaveBeenCalledWith({
@@ -151,7 +153,7 @@ describe("login form", () => {
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: landing }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ href: landing }));
     sessionStore.logout({ username, workspaceSlug: "sotrafret" });
   });
 
@@ -210,7 +212,8 @@ describe("login form", () => {
 
 // Last: it leaves amina as the remembered identity, which prefills the form.
 describe("first sign-in", () => {
-  it("sends a member whose PIN someone else set to choose their own, whatever page was kept", async () => {
+  it("sends a member whose PIN someone else set to choose their own, taking the kept page along", async () => {
+    const nobody = vi.spyOn(sessionStore, "getLastIdentity").mockReturnValue(undefined);
     mocks.search.redirect = "/finance/entries";
     mocks.login.mockResolvedValue({
       ok: true,
@@ -224,7 +227,8 @@ describe("first sign-in", () => {
     await user.type(screen.getByLabelText("PIN code"), "4821");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/choose-pin" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/choose-pin", search: { redirect: "/finance/entries" } }));
     expect(sessionStore.getActive()?.pinChangeRequired).toBe(true);
+    nobody.mockRestore();
   });
 });

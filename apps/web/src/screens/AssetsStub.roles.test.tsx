@@ -91,10 +91,13 @@ describe("register affordances by role", () => {
     expect(await screen.findByRole("menuitem", { name: "Importer" })).toBeDefined();
   });
 
-  it("keeps Import out of the list's menu for a role that may not register a truck", () => {
+  it("keeps Import out of the list's menu for a role that may not register a truck", async () => {
     renderWith("CASHIER");
-    expect(document.querySelector("[data-slot='list-actions']")).toBeNull();
-    expect(screen.getByRole("button", { name: "Affichage" })).toBeDefined();
+    await userEvent.click(document.querySelector("[data-slot='list-actions']")!);
+    expect(await screen.findByRole("menuitem", { name: "Imprimer les codes QR" })).toBeDefined();
+    expect(screen.queryByRole("menuitem", { name: "Importer" })).toBeNull();
+    // The column choice sits in the same menu.
+    expect(screen.getAllByRole("menuitemcheckbox").length).toBeGreaterThan(0);
   });
 });
 

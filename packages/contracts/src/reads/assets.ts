@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGISTRATION_NUMBER_MAX_LENGTH } from "../commands/asset-identity.js";
 import { activityCompleteness, activityStatus } from "./activities.js";
 import { historyActor } from "./history.js";
 import { listResponse } from "./list.js";
@@ -124,6 +125,53 @@ export const assetOverview = /* @__PURE__ */ (() =>
 
 export type AssetOverviewQuery = z.infer<typeof assetOverviewQuery>;
 export type AssetOverview = z.infer<typeof assetOverview>;
+
+/** `/v1/assets/codes`: one vehicle, one branch, or everything the caller reaches. */
+export const assetCodesQuery = /* @__PURE__ */ (() => z.object({
+  assetId: z.uuid().optional(),
+  branchId: z.uuid().optional(),
+}))();
+
+/**
+ * What a vehicle's printed code holds (#768). Vehicles that left the fleet
+ * have none.
+ */
+export const assetCodes = /* @__PURE__ */ (() => z.object({
+  /** Null while the server has no public address: a code printed then would open nothing. */
+  codes: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        assetCode: z.string(),
+        registrationNumber: z.string().nullable(),
+        address: z.url(),
+      }),
+    )
+    .nullable(),
+}))();
+export type AssetCodesQuery = z.infer<typeof assetCodesQuery>;
+export type AssetCodes = z.infer<typeof assetCodes>;
+export type AssetCode = NonNullable<AssetCodes["codes"]>[number];
+
+/** `/v1/assets/lookup`: what someone typed off a vehicle, its number or its plate. */
+export const assetLookupQuery = /* @__PURE__ */ (() => z.object({
+  number: z.string().trim().min(1).max(REGISTRATION_NUMBER_MAX_LENGTH),
+}))();
+
+/**
+ * The vehicles that number names exactly, never the ones that contain it. More
+ * than one is possible: older plates were never checked for doubles.
+ */
+export const assetLookup = /* @__PURE__ */ (() => z.object({
+  vehicles: z.array(
+    z.object({
+      id: z.uuid(),
+      assetCode: z.string(),
+      registrationNumber: z.string().nullable(),
+    }),
+  ),
+}))();
+export type AssetLookup = z.infer<typeof assetLookup>;
 
 /** One expense category's signed total for the asset. */
 export const assetExpenseCategoryTotal = z.object({

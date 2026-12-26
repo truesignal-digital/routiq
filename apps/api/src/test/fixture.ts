@@ -41,7 +41,7 @@ async function createIsolatedDatabase(suiteUrl: string) {
  * global-setup.ts). `isolated: true` gives the file its own database instead;
  * use it when a test runs SQL that touches every workspace.
  */
-export async function createTestApp(options: { isolated?: boolean } = {}) {
+export async function createTestApp(options: { isolated?: boolean; publicOrigin?: string } = {}) {
   const suiteUrl = inject("databaseUrl");
   const isolated = options.isolated === true ? await createIsolatedDatabase(suiteUrl) : undefined;
   const ownerConnectionString = isolated?.url ?? suiteUrl;
@@ -59,7 +59,7 @@ export async function createTestApp(options: { isolated?: boolean } = {}) {
   }
   const db = drizzle(ownerPool, { schema });
   const runtimeDb = drizzle(runtimePool, { schema });
-  const app = buildServer({ db: runtimeDb, authDb: db, logger: false });
+  const app = buildServer({ db: runtimeDb, authDb: db, logger: false, publicOrigin: options.publicOrigin });
   await app.ready();
 
   return {
