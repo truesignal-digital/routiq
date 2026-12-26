@@ -251,14 +251,14 @@ describe("vehicle warranties (#767)", () => {
     });
   });
 
-  describe("an early end", () => {
-    const end = (endsWarrantyId: string) => ({
-      warrantyId: randomUUID(),
-      assetId,
-      endsWarrantyId,
-      reason: "Refusée par le garage",
-    });
+  const end = (endsWarrantyId: string) => ({
+    warrantyId: randomUUID(),
+    assetId,
+    endsWarrantyId,
+    reason: "Refusée par le garage",
+  });
 
+  describe("an early end", () => {
     it("keeps the terms, gives the reason and stops the cover", async () => {
       const original = await record({ kmLimit: 100_000, note: "Moteur" });
       const payload = end(original);
@@ -288,6 +288,63 @@ describe("vehicle warranties (#767)", () => {
         expect(reply.body.error).toMatchObject({ code: "WARRANTY_NOT_CURRENT" });
       }
     });
+  });
+
+  it.each([
+    ["two corrections", "record-warranty"],
+    ["a correction and an end", "end-warranty"],
+  ])("lets only one of %s sent together through", async (_, name) => {
+    const original = await record();
+    const correct = () => terms({ supersedesWarrantyId: original });
+    const replies = await Promise.all([
+      api.send(admin.token, "record-warranty", correct()),
+      api.send(admin.token, name, name === "end-warranty" ? end(original) : correct()),
+    ]);
+    expect(replies.map((reply) => reply.status).sort()).toEqual([200, 409]);
+    expect(replies.find((reply) => reply.status === 409)!.body.error).toMatchObject({ code: "WARRANTY_NOT_CURRENT" });
+    expect(await warranties()).toHaveLength(2);
+  });
+
+  it("records a repeated send once", async () => {
+    const payload = terms();
+    const envelope = { commandId: randomUUID(), idempotencyKey: `test-${randomUUID()}` };
+    await api.ok(admin.token, "record-warranty", payload, envelope);
+    const again = await api.ok(admin.token, "record-warranty", payload, envelope);
+    expect(again).toMatchObject({ recordId: payload.warrantyId, idempotentReplay: true });
+    expect(await warranties()).toHaveLength(1);
+  });
+
+  it("does not exist for another company", async () => {
+    const paper = await upload();
+    const id = await record({}, { sourceArtifactIds: [paper] });
+    const stranger = await seedActor(db, { workspaceId: (await seedWorkspace(db)).workspace.id, role: "ADMIN" });
+    storage.presignGet.mockClear();
+    expect((await api.get(stranger.token, url())).status).toBe(404);
+    expect((await api.get(stranger.token, `${url()}/${id}/artifacts/${paper}/download-url`)).status).toBe(404);
+    expect(storage.presignGet).not.toHaveBeenCalled();
+    for (const reply of [
+      await api.send(stranger.token, "record-warranty", terms({ supersedesWarrantyId: id })),
+      await api.send(stranger.token, "end-warranty", end(id)),
+    ]) {
+      expect(reply.status).toBeGreaterThanOrEqual(400);
+      expect(reply.status).toBeLessThan(500);
+    }
+    expect((await warranties()).map((warranty) => warranty.id)).toEqual([id]);
+    expect((await one(id)).state).toBe("IN_FORCE");
+  });
+
+  it("gives a correction its new paper, and leaves the old one on the version it came with", async () => {
+    const [first, second] = [await upload(), await upload()];
+    const original = await record({}, { sourceArtifactIds: [first] });
+    const corrected = await record({ supersedesWarrantyId: original }, { sourceArtifactIds: [second] });
+    const status = async (id: string, artifactId: string) =>
+      (await api.get(admin.token, `${url()}/${id}/artifacts/${artifactId}/download-url`)).status;
+    expect((await one(original)).artifacts.map((file) => file.artifactId)).toEqual([first]);
+    expect((await one(corrected)).artifacts.map((file) => file.artifactId)).toEqual([second]);
+    expect(await status(original, first)).toBe(200);
+    expect(await status(corrected, second)).toBe(200);
+    expect(await status(corrected, first)).toBe(404);
+    expect(await status(original, second)).toBe(404);
   });
 
   it("carries its paper through a correction and an end, and downloads it", async () => {
