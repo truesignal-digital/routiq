@@ -7,6 +7,7 @@ import type {
   IssueDetail,
   IssueListItem,
   VehicleHistoryItem,
+  VehicleStory,
   WorkOrderDetail,
   WorkOrderListItem,
   AssetAttentionItem,
@@ -86,6 +87,7 @@ export function groundingWorkOrder(
     createdBy: actor(OTHER_ID, "Boris"),
     completedBy:
       status === "COMPLETION_SUBMITTED" || status === "COMPLETED" ? actor(OTHER_ID, "Hervé") : null,
+    sentBack: false,
     ...overrides,
   };
 }
@@ -110,6 +112,8 @@ export function grounded(
       rowVersion: 1,
       reportedAt: "2026-09-22T08:00:00.000Z",
       reportedBy: actor(OTHER_ID, "Sali"),
+      takenBy: null,
+      takenAt: null,
       closedBy: null,
       ...issue,
     },
@@ -234,13 +238,22 @@ export function workOrderRow(status: WorkOrderStatus, overrides: Partial<WorkOrd
     costOutcome: null,
     costToCome: null,
     currency: "XAF",
-    issue: { id: ISSUE_ID, number: ISSUE_NUMBER, safetyCritical: true },
+    issue: {
+      id: ISSUE_ID,
+      number: ISSUE_NUMBER,
+      safetyCritical: true,
+      offRoad: { since: "2026-09-22T08:00:00.000Z", until: null },
+      taken: true,
+    },
     createdAt: "2026-09-22T18:05:00.000Z",
     completedAt: null,
     cancelledAt: null,
     rejectedAt: null,
     rejectReason: null,
     rejectedBy: null,
+    completionRejectReason: null,
+    sentBack: null,
+    takenBy: actor(OTHER_ID, "Hervé"),
     rowVersion: 3,
     createdBy: actor(OTHER_ID, "Boris"),
     completedBy: status === "COMPLETION_SUBMITTED" || status === "COMPLETED" ? actor(OTHER_ID, "Hervé") : null,
@@ -253,7 +266,6 @@ export function workOrderDetail(status: WorkOrderStatus, overrides: Partial<Work
     ...workOrderRow(status),
     summary: null,
     cancelReason: null,
-    completionRejectReason: null,
     resolveLinkedIssue: false,
     createdByCommandId: "00000000-0000-4000-8000-0000000000c1",
     chronologie: [
@@ -284,6 +296,12 @@ export function issueRow(overrides: Partial<IssueListItem> = {}): IssueListItem 
     safetyCritical: true,
     category: "BRAKES",
     reportedAt: "2026-09-22T08:00:00.000Z",
+    reportedBy: actor(OTHER_ID, "Sali"),
+    takenBy: null,
+    takenAt: null,
+    offRoad: { since: "2026-09-22T08:00:00.000Z", until: null },
+    sentBack: null,
+    closedBy: null,
     status: "OPEN",
     resolvedAt: null,
     resolutionNote: null,
@@ -328,6 +346,7 @@ export function entryRow(overrides: Partial<FinancialEntryListItem> = {}): Finan
     category: { code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs", layer: "MAINTENANCE" },
     description: null,
     assetCodes: [],
+    vehicles: [],
     amountMinor: 310_000,
     currency: "XAF",
     economicDate: "2026-09-23",
@@ -467,11 +486,15 @@ export function finance(periodCode = "2026-09", overrides: Partial<AssetFinanceR
 }
 
 export function historyItem(overrides: Partial<VehicleHistoryItem> = {}): VehicleHistoryItem {
+  const occurredAt = overrides.occurredAt ?? "2026-09-22T08:00:00.000Z";
   return {
     eventId: "00000000-0000-4000-8000-0000000000d9",
     eventType: "operational_issue.reported",
     kind: "MAINTENANCE",
-    occurredAt: "2026-09-22T08:00:00.000Z",
+    occurredAt,
+    happenedOn: occurredAt.slice(0, 10),
+    happenedAt: occurredAt,
+    recordedOn: null,
     actor: actor(OTHER_ID, "Sali"),
     origin: "HUMAN_UI",
     subject: { entityType: "operational_issue", id: ISSUE_ID, number: null },
@@ -480,6 +503,34 @@ export function historyItem(overrides: Partial<VehicleHistoryItem> = {}): Vehicl
     params: { description: "Brake pressure warning on the Kekem descent", safetyCritical: true },
     note: null,
     noteCode: null,
+    changes: [],
+    files: [],
+    ...overrides,
+  };
+}
+
+/** The story of one line, as the server tells an event that belongs to nothing else. */
+export function vehicleStory(last: VehicleHistoryItem = historyItem(), overrides: Partial<VehicleStory> = {}): VehicleStory {
+  return {
+    id: `event:${last.eventId}`,
+    root: { entityType: last.subject.entityType, id: last.subject.id },
+    kind: last.kind,
+    params: last.params,
+    state: null,
+    offRoad: false,
+    firstAt: last.occurredAt,
+    happenedOn: last.happenedOn,
+    startedOn: last.happenedOn,
+    opening: last,
+    handledBy: null,
+    payers: [],
+    last,
+    lineCount: 1,
+    spentMinor: null,
+    earnedMinor: null,
+    spentToApproveMinor: null,
+    earnedToApproveMinor: null,
+    currency: null,
     ...overrides,
   };
 }

@@ -113,6 +113,8 @@ export const stockMovementListItem = z.object({
    * Absent where a list does not join counts.
    */
   count: stockMovementCount.nullable().optional(),
+  /** Who wrote the movement down, for the paper printed from it. Absent in an older answer. */
+  recordedBy: historyActor.optional(),
 });
 
 /**

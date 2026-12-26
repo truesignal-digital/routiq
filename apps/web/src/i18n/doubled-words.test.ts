@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { allEn as en, allFr as fr } from "../test/words.js";
+import { allEn as en, allFr as fr, allTruckingEn as truckingEn, allTruckingFr as truckingFr } from "../test/words.js";
 import passengerEn from "./presets/passenger-transport.en.json";
 import passengerFr from "./presets/passenger-transport.fr.json";
-import truckingEn from "./presets/trucking.en.json";
-import truckingFr from "./presets/trucking.fr.json";
 
 /**
  * #563: "In in October" — a noun that is also a preposition read twice. A word

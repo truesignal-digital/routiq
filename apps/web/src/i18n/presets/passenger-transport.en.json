@@ -20,7 +20,6 @@
       }
     },
     "title": "Vehicles",
-    "filterLabel": "Filter vehicles",
     "loading": "Loading vehicles…",
     "noResultsTitle": "No vehicles found",
     "branchEmptyHint": "No vehicle is attached to this branch.",
@@ -56,13 +55,13 @@
         "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have neither km readings nor a finished trip} one {# trip has no km} other {# trips have no km}}.",
         "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and problems.",
-          "noMaintenance": "Status from trips. Work orders and days off the road are not counted: Maintenance is off."
+          "all": "Status from trips, repairs and problems.",
+          "noMaintenance": "Status from trips only: Maintenance is off."
         }
       },
       "profit": {
@@ -91,14 +90,20 @@
       "detail": {
         "asset": "Vehicle",
         "tripLink": "Trip {number}"
-      },
-      "filters": {
-        "asset": "Vehicle"
+      }
+    }
+  },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Trip sheet",
+        "when": "Follows the driver on the road: the vehicle, the route and the money."
       }
     }
   },
   "activities": {
     "title": "Trips",
+    "sheetTitle": "Trip sheet",
     "loading": "Loading trips…",
     "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",
@@ -170,7 +175,7 @@
       "asset": "Vehicle"
     },
     "actions": {
-      "releaseHint": "The vehicle becomes available again. Whoever did the repair or closed the problem cannot put it back on the road."
+      "releaseHint": "The vehicle becomes available again."
     },
     "detail": {
       "unavailableTitle": "Vehicle off the road"
@@ -181,19 +186,22 @@
       }
     },
     "report": {
-      "canDrive": "Can the vehicle drive safely?",
-      "canDriveHint": "If you answer No, the vehicle goes off the road at once, until the Director or an Administrator puts it back."
+      "canDrive": "Can the vehicle be driven?"
     }
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Vehicle back on the road",
-      "asset_availability-opened": "Vehicle off the road",
-      "asset_availability-closed": "Vehicle back on the road",
-      "activity-created": "Trip created",
-      "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened",
-      "activity-sheet_recorded": "Trip recorded"
+      "activity-created": "{who} created the trip",
+      "activity-planned": "{who} planned the trip",
+      "activity-plan_updated": "{who} changed the planned trip",
+      "activity-rescheduled": "{who} changed the trip's dates",
+      "activity-assigned": "{who} changed who and what the trip uses",
+      "activity-started": "{who} started the trip",
+      "activity-closed": "{who} closed the trip",
+      "activity-reopened": "{who} reopened the trip",
+      "activity-cancelled": "{who} cancelled the trip",
+      "activity-sheet_recorded": "{who} recorded the trip",
+      "activity-asset_substituted": "{who} replaced the trip's vehicle"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -228,14 +236,6 @@
     "history": {
       "filters": {
         "TRIPS": "Trips"
-      },
-      "event": {
-        "activity-created": "Trip {number} started",
-        "activity-closed": "Trip {number} closed",
-        "activity-reopened": "Trip {number} reopened",
-        "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}",
-        "activity-sheet_recorded": "Trip {number} recorded"
       }
     },
     "money": {
@@ -251,9 +251,6 @@
       "backTo": "{kind, select, work_order {Back to work order {ref}} issue {Back to problem {ref}} entry {Back to the entry} trip {Back to the trip} document {Back to the document} note {Back to the note} other {Back to the readings}}",
       "tripTitle": "Trip",
       "tripEyebrow": "Trip {number} · {type}"
-    },
-    "actions": {
-      "change-custodian": {}
     },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {
@@ -315,7 +312,8 @@
   "dashboard": {
     "vehicles": {
       "columns": {
-        "trips": "Trips"
+        "trips": "Trips",
+        "tripsWithoutKm": "Trips without km"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
       "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}"
@@ -355,6 +353,12 @@
     "choices": {
       "revenue": "A trip earned money",
       "trip": "A trip is already over, and nobody recorded it"
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips"
     }
   }
 }

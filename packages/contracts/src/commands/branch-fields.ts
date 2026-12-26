@@ -17,3 +17,6 @@ export const branchCode = z.string().regex(/^[A-Z0-9]{2,8}$/);
  * and cannot be told apart from any other blank-named branch.
  */
 export const branchName = z.string().trim().min(1).max(120);
+
+/** An IANA zone name ("Africa/Douala"). */
+export const branchTimezone = z.string().min(1).max(100);

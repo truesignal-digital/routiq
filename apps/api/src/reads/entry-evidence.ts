@@ -1,4 +1,4 @@
-import type { EntryEvidenceFile } from "@routiq/contracts";
+import type { EntryEvidenceFile, RecordArtifact } from "@routiq/contracts";
 import { REFERENCE_PAYMENT_METHODS } from "@routiq/domain";
 import { and, asc, eq, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import {
@@ -11,8 +11,11 @@ import {
   principals,
   sourceArtifacts,
 } from "../db/schema.js";
+import type { AuthContext } from "../auth/types.js";
 import type { TenantTx } from "../db/tenant.js";
 import { toActor } from "./actors.js";
+import { readableEntrySql } from "./money-scope.js";
+import { commandArtifacts } from "./record-artifacts.js";
 
 /**
  * An entry's evidence, read without a link table (PLAN §1.7): the files of the
@@ -196,4 +199,42 @@ export async function entryEvidenceFiles(
     });
   }
   return files;
+}
+
+/**
+ * The files behind several entries, each once per entry, only for the entries
+ * whose files the caller may open: the check the download route makes.
+ */
+export async function readableEntryFiles(
+  tx: TenantTx,
+  auth: AuthContext,
+  entryIds: readonly string[],
+): Promise<Map<string, RecordArtifact[]>> {
+  if (entryIds.length === 0) return new Map();
+  const entries = await tx
+    .select({ id: financialEntries.id, commandId: financialEntries.createdByCommandId })
+    .from(financialEntries)
+    .where(and(inArray(financialEntries.id, [...new Set(entryIds)]), readableEntrySql(auth)));
+  if (entries.length === 0) return new Map();
+  const attachCalls = await tx
+    .select({ id: auditEvents.entityId, commandId: auditEvents.commandId })
+    .from(auditEvents)
+    .where(
+      and(
+        eq(auditEvents.workspaceId, auth.workspaceId),
+        eq(auditEvents.entityType, "financial_entry"),
+        inArray(auditEvents.entityId, entries.map((entry) => entry.id)),
+        eq(auditEvents.eventType, EVIDENCE_ATTACHED_EVENT),
+      ),
+    )
+    .orderBy(asc(auditEvents.occurredAt), asc(auditEvents.id));
+  const calls = [...entries, ...attachCalls];
+  const byCommand = await commandArtifacts(tx, auth.workspaceId, calls.map((call) => call.commandId));
+  const files = new Map<string, Map<string, RecordArtifact>>();
+  for (const { id, commandId } of calls) {
+    const own = files.get(id) ?? new Map<string, RecordArtifact>();
+    for (const file of byCommand.get(commandId) ?? []) if (!own.has(file.artifactId)) own.set(file.artifactId, file);
+    files.set(id, own);
+  }
+  return new Map([...files].map(([id, own]) => [id, [...own.values()]]));
 }

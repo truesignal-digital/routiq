@@ -13,10 +13,12 @@ import { ChoiceField, TextField } from "@/components/form/fields.js";
 import { FormLayout } from "@/components/form/form-layout.js";
 import { useCommandForm, type CommandFormSent } from "@/components/use-command-form.js";
 import { formatMoney } from "@/lib/format.js";
+import { Note } from "@/vehicle/parts.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
-import { stockQueryKey } from "./useInventoryItems.js";
+import { stockQueryKey, useInventoryItem } from "./useInventoryItems.js";
+import { useStockMovement } from "./useStockMovements.js";
 
 /** The reason from reverse-entry's list (#426); words only for Other. */
 const reverseReceiptValues = z
@@ -42,8 +44,9 @@ export interface ReverseReceiptFormProps {
 /**
  * Reverse a receipt (Direction, the Administrateur): the parts leave the store
  * at the receipt's own value and its invoice is cancelled in Money with the
- * same reason. The receipt stays in the history, marked reversed. Opened from
- * the receipt, inside its panel.
+ * same reason. The receipt stays in the history, marked reversed. When the
+ * store no longer holds what the receipt brought in, the form says where the
+ * balance goes before anything is sent. Opened from the receipt, inside its panel.
  */
 export function ReverseReceiptForm({
   receipt,
@@ -57,6 +60,8 @@ export function ReverseReceiptForm({
   const label = useCommandLabel();
   const queryClient = useQueryClient();
   const session = useActiveSession();
+  const movement = useStockMovement(receipt.id).data;
+  const stores = useInventoryItem(movement?.item.id).data?.onHand;
   const [ids] = useState(() => ({ reversalMovementId: crypto.randomUUID(), reversalEntryId: crypto.randomUUID() }));
   const intent = useRef<CommandIntent<ReverseStockReceiptPayload> | undefined>(undefined);
 
@@ -84,6 +89,9 @@ export function ReverseReceiptForm({
     client,
   });
   const reasonCode = state.form.watch("reasonCode");
+  // A store the item's read leaves out holds none of it.
+  const balance =
+    stores === undefined ? undefined : (stores.find(({ locationId }) => locationId === movement?.location.id)?.quantity ?? 0);
 
   return (
     <FormLayout
@@ -99,6 +107,11 @@ export function ReverseReceiptForm({
         total: formatMoney(receipt.valueMinor),
       })}
     >
+      {balance !== undefined && balance < receipt.quantity && (
+        <Note tone="warning">
+          {t("stock.reverse.belowBalance", { quantity: receipt.quantity, balance, after: balance - receipt.quantity })}
+        </Note>
+      )}
       <ChoiceField
         name="reasonCode"
         label={t("stock.reverse.reason")}

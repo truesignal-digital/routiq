@@ -48,6 +48,7 @@ const LINKS: Readonly<Record<WaitingCode, Links & { severity: TodoRow["severity"
   TRANSFERS_TO_RECEIVE: { one: "transfer_order", many: "transfer_orders", severity: "INFO" },
   TRANSFERS_TO_SEND: { one: "transfer_order", many: "transfer_orders", severity: "INFO" },
   TRANSFERS_TO_SETTLE: { one: "transfer_order", many: "transfer_orders", severity: "WARNING" },
+  COUNTS_TO_REDO: { one: null, many: "stock_counts", severity: "WARNING" },
   ORDERS_TO_CORRECT: { one: "purchase_order", many: "purchase_orders", severity: "WARNING" },
   // No list shows only the caller's own refusals: each record has its row.
   COSTS_REFUSED: { one: "work_order", many: null, severity: "WARNING" },
@@ -56,7 +57,7 @@ const LINKS: Readonly<Record<WaitingCode, Links & { severity: TodoRow["severity"
 
 const STOCK_STEP_CODES: Readonly<Record<StockOpenWorkItem["step"], WaitingCode>> = {
   DECIDE_COUNT: "COUNTS_TO_APPROVE",
-  RECOUNT: "COUNTS_TO_APPROVE",
+  RECOUNT: "COUNTS_TO_REDO",
   DECIDE_ORDER: "PURCHASE_ORDERS_TO_APPROVE",
   CORRECT_ORDER: "ORDERS_TO_CORRECT",
   RECEIVE_ORDER: "DELIVERIES_TO_RECEIVE",

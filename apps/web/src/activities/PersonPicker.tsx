@@ -94,7 +94,7 @@ export function PersonPicker({
               variant="outline"
               disabled={disabled}
               className={cn(
-                "w-full justify-between font-normal",
+                "w-full justify-between border-input font-normal",
                 selected === undefined && "text-muted-foreground",
                 className,
               )}

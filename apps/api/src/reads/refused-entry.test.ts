@@ -107,6 +107,17 @@ describe("a refused expense", () => {
     expect(await toAnswer()).not.toContain(refusedId);
   });
 
+  it("never takes the refused entry for its own second try when the clock steps back between the two", async () => {
+    const refusedId = await record(cashier, 230_000);
+    await refuse(refusedId);
+    await ctx.db
+      .update(auditEvents)
+      .set({ occurredAt: sql`now() - interval '1 hour'` })
+      .where(and(eq(auditEvents.entityId, refusedId), eq(auditEvents.eventType, "financial_entry.rejected")));
+    expect(await toAnswer()).toContain(refusedId);
+    expect((await detail(refusedId)).rejection?.recordedAgain).toBeNull();
+  });
+
   it("is not its own answer when the clock stepped back before the refusal", async () => {
     const refusedId = await record(cashier, 330_000);
     await refuse(refusedId);

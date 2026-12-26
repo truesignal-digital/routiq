@@ -319,11 +319,12 @@ restore_roles() {
   local dir="$1" su
   su="$(manifest_get "$dir" superuser)"
   local role
-  # Create each role only if missing, then apply its attributes.
+  # Create each role only if missing, then apply its attributes. `docker exec -i`
+  # would read the rest of the list from the loop's input, hence /dev/null.
   while IFS= read -r role; do
     [ -n "$role" ] && [ "$role" != "$su" ] || continue
     pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres \
-      -c "do \$\$ begin if not exists (select from pg_roles where rolname = '${role}') then create role \"${role}\"; end if; end \$\$;" >/dev/null
+      -c "do \$\$ begin if not exists (select from pg_roles where rolname = '${role}') then create role \"${role}\"; end if; end \$\$;" </dev/null >/dev/null
   done < <(sed -n -E 's/^CREATE ROLE "?([a-z0-9_]+)"?;$/\1/p' "$dir/roles.sql")
   { grep -E '^ALTER ROLE ' "$dir/roles.sql" | grep -v -E "^ALTER ROLE \"?${su}\"? " || true; } \
     | pg_exec psql -X -q -v ON_ERROR_STOP=1 -U "$PG_USER" -d postgres >/dev/null

@@ -118,7 +118,7 @@ describe("who acts on a work order", () => {
       </QueryClientProvider>,
     );
     expect(
-      await screen.findByText("Already open on this vehicle: WO-0004 (Clutch). Create another only for different work."),
+      await screen.findByText("Already under way on this vehicle: WO-0004 (Clutch)."),
     ).toBeTruthy();
   });
 
@@ -145,16 +145,16 @@ describe("who acts on a work order", () => {
         <Host />
       </QueryClientProvider>,
     );
-    const form = await screen.findByRole("dialog", { name: "Create work order" });
+    const form = await screen.findByRole("dialog", { name: "Plan a repair" });
     await user.type(within(form).getByLabelText("What has to be repaired?"), "Replace the gearbox");
     await user.type(within(form).getByLabelText("Expected cost"), "450000");
     expect(await within(form).findByText(/Boris T\. \(Administrator\) has to approve it\./)).toBeTruthy();
     await waitFor(() => expect(asked.at(-1)).toContain("amountMinor=450000"));
 
-    await user.click(within(form).getByRole("button", { name: "Create the work order" }));
+    await user.click(within(form).getByRole("button", { name: "Plan the repair" }));
     expect(await within(form).findByText("What happens next")).toBeTruthy();
     expect(within(form).getByText("Boris T. (Administrator) has to approve it.")).toBeTruthy();
-    expect(within(form).queryByRole("button", { name: "Create the work order" })).toBeNull();
+    expect(within(form).queryByRole("button", { name: "Plan the repair" })).toBeNull();
     expect(onDone).toHaveBeenCalledOnce();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

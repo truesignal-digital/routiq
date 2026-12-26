@@ -1,12 +1,17 @@
 import { Route, UserRound } from "lucide-react";
 import type { Role } from "@routiq/contracts";
+import { canRecordActivities } from "../../activities/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
+import { tripPapers } from "../../activities/papers.js";
 
 const onlyFor =
   (roles: readonly Role[]) =>
   (role: Role): boolean =>
     roles.includes(role);
+
+// role-config: the counter and the workshop have no trips to run (ADR-0009).
+const readsTrips = onlyFor(["DIRECTOR", "ADMIN", "FINANCE", "DRIVER"]);
 
 /**
  * Trips: trips, their sheets and the people who drive
@@ -24,17 +29,7 @@ export const activitiesManifest: WebModuleManifest = {
       labelKey: "activities.title",
       to: "/activities",
       icon: Route,
-      // role-config: the counter and the workshop have no trips to run (ADR-0009).
-      reads: onlyFor(["DIRECTOR", "ADMIN", "FINANCE", "DRIVER"]),
-    },
-    {
-      key: "persons",
-      group: "company",
-      place: { before: "users" },
-      labelKey: "persons.title",
-      to: "/more/persons",
-      icon: UserRound,
-      reads: onlyFor(["DIRECTOR", "ADMIN", "FINANCE"]),
+      reads: readsTrips,
     },
   ],
   navCounts: [],
@@ -44,7 +39,7 @@ export const activitiesManifest: WebModuleManifest = {
   recordPanels: ["trip"],
   historyKinds: ["TRIPS"],
   fields: ["entry.tripLink", "vehicle.lastTrip"],
-  pageTabs: [],
+  pageTabs: ["people.staff"],
   actions: {
     leave: { form: lazyScreen(() => import("../../activities/LeaveForm.js"), "LeaveForm"), needs: ["ASSETS"] },
     arrive: { form: lazyScreen(() => import("../../activities/ArriveForm.js"), "ArriveForm"), needs: ["ASSETS"] },
@@ -52,4 +47,13 @@ export const activitiesManifest: WebModuleManifest = {
     trip: { to: "/activities/record", needs: ["ASSETS"] },
   },
   importKinds: { PEOPLE: { icon: UserRound, listPath: "/more/persons" } },
+  printForms: {
+    "trip-sheet": {
+      blank: {
+        offered: canRecordActivities,
+        build: async (context) => (await tripPapers()).blankTripPaper(context),
+      },
+      records: { offered: readsTrips, list: lazyScreen(() => import("../../activities/PrintTrips.js"), "PrintTrips") },
+    },
+  },
 };

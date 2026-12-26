@@ -604,7 +604,10 @@ describe("GET /v1/assets/:assetId header facts", () => {
         category: "BRAKES",
         // Completing a work order resolves the signalement it answers by default.
         status: "RESOLVED",
-        rowVersion: 2,
+        rowVersion: 3,
+        // Planning the repair took the problem.
+        takenBy: { principalId: mechanic.principalId, displayName: "Hervé", scope: "WORKSPACE" },
+        takenAt: expect.any(String),
         reportedAt: expect.any(String),
         reportedBy: { principalId: driver.principalId, displayName: "Sali", scope: "WORKSPACE" },
         closedBy: { principalId: mechanic.principalId, displayName: "Hervé", scope: "WORKSPACE" },
@@ -622,6 +625,7 @@ describe("GET /v1/assets/:assetId header facts", () => {
             displayName: "Hervé",
             scope: "WORKSPACE",
           },
+          sentBack: false,
         },
       ],
       otherOpenSafetyIssues: [],

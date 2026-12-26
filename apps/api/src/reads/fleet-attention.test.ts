@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  TODO_INBOX_CODES,
   TODO_REPAIR_CODES,
   comingUpResponse,
   todoResponse,
@@ -296,7 +297,12 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     });
     expect(sent.recordStatus).toBe("SUBMITTED");
     const row = find(await todo(finance), "ENTRIES_WITH_OTHERS");
-    expect(row?.params).toMatchObject({ count: 1, description: "Pneus avant", paidTo: "Garage Akwa" });
+    expect(row?.params).toMatchObject({
+      count: 1,
+      description: "Pneus avant",
+      paidTo: "Garage Akwa",
+      economicDate: `${lastMonth}-18`,
+    });
     expect(row?.waitsFor?.people.length).toBeGreaterThan(0);
     expect(row?.waitsFor?.people.some((person) => person.isYou)).toBe(false);
     await api.ok(
@@ -384,6 +390,15 @@ describe("GET /v1/todo and /v1/coming-up", () => {
     expect(vehicles(folded.rows)).toEqual(vehicles(repairs.rows));
     expect(folded.rows.every(isRepair)).toBe(true);
     expect((await api.get(director.token, "/v1/todo?about=money")).status).toBe(400);
+  });
+
+  it("leaves out what the Maintenance inbox already holds, before a vehicle's rows are folded (#885)", async () => {
+    const inInbox = (row: TodoRow) => (TODO_INBOX_CODES as readonly string[]).includes(row.code);
+    const all = await todo(technician);
+    const rest = await todo(technician, "?about=besides-inbox");
+    expect(all.rows.some(inInbox)).toBe(true);
+    expect(rest.rows).toEqual(all.rows.filter((row) => !inInbox(row)));
+    expect((await todo(technician, "?oneRowPerVehicle=true&about=besides-inbox")).rows.some(inInbox)).toBe(false);
   });
 
   it("says who a truck off the road waits for, to everybody but them", async () => {

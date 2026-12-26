@@ -292,7 +292,7 @@ describe("AppShell (sidebar frame)", () => {
 
   it("shows one nav item per enabled module", async () => {
     await renderShell("/assets");
-    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "Users", "Company settings"]);
+    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
   });
 
   it("groups the rows under Daily work and Company", async () => {
@@ -305,7 +305,8 @@ describe("AppShell (sidebar frame)", () => {
   it("drops the section of a disabled module entirely", async () => {
     me.current = membership(["CORE", "ASSETS"]);
     await renderShell("/assets");
-    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Suppliers", "Users"]);
+    // Forms stays: Vehicles prints its QR codes there.
+    expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Forms", "Suppliers", "People", "Company settings"]);
   });
 
   it("renders only module-less sections while membership is still loading", async () => {
@@ -477,13 +478,13 @@ describe("AppShell (sidebar frame)", () => {
     it("renames the chrome of a single-preset workspace", async () => {
       me.current = { ...membership(["CORE", "ASSETS", "FINANCE"]), enabledPresets: ["TRUCKING"] };
       await renderShell("/assets");
-      expect(navLinkNames()).toEqual(["Dashboard", "Trucks", "Money", "Suppliers", "Users", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Trucks", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
 
     // Runs after the overlay above: also proves unmounting clears it.
     it("keeps the base vocabulary for a mixed fleet", async () => {
       await renderShell("/assets");
-      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "Users", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
   });
 
@@ -507,7 +508,7 @@ describe("AppShell (sidebar frame)", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Menu" }));
 
-      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Suppliers", "Users", "Company settings"]);
+      expect(navLinkNames()).toEqual(["Dashboard", "Assets", "Money", "Forms", "Suppliers", "People", "Company settings"]);
     });
 
     it("closes the sheet after navigating", async () => {

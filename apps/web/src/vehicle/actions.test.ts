@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, type ModuleCode, type Role } from "@routiq/contracts";
 import { canRecordActivities, canRecordReadings } from "../activities/permissions.js";
-import { canAssignCustodian, canCommissionAsset, canTransferAsset } from "../assets/permissions.js";
+import { canAssignCustodian, canCommissionAsset, canManageWarranties, canTransferAsset } from "../assets/permissions.js";
 import { canManageDocuments } from "../documents/permissions.js";
 import {
   canApproveEntries,
@@ -67,6 +67,7 @@ const HELPERS: Record<VehicleActionKey, Helper> = {
   commission: canCommissionAsset,
   "add-document": canManageDocuments,
   "renew-document": canManageDocuments,
+  "add-warranty": canManageWarranties,
   "review-entry": canApproveEntries,
   "reverse-entry": (role, modules) => modules.includes("FINANCE") && canReverseEntry(role, { status: "POSTED", reversesEntryId: null }),
 };

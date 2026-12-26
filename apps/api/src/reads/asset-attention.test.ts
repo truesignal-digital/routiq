@@ -312,7 +312,7 @@ describe("GET /v1/assets/:assetId/attention", () => {
       expect.objectContaining({
         code: "ISSUE_OPEN_WHILE_AVAILABLE",
         severity: "INFO",
-        subject: { entityType: "operational_issue", id: issueId, number: null, rowVersion: 1 },
+        subject: { entityType: "operational_issue", id: issueId, number: null, rowVersion: 2 },
         partOfGrounding: false,
         makerPrincipalIds: [],
         params: {

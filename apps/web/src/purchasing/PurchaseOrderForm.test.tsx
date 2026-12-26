@@ -3,14 +3,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PurchaseLastPrice, PurchaseOrderDetail } from "@routiq/contracts";
+import type { PurchaseExpectedItem, PurchaseLastPrice, PurchaseOrderDetail } from "@routiq/contracts";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { describeCommandForm, fakeClient } from "../test/form-harness.js";
 import { purchaseOrder } from "../test/purchase-order.js";
-import { PurchaseOrderForm } from "./PurchaseOrderForm.js";
+import { PurchaseOrderForm, type PurchaseOrderStart } from "./PurchaseOrderForm.js";
+import { supplierRow } from "../test/supplier.js";
 
 const FILTER_ID = "11111111-1111-4111-8111-111111111111";
 const TIRE_ID = "11111111-1111-4111-8111-111111111112";
@@ -41,6 +42,10 @@ const items = [
 
 /** What the server answers for each supplier; a supplier missing here is a failed lookup. */
 let lastPrices: Record<string, PurchaseLastPrice[] | Promise<PurchaseLastPrice[]>>;
+const DOUALA = { id: "b1", code: "DLA", name: "Douala" };
+let branchList = [DOUALA];
+/** What each branch still expects, by its id or "ALL"; a branch missing here is a failed lookup. */
+let expected: Record<string, PurchaseExpectedItem[]>;
 const price = (itemId: string, unitPriceMinor: number, submittedAt = `${THIS_YEAR}-06-03T10:00:00.000Z`) => ({
   itemId,
   unitPriceMinor,
@@ -49,6 +54,8 @@ const price = (itemId: string, unitPriceMinor: number, submittedAt = `${THIS_YEA
 
 beforeEach(() => {
   lastPrices = {};
+  branchList = [DOUALA];
+  expected = { ALL: [], b1: [], b2: [] };
   sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: "2099-01-01T00:00:00Z" });
   vi.stubGlobal(
     "fetch",
@@ -57,7 +64,7 @@ beforeEach(() => {
       const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
       if (url.pathname === "/v1/inventory-items") return json({ items, nextCursor: null });
       if (url.pathname === "/v1/reference/asset-registration") {
-        return json({ assetClasses: [], branches: [{ id: "b1", code: "DLA", name: "Douala" }] });
+        return json({ assetClasses: [], branches: branchList });
       }
       const prices = lastPrices[url.searchParams.get("supplierId") ?? ""];
       if (url.pathname === "/v1/purchase-orders/last-prices" && prices !== undefined) {
@@ -66,12 +73,14 @@ beforeEach(() => {
         const at = Number(url.searchParams.get("cursor") ?? 0);
         return json({ items: all.slice(at, at + 1), nextCursor: at + 1 < all.length ? String(at + 1) : null });
       }
+      const coming = expected[url.searchParams.get("branchId") ?? "ALL"];
+      if (url.pathname === "/v1/purchase-orders/expected" && coming !== undefined) return json({ items: coming, nextCursor: null });
       if (url.pathname !== "/v1/suppliers") return new Response("{}", { status: 503 });
       return json({
         items: [
           { id: SUPPLIER_ID, displayName: "Garage Akwa" },
           { id: OTHER_SUPPLIER_ID, displayName: "Pneus du Wouri" },
-        ].map((supplier) => ({ ...supplier, kind: "PARTS_SELLER", phone: null, active: true, rowVersion: 1 })),
+        ].map((supplier) => supplierRow({ ...supplier, kind: "PARTS_SELLER" })),
         nextCursor: null,
       });
     }),
@@ -123,13 +132,13 @@ describe("PurchaseOrderForm", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
   afterEach(cleanup);
 
-  function open(order?: PurchaseOrderDetail) {
+  function open(order?: PurchaseOrderDetail, start?: PurchaseOrderStart) {
     const client = fakeClient();
     const onDone = vi.fn();
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MeCtx.Provider value={technician}>
-          <PurchaseOrderForm order={order} client={client} onDone={onDone} onDismiss={vi.fn()} />
+          <PurchaseOrderForm order={order} start={start} client={client} onDone={onDone} onDismiss={vi.fn()} />
         </MeCtx.Provider>
       </QueryClientProvider>,
     );
@@ -159,6 +168,27 @@ describe("PurchaseOrderForm", () => {
     expect(onDone).toHaveBeenCalledWith(payload.orderId);
   });
 
+  it("starts from an item and its branch, fills in its last price, and sends them", async () => {
+    lastPrices = { [SUPPLIER_ID]: [price(FILTER_ID, 5_500)] };
+    const { client, user } = open(undefined, {
+      item: { id: FILTER_ID, name: "Filtre à huile", unit: "PIECE" },
+      branchCode: "DLA",
+    });
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Item/ }).value).toBe("Filtre à huile");
+    // How many to buy is the person's call, so nothing is suggested.
+    expect(screen.getByLabelText<HTMLInputElement>("Quantity").value).toBe("");
+    await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+    await user.click(await screen.findByRole("option", { name: /Garage Akwa/ }));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Unit price").value.replace(/\D/g, "")).toBe("5500"));
+    await user.type(screen.getByLabelText("Quantity"), "4");
+    await submit(user);
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({
+      branchCode: "DLA",
+      lines: [{ itemId: FILTER_ID, quantity: 4, unitPriceMinor: 5_500 }],
+    });
+  });
+
   it("corrects a rejected order: same order and lines, a new version, and the row version it read", async () => {
     const order = purchaseOrder({ status: "REJECTED" });
     const { client, user } = open(order);
@@ -177,6 +207,46 @@ describe("PurchaseOrderForm", () => {
       lines: [{ lineKey: order.lines[0]!.lineKey, itemId: FILTER_ID, quantity: 6, unitPriceMinor: 5000 }],
     });
     expect(payload.revisionId).not.toBe(order.revisionId);
+  });
+
+  describe("an item already on order", () => {
+    const warning = () => document.querySelector("[data-slot=already-on-order]")?.textContent;
+    const coming = (over: Partial<PurchaseExpectedItem> = {}): PurchaseExpectedItem => ({
+      itemId: FILTER_ID,
+      expectedQuantity: 4,
+      toApproveQuantity: 0,
+      orderCount: 1,
+      order: { id: "5a000000-0000-4000-8000-000000000001", orderNumber: 42 },
+      ...over,
+    });
+    const filter = { id: FILTER_ID, name: "Filtre à huile", unit: "PIECE" as const };
+
+    it("says so on the line, for the item chosen, and still sends", async () => {
+      expected = { ...expected, b1: [coming()] };
+      const { client, user } = open();
+      await fill(user);
+      await waitFor(() => expect(warning()).toBe("On order: 4, on PO-0042. This order comes on top."));
+      await submit(user);
+      await waitFor(() => expect(client.seen).toHaveLength(1));
+    });
+
+    it("goes when the line changes to an item nobody has ordered", async () => {
+      expected = { ...expected, b1: [coming()] };
+      const { user } = open(undefined, { item: filter });
+      await waitFor(() => expect(warning()).toContain("On order: 4"));
+      await user.clear(screen.getByRole("combobox", { name: /^Item/ }));
+      await pickItem(user, 0, "Pneu 315/80");
+      await waitFor(() => expect(warning()).toBeUndefined());
+    });
+
+    it("goes by the branch the order delivers to", async () => {
+      branchList = [...branchList, { id: "b2", code: "YDE", name: "Yaoundé" }];
+      expected = { ...expected, b2: [coming({ expectedQuantity: 9, orderCount: 2, order: null })] };
+      const { user } = open(undefined, { item: filter, branchCode: "YDE" });
+      await waitFor(() => expect(warning()).toBe("On order: 9, on 2 orders. This order comes on top."));
+      await user.click(screen.getByRole("radio", { name: "Douala" }));
+      await waitFor(() => expect(warning()).toBeUndefined());
+    });
   });
 
   describe("the last price", () => {

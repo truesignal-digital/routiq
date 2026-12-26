@@ -13,6 +13,7 @@ import {
 } from "./dispatcher.js";
 import { receiptActor } from "./makers.js";
 import { resolvePostingPeriod } from "./periods.js";
+import { lockEntrySettlement } from "./settlements.js";
 
 type ApproveEntryPayload = z.infer<typeof approveEntryPayload>;
 type RejectEntryPayload = z.infer<typeof rejectEntryPayload>;
@@ -62,6 +63,7 @@ async function entryMaker(
   ctx: CommandContext,
   payload: EntryDecisionPayload,
 ): Promise<string | undefined> {
+  await lockEntrySettlement(tx, ctx, payload.entryId);
   const [entry] = await tx
     .select({ createdByCommandId: financialEntries.createdByCommandId })
     .from(financialEntries)

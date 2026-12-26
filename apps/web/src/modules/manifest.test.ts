@@ -8,6 +8,7 @@ import {
   type NavCountKey,
 } from "@routiq/contracts";
 import { ACTION_CHOICE_KEYS } from "../action/keys.js";
+import { PRINT_FORM_KEYS } from "../forms/keys.js";
 import { HOME_CARD_KEYS, showsFleetCard } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
@@ -22,6 +23,7 @@ import {
   PAGE_TAB_KEYS,
   installModules,
   moduleAction,
+  modulePrintForm,
   pageOwner,
   webManifestProblems,
   type SlotCatalogue,
@@ -40,6 +42,7 @@ const CATALOGUE: SlotCatalogue = {
     fields: FIELD_SLOTS,
     pageTabs: PAGE_TAB_KEYS,
     actions: ACTION_CHOICE_KEYS,
+    printForms: PRINT_FORM_KEYS,
   },
   coreNavRows: CORE_SECTION_KEYS,
   modules: MODULE_MANIFESTS.map((manifest) => manifest.code),
@@ -71,6 +74,14 @@ describe("the application's manifests", () => {
 
   it("answer every choice of the Action list", () => {
     expect(ACTION_CHOICE_KEYS.filter((key) => moduleAction(key) === undefined)).toEqual([]);
+  });
+
+  it("print every form of the Forms page (#942)", () => {
+    const unprinted = PRINT_FORM_KEYS.filter((key) => {
+      const form = modulePrintForm(key);
+      return form?.blank === undefined && form?.records === undefined && form?.page === undefined;
+    });
+    expect(unprinted).toEqual([]);
   });
 });
 
@@ -115,7 +126,7 @@ describe("webManifestProblems", () => {
         [
           empty("FINANCE", {
             navRows: [
-              { ...row, key: "home", place: { after: "users" } },
+              { ...row, key: "home", place: { after: "people" } },
               { ...row, key: "x", place: { before: "nowhere" } },
             ],
           }),
@@ -138,17 +149,15 @@ describe("the application's sidebar", () => {
       ["activities", "ACTIVITIES"],
       ["maintenance", "MAINTENANCE"],
       ["finances", "FINANCE"],
+      ["forms", "core"],
       ["suppliers", "core"],
-      ["persons", "ACTIVITIES"],
-      ["users", "core"],
-      ["branches", "core"],
-      ["accountingMonths", "FINANCE"],
+      ["people", "core"],
       ["companySettings", "core"],
     ]);
   });
 
   it("keeps core's rows with every module off", () => {
-    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "users", "branches"]);
+    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "people", "companySettings"]);
   });
 });
 
@@ -185,9 +194,9 @@ describe("a module's contributions", () => {
   it("place a module's row beside the row it names, and own the pages under it", () => {
     installModules([fixture]);
     const keys = visibleSections("DIRECTOR", ["CORE", "ASSETS", "DOCUMENTS", "ACTIVITIES"]).map((row) => row.key);
-    expect(keys).toEqual(["home", "papers", "suppliers", "users", "branches"]);
+    expect(keys).toEqual(["home", "papers", "suppliers", "people", "companySettings"]);
     expect(pageOwner("/papers/42")?.code).toBe("DOCUMENTS");
     expect(pageOwner("/papers-archive")).toBeUndefined();
-    expect(pageOwner("/more/users")).toBeUndefined();
+    expect(pageOwner("/more/people/access")).toBeUndefined();
   });
 });

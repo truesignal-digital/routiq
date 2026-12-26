@@ -1,0 +1,78 @@
+{
+  "imports": {
+    "kinds": {
+      "VEHICLES": {
+        "title": "Camions",
+        "heading": "Importer des camions",
+        "confirm": "Importer {count, plural, one {# camion} other {# camions}}",
+        "toCreate": "Camions à créer",
+        "saved": "{count, plural, one {# camion enregistré} other {# camions enregistrés}}",
+        "openList": "Voir les camions",
+        "fields": {
+          "assetCode": "Code du camion"
+        },
+        "questions": {
+          "gone-rows": {
+            "title": "{rows, plural, one {# ligne parle} other {# lignes parlent}} d'un camion vendu ou sorti du parc. Faut-il importer {rows, plural, one {ce camion} other {ces camions}} ?",
+            "help": "ROUTIQ ne sait pas encore enregistrer une vente. Un camion importé apparaîtra comme faisant partie du parc."
+          },
+          "asset-code": {
+            "title": "Votre fichier n'a pas de code de camion. L'immatriculation sera le code."
+          },
+          "branch": {
+            "title": "À quelle agence appartiennent ces camions ?"
+          },
+          "assetClass": {
+            "title": "De quel type sont ces camions ?"
+          },
+          "template": {
+            "title": "Quel est le modèle d'exploitation de ces camions ?"
+          },
+          "in-service": {
+            "title": "Depuis quand ces camions sont-ils en service ?",
+            "help": "ROUTIQ montre cette date sur la fiche de chaque camion.",
+            "options": {
+              "SINCE_PURCHASE": "Depuis la date d'achat de chaque camion"
+            }
+          },
+          "in-service-date": {
+            "title": "Depuis quelle date tous ces camions sont-ils en service ?"
+          }
+        },
+        "notes": {
+          "asset-code": "L'immatriculation devient le code du camion. Un code est définitif.",
+          "in-service": {
+            "COLUMN": "Chaque camion sera en service depuis la date écrite dans votre fichier.",
+            "SINCE_PURCHASE": "Chaque camion sera en service depuis sa date d'achat.",
+            "SINCE_DATE": "Tous les camions seront en service depuis le {date}.",
+            "NOT_YET": "Les camions ne seront pas encore en service."
+          }
+        },
+        "records": "Camions"
+      },
+      "READINGS": {
+        "openList": "Voir les camions",
+        "fields": {
+          "vehicle": "Camion"
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun camion de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce camion n'est plus dans le parc",
+          "REPEAT_DIFFERS": "Même camion et même jour que la ligne {line}, avec un autre kilométrage"
+        }
+      },
+      "DOCUMENTS": {
+        "title": "Documents des camions",
+        "heading": "Importer les documents des camions",
+        "fields": {
+          "vehicle": "Camion"
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "aucun camion de ROUTIQ n'a cette immatriculation ou ce code",
+          "VEHICLE_GONE": "ce camion n'est plus dans le parc",
+          "REPEAT_DIFFERS": "Même camion et même document que la ligne {line}. Gardez le plus récent"
+        }
+      }
+    }
+  }
+}

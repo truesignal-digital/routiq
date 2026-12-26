@@ -9,10 +9,16 @@ describe("parseArgs", () => {
   });
 
   it("defaults to slot 1, then ROUTIQ_VERIFY_SLOT, then --slot", () => {
-    expect(parseArgs(["up"])).toEqual({ name: "up", slot: 1, reseed: false, built: false });
-    expect(parseArgs(["up"], { ROUTIQ_VERIFY_SLOT: "4" })).toEqual({ name: "up", slot: 4, reseed: false, built: false });
-    expect(parseArgs(["up", "--slot", "2", "--reseed"], { ROUTIQ_VERIFY_SLOT: "4" })).toEqual({ name: "up", slot: 2, reseed: true, built: false });
+    expect(parseArgs(["up"])).toEqual({ name: "up", slot: 1, reseed: false, built: false, console: false });
+    expect(parseArgs(["up"], { ROUTIQ_VERIFY_SLOT: "4" })).toEqual({ name: "up", slot: 4, reseed: false, built: false, console: false });
+    expect(parseArgs(["up", "--slot", "2", "--reseed"], { ROUTIQ_VERIFY_SLOT: "4" })).toEqual({ name: "up", slot: 2, reseed: true, built: false, console: false });
     expect(parseArgs(["down", "--slot=3"])).toEqual({ name: "down", slot: 3 });
+  });
+
+  it("starts the Console only when asked", () => {
+    expect(parseArgs(["up", "--console"])).toMatchObject({ name: "up", console: true });
+    expect(parseArgs(["logs", "consoleApi"])).toMatchObject({ name: "logs", service: "consoleApi" });
+    expect(() => parseArgs(["logs", "postgres"])).toThrow(/consoleApi, console, all/);
   });
 
   it("parses drive targets and options, and treats ui as drive", () => {
