@@ -208,7 +208,8 @@
       ],
       "registryDependencies": [
         "utils"
-      ]
+      ],
+      "dependencies": []
     },
     {
       "name": "error-banner",
