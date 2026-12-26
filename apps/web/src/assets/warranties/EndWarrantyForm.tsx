@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import type { AssetWarrantyRead, EndWarrantyPayload } from "@routiq/contracts";
+import { endWarrantyPayload, type AssetWarrantyRead, type EndWarrantyPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { NoteField } from "@/components/form/fields.js";
@@ -15,7 +15,7 @@ import { PinnedAssetField } from "../PinnedAssetField.js";
 import { assetWarrantiesQueryOptions } from "./useAssetWarranties.js";
 
 const INFORMATIVE_CODES = ["ASSET_NOT_OPERATIONAL", "WARRANTY_NOT_CURRENT"] as const;
-const endValues = z.object({ reason: z.string().trim().min(1).max(500) });
+const endValues = z.object({ reason: endWarrantyPayload.shape.reason });
 
 /** Stops a warranty before its last day; the row stays, with the reason. */
 export function EndWarrantyForm({

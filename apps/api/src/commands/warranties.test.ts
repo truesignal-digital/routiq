@@ -329,6 +329,17 @@ describe("vehicle warranties (#767)", () => {
       expect(reply.status).toBeGreaterThanOrEqual(400);
       expect(reply.status).toBeLessThan(500);
     }
+
+    const theirVehicle = await seedAsset(app, stranger.token, { branchCode: "DLA" });
+    const theirSupplier = randomUUID();
+    await api.ok(stranger.token, "register-supplier", { supplierId: theirSupplier, kind: "GARAGE", displayName: "Garage du Nord" });
+    for (const reply of [
+      await api.send(stranger.token, "record-warranty", terms({ assetId: theirVehicle, supplierId: theirSupplier, supersedesWarrantyId: id })),
+      await api.send(stranger.token, "end-warranty", { ...end(id), assetId: theirVehicle }),
+    ]) {
+      expect(reply.status).toBe(422);
+      expect(reply.body.error).toMatchObject({ code: "REFERENCE_NOT_FOUND", metadata: { referenceType: "warranty" } });
+    }
     expect((await warranties()).map((warranty) => warranty.id)).toEqual([id]);
     expect((await one(id)).state).toBe("IN_FORCE");
   });

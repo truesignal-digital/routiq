@@ -197,6 +197,8 @@ function isAssetWarranty(value: unknown): boolean {
     typeof value["kmUnknown"] === "boolean" &&
     nullableString(value["endReason"]) &&
     nullableString(value["supersedesWarrantyId"]) &&
+    nullableString(value["supersededByWarrantyId"]) &&
+    typeof value["createdAt"] === "string" &&
     Array.isArray(value["artifacts"])
   );
 }

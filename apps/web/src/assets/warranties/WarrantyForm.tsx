@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { WARRANTY_KM_MAX, type AssetWarrantyRead, type RecordWarrantyPayload } from "@routiq/contracts";
+import { recordWarrantyPayload, type AssetWarrantyRead, type RecordWarrantyPayload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import type { CommandFormBack } from "@/components/command-form.js";
 import { DateField } from "@/components/form/date-fields.js";
@@ -18,14 +18,15 @@ import { assetWarrantiesQueryOptions } from "./useAssetWarranties.js";
 
 const INFORMATIVE_CODES = ["ASSET_NOT_OPERATIONAL", "WARRANTY_NOT_CURRENT"] as const;
 
+const { startDate, endDate, supplierId, kmLimit, note } = recordWarrantyPayload.shape;
 const warrantyValues = z
   .object({
-    startDate: z.iso.date(),
-    endDate: z.iso.date(),
-    supplierId: z.uuid(),
-    kmLimit: z.number().int().positive().max(WARRANTY_KM_MAX).optional(),
+    startDate,
+    endDate,
+    supplierId,
+    kmLimit,
     files: z.array(z.uuid()),
-    note: z.string().trim().min(1).max(500).optional(),
+    note,
   })
   .refine((values) => values.startDate <= values.endDate, {
     path: ["endDate"],
