@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import type { SortingState, VisibilityState } from "@tanstack/react-table";
-import { Route } from "lucide-react";
+import { Printer, Route, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_MISSING_FILTERS } from "@routiq/contracts";
-import { DateRangePicker } from "@/components/date-range-picker";
 import {
   DataTable,
   type DataTableFilter,
   type DataTableFilterValues,
 } from "@/components/data-table";
-import { ErrorState, LoadingState } from "@/components/page";
+import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { everyPage } from "@/components/table-export";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { useMeContext } from "@/auth/me.js";
 import {
   useActivityColumns,
@@ -18,19 +19,18 @@ import {
 } from "@/activities/activityColumns.js";
 import { canRecordActivities } from "@/activities/permissions.js";
 import { useActivities } from "@/activities/useActivities.js";
+import { usePrint } from "@/print/usePrint.js";
 import { contributes } from "@/modules/manifest.js";
 import { useAssetOptions } from "@/assets/useAssetOptions.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { toSortParam } from "@/lib/sort-param.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { tripPapers } from "@/activities/papers.js";
 
 const STATUS_OPTIONS = ["OPEN", "CLOSED"] as const;
-const COMPLETENESS_OPTIONS = ["COMPLETE", "COMPLETE_WITH_EXCEPTIONS"] as const;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The filters the Overview's tiles set, kept in the URL so a tile's view is a link (#302). */
-const URL_FILTERS = ["status", "completeness", "from", "to", "missing"] as const;
-type UrlFilters = Partial<Record<(typeof URL_FILTERS)[number], string>>;
+/** The list's filters, all in the URL so a tile's view is a link (#302). */
+const URL_FILTERS = ["status", "completeness", "from", "to", "missing", "assetId"] as const;
 
 /**
  * One filter for what a closed trip lacks. The URL keeps its two keys, so the
@@ -39,11 +39,7 @@ type UrlFilters = Partial<Record<(typeof URL_FILTERS)[number], string>>;
  */
 const GAPS = "gaps";
 
-function gapsFrom(url: { missing?: string | undefined; completeness?: string | undefined }): string | undefined {
-  return url.missing ?? url.completeness;
-}
-
-function gapsToUrl(value: string | undefined): UrlFilters {
+function gapsToUrl(value: string | undefined): { missing?: string; completeness?: string } {
   if (value === undefined || value === "") return {};
   return ACTIVITY_MISSING_FILTERS.some((option) => option === value) ? { missing: value } : { completeness: value };
 }
@@ -77,6 +73,7 @@ export function ActivitiesScreen() {
   const label = useCommandLabel();
   const navigate = useNavigate();
   const me = useMeContext();
+  const print = usePrint();
   // Fuel is a money fact: the server counts it only while Money is on.
   const fuelCounted = contributes("fields", "trip.money", me?.enabledModules);
   const missingOptions = useMemo(
@@ -89,49 +86,14 @@ export function ActivitiesScreen() {
   // workspaces are intentionally small enough for that tradeoff.
   const assetOptions = useAssetOptions();
 
-  const urlSearch = useSearch({ from: "/app/activities/list" });
-  const [localFilters, setLocalFilters] = useState<DataTableFilterValues>({});
+  const [urlFilters, setUrlFilters] = useUrlFilters(URL_FILTERS);
   const filterValues = useMemo<DataTableFilterValues>(() => {
-    const values: DataTableFilterValues = { ...localFilters };
-    for (const key of ["status", "from", "to"] as const) {
-      const value = urlSearch[key];
-      if (value !== undefined) values[key] = value;
-    }
-    const gaps = gapsFrom(urlSearch);
-    if (gaps !== undefined) values[GAPS] = gaps;
-    return values;
-  }, [localFilters, urlSearch]);
-
-  const setUrlFilters = (next: UrlFilters) =>
-    void navigate({
-      to: "/activities/list",
-      replace: true,
-      search: {
-        status: STATUS_OPTIONS.find((option) => option === next.status),
-        completeness: COMPLETENESS_OPTIONS.find((option) => option === next.completeness),
-        from: next.from !== undefined && ISO_DATE.test(next.from) ? next.from : undefined,
-        to: next.to !== undefined && ISO_DATE.test(next.to) ? next.to : undefined,
-        missing: ACTIVITY_MISSING_FILTERS.find((option) => option === next.missing),
-      },
-    });
-
-  const setFilterValues = (
-    update: DataTableFilterValues | ((values: DataTableFilterValues) => DataTableFilterValues),
-  ) => {
-    const values = typeof update === "function" ? update(filterValues) : update;
-    const local: DataTableFilterValues = { ...values };
-    const url: UrlFilters = gapsToUrl(local[GAPS]);
-    delete local[GAPS];
-    for (const key of ["status", "from", "to"] as const) {
-      const value = local[key];
-      delete local[key];
-      if (value !== undefined && value !== "") url[key] = value;
-    }
-    setLocalFilters(local);
-    if (URL_FILTERS.some((key) => (url[key] ?? "") !== (urlSearch[key] ?? ""))) {
-      setUrlFilters(url);
-    }
-  };
+    const { missing, completeness, ...rest } = urlFilters;
+    const gaps = missing ?? completeness;
+    return gaps === undefined ? rest : { ...rest, [GAPS]: gaps };
+  }, [urlFilters]);
+  const setFilterValues = ({ [GAPS]: gaps, ...rest }: DataTableFilterValues) =>
+    setUrlFilters({ ...rest, ...gapsToUrl(gaps) });
 
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(HIDDEN_AT_FIRST);
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
@@ -155,34 +117,12 @@ export function ActivitiesScreen() {
       {
         columnId: "from",
         columnIds: ["from", "to"],
-        type: "custom",
-        render: (
-          <DateRangePicker
-            fromValue={filterValues["from"]}
-            toValue={filterValues["to"]}
-            onFromChange={(from) =>
-              setFilterValues((values) => {
-                const next = { ...values };
-                if (from === "") delete next["from"];
-                else next["from"] = from;
-                return next;
-              })
-            }
-            onToChange={(to) =>
-              setFilterValues((values) => {
-                const next = { ...values };
-                if (to === "") delete next["to"];
-                else next["to"] = to;
-                return next;
-              })
-            }
-          />
-        ),
+        type: "dates",
+        placeholder: t("activities.columns.startedAt"),
       },
       {
         columnId: "status",
         type: "select",
-        more: true,
         placeholder: t("activities.filters.status"),
         options: STATUS_OPTIONS.map((status) => ({
           value: status,
@@ -209,7 +149,7 @@ export function ActivitiesScreen() {
         options: assetOptions,
       },
     ],
-    [assetOptions, filterValues, t, missingOptions],
+    [assetOptions, t, missingOptions],
   );
 
   const columns = useActivityColumns(LIST_COLUMNS);
@@ -238,6 +178,19 @@ export function ActivitiesScreen() {
             filters={filters}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
+            exportAs={{ fileName: t("dataTable.fileNames.trips"), loadAll: () => everyPage(activitiesQuery) }}
+            listActions={
+              canRecordActivities(me?.role, me?.enabledModules)
+                ? [
+                    {
+                      key: "printBlank",
+                      label: t("common.printBlank"),
+                      icon: Printer,
+                      onSelect: () => print(async (context) => (await tripPapers()).blankTripPaper(context)),
+                    },
+                  ]
+                : []
+            }
             enableColumnVisibility
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
@@ -261,6 +214,8 @@ export function ActivitiesScreen() {
             emptyState={
               activitiesQuery.isPending ? (
                 <LoadingState label={t("activities.loading")} />
+              ) : Object.values(filterValues).some((value) => value !== "") ? (
+                <EmptyState icon={<Search className="size-7" aria-hidden />} message={t("dataTable.noMatch")} />
               ) : (
                 <BranchScopedEmptyState
                   icon={<Route className="size-7" aria-hidden />}

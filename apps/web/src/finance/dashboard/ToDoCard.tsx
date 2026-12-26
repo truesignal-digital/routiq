@@ -5,21 +5,31 @@ import { ToDoList, TO_DO_LIMIT } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
 import { todoItem } from "@/dashboard/attention-words.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsWide } from "@/hooks/use-is-wide.js";
 import { CARD_LINK, MoneyCard } from "./money-page.js";
 
 const PHONE_LIMIT = 3;
 
 /** What waits, most urgent first: five rows on a computer, three on a phone, every one on its own page. */
-export function ToDoCard({ only, whole = false }: { only?: readonly TodoRow["code"][]; whole?: boolean }) {
+export function ToDoCard({
+  only,
+  whole = false,
+  hideEmpty = false,
+}: {
+  only?: readonly TodoRow["code"][];
+  whole?: boolean;
+  /** On a page about something else, nothing to do takes no room. */
+  hideEmpty?: boolean;
+}) {
   const { t, i18n } = useTranslation();
-  const phone = useIsMobile();
+  const wide = useIsWide();
   const todo = useTodo();
-  const limit = whole ? Number.POSITIVE_INFINITY : phone ? PHONE_LIMIT : TO_DO_LIMIT;
+  const limit = whole ? Number.POSITIVE_INFINITY : wide ? TO_DO_LIMIT : PHONE_LIMIT;
   const rows = (todo.data?.rows ?? []).filter((row) => only === undefined || only.includes(row.code));
   // The number on the link is what its page lists: everything, also from the card that shows only money.
   const count = todo.data?.totalCount ?? 0;
   const more = (only === undefined ? count : rows.length) > limit;
+  if (hideEmpty && rows.length === 0 && !todo.isError) return null;
   return (
     <MoneyCard
       slot="money-todo"

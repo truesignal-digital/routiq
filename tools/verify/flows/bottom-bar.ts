@@ -1,5 +1,6 @@
 import type { Locator } from "playwright-core";
 import type { DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * The phone bottom bar (#318): the role's three places and Menu below 768 px,
@@ -53,7 +54,7 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log }) => {
 
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
 
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await quiet();
   const quick = page.getByRole("toolbar", { name: t("Actions rapides", "Quick actions") });

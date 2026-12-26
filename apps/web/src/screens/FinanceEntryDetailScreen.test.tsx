@@ -6,6 +6,7 @@ import { createElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
+import { makeSettlement } from "../test/settlements.js";
 import { filledButtons, recordHeader } from "../test/record.js";
 import { FinanceEntryDetailScreen } from "./FinanceEntryDetailScreen.js";
 
@@ -376,7 +377,7 @@ describe("the money entry as a record page (#662)", () => {
   it("says why a rejected entry was rejected", () => {
     signedIn(AUTHOR_ID);
     showing(entry({ status: "REJECTED", rejectedReason: "doublon" }));
-    expect(statusBlock()?.textContent).toContain("Rejected Reason: “doublon”.");
+    expect(statusBlock()?.textContent).toContain("Rejected. Reason: “doublon”.");
   });
 
   it("asks for the missing receipt on a posted entry, with Attach receipt in the block", async () => {
@@ -385,7 +386,7 @@ describe("the money entry as a record page (#662)", () => {
 
     expect(screen.getByText("September 2026")).toBeTruthy();
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("No receipt yet Waiting on Amina to attach the receipt.");
+    expect(block.textContent).toContain("No receipt yet. Waiting on Amina to attach the receipt.");
     await userEvent.click(within(block).getByRole("button", { name: "Attach receipt" }));
     expect(await screen.findByRole("dialog", { name: /Attach receipt/ })).toBeTruthy();
     expect(within(recordHeader()).queryByRole("button", { name: "Attach receipt" })).toBeNull();
@@ -497,5 +498,22 @@ describe("an entry the viewer may not open", () => {
     failing("ENTRY_500");
     expect(screen.queryByText("This entry does not exist or is outside your branches.")).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("an expense that is still owed", () => {
+  it("makes the payment the one main action for whoever may pay it", async () => {
+    signedIn(OTHER_ID, "CASHIER");
+    showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 }, settlement: makeSettlement() }));
+    expect(filledButtons(document.body).map((button) => button.textContent)).toEqual([expect.stringMatching(/^Give 35\s000\sFCFA$/)]);
+    expect(screen.getAllByRole("button", { name: /^Give 35.000.FCFA$/ })).toHaveLength(1);
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Give 35.000.FCFA$/ }));
+    expect(await screen.findByRole("button", { name: "Cash given" })).toBeTruthy();
+  });
+
+  it("offers no payment to a reader who may not make it", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 }, settlement: makeSettlement({ canPay: false }) }));
+    expect(screen.queryByRole("button", { name: /^Give/ })).toBeNull();
   });
 });

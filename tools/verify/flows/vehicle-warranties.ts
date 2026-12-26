@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import type { DriveScript } from "../browser.js";
+import { panelStep } from "../report-problem.js";
 
 /**
  * A vehicle's warranties (#767), as the Administrator, on the vehicle with no
@@ -124,7 +125,8 @@ const flow: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) => 
   await panel.getByText("garantie.pdf").waitFor();
   await quiet();
   await shot("record", { caption: "The warranty opens beside the vehicle, says why it no longer covers it, and holds its PDF" });
-  if (await panel.getByRole("button", { name: t("Mettre fin à la garantie", "End the warranty"), exact: true }).isVisible()) {
+  // The record's only other step would sit behind "More actions".
+  if (await panel.getByRole("button", { name: t("Autres actions", "More actions"), exact: true }).isVisible()) {
     throw new Error("a warranty past its km limit still offers to end it");
   }
   await panel.getByRole("button", { name: t("Corriger la garantie", "Correct the warranty"), exact: true }).click();
@@ -142,7 +144,7 @@ const flow: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) => 
   await panel.getByText(t("Limite en km", "Km limit")).waitFor();
   await quiet();
   await shot("corrected", { caption: "120,000 km puts it back in force; the first version is kept below, with the PDF" });
-  await panel.getByRole("button", { name: t("Mettre fin à la garantie", "End the warranty"), exact: true }).click();
+  await (await panelStep({ page, t }, panel, t("Mettre fin à la garantie", "End the warranty"))).click();
   const end = page.getByRole("dialog", { name: t("Mettre fin à la garantie", "End the warranty") });
   await end.getByRole("textbox", { name: t("Motif de l'arrêt", "Reason for ending it") }).fill(t("Moteur réparé ailleurs", "Engine repaired elsewhere"));
   await shot("end", { caption: "Ending one early asks why" });
@@ -157,7 +159,7 @@ const flow: DriveScript = async ({ page, nav, quiet, shot, t, log, apiGet }) => 
   await shot("ended-record", { caption: "The day it stopped, the reason and the first end date" });
 
   await nav(`/assets/${id}/history`);
-  await page.getByText(t("Garantie ajoutée", "Warranty added")).first().waitFor({ timeout: 30_000 });
+  await page.getByText(t("a ajouté une garantie", "added a warranty")).first().waitFor({ timeout: 30_000 });
   await quiet();
   await shot("history", { caption: "Added, corrected and ended are in the vehicle's history" });
 };

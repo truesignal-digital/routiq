@@ -405,6 +405,36 @@ const CASES: { id: string; bad: SourceFile[]; good: SourceFile[] }[] = [
     ],
   },
   {
+    id: "H21",
+    bad: [
+      file("apps/web/src/activities/detail/ActivityLegs.tsx", 'import { Table, TableRow } from "@/components/ui/table";'),
+      file("apps/web/src/stock/X.tsx", "<table className=\"w-full\">"),
+      file("apps/web/src/stock/X.tsx", "<DataTable columns={columns} data={rows} getRowId={(row) => row.id} />"),
+      // Another table's answer does not count for this one.
+      file(
+        "apps/web/src/stock/X.tsx",
+        '<DataTable<Row>\n  data={rows}\n  empty={<EmptyState />}\n/>\n<DataTable data={rows} exportAs="not-a-list" />',
+      ),
+    ],
+    good: [
+      file("apps/web/src/stock/X.tsx", "<DataTable\n  getRowId={(row) => row.id}\n  exportAs={{ fileName, rows }}\n/>"),
+      file("apps/web/src/stock/X.tsx", '<DataTable<Row> data={rows} exportAs="not-a-list" />'),
+      file("apps/web/src/components/data-table.tsx", 'import { Table } from "@/components/ui/table";'),
+    ],
+  },
+  {
+    id: "H22",
+    bad: [
+      file("apps/web/src/purchasing/X.tsx", 'date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),'),
+      file("apps/web/src/stock/X.tsx", "formatDate(item.countedAt.slice(0,10))"),
+    ],
+    good: [
+      file("apps/web/src/purchasing/X.tsx", 'date: formatDate(order.createdAt, undefined, "short"),'),
+      // A trip's start is typed in local time, so its first ten characters are its day.
+      file("apps/web/src/activities/X.ts", "const economicDate = state.startedAt.slice(0, 10);"),
+    ],
+  },
+  {
     id: "DS-5",
     // #658: money entry, trip and register-a-truck each picked a width (736, 1 120, 544 px at 1920).
     bad: [

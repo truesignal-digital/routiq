@@ -8,6 +8,7 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { canApproveEntries } from "../finance/permissions.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import { WaitingApprovals } from "./WaitingApprovals.js";
 
 const mocks = vi.hoisted(() => ({
@@ -379,5 +380,27 @@ describe("finance approval command routing", () => {
       expect(screen.queryByRole("dialog")).toBeNull(),
     );
     expect(mocks.createCommandIntent).not.toHaveBeenCalled();
+  });
+
+  it("exports only what the viewer may decide, from every page, with words for ids", async () => {
+    const [fuel, tolls] = approvalEntries;
+    const own = { ...tolls, id: "00000000-0000-4000-8000-000000000012", submittedByPrincipalId: approver.principalId, amountMinor: 777 };
+    const aboveBand = { ...tolls, id: "00000000-0000-4000-8000-000000000013", directionDecides: true, amountMinor: 9_000_000 };
+    const first = { entries: [fuel, own], nextCursor: "next", total: 4 };
+    const second = { entries: [aboveBand, tolls], nextCursor: null, total: 4 };
+    mocks.useApprovals.mockReturnValue({
+      data: { pages: [first] },
+      isPending: false,
+      isError: false,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: () => Promise.resolve({ data: { pages: [first, second] }, hasNextPage: false, isError: false }),
+      refetch: vi.fn(),
+    });
+    renderScreen(createElement(WaitingApprovals));
+    const { headings, rows } = await exportedFile(userEvent.setup());
+    expect(rows.map((row) => row[headings.indexOf("Amount")])).toEqual([1000, 500]);
+    expect(rows[0]).toContain("Fuel");
+    expect(rows.flat().filter((cell) => /^[0-9a-f]{8}-/.test(String(cell)))).toEqual([]);
   });
 });

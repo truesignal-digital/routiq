@@ -256,9 +256,9 @@ describe("limits on guessing a PIN", () => {
     const phone = newDevice();
     await signIn(username, PIN, phone);
 
-    const status = async () => {
+    const status = async (filter = "") => {
       const list = await ctx.app.inject({
-        method: "GET", url: "/v1/members?limit=100", headers: { authorization: `Bearer ${token}` },
+        method: "GET", url: `/v1/members?limit=100${filter}`, headers: { authorization: `Bearer ${token}` },
       });
       const { items } = list.json() as { items: Array<{ principalId: string; status: string }> };
       return items.find((item) => item.principalId === principalId)?.status;
@@ -266,10 +266,12 @@ describe("limits on guessing a PIN", () => {
     expect(await status()).toBe("ACTIVE");
     await wrong(5, username, phone);
     expect(await status()).toBe("LOCKED");
+    expect(await status("&status=LOCKED")).toBe("LOCKED");
+    expect(await status("&status=ACTIVE")).toBeUndefined();
     await wrong(5, username, newDevice());
 
     expect((await command("reset-member-pin", token, { principalId, pin: "731952" })).statusCode).toBe(200);
-    expect(await status()).toBe("ACTIVE");
+    expect(await status()).toBe("PIN_PENDING");
     expect((await signIn(username, "731952", phone)).code).toBe("OK");
     expect((await signIn(username, "731952", newDevice())).code).toBe("OK");
   });

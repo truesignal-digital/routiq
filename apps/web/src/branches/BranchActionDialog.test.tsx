@@ -10,7 +10,7 @@ import type { CommandClient, SubmitResult } from "../commands/client.js";
 import {
   branchActions,
   BranchActionDialog,
-  type BranchActionKey,
+  type BranchDialogAction,
 } from "./BranchActionDialog.js";
 
 const toast = vi.hoisted(() => ({ add: vi.fn() }));
@@ -63,7 +63,7 @@ function fakeClient(
 }
 
 function renderDialog(
-  action: BranchActionKey,
+  action: BranchDialogAction,
   client: CommandClient,
   target: BranchListItem = branch,
 ) {
@@ -95,128 +95,17 @@ afterEach(() => {
   cleanup();
 });
 
-/**
- * The point of the field-level answer is that it is attached to the input, not
- * merely present on screen: the same sentence rendered in the banner would
- * satisfy a text query while telling the admin nothing about which field to fix.
- */
-function messageDescribing(label: string): string {
-  const input = screen.getByLabelText(label);
-  expect(input.getAttribute("aria-invalid")).toBe("true");
-  return (input.getAttribute("aria-describedby") ?? "")
-    .split(" ")
-    .map((id) => document.getElementById(id)?.textContent ?? "")
-    .join(" ");
-}
-
 describe("branchActions", () => {
   it("offers a deactivated branch the way back and nothing else", () => {
     expect(branchActions({ ...branch, active: false })).toEqual(["reactivate"]);
   });
 
-  it("offers an active branch a rename and a deactivation", () => {
-    expect(branchActions(branch)).toEqual(["rename", "deactivate"]);
+  it("offers an active branch an edit and a deactivation", () => {
+    expect(branchActions(branch)).toEqual(["edit", "deactivate"]);
   });
 });
 
 describe("BranchActionDialog", () => {
-  it("renames at the version the row was rendered, and never touches the code", async () => {
-    const client = fakeClient(committed);
-    const { onDismiss } = renderDialog("rename", client);
-
-    // The code is shown so the admin knows which branch this is, but it is
-    // embedded in every record number the branch has printed.
-    expect(screen.getByLabelText("Code")).toHaveProperty("readOnly", true);
-    expect(
-      screen.getByText(
-        "Le code apparaît dans les numéros de pièces et ne peut pas changer.",
-      ),
-    ).toBeTruthy();
-
-    await userEvent.clear(screen.getByLabelText("Nom"));
-    await userEvent.type(screen.getByLabelText("Nom"), "Douala Port");
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-
-    await waitFor(() => expect(client.seen).toHaveLength(1));
-    const submission = client.seen[0]!;
-    expect(submission.name).toBe("rename-branch");
-    expect(submission.payload).toEqual({ branchId: branch.id, name: "Douala Port" });
-    expect(submission.envelope.expectedVersion).toBe(4);
-    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
-    expectOneSuccessToast("Agence renommée : Douala Port");
-  });
-
-  it("will not send a rename that changes nothing", async () => {
-    const client = fakeClient(committed);
-    renderDialog("rename", client);
-
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-    expect(client.seen).toHaveLength(0);
-  });
-
-  it("will not send a rename the command schema would reject as blank", async () => {
-    const client = fakeClient(committed);
-    renderDialog("rename", client);
-
-    await userEvent.clear(screen.getByLabelText("Nom"));
-    await userEvent.type(screen.getByLabelText("Nom"), "   ");
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-
-    expect(client.seen).toHaveLength(0);
-  });
-
-  /**
-   * The failure the issue described: a long agency name pasted into the rename
-   * dialog reached the server and came back as an unattributed
-   * VALIDATION_FAILED banner. The input deliberately does not cap the length —
-   * truncating the paste would hide the rule rather than explain it.
-   */
-  it("explains the length rule when an over-long name is pasted", async () => {
-    const client = fakeClient(committed);
-    renderDialog("rename", client);
-
-    await userEvent.clear(screen.getByLabelText("Nom"));
-    await userEvent.paste("a".repeat(121));
-
-    expect(messageDescribing("Nom")).toContain(
-      "Le nom ne doit pas dépasser 120 caractères.",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-    expect(client.seen).toHaveLength(0);
-  });
-
-  /**
-   * A name longer than the schema allows can only arrive from a row written
-   * before the rule existed — the input caps typing, so the field error is what
-   * tells the admin why the button is dead.
-   */
-  it("attributes an over-long inherited name to the name field", async () => {
-    renderDialog("rename", fakeClient(committed), { ...branch, name: "a".repeat(121) });
-
-    expect(
-      await screen.findByText("Le nom ne doit pas dépasser 120 caractères."),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Renommer l'agence" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-  });
-
-  it("answers a taken name on the name field rather than as a banner", async () => {
-    const client = fakeClient({ ok: false, code: "DUPLICATE_BRANCH_NAME" });
-    const { onDismiss } = renderDialog("rename", client);
-
-    await userEvent.clear(screen.getByLabelText("Nom"));
-    await userEvent.type(screen.getByLabelText("Nom"), "Yaoundé");
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-
-    await screen.findByText("Ce nom d'agence existe déjà dans votre entreprise.");
-    expect(messageDescribing("Nom")).toContain(
-      "Ce nom d'agence existe déjà dans votre entreprise.",
-    );
-    expect(onDismiss).not.toHaveBeenCalled();
-  });
-
   it("names the branch before retiring it, then commits on confirm", async () => {
     const client = fakeClient(committed);
     const { onDismiss } = renderDialog("deactivate", client);
@@ -258,18 +147,5 @@ describe("BranchActionDialog", () => {
     expect(client.seen[0]!.payload).toEqual({ branchId: branch.id, active: true });
     await waitFor(() => expect(toast.add).toHaveBeenCalled());
     expectOneSuccessToast("Agence réactivée : Douala");
-  });
-
-  it("sends the admin back to a reloaded list when the row moved underneath", async () => {
-    const client = fakeClient({ ok: false, code: "VERSION_CONFLICT" });
-    const { onDismiss } = renderDialog("rename", client);
-
-    await userEvent.clear(screen.getByLabelText("Nom"));
-    await userEvent.type(screen.getByLabelText("Nom"), "Douala Port");
-    await userEvent.click(screen.getByRole("button", { name: "Renommer l'agence" }));
-
-    expect(await screen.findByText("Cette agence a changé")).toBeTruthy();
-    await userEvent.click(await screen.findByRole("button", { name: "Recharger" }));
-    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
   });
 });

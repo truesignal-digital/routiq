@@ -9,6 +9,7 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { committed, fakeClient } from "../test/form-harness.js";
+import { SUPPLIER_TYPES, supplierRow } from "../test/supplier.js";
 import { SupplierPicker, type PickedSupplier } from "./SupplierPicker.js";
 
 const sessionIdentity = { username: "awa", workspaceSlug: "sotrafret" };
@@ -16,8 +17,8 @@ const TOTAL = "11111111-1111-4111-8111-111111111111";
 const TRADEX = "22222222-2222-4222-8222-222222222222";
 
 const SUPPLIERS = [
-  { id: TOTAL, displayName: "Total Bonabéri", kind: "FUEL_STATION", phone: null, active: true, rowVersion: 1 },
-  { id: TRADEX, displayName: "Tradex Akwa", kind: "FUEL_STATION", phone: null, active: true, rowVersion: 1 },
+  supplierRow({ id: TOTAL, displayName: "Total Bonabéri", kind: "FUEL_STATION" }),
+  supplierRow({ id: TRADEX, displayName: "Tradex Akwa", kind: "FUEL_STATION" }),
 ];
 
 function me(role: Role): MeContext {
@@ -37,6 +38,7 @@ function me(role: Role): MeContext {
 }
 
 const asked: string[] = [];
+let offeredTypes = SUPPLIER_TYPES;
 
 function Host({ client, onPicked, role }: { client: ReturnType<typeof fakeClient>; onPicked: (s: PickedSupplier | undefined) => void; role: Role }) {
   const [value, setValue] = useState<string>();
@@ -71,11 +73,13 @@ afterAll(() => i18n.changeLanguage("fr-CM"));
 
 beforeEach(() => {
   asked.length = 0;
+  offeredTypes = SUPPLIER_TYPES;
   sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       asked.push(url);
+      if (url.startsWith("/v1/categories")) return Response.json({ categories: offeredTypes });
       const q = new URL(url, "http://x").searchParams.get("q")?.toLowerCase();
       const items = SUPPLIERS.filter((supplier) => q === undefined || supplier.displayName.toLowerCase().includes(q));
       return new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 });
@@ -113,18 +117,37 @@ describe("SupplierPicker (#754)", () => {
     await user.click(await screen.findByRole("button", { name: "Create supplier “Garage Ngando”" }));
 
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Garage Ngando");
-    await user.click(screen.getByRole("radio", { name: "Parts seller" }));
+    const type = screen.getByLabelText("Type") as HTMLInputElement;
+    await waitFor(() => expect(type.value).toBe("Garage"));
+    await user.clear(type);
+    await user.type(type, "parts");
+    await user.click(await screen.findByRole("option", { name: "Parts seller" }));
     await user.click(screen.getByRole("button", { name: "Add supplier" }));
 
     await waitFor(() => expect(onPicked).toHaveBeenCalledOnce());
     expect(client.seen[0]).toMatchObject({
       name: "register-supplier",
-      version: 1,
-      payload: { displayName: "Garage Ngando", kind: "PARTS_SELLER" },
+      version: 2,
+      payload: { displayName: "Garage Ngando", type: { code: "PARTS_SELLER" } },
     });
     const { supplierId } = client.seen[0]!.payload as { supplierId: string };
     expect(onPicked).toHaveBeenCalledWith({ id: supplierId, displayName: "Garage Ngando" });
     expect(screen.getByRole("combobox", { name: "Supplier" }).textContent).toContain("Garage Ngando");
+  });
+
+  it("suggests no type the company has retired: the person chooses or adds one", async () => {
+    offeredTypes = SUPPLIER_TYPES.filter(({ code }) => code !== "GARAGE");
+    const { client, user } = open("CASHIER");
+    await user.click(screen.getByRole("combobox", { name: "Supplier" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search a supplier" }), "Pneus Express");
+    await user.click(await screen.findByRole("button", { name: "Create supplier “Pneus Express”" }));
+    const add = () => screen.getByRole("button", { name: "Add supplier" }) as HTMLButtonElement;
+    await waitFor(() => expect(add().disabled).toBe(true));
+    await user.type(screen.getByLabelText("Type"), "Tyres");
+    await user.click(await screen.findByRole("option", { name: "Add “Tyres”" }));
+    await user.click(add());
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]?.payload).toMatchObject({ displayName: "Pneus Express", type: { label: "Tyres" } });
   });
 
   it("says why a creation was refused and keeps the step open", async () => {

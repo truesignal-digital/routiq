@@ -1,9 +1,11 @@
 import {
   renameBranchPayload,
   setBranchStatusPayload,
+  updateBranchPayload,
   type CommandEnvelope,
   type RenameBranchPayload,
   type SetBranchStatusPayload,
+  type UpdateBranchPayload,
 } from "@routiq/contracts";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { branches } from "../db/schema.js";
@@ -22,8 +24,8 @@ import {
  * to them afterwards.
  *
  * Two rules shape the pair. A branch `code` is immutable — it is embedded in
- * every record number the branch has ever printed (`DLA-2026-00004`) — so rename
- * touches `name` and nothing else. And a branch is never deleted: records keep
+ * every record number the branch has ever printed (`DLA-2026-00004`) — so an edit
+ * touches `name` and `timezone` and nothing else. And a branch is never deleted: records keep
  * pointing at it forever, so retiring one flips `active`, which stops NEW writes
  * targeting it (`resolveTargetBranch`, 422 BRANCH_INACTIVE) while leaving every
  * existing record, report and asset transfer OUT of it working — and yielding to
@@ -167,12 +169,10 @@ async function assertAnotherActiveBranchRemains(
   }
 }
 
-const renameBranch: CommandDefinition<RenameBranchPayload> = {
+const renameBranch: Omit<CommandDefinition<UpdateBranchPayload>, "version" | "payloadSchema"> = {
   name: "rename-branch",
-  version: 1,
   module: "CORE",
   allowedRoles: ["DIRECTOR"],
-  payloadSchema: renameBranchPayload,
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
@@ -181,16 +181,21 @@ const renameBranch: CommandDefinition<RenameBranchPayload> = {
     const expectedVersion = requireExpectedVersion(envelope);
     const before = await requireBranch(tx, ctx, payload.branchId);
     const after = await updateBranchAtVersion(tx, ctx, before.id, expectedVersion, {
-      name: payload.name,
+      ...(payload.name === undefined ? {} : { name: payload.name }),
+      ...(payload.timezone === undefined ? {} : { timezone: payload.timezone }),
     });
 
     await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "branch.renamed",
+      eventType: payload.name === undefined ? "branch.updated" : "branch.renamed",
       entityType: "branch",
       entityId: after.id,
       beforeState: branchState(before),
       afterState: branchState(after),
-      changedFields: ["name", "rowVersion"],
+      changedFields: [
+        ...(payload.name === undefined ? [] : ["name"]),
+        ...(payload.timezone === undefined ? [] : ["timezone"]),
+        "rowVersion",
+      ],
     });
 
     return { recordId: after.id, rowVersion: after.rowVersion };
@@ -267,5 +272,6 @@ const setBranchStatus: CommandDefinition<SetBranchStatusPayload> = {
   },
 };
 
-registerCommand(renameBranch);
+registerCommand<UpdateBranchPayload>({ ...renameBranch, version: 2, payloadSchema: updateBranchPayload });
+registerCommand<RenameBranchPayload>({ ...renameBranch, version: 1, payloadSchema: renameBranchPayload });
 registerCommand(setBranchStatus);

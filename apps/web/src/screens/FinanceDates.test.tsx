@@ -9,7 +9,6 @@ import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
 import { router as applicationRouter } from "../router.js";
 import { entryVehicleFields } from "../test-entry-fields.js";
-import { openSelect } from "../test-select.js";
 import { QUERY_DEFAULTS } from "../lib/query-defaults.js";
 
 const entry: FinancialEntryDetail = {
@@ -122,6 +121,7 @@ const languages = [
     fullScreen: "Ouvrir en plein écran",
     name: "Carburant",
     listActions: "Plus d'options",
+    dates: "Du (date) – Au (date)",
     lastMonth: "Le mois dernier",
   },
   {
@@ -135,6 +135,7 @@ const languages = [
     fullScreen: "Open full screen",
     name: "Fuel",
     listActions: "More options",
+    dates: "From date – To date",
     lastMonth: "Last month",
   },
 ];
@@ -189,8 +190,8 @@ it.each(viewers)("preserves financial dates through list, drawer, detail and fil
   expect(cells[economicColumn]?.textContent).toBe(viewer.tableDate);
   expect(cells[postingColumn]?.textContent).toBe(viewer.tablePostingDate);
 
-  await openSelect(user, screen.getByRole("combobox", { name: "Date" }));
-  await user.click(await screen.findByRole("option", { name: viewer.lastMonth }));
+  await user.click(screen.getByRole("button", { name: viewer.dates }));
+  await user.click(await screen.findByRole("button", { name: viewer.lastMonth }));
   await waitFor(() => {
     expect(ledgerRequests.at(-1)?.searchParams.get("economicFrom")).toBe("2026-01-01");
     expect(ledgerRequests.at(-1)?.searchParams.get("economicTo")).toBe("2026-01-31");

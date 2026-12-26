@@ -15,6 +15,7 @@ import {
   ASSET_AVAILABILITY_FILTERS,
   financialEntryFilters,
   issueStatus,
+  OWED_KINDS,
   PURCHASE_ORDER_STATUSES,
   VEHICLE_HISTORY_KINDS,
   workOrderStatus,
@@ -38,6 +39,7 @@ import {
   TabSkeleton,
   WideRecordSkeleton,
 } from "./components/page-skeletons.js";
+import { paperFiles } from "./print/lazy-paper.js";
 import { ScreenError, ScreenPending, SectionError } from "./shell/RoutePending.js";
 import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
 
@@ -55,7 +57,6 @@ const TrucksFrame = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksFr
 const TrucksOverview = lazyScreen(() => import("./assets/TrucksPage.js"), "TrucksOverview");
 const AssetsStub = lazyScreen(() => import("./assets/TrucksPage.js"), "AssetsStub");
 const FleetDocumentsTab = lazyScreen(() => import("./documents/FleetDocumentsTab.js"), "FleetDocumentsTab");
-const BranchesScreen = lazyScreen(() => import("./screens/BranchesScreen.js"), "BranchesScreen");
 const CompanySettingsScreen = lazyScreen(() => import("./screens/CompanySettingsScreen.js"), "CompanySettingsScreen");
 const DashboardScreen = lazyScreen(() => import("./screens/DashboardScreen.js"), "DashboardScreen");
 const DashboardTodoPage = lazyScreen(() => import("./screens/FinanceDashboard.js"), "DashboardTodoPage");
@@ -65,6 +66,9 @@ const ProfitByBranchPage = lazyScreen(() => import("./screens/FinanceDashboard.j
 const MyDashboardsScreen = lazyScreen(() => import("./screens/FinanceDashboards.js"), "MyDashboardsScreen");
 const ChoosePinScreen = lazyScreen(() => import("./screens/ChoosePinScreen.js"), "ChoosePinScreen");
 const MySettingsScreen = lazyScreen(() => import("./screens/MySettingsScreen.js"), "MySettingsScreen");
+const FormsScreen = lazyScreen(() => import("./screens/FormsScreen.js"), "FormsScreen");
+const FormRecordsScreen = lazyScreen(() => import("./screens/FormRecordsScreen.js"), "FormRecordsScreen");
+const PeopleScreen = lazyScreen(() => import("./screens/PeopleScreen.js"), "PeopleScreen");
 const PersonsScreen = lazyScreen(() => import("./screens/PersonsScreen.js"), "PersonsScreen");
 const SuppliersScreen = lazyScreen(() => import("./screens/SuppliersScreen.js"), "SuppliersScreen");
 const UsersScreen = lazyScreen(() => import("./screens/UsersScreen.js"), "UsersScreen");
@@ -73,6 +77,7 @@ const FinanceEntriesScreen = lazyScreen(() => import("./screens/FinancePage.js")
 const FinanceScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceScreen");
 const FinanceOverviewScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOverviewScreen");
 const FinanceApproveScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceApproveScreen");
+const FinanceOwedScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceOwedScreen");
 const FinanceSuppliersScreen = lazyScreen(() => import("./screens/FinancePage.js"), "FinanceSuppliersScreen");
 const TripsFrame = lazyScreen(() => import("./activities/TripsPage.js"), "TripsFrame");
 const TripsOverview = lazyScreen(() => import("./activities/TripsPage.js"), "TripsOverview");
@@ -88,6 +93,7 @@ const ActivityDetailScreen = lazyScreen(() => import("./screens/ActivityDetailSc
 const ActivitySheetScreen = lazyScreen(() => import("./screens/ActivitySheetScreen.js"), "ActivitySheetScreen");
 const FinanceEntryDetailScreen = lazyScreen(() => import("./screens/FinanceEntryDetailScreen.js"), "FinanceEntryDetailScreen");
 const FinancePeriodsScreen = lazyScreen(() => import("./screens/FinancePeriodsScreen.js"), "FinancePeriodsScreen");
+const FinancePeriodScreen = lazyScreen(() => import("./screens/FinancePeriodScreen.js"), "FinancePeriodScreen");
 // The shell arrives with the installed module manifests (`modules/app-shell.ts`): sign-in needs neither.
 const AppShell = lazyScreen(() => import("./modules/app-shell.js"), "AppShell");
 // On demand like the shell: the sign-in page carries neither (#495).
@@ -133,6 +139,7 @@ const tripListSearch = z.object({
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   missing: z.enum(ACTIVITY_MISSING_FILTERS).optional().catch(undefined),
+  assetId: z.uuid().optional().catch(undefined),
 });
 
 function sendOldTripsListLinks({ location }: { location: ParsedLocation }): void {
@@ -338,6 +345,8 @@ const assetsListRoute = createRoute({
   validateSearch: z.object({
     status: z.enum(["IN_SERVICE", "ATTENTION"]).optional().catch(undefined),
     availability: z.enum(ASSET_AVAILABILITY_FILTERS).optional().catch(undefined),
+    category: z.string().optional().catch(undefined),
+    search: z.string().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.assets().then((load) => load.assets(args))),
@@ -457,6 +466,9 @@ const vehicleHistoryRoute = createRoute({
   path: "history",
   validateSearch: z.object({
     kind: z.enum(VEHICLE_HISTORY_KINDS).optional().catch(undefined),
+    person: z.uuid().optional().catch(undefined),
+    from: z.iso.date().optional().catch(undefined),
+    to: z.iso.date().optional().catch(undefined),
   }),
   component: HistoryTab,
   pendingComponent: TabSkeleton,
@@ -473,9 +485,9 @@ const vehicleDetailsRoute = createRoute({
 
 /**
  * The Money page (#664): one header over its tabs, each tab a child route with
- * its own address — Overview at `/finance`, then Entries and To approve.
- * Recording an entry opens its panel over the Entries tab. The entry page,
- * the accounting months and the old approvals link sit outside the frame.
+ * its own address — Overview at `/finance`, then the others. Recording an entry
+ * opens its panel over the Entries tab. The entry page and the old approvals
+ * link sit outside the frame.
  */
 const financeRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -539,8 +551,26 @@ const financeEntriesRoute = createRoute({
 const financeApproveRoute = createRoute({
   getParentRoute: () => financeRoute,
   path: "approve",
-  validateSearch: z.object({ branch: z.literal("all").optional().catch(undefined) }),
+  // One branch, or `all` whichever the shell is on; without it the queue follows the shell.
+  validateSearch: z.object({ branch: z.union([z.literal("all"), z.uuid()]).optional().catch(undefined) }),
   component: FinanceApproveScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+// What is owed after a repair (#891). `pay` opens one payment, from a To do row.
+const financeOwedRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "owed",
+  validateSearch: z.object({
+    kind: z.enum(OWED_KINDS).optional().catch(undefined),
+    q: z.string().trim().min(1).max(80).optional().catch(undefined),
+    pay: z.uuid().optional().catch(undefined),
+    branch: z.literal("all").optional().catch(undefined),
+  }),
+  loaderDeps: ({ search: { kind, q, branch } }) => ({ kind, q, branch }),
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeOwed(args))),
+  component: FinanceOwedScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -559,6 +589,24 @@ const financeSuppliersRoute = createRoute({
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financeSupplierSpend(args))),
   component: FinanceSuppliersScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+// The accounting months (#895), and one month opened (#890).
+const financePeriodsRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "periods",
+  component: FinancePeriodsScreen,
+  pendingComponent: TabSkeleton,
+  errorComponent: SectionError,
+});
+
+const financePeriodRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: "periods/$periodCode",
+  loader: (args) => startReads(args, () => LOADERS.finance().then((load) => load.financePeriod(args))),
+  component: FinancePeriodScreen,
   pendingComponent: TabSkeleton,
   errorComponent: SectionError,
 });
@@ -628,6 +676,9 @@ const activityDetailRoute = createRoute({
   component: ActivityDetailScreen,
 });
 
+// The router reads a bare number as one: "OT-12" typed as "12" is still words.
+const listSearchText = z.union([z.string(), z.number().transform(String)]).optional().catch(undefined);
+
 /**
  * The Maintenance page (#665): Overview, Problems and Work orders, each with
  * its own address. One screen draws all three, because the header's buttons
@@ -637,6 +688,8 @@ const activityDetailRoute = createRoute({
 const maintenanceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/maintenance",
+  // The problem or repair open over the tab, so Back closes it and the tab stays where it was.
+  validateSearch: z.object({ panel: z.string().regex(PANEL_PATTERN).optional().catch(undefined) }),
   beforeLoad: sendOldMaintenanceListLinks,
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenance(args))),
   pendingComponent: ModuleListSkeleton,
@@ -655,8 +708,11 @@ const maintenanceProblemsRoute = createRoute({
   validateSearch: z.object({
     status: issueStatus.optional().catch(undefined),
     only: z.enum(["to-plan"]).optional().catch(undefined),
+    taker: z.enum(["me", "nobody"]).optional().catch(undefined),
+    safety: z.enum(["critical"]).optional().catch(undefined),
+    search: listSearchText,
   }),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search: { status, only, taker, safety, search } }) => ({ status, only, taker, safety, search }),
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceProblems(args))),
 });
 
@@ -667,8 +723,9 @@ const maintenanceWorkOrdersRoute = createRoute({
     status: workOrderStatus.optional().catch(undefined),
     // A word, not `true`: the router reads a bare `true` as a boolean.
     only: z.enum(["open", "to-approve"]).optional().catch(undefined),
+    search: listSearchText,
   }),
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search: { status, only, search } }) => ({ status, only, search }),
   loader: (args) => startReads(args, () => LOADERS.maintenance().then((load) => load.maintenanceWorkOrders(args))),
 });
 
@@ -694,17 +751,20 @@ const stockPartsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "parts",
   // Words, not `true`: the router reads a bare `true` as a boolean.
-  validateSearch: z.object({ show: z.enum(["all", "negative", "low"]).optional().catch(undefined) }),
+  validateSearch: z.object({
+    show: z.enum(["all", "negative", "low"]).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
+  }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockParts(args))),
 });
 
-/** Stock › Counts (#759): counts waiting by default; `status` shows the decided ones, `decide` opens one waiting count. */
+/** Stock › Counts (#759): every count by default; `status` narrows to those to approve, to count again or decided, `decide` opens one waiting count. */
 const stockCountsRoute = createRoute({
   getParentRoute: () => stockRoute,
   path: "counts",
   validateSearch: z.object({
-    status: z.enum(["APPROVED", "REJECTED"]).optional().catch(undefined),
+    status: z.enum(["SUBMITTED", "RECOUNT", "APPROVED", "REJECTED"]).optional().catch(undefined),
     decide: z.uuid().optional().catch(undefined),
   }),
   loaderDeps: ({ search: { status } }) => ({ status }),
@@ -721,6 +781,7 @@ const stockMovementsRoute = createRoute({
       .enum(["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT", "TRANSFER_OUT", "TRANSFER_IN"] as const satisfies readonly StockMovementKind[])
       .optional()
       .catch(undefined),
+    part: z.uuid().optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => search,
   loader: (args) => startReads(args, () => LOADERS.stock().then((load) => load.stockMovements(args))),
@@ -741,8 +802,11 @@ const stockOrdersRoute = createRoute({
 const purchaseOrderDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/stock/orders/$orderId",
-  // `tab` is the record page's open tab; Lines has none.
-  validateSearch: z.object({ tab: z.enum(["deliveries", "history"]).optional().catch(undefined) }),
+  // `tab` is the record page's open tab; Lines has none. `open` starts on the delivery form.
+  validateSearch: z.object({
+    tab: z.enum(["deliveries", "history"]).optional().catch(undefined),
+    open: z.enum(["receive"]).optional().catch(undefined),
+  }),
   loader: (args) => startReads(args, () => LOADERS.purchasing().then((load) => load.purchaseOrder(args))),
   pendingComponent: RecordSkeleton,
   component: PurchaseOrderDetailScreen,
@@ -802,13 +866,6 @@ const financeApprovalsRoute = createRoute({
   },
 });
 
-const financePeriodsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: "/finance/periods",
-  pendingComponent: SettingsListSkeleton,
-  component: FinancePeriodsScreen,
-});
-
 // The More page went with #316: personal settings live in the name menu.
 // Old links and bookmarks land on Home rather than on a missing page.
 const moreRoute = createRoute({
@@ -826,12 +883,51 @@ const mySettingsRoute = createRoute({
   component: MySettingsScreen,
 });
 
+const formsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/forms",
+  pendingComponent: ScreenPending,
+  component: FormsScreen,
+});
+
+const formRecordsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/forms/$form",
+  validateSearch: z.object({ search: z.string().optional().catch(undefined) }),
+  pendingComponent: SettingsListSkeleton,
+  component: FormRecordsScreen,
+});
+
 // The administration pages keep their /more paths so existing links still work.
+const peopleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/people",
+  pendingComponent: SettingsListSkeleton,
+  component: PeopleScreen,
+});
+
+const peopleStaffRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/people/staff",
+  pendingComponent: SettingsListSkeleton,
+  component: PersonsScreen,
+});
+
+// People and Users were two pages; their old addresses open the tab each became.
 const personsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/persons",
-  pendingComponent: SettingsListSkeleton,
-  component: PersonsScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/more/people/staff", replace: true });
+  },
+});
+
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/more/users",
+  beforeLoad: () => {
+    throw redirect({ to: "/more/people/access", replace: true });
+  },
 });
 
 // Suppliers are core (ADR-0016): the garages, stations and parts sellers every preset pays.
@@ -843,23 +939,26 @@ const suppliersRoute = createRoute({
   component: SuppliersScreen,
 });
 
-const usersRoute = createRoute({
+const peopleAccessRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: "/more/users",
+  path: "/more/people/access",
   pendingComponent: SettingsListSkeleton,
   component: UsersScreen,
 });
 
+/** Branches is a tab of Company settings; the old address still opens it. */
 const branchesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/branches",
-  pendingComponent: SettingsListSkeleton,
-  component: BranchesScreen,
+  beforeLoad: () => {
+    throw redirect({ to: "/more/company", search: { tab: "branches" }, replace: true });
+  },
 });
 
 const companySettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more/company",
+  validateSearch: z.object({ tab: z.enum(["branches", "categories", "approvals"]).optional().catch(undefined) }),
   pendingComponent: ScreenPending,
   component: CompanySettingsScreen,
 });
@@ -894,15 +993,22 @@ const routeTree = rootRoute.addChildren([
       financeRecordRoute,
       financeEntriesRoute,
       financeApproveRoute,
+      financeOwedRoute,
       financeSuppliersRoute,
+      financePeriodsRoute,
+      financePeriodRoute,
     ]),
     financeEntryDetailRoute,
     purchaseOrderDetailRoute,
     transferOrderDetailRoute,
     financeApprovalsRoute,
-    financePeriodsRoute,
     moreRoute,
+    formsRoute,
+    formRecordsRoute,
     mySettingsRoute,
+    peopleRoute,
+    peopleStaffRoute,
+    peopleAccessRoute,
     personsRoute,
     suppliersRoute,
     usersRoute,
@@ -987,6 +1093,7 @@ export const SCREENS_BY_USE = [
   PlanningTab,
   FinanceRecordScreen,
   FinanceApproveScreen,
+  FinanceOwedScreen,
   FinanceSuppliersScreen,
   ActivitySheetScreen,
   AssetRegisterScreen,
@@ -996,11 +1103,14 @@ export const SCREENS_BY_USE = [
   // Opened once per new login or PIN reset, so last among what a member may meet.
   ChoosePinScreen,
   FinancePeriodsScreen,
+  FinancePeriodScreen,
   MyDashboardsScreen,
+  FormsScreen,
+  FormRecordsScreen,
+  PeopleScreen,
   PersonsScreen,
   SuppliersScreen,
   UsersScreen,
-  BranchesScreen,
   CompanySettingsScreen,
 ];
 
@@ -1025,6 +1135,11 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await loader().catch(() => undefined);
+  }
+  // Last: a blank form is printed where there is no network, but nobody waits on it here.
+  for (const paper of paperFiles()) {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
+    await paper().catch(() => undefined);
   }
 }
 

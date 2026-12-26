@@ -4,7 +4,7 @@
   },
   "brand": {
     "mark": "Logo ROUTIQ",
-    "poweredBy": "propulsé par ROUTIQ"
+    "poweredBy": "par ROUTIQ"
   },
   "nav": {
     "home": "Accueil",
@@ -139,6 +139,8 @@
     "ARTIFACT_UPLOAD_INCOMPLETE": "Une pièce jointe n'a pas fini d'être téléversée. Attendez la fin ou retirez-la.",
     "ARTIFACT_INTEGRITY_MISMATCH": "Ce fichier n'est plus celui qui avait été joint. Contactez un administrateur ; son téléchargement est bloqué.",
     "UNSUPPORTED_MEDIA_TYPE": "Format de fichier non pris en charge (JPEG, PNG, WebP ou PDF uniquement).",
+    "COMPANY_LOGO_TOO_LARGE": "Ce logo dépasse 2 Mo. Choisissez un fichier plus léger.",
+    "COMPANY_LOGO_FORMAT": "Ce fichier n'est ni un PNG, ni un JPEG, ni un WebP. Choisissez-en un autre.",
     "STORAGE_FAILED": "Échec du stockage du fichier. Réessayez.",
     "ASSET_NOT_OPERATIONAL": "Ce véhicule est sorti du parc : on ne peut plus rien y enregistrer.",
     "DOCUMENT_ALREADY_SUPERSEDED": "Ce document a déjà été renouvelé. Renouvelez la version la plus récente.",
@@ -172,21 +174,23 @@
     "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre véhicule. Choisissez un problème du même véhicule.",
     "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre véhicule.",
     "WORK_ORDER_NOT_COMPLETED": "Aucune réparation terminée ne répond au problème qui a mis ce véhicule à l'arrêt. Terminez la réparation avant de le remettre en route.",
-    "WORK_ORDER_ISSUE_MISMATCH": "Cet ordre de travail ne répond pas au problème qui a mis le véhicule à l'arrêt.",
-    "WORK_ORDER_NOT_OPEN": "Cet ordre de travail ne prend pas de coût pour l'instant : un coût s'y ajoute une fois l'ordre approuvé, mais pas pendant que la réparation terminée attend l'approbation, ni s'il a été rejeté ou annulé.",
-    "LATE_COST_REASON_REQUIRED": "Cet ordre de travail est déjà terminé. Indiquez pourquoi le coût arrive après la clôture.",
+    "WORK_ORDER_ISSUE_MISMATCH": "Cette réparation ne concerne pas le problème qui arrête le véhicule.",
+    "WORK_ORDER_NOT_OPEN": "Cette réparation ne prend pas de coût pour l'instant : elle doit être approuvée.",
+    "LATE_COST_REASON_REQUIRED": "Cette réparation est déjà terminée. Dites pourquoi le coût arrive après.",
     "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le véhicule, sans ordre de travail.",
     "WORK_ORDER_COST_MISSING": "Indiquez le coût de la réparation, ou choisissez « Aucun coût » ou « Facture pas encore reçue ».",
-    "WORK_ORDER_HAS_COSTS": "Des coûts ont déjà été enregistrés sur cet ordre de travail. Rouvrez le formulaire pour les voir.",
+    "WORK_ORDER_HAS_COSTS": "Cette réparation a déjà des coûts. Rouvrez le formulaire pour les voir.",
     "HUMAN_PRINCIPAL_REQUIRED": "Cette action doit être faite par une personne, pas par une intégration ni un agent automatique.",
     "ASSET_NOT_UNAVAILABLE": "Ce véhicule n'est pas à l'arrêt : il n'y a rien à remettre en route.",
     "SELF_RELEASE_FORBIDDEN": "Une autre personne doit le remettre en route, pas celle qui a déclaré les travaux terminés ou clos le problème.",
-    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce véhicule de rouler. Résolvez-le ou classez-le sans suite avant de le remettre en route.",
+    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce véhicule de rouler. Résolvez-le, ou dites qu'il n'y a pas besoin de réparer, avant de le remettre en route.",
     "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce véhicule : son accès est désactivé ou ses agences ne couvrent pas celle du véhicule.",
     "AUTH_FAILED": "Code de l'entreprise, identifiant ou code PIN incorrect.",
     "NOT_ENTRY_AUTHOR": "Seul l'auteur de cette écriture peut la modifier. Vous pouvez la rejeter.",
     "OWN_RECORDS_ONLY": "Vous ne pouvez faire cela que sur ce que vous avez saisi vous-même. Demandez à un administrateur.",
     "ISSUE_SEVERITY_ALREADY_SET": "Ce problème est déjà marqué ainsi. Actualisez la page.",
+    "ISSUE_ALREADY_TAKEN": "Un collègue s'en occupe déjà.",
+    "ISSUE_NOT_YOURS": "Ce n'est plus vous qui vous en occupez.",
     "NOTE_NOT_FROM_DIRECTION": "Seules les notes de la Direction attendent d'être marquées comme vues.",
     "NOTE_AUTHOR_CANNOT_ACKNOWLEDGE": "Vous avez écrit cette note : elle attend que quelqu'un d'autre la marque comme vue.",
     "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire cette activité : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
@@ -213,7 +217,16 @@
     "TRANSFER_SETTLER_TOOK_PART": "Vous avez expédié ce transfert ou confirmé son arrivée. Une autre personne de l'agence d'origine doit régler ce qui manque.",
     "TRANSFER_SETTLEMENT_OVER_TRANSIT": "Il reste moins d'unités en route que cela. Actualisez la page et vérifiez la quantité.",
     "TRANSFER_OVER_AVAILABLE": "Le magasin d'origine n'a pas assez de l'un de ces articles, une fois les autres transferts comptés. Vérifiez les quantités et réessayez.",
-    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités."
+    "TRANSFER_DISPATCH_OVER_LIMIT": "Une ligne dépasse la quantité approuvée ou le stock du magasin. Rien n'a été expédié : vérifiez les quantités.",
+    "countStoreChanged": "La quantité en magasin a changé pendant que vous comptiez : votre inventaire n'a pas été enregistré. Recomptez l'étagère, vérifiez le nombre, puis enregistrez.",
+    "REPAIR_ALREADY_SENT_BACK": "Cette réparation est déjà renvoyée à l'atelier.",
+    "PERSON_CODE_TAKEN": "Ce matricule est déjà utilisé par une autre personne.",
+    "ENTRY_HAS_PAYMENTS": "De l'argent a déjà été remis pour cette dépense. Annulez d'abord le paiement.",
+    "PAYMENT_TO_SELF": "Cet argent vous concerne. Une autre personne doit confirmer.",
+    "PAYMENT_OVER_OWED": "C'est plus que ce qui reste à régler. Vérifiez le montant.",
+    "PAYMENT_WRONG_DIRECTION": "Ce qui reste à régler vient de changer. Actualisez la page.",
+    "PAYMENT_METHOD_NOT_ALLOWED": "La caisse paie en espèces, Mobile Money ou Orange Money.",
+    "PAYMENT_ALREADY_CANCELLED": "Ce paiement est déjà annulé."
   },
   "assets": {
     "warranties": {
@@ -294,9 +307,7 @@
     "eyebrow": "Parc opérationnel",
     "title": "Actifs",
     "searchPlaceholder": "Code, plaque ou modèle…",
-    "filterLabel": "Filtrer les actifs",
     "filters": {
-      "ALL": "Tous",
       "IN_SERVICE": "En service",
       "ATTENTION": "À surveiller",
       "status": "Statut",
@@ -335,8 +346,8 @@
     "retry": "Réessayer",
     "detail": {
       "breadcrumb": "Fiche de l'actif",
-      "loading": "Chargement de la fiche…",
-      "loadFailed": "Impossible de charger cette fiche.",
+      "loading": "Chargement du véhicule…",
+      "loadFailed": "Impossible de charger ce véhicule.",
       "money": {
         "title": "Rentabilité",
         "revenue": "Recettes",
@@ -402,7 +413,7 @@
       "conflictBody": "Quelqu'un d'autre a modifié ce véhicule. Actualisez, vérifiez, puis recommencez.",
       "approvalTitle": "Approbation requise",
       "approvalBody": "Un transfert vers une autre agence nécessite une approbation. Cette étape arrive avec le circuit d'approbation.",
-      "open": "Ouvrir la fiche",
+      "open": "Ouvrir la fiche du véhicule",
       "commissionHint": "Met l'actif en service. Son historique d'exploitation démarre ici.",
       "assignHint": "Rattache l'actif à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies.",
       "custodianHint": "Désigne la personne qui conduit habituellement le véhicule."
@@ -462,21 +473,22 @@
         "empty": "Aucun véhicule n'a d'argent enregistré ce mois-ci.",
         "trips": "{count, plural, one {# activité clôturée} other {# activités clôturées}}",
         "tripsKm": "{count, plural, one {# activité clôturée} other {# activités clôturées}} · {km, number} km",
+        "kmFromReadings": "{km, number} km d’après les relevés",
         "more": "{count, plural, one {# autre véhicule} other {# autres véhicules}}",
         "basis": "Recettes moins dépenses enregistrées sur le véhicule. Un véhicule sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
         "seeAll": "Voir tous les véhicules"
       },
       "km": {
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucune activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# véhicule} other {# véhicules}} sur {total, number} : {missing, plural, =0 {les autres n’ont ni relevé de km ni activité terminée} one {# activité n’a pas de km} other {# activités n’ont pas de km}}.",
         "cost": "Ce mois-ci, chaque km a coûté {amount} : {spent} dépensés pour {km, number} km.",
         "costInfo": "L’argent dépensé pour les véhicules divisé par leurs km. Le calcul compte {count, plural, one {le # véhicule} other {les # véhicules}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des activités quand il n’y en a pas."
       },
       "board": {
         "title": "Tableau de la flotte",
         "basis": {
-          "all": "Statut tiré des activités, des ordres de travail et des problèmes.",
-          "noMaintenance": "Statut tiré des activités. Les ordres de travail et les jours à l'arrêt ne sont pas comptés : la Maintenance est désactivée.",
-          "noTrips": "Statut tiré des ordres de travail et des problèmes seulement ; les autres jours ne sont pas renseignés.",
+          "all": "Statut tiré des activités, des réparations et des problèmes.",
+          "noMaintenance": "Statut tiré des activités seulement : la Maintenance est désactivée.",
+          "noTrips": "Statut tiré des réparations et des problèmes seulement.",
           "none": "Aucun jour ne peut être renseigné tant que ces modules sont désactivés."
         },
         "loadFailed": "Impossible de charger le tableau de la flotte.",
@@ -493,13 +505,11 @@
         "asset": "Véhicule",
         "type": "Document",
         "expiresAt": "Expire le",
-        "state": "État"
+        "state": "Statut"
       },
       "expiredDays": "{days, plural, =0 {Expiré aujourd'hui} one {Expiré il y a # jour} other {Expiré il y a # jours}}",
       "dueDays": "{days, plural, =0 {Échéance aujourd'hui} one {Échéance dans # jour} other {Échéance dans # jours}}",
-      "filterLabel": "Quels documents",
       "filters": {
-        "ALL": "Tous",
         "EXPIRED": "Expirés",
         "DUE_30": "À échéance dans {days} jours"
       },
@@ -577,15 +587,24 @@
   },
   "mySettings": {
     "title": "Mes réglages",
-    "identityLine": "{roleLine} · {workspace}",
     "language": "Langue",
+    "languageFailed": "L'anglais n'a pas pu être téléchargé. L'application reste en français. Vérifiez votre connexion, puis réessayez.",
     "appearance": {
       "label": "Apparence",
       "light": "Clair",
       "dark": "Sombre",
       "system": "Comme cet appareil"
     },
-    "security": "Sécurité"
+    "account": "Mon compte",
+    "display": "Affichage",
+    "thisDevice": "Sur cet appareil seulement.",
+    "pin": "Code PIN",
+    "pinHint": "Le code que vous tapez pour vous connecter.",
+    "changedBy": {
+      "vendor": "Seul ROUTIQ peut changer votre nom, votre rôle ou vos agences.",
+      "director": "Seule la Direction peut changer votre nom, votre rôle ou vos agences.",
+      "administrator": "Seul un administrateur ou la Direction peut changer votre nom, votre rôle ou vos agences."
+    }
   },
   "form": {
     "errors": {
@@ -635,6 +654,85 @@
       "canSave": "Vous pouvez enregistrer. Non renseigné : {fields}."
     },
     "fileNotAdded": "Un fichier n'a pas été ajouté. Vous pouvez enregistrer sans lui."
+  },
+  "forms": {
+    "title": "Formulaires",
+    "choose": "Choisir et imprimer",
+    "open": "Ouvrir et imprimer",
+    "seeAll": "Voir tous les formulaires",
+    "loading": "Chargement…",
+    "loadFailed": "La liste n'a pas pu être chargée.",
+    "retry": "Réessayer",
+    "none": "Rien à imprimer ici pour l'instant. Le document apparaît dès qu'il est enregistré.",
+    "noneFound": "Rien ne correspond à votre recherche.",
+    "notOffered": "Il n'y a pas de formulaire à imprimer ici pour vous.",
+    "deliveryNote": "Bon de livraison {number}",
+    "movement": "#{number} · {count} × {item}",
+    "columns": {
+      "document": "Document",
+      "about": "Détails",
+      "date": "Date",
+      "amount": "Montant"
+    },
+    "items": {
+      "trip-sheet": {
+        "name": "Feuille d'activité",
+        "when": "Accompagne le chauffeur sur la route : le véhicule, l'itinéraire, le chargement et l'argent.",
+        "search": "Numéro, client ou véhicule…"
+      },
+      "problem-report": {
+        "name": "Fiche de problème",
+        "when": "Un chauffeur sans l'application note ce qui ne va pas sur le véhicule."
+      },
+      "work-order": {
+        "name": "Ordre de travail",
+        "when": "Dit au mécanicien ou au garage ce qu'il faut réparer, et qui a donné son accord.",
+        "search": "Réparation, véhicule ou numéro…"
+      },
+      "purchase-order": {
+        "name": "Bon de commande",
+        "when": "Remis au fournisseur : ce qu'il doit livrer et à quel prix.",
+        "search": "Fournisseur ou numéro…"
+      },
+      "delivery": {
+        "name": "Bon de réception d'une commande",
+        "when": "Signé quand le fournisseur livre ce qui a été commandé.",
+        "search": "Fournisseur, commande ou bon de livraison…"
+      },
+      "stock-receipt": {
+        "name": "Bon de réception",
+        "when": "Prouve ce qui est entré au magasin, avec ou sans commande.",
+        "search": "Article ou numéro…"
+      },
+      "stock-issue": {
+        "name": "Bon de sortie de stock",
+        "when": "Signé par la personne qui prend un article au magasin.",
+        "search": "Article ou numéro…"
+      },
+      "transfer": {
+        "name": "Bon de transfert",
+        "when": "Accompagne les articles envoyés d'une agence à une autre.",
+        "search": "Agence ou numéro…"
+      },
+      "count-sheet": {
+        "name": "Feuille d'inventaire",
+        "when": "Liste les articles du magasin, pour noter ce qui est sur l'étagère."
+      },
+      "money-voucher": {
+        "name": "Bon de dépense ou de recette",
+        "when": "Se classe avec les justificatifs, pour l'argent dépensé ou reçu, avec les signatures.",
+        "search": "Motif, payé à ou numéro…"
+      },
+      "payment": {
+        "name": "Preuve de paiement",
+        "when": "Signée par la personne ou le garage qui a reçu l'argent.",
+        "search": "Personne, garage, véhicule…"
+      },
+      "vehicle-codes": {
+        "name": "Codes QR des véhicules",
+        "when": "À coller dans le véhicule : le scanner ouvre la page du véhicule."
+      }
+    }
   },
   "fileUpload": {
     "dropzone": "Ajouter une photo ou un fichier",
@@ -698,16 +796,30 @@
         "recorded": "{direction, select, REVENUE {Recette enregistrée} other {Dépense enregistrée}}",
         "updated": "Écriture modifiée, toujours à approuver",
         "updatedPosted": "Écriture modifiée et comptée",
+        "dashboardCards": {
+          "moved": "Carte déplacée : {name}",
+          "removed": "Carte retirée : {name}",
+          "added": "Carte ajoutée : {name}",
+          "standard": "Tableau standard remis",
+          "undone": "Changement annulé"
+        },
         "dashboardSaved": "Tableau « {name} » enregistré",
         "dashboardRemoved": "Tableau « {name} » supprimé",
-        "exported": "Fichier Excel téléchargé : {fileName}"
+        "exported": "Fichier Excel téléchargé : {fileName}",
+        "paid": {
+          "GIVE": "{amount} remis{named, select, yes { à {name}} other {}}{rest, select, yes { · reste {left}} other {}}",
+          "TAKE_BACK": "{amount} récupérés{named, select, yes { auprès de {name}} other {}}{rest, select, yes { · reste {left}} other {}}",
+          "PAY": "{amount} payés{named, select, yes { à {name}} other {}}{rest, select, yes { · reste {left}} other {}}"
+        },
+        "paymentCancelled": "Paiement annulé"
       },
       "warnings": {
         "generic": "L'action est terminée avec un avertissement ({code}).",
         "EVIDENCE_MISSING": "Joignez le reçu dès que vous l'avez.",
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
         "LITRES_ABOVE_TANK": "Plus de litres que ce que contient le réservoir : cette écriture sera vérifiée.",
-        "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver."
+        "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver.",
+        "PAYEE_NOT_NAMED": "Dites plus tard quel garage ou quelle boutique attend cet argent."
       },
       "errors": {
         "generic": "L'action a échoué. Veuillez réessayer. ({code})",
@@ -740,7 +852,8 @@
         "momo": "Mobile Money",
         "om": "Orange Money",
         "bank": "Virement bancaire",
-        "other": "Autre"
+        "other": "Autre",
+        "on_account": "À régler plus tard"
       },
       "economicDateLabel": "Date",
       "descriptionLabel": "Description",
@@ -768,6 +881,7 @@
       "receiptLabel": "{direction, select, REVENUE {Photo de la preuve de paiement} other {Photo du reçu}}",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
       "foldSummary": "Date : {date} · Paiement : {method}",
+      "foldSummaryDate": "Date : {date}",
       "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} ».",
       "litresLabel": "Litres",
       "aboveTank": "Plus que ce que contient le réservoir ({tank}). Vérifiez les litres. Vous pouvez quand même enregistrer : quelqu'un vérifiera."
@@ -850,6 +964,7 @@
           "proof": "Reçu"
         },
         "truck": "Véhicule",
+        "noTruck": "Aucun véhicule",
         "recordedByLabel": "Saisie par",
         "recordedBy": "Saisie par {name}",
         "files": "Fichiers",
@@ -874,6 +989,8 @@
         "otherLabel": "Précisez le motif",
         "otherPlaceholder": "Que s'est-il passé ?",
         "description": "L'écriture reste dans la liste, marquée Annulée. Une ligne d'annulation retire son montant des totaux.",
+        "lateMonthHint": "Mois clôturé : {month}. L'annulation comptera en {postedIn}.",
+        "lockedMonthHint": "Mois clôturé : {month}. La Direction doit rouvrir ce mois dans « Mois comptables » avant d'annuler cette écriture.",
         "recordAgainTitle": "Écriture annulée",
         "recordAgainBody": "Enregistrez-la à nouveau avec les bons détails. Le formulaire s'ouvre rempli à partir de l'écriture annulée.",
         "recordAgain": "Enregistrer à nouveau",
@@ -886,7 +1003,8 @@
         "status": "Statut",
         "ledger": "Comptées et annulées",
         "date": "Date",
-        "asset": "Actif",
+        "noVehicle": "Aucun véhicule",
+        "search": "Motif, payé à ou numéro…",
         "assetOption": "{code} — {name}",
         "accountingMonth": "Mois comptable : {month}",
         "supplier": "Fournisseur : {name}",
@@ -917,6 +1035,7 @@
       "columns": {
         "branch": "Agence",
         "submittedAt": "Saisie le",
+        "recordedBy": "Saisie par",
         "decision": "Décision"
       },
       "filters": {
@@ -940,8 +1059,7 @@
       "moneyDate": "Datée du {date}"
     },
     "periods": {
-      "title": "Mois comptables",
-      "intro": "Clôturez un mois quand tout est approuvé et que tous les reçus sont là. Ensuite, ses chiffres ne changent plus.",
+      "intro": "Clôturez un mois quand il est complet : ses chiffres ne changent plus.",
       "columns": {
         "period": "Mois",
         "status": "Statut",
@@ -971,7 +1089,36 @@
       "reasonPlaceholder": "Exemple : un reçu de carburant de ce mois est arrivé en retard",
       "cancel": "Annuler",
       "locked": "Mois clôturé",
-      "reopened": "Mois rouvert"
+      "reopened": "Mois rouvert",
+      "closed": "Clôturé",
+      "since": "depuis le {date}",
+      "fileName": "mois-comptables",
+      "noneMatch": "Aucun mois avec ce statut.",
+      "month": {
+        "notFound": "Ce mois n'a pas encore d'écriture.",
+        "loadFailed": "Impossible de charger ce mois. Réessayez.",
+        "running": "Mois en cours.",
+        "closeWhenOver": "Clôturez-le quand il sera fini.",
+        "ready": "Prêt à clôturer.",
+        "notReady": "Pas encore prêt à clôturer.",
+        "closedBy": "Clôturé par {name} le {date}.",
+        "closing": "Une fois clôturé, une écriture tardive compte dans le mois en cours.",
+        "closedPast": "Une écriture tardive compte dans le mois en cours.",
+        "closedCurrent": "Aucune écriture n'y compte avant sa réouverture.",
+        "left": "À finir avant de clôturer",
+        "toApproveElsewhere": "{count, plural, one {# à approuver dans d''autres agences} other {# à approuver dans d''autres agences}}",
+        "receiptsMissingElsewhere": "{count, plural, one {# reçu manquant dans d''autres agences} other {# reçus manquants dans d''autres agences}}",
+        "result": "Résultat",
+        "resultOwn": "Résultat de vos agences",
+        "nothing": "Aucune écriture comptée dans ce mois.",
+        "nothingOwn": "Aucune écriture de vos agences dans ce mois.",
+        "entries": "Écritures",
+        "open": "{count, plural, one {Voir # écriture du mois} other {Voir les # écritures du mois}}",
+        "countedElsewhere": "{count, plural, one {# écriture tardive de ce mois compte en {month}} other {# écritures tardives de ce mois comptent en {month}}}",
+        "countedHere": "{count, plural, one {# écriture tardive {vowel, select, true {d''} other {de }}{month} compte ici} other {# écritures tardives {vowel, select, true {d''} other {de }}{month} comptent ici}}",
+        "cancels": "{several, select, true {Annulation d''écritures} other {Annulation d''une écriture}} {vowel, select, true {d''} other {de }}{month}",
+        "history": "Historique"
+      }
     },
     "edit": {
       "title": "Modifier l'écriture {number}",
@@ -987,7 +1134,9 @@
         "entries": "Écritures",
         "approve": "À approuver",
         "waitingCount": "{count, plural, one {écriture en attente} other {écritures en attente}}",
-        "suppliers": "Par fournisseur"
+        "suppliers": "Par fournisseur",
+        "months": "Mois comptables",
+        "owed": "À régler"
       }
     },
     "overview": {
@@ -997,6 +1146,10 @@
         "last-month": "Le mois dernier",
         "3-months": "3 derniers mois complets",
         "12-months": "12 derniers mois complets"
+      },
+      "rangeShort": {
+        "3-months": "3 mois",
+        "12-months": "12 mois"
       },
       "period": "{period}, comparé à {comparison}.",
       "partial": {
@@ -1020,10 +1173,7 @@
       "preparing": "Préparation du fichier…"
     },
     "suppliers": {
-      "title": "Dépenses par fournisseur, {month}",
       "monthLabel": "Mois",
-      "monthPrev": "Mois précédent",
-      "monthNext": "Mois suivant",
       "loading": "Chargement des dépenses par fournisseur…",
       "loadFailed": "Impossible de charger les dépenses par fournisseur. Veuillez réessayer.",
       "empty": "Aucune dépense ce mois-ci.",
@@ -1036,12 +1186,129 @@
         "entries": "Écritures",
         "amount": "Montant"
       }
+    },
+    "whoPaid": {
+      "question": "Qui a payé ?",
+      "cashGiven": "Combien la caisse vous a remis ?",
+      "cashMissing": "Écrivez combien la caisse vous a remis.",
+      "paidGarage": "Quel garage ?",
+      "person": "Qui a avancé l'argent ?",
+      "me": "Moi ({name})",
+      "payee": "Qui attend d'être payé ?",
+      "payeeHelp": "Un garage ou une boutique. Vous pouvez laisser vide.",
+      "even": "Rien à rendre",
+      "giveBack": "À rendre : {amount}",
+      "owedToYou": "On vous doit {amount}",
+      "owedTo": "On doit {amount} à {name}",
+      "tiles": {
+        "CASH_DESK": {
+          "label": "La caisse",
+          "detail": "On m'a remis l'argent"
+        },
+        "PERSON": {
+          "label": "Moi",
+          "detail": "À me rembourser"
+        },
+        "NOT_PAID": {
+          "label": "Pas encore payé",
+          "detail": "Le garage attend"
+        },
+        "STORE": {
+          "label": "Notre magasin",
+          "detail": "J'ai pris nos pièces"
+        }
+      }
+    },
+    "owed": {
+      "loading": "Chargement de ce qui reste à régler…",
+      "loadFailed": "Impossible de lire ce qui reste à régler. Réessayez.",
+      "empty": "Rien à régler. Personne ne doit rien.",
+      "emptyFiltered": "Rien ne correspond à cette recherche.",
+      "search": "Personne, garage, véhicule…",
+      "kind": "À faire",
+      "notNamed": "Nom à préciser",
+      "openExpense": "Ouvrir la dépense",
+      "columns": {
+        "party": "Qui",
+        "kind": "À faire",
+        "about": "Pour",
+        "since": "Depuis",
+        "cost": "Coût",
+        "paid": "Déjà versé",
+        "left": "Reste",
+        "vehicle": "Véhicule",
+        "workOrder": "Ordre de travail"
+      },
+      "kinds": {
+        "GIVE": "À remettre au personnel",
+        "TAKE_BACK": "À récupérer auprès du personnel",
+        "PAY": "À payer aux garages"
+      },
+      "badges": {
+        "GIVE": "À lui remettre",
+        "TAKE_BACK": "À récupérer",
+        "PAY": "À payer"
+      },
+      "action": {
+        "GIVE": "Remettre {amount}",
+        "TAKE_BACK": "Récupérer {amount}",
+        "PAY": "Payer {amount}"
+      },
+      "sum": "Coût {cost} · déjà versé {paid}",
+      "counted": "{count, plural, one {# réparation} other {# réparations}}",
+      "sentence": {
+        "GIVE": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
+        "TAKE_BACK": "{named, select, yes {Récupérer {amount} auprès de {name}} other {Récupérer {amount}}}",
+        "PAY": "{named, select, yes {Payer {amount} à {name}} other {Payer {amount}, nom à préciser}}"
+      },
+      "left": {
+        "GIVE": "Reste à remettre : {amount}",
+        "TAKE_BACK": "Reste à récupérer : {amount}",
+        "PAY": "Reste à payer : {amount}"
+      },
+      "toYou": {
+        "GIVE": "La caisse vous doit {amount}",
+        "TAKE_BACK": "Vous devez rendre {amount} à la caisse"
+      },
+      "state": {
+        "WAITING": "Le coût attend l'approbation",
+        "NOTHING": "Rien à régler",
+        "SETTLED": "Réglé"
+      },
+      "paidBy": {
+        "CASH_DESK": "{named, select, yes {La caisse a remis {amount} à {name}} other {La caisse a remis {amount}}}",
+        "PERSON": "{named, select, yes {Payé par {name}, avec son propre argent} other {Payé avec l'argent d'une personne}}",
+        "NOT_PAID": "Paiement après les travaux{named, select, yes { : {name}} other {, nom à préciser}}"
+      }
+    },
+    "payments": {
+      "title": "Paiement",
+      "print": "Imprimer la preuve de paiement",
+      "amount": "Montant",
+      "paidOn": "Date",
+      "method": "Moyen de paiement",
+      "receipt": "Photo du reçu",
+      "reference": "Référence",
+      "note": "Note",
+      "overOwed": "Il reste {amount} à régler. Saisissez ce montant ou moins.",
+      "notYet": "Choisissez aujourd'hui ou une date passée.",
+      "notYourself": "Cet argent vous concerne : une autre personne doit confirmer.",
+      "notYours": "La caisse ou les Finances confirment ce paiement.",
+      "given": "Remis le {date} · {method}",
+      "received": "Récupéré le {date} · {method}",
+      "by": "Enregistré par {name}",
+      "cancelled": "Annulé : {reason}",
+      "cancelReason": "Pourquoi annuler ce paiement ?",
+      "cancelDescription": "{amount} seront de nouveau à régler. Le paiement reste visible, barré."
     }
   },
   "common": {
     "close": "Fermer",
     "notRecorded": "Non renseigné",
     "add": "Ajouter",
+    "print": "Imprimer",
+    "printBlank": "Imprimer un formulaire vierge",
+    "printFailed": "Le document n'a pas pu être préparé pour l'impression. Réessayez.",
     "readFailed": "Chargement impossible",
     "howCalculated": "Mode de calcul",
     "profit": "Bénéfice",
@@ -1063,11 +1330,21 @@
     "view": "Affichage",
     "columns": "Colonnes",
     "clearFilters": "Effacer les filtres",
+    "noMatch": "Rien ne correspond à cette recherche ou à ces filtres.",
     "clearFilter": "Retirer le filtre : {name}",
     "filters": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
     "filtersTitle": "Filtres",
     "showResults": "Voir les résultats",
     "filterAll": "Tous",
+    "filterIs": "{name} : {value}",
+    "fromDay": "À partir du {day}",
+    "untilDay": "Jusqu’au {day}",
+    "periods": {
+      "all": "Toutes les dates",
+      "month": "Ce mois-ci",
+      "lastMonth": "Le mois dernier",
+      "year": "12 derniers mois complets"
+    },
     "rowsPerPage": "Lignes par page",
     "pageOf": "Page {page} sur {pages}",
     "firstPage": "Aller à la première page",
@@ -1076,7 +1353,35 @@
     "lastPage": "Aller à la dernière page",
     "page": "Page {page}",
     "actions": "Actions",
-    "listActions": "Plus d'options"
+    "listActions": "Plus d'options",
+    "export": "Exporter vers Excel",
+    "exporting": "Préparation du fichier…",
+    "exported": "Fichier Excel téléchargé : {fileName}",
+    "exportFailed": "Le fichier n'a pas pu être préparé. Vérifiez la connexion et réessayez.",
+    "exportTooLarge": "Cette liste est trop longue pour un seul fichier. Ajoutez un filtre et réessayez.",
+    "fileNames": {
+      "vehicles": "vehicules",
+      "trips": "activites",
+      "plannedTrips": "activites-prevues",
+      "legs": "etapes",
+      "parts": "articles",
+      "lowParts": "articles-sous-le-minimum",
+      "movements": "mouvements-de-stock",
+      "counts": "inventaires",
+      "transfers": "transferts",
+      "transferLines": "lignes-du-transfert",
+      "purchaseOrders": "bons-de-commande",
+      "purchaseLines": "lignes-du-bon-de-commande",
+      "approvals": "a-approuver",
+      "supplierSpend": "depenses-par-fournisseur",
+      "documents": "documents-vehicules",
+      "vehicleProfit": "benefice-par-vehicule",
+      "vehicleCosts": "couts-par-vehicule",
+      "branchProfit": "benefice-par-agence",
+      "branchCosts": "couts-par-agence",
+      "owed": "a-regler",
+      "forms": "documents-a-imprimer"
+    }
   },
   "breadcrumb": {
     "label": "Fil d'Ariane",
@@ -1097,18 +1402,21 @@
     "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter.",
     "BRANCH_INACTIVE_AT_COMMIT": "Agence fermée : cette saisie a été effectuée avant sa désactivation.",
     "GROUNDING_ISSUE_STILL_OPEN": "Le véhicule est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
+    "PERSON_LOGIN_STILL_ACTIVE": "Cette personne peut encore se connecter. Demandez à quelqu'un qui peut désactiver son identifiant.",
     "VEHICLE_DOUBLE_BOOKED": "Ce véhicule est déjà prévu sur une autre activité au même moment.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur une autre activité au même moment.",
     "VEHICLE_GROUNDED": "Ce véhicule est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre véhicule ou un autre chauffeur que ceux prévus.",
     "TRIP_STARTED_AFTER_CANCELLATION": "Cette activité avait été annulée, mais elle a été démarrée hors connexion. Elle est de nouveau en cours.",
-    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Comptez l'étagère et enregistrez ce qui manque.",
+    "STOCK_NEGATIVE_BALANCE": "Le magasin en avait moins, son solde passe sous zéro. Recevez les articles qui n'ont pas été enregistrés, puis comptez l'étagère.",
     "PURCHASE_RECEIPT_OVER_ORDER": "Il est arrivé plus que ce que la commande attendait encore. Le surplus n'est pas entré au magasin.",
     "TRANSFER_DISPATCH_OVER_STOCK": "Vous avez chargé plus que la quantité approuvée ou que le stock enregistré. Le surplus est noté, mais il n'est pas sorti du stock. Faites l'inventaire du magasin.",
-    "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin."
+    "TRANSFER_ARRIVAL_OVER_DISPATCH": "Il est arrivé plus que ce qui était en route. Le surplus est noté, mais il n'est pas entré en stock. Faites l'inventaire du magasin.",
+    "PAYEE_NOT_NAMED": "On ne sait pas encore quel garage ou quelle boutique attend cet argent."
   },
   "activities": {
     "title": "Activités",
+    "sheetTitle": "Feuille d'activité",
     "loadFailed": "Impossible de charger les activités. Veuillez réessayer.",
     "loading": "Chargement des activités…",
     "retry": "Réessayer",
@@ -1145,8 +1453,8 @@
     "filters": {
       "status": "Statut",
       "asset": "Véhicule",
-      "from": "Du",
-      "to": "Au",
+      "from": "Du (date)",
+      "to": "Au (date)",
       "gaps": "Données manquantes",
       "gapOptions": {
         "COMPLETE_WITH_EXCEPTIONS": "Il manque quelque chose",
@@ -1208,7 +1516,7 @@
           "ACTIVITY_END": "À l'arrivée",
           "SUBSTITUTION": "Au relais",
           "MANUAL": "Saisi à la main",
-          "WORK_ORDER": "Depuis un ordre de travail"
+          "WORK_ORDER": "Lors d'une réparation"
         }
       },
       "legsTable": {
@@ -1218,7 +1526,8 @@
         "arrived": "Arrivée",
         "load": "Charge",
         "distance": "Distance",
-        "passengers": "Passagers"
+        "passengers": "Passagers",
+        "passengerCount": "{count, plural, one {# passager} other {# passagers}}"
       },
       "moneySummary": {
         "postedOnly": "Sans ce qui attend une approbation",
@@ -1316,7 +1625,7 @@
     "registerPerson": {
       "nameLabel": "Nom complet",
       "namePlaceholder": "Ex. Amadou Bello",
-      "roleLabel": "Rôle habituel",
+      "roleLabel": "Fonction",
       "rolePlaceholder": "Choisir un rôle",
       "phoneLabel": "Téléphone",
       "phonePlaceholder": "6 XX XX XX XX"
@@ -1332,7 +1641,8 @@
         "readingRecorded": "Relevé enregistré",
         "personRegistered": "Personne enregistrée : {name}",
         "started": "Activité commencée",
-        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt"
+        "startedOffRoad": "Activité commencée, mais le véhicule est à l'arrêt",
+        "personUpdated": "Personne modifiée : {name}"
       },
       "warnings": {
         "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
@@ -1602,67 +1912,132 @@
   "maintenance": {
     "title": "Maintenance",
     "retry": "Réessayer",
-    "filters": {
-      "all": "Tous"
+    "searchPlaceholder": "Véhicule, mots ou numéro",
+    "steps": {
+      "label": "Où en est la réparation",
+      "reported": "Signalé",
+      "sentBack": "À reprendre",
+      "taken": "{name} s'en occupe",
+      "takenByYou": "Vous y travaillez",
+      "takenByNobody": "Pris en charge",
+      "authorization": "Attend un accord",
+      "repairing": "En réparation",
+      "repairingSince": "Réparation commencée {ago}",
+      "signOff": "Attend un accord",
+      "repaired": "Réparé",
+      "onTheRoad": "Remis en route",
+      "dismissed": "Pas besoin de réparer",
+      "refused": "Rejeté",
+      "cancelled": "Annulé"
+    },
+    "inbox": {
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger les problèmes et les réparations.",
+      "empty": "Rien à traiter",
+      "emptyHint": "Aucun problème et aucune réparation en cours.",
+      "sections": {
+        "SENT_BACK": "À reprendre",
+        "NEW": "Nouveaux problèmes",
+        "TAKEN": "Quelqu'un s'en occupe",
+        "UNDER_WAY": "En réparation",
+        "WAITING": "Attend un accord",
+        "TO_RELEASE": "Réparé, à remettre en route",
+        "DONE": "Fini ces {days} derniers jours"
+      },
+      "fresh": "Nouveau",
+      "freshCount": "{count, plural, one {# nouveau} other {# nouveaux}}",
+      "more": "{count, plural, one {Voir # autre} other {Voir les # autres}}",
+      "all": "Voir tout",
+      "cannotDrive": "Empêche de rouler",
+      "sentBackBy": "{name} : « {reason} »",
+      "sentBackByName": "Renvoyé par {name}",
+      "rejectedBy": "Rejeté par {name} : « {reason} »",
+      "reportedBy": "Signalé par {name}",
+      "blocked": "Un autre problème l'empêche encore de rouler.",
+      "waitsFor": "Attend {who}",
+      "waitsForNobody": "Personne ne peut encore dire oui",
+      "releaseBy": "{who} le remet en route",
+      "releaseByNobody": "Personne ne peut encore le remettre en route",
+      "askedBy": "Demandé par {name}",
+      "toDoBy": "À faire par {who}",
+      "toDoByNobody": "Personne ne peut encore faire la réparation"
     },
     "workOrders": {
-      "tab": "Ordres de travail",
-      "loading": "Chargement des ordres de travail…",
-      "loadFailed": "Impossible de charger les ordres de travail. Veuillez réessayer.",
-      "emptyHint": "Les réparations que vous lancez apparaîtront ici.",
-      "branchEmptyHint": "Aucun ordre de travail pour cette agence.",
-      "filteredEmpty": "Aucun ordre de travail dans cette liste.",
+      "tab": "Réparations",
+      "loading": "Chargement des réparations…",
+      "notFinished": "Pas encore terminée",
+      "loadFailed": "Impossible de charger les réparations. Réessayez.",
+      "emptyHint": "Les réparations planifiées apparaîtront ici.",
+      "branchEmptyHint": "Aucune réparation pour cette agence.",
+      "filteredEmpty": "Aucune réparation ne correspond.",
       "filters": {
         "status": "Statut",
-        "open": "Ouverts",
-        "toApprove": "À approuver"
+        "open": "En cours",
+        "toApprove": "Attend un accord",
+        "search": "Réparation, véhicule, numéro…"
+      },
+      "columns": {
+        "reference": "Ordre de travail",
+        "asset": "Actif",
+        "branch": "Agence",
+        "description": "Réparation",
+        "status": "Où on en est",
+        "takenBy": "Qui s'en occupe",
+        "openedAt": "Planifiée le",
+        "completedAt": "Terminée le",
+        "expectedCost": "Coût prévu",
+        "actualCost": "Coût réel"
+      },
+      "status": {
+        "SUBMITTED": "Attend un accord",
+        "APPROVED": "En réparation",
+        "COMPLETION_SUBMITTED": "Attend un accord",
+        "COMPLETED": "Réparé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "exportFile": "reparations"
+    },
+    "issues": {
+      "tab": "Problèmes",
+      "loading": "Chargement des problèmes…",
+      "loadFailed": "Impossible de charger les problèmes. Réessayez.",
+      "emptyHint": "Les problèmes signalés apparaîtront ici.",
+      "branchEmptyHint": "Aucun problème pour cette agence.",
+      "filteredEmpty": "Aucun problème ne correspond.",
+      "safetyCritical": "Empêche de rouler",
+      "unavailable": "Véhicule à l'arrêt",
+      "noWorkOrder": "Aucun",
+      "assetOffRoad": "{asset}, à l'arrêt",
+      "filters": {
+        "status": "Où on en est",
+        "toPlan": "À planifier",
+        "taker": "Qui s'en occupe",
+        "mine": "Moi",
+        "nobody": "Personne",
+        "safety": "Empêche de rouler",
+        "search": "Problème, véhicule, numéro…"
+      },
+      "status": {
+        "OPEN": "Ouvert",
+        "RESOLVED": "Résolu",
+        "DISMISSED": "Pas besoin de réparer"
       },
       "columns": {
         "reference": "N°",
         "asset": "Actif",
         "branch": "Agence",
-        "description": "Description",
-        "expectedCost": "Coût prévu",
-        "actualCost": "Coût réel",
-        "status": "Statut"
-      },
-      "status": {
-        "SUBMITTED": "À approuver",
-        "APPROVED": "Peut commencer",
-        "COMPLETION_SUBMITTED": "À approuver",
-        "COMPLETED": "Terminé",
-        "REJECTED": "Rejeté",
-        "CANCELLED": "Annulé"
-      }
-    },
-    "issues": {
-      "tab": "Problèmes",
-      "loading": "Chargement des problèmes…",
-      "loadFailed": "Impossible de charger les problèmes. Veuillez réessayer.",
-      "emptyHint": "Les problèmes signalés apparaîtront ici.",
-      "branchEmptyHint": "Aucun problème pour cette agence.",
-      "filteredEmpty": "Aucun problème avec ce statut.",
-      "safetyCritical": "Ne doit pas rouler",
-      "unavailable": "Véhicule à l'arrêt",
-      "noWorkOrder": "Aucun",
-      "filters": {
-        "status": "Statut",
-        "toPlan": "À planifier"
-      },
-      "status": {
-        "OPEN": "Ouvert",
-        "RESOLVED": "Résolu",
-        "DISMISSED": "Classé sans suite"
-      },
-      "columns": {
-        "reference": "N°",
-        "asset": "Actif",
-        "description": "Description",
-        "status": "Statut",
-        "category": "Catégorie",
+        "description": "Problème",
+        "status": "Où on en est",
+        "takenBy": "Qui s'en occupe",
+        "category": "Type",
         "reportedAt": "Signalé le",
+        "reportedBy": "Signalé par",
+        "safety": "Gravité",
         "workOrders": "Ordres de travail"
-      }
+      },
+      "canDrive": "Peut rouler",
+      "exportFile": "problemes"
     },
     "fields": {
       "asset": "Actif",
@@ -1674,25 +2049,24 @@
       "reason": "Motif",
       "cancelReason": "Motif d'annulation",
       "rejectReason": "Motif du rejet",
-      "completionRejectReason": "Pourquoi la réparation retourne à l'atelier",
       "note": "Note (facultatif)",
-      "overrideReason": "Pourquoi aucun ordre de travail n'a été nécessaire",
-      "overrideReasonHint": "Le problème a été clos sans ordre de travail terminé. Ce motif reste dans l'historique."
+      "overrideReason": "Pourquoi le véhicule repart sans réparation",
+      "overrideReasonHint": "Ce motif reste dans l'historique."
     },
     "actions": {
       "approveHint": "Vous acceptez le coût prévu. La réparation peut commencer.",
       "expectedCostOf": "{vehicle} · {repair} · coût prévu {cost}",
-      "rejectHint": "Une fois l'ordre rejeté, la réparation ne se fera pas. Le motif reste dans l'historique.",
-      "approveCompletionHint": "Vous acceptez le coût réel de la réparation. L'ordre de travail est terminé.",
+      "rejectHint": "Rejetée, la réparation ne se fera pas.",
+      "approveCompletionHint": "Vous acceptez la réparation et son coût réel.",
       "actualCostOf": "{vehicle} · {repair} · coût réel {cost}",
-      "rejectCompletionHint": "La réparation reste ouverte. L'atelier voit votre motif, corrige et renvoie.",
-      "cancelWorkOrderHint": "La réparation ne se fera pas. Le motif reste dans l'historique.",
-      "releaseHint": "L'actif redevient disponible. Celui qui a fait la réparation ou clos le problème ne peut pas le remettre en route.",
+      "rejectCompletionHint": "L'atelier voit votre motif et reprend la réparation.",
+      "cancelWorkOrderHint": "La réparation ne se fera pas.",
+      "releaseHint": "L'actif redevient disponible.",
       "releaseSubject": "Ordre de travail {reference}",
-      "resolveIssueHint": "Le problème a été traité, par exemple réparé sur place. Si le véhicule est à l'arrêt, un responsable doit encore le remettre en route.",
-      "dismissIssueHint": "Le problème n'aurait pas dû être signalé : erreur, doublon, rien constaté. Le motif reste dans l'historique.",
-      "raiseSeverityHint": "Le véhicule est à l'arrêt dès l'enregistrement, jusqu'à ce qu'un responsable le remette en route.",
-      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable doit encore le remettre en route. Le motif reste dans l'historique.",
+      "resolveIssueHint": "Réglé sans réparation planifiée, par exemple sur place.",
+      "dismissIssueHint": "Une erreur, un doublon ou rien de constaté.",
+      "raiseSeverityHint": "Le véhicule est mis à l'arrêt tout de suite.",
+      "lowerSeverityHint": "Le véhicule reste à l'arrêt : un responsable le remet en route.",
       "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du véhicule."
     },
     "close": {
@@ -1708,7 +2082,7 @@
       "alternatives": "Autres réponses",
       "costQuestion": "Combien a coûté la réparation ?",
       "noCostChosen": "Aucun coût : garantie ou travail fait en interne.",
-      "invoicePendingChosen": "Les travaux sont clos maintenant ; la facture sera ajoutée à sa réception.",
+      "invoicePendingChosen": "La facture sera ajoutée à sa réception.",
       "enterAmount": "Saisir un montant",
       "amountQuestion": "Combien a coûté la réparation ?",
       "amountToAdd": "Montant à ajouter",
@@ -1722,7 +2096,15 @@
       "removeLine": "Retirer la ligne",
       "addLine": "Ajouter un autre coût",
       "problemFixed": "Le problème est-il réglé ?",
-      "summaryHint": "Facultatif. En quelques mots, pour la personne qui vérifiera la réparation.",
+      "summaryHint": "Facultatif, pour la personne qui vérifiera.",
+      "missing": {
+        "answer": "Choisissez une réponse pour le coût.",
+        "amount": "Écrivez combien a coûté la réparation.",
+        "category": "Choisissez une catégorie pour le coût.",
+        "whoPaid": "Dites qui a payé.",
+        "cashGiven": "Écrivez combien la caisse vous a remis.",
+        "upload": "Attendez la fin de l'envoi de la photo."
+      },
       "stillOpen": "Encore ouvert sur ce véhicule : {orders}."
     },
     "detail": {
@@ -1730,7 +2112,7 @@
       "chronologieEmpty": "Aucun évènement enregistré.",
       "recordedAt": "Enregistré le {date}",
       "costLines": "Coûts",
-      "costLinesEmpty": "Aucun coût sur cet ordre de travail.",
+      "costLinesEmpty": "Aucun coût sur cette réparation.",
       "costRejectedBy": "Rejeté par {who} : {reason}",
       "costRejected": "Rejeté par {who}",
       "otherBranchesCost": "Enregistré dans d'autres agences",
@@ -1745,27 +2127,31 @@
       "success": {
         "issueReported": "Problème signalé",
         "issueResolved": "Problème résolu",
-        "issueDismissed": "Problème classé sans suite",
-        "workOrderCreated": "Ordre de travail ouvert",
-        "workOrderApproved": "Ordre de travail approuvé",
-        "workOrderRejected": "Ordre de travail rejeté",
-        "workOrderClosed": "Travaux terminés",
+        "issueDismissed": "Problème fermé : pas besoin de réparer",
+        "workOrderCreated": "Réparation planifiée",
+        "workOrderApproved": "Réparation approuvée",
+        "workOrderRejected": "Réparation rejetée",
+        "workOrderClosed": "Réparation terminée",
         "completionApproved": "Réparation terminée approuvée",
         "completionRejected": "Réparation renvoyée à l'atelier",
-        "workOrderCancelled": "Ordre de travail annulé",
+        "workOrderCancelled": "Réparation annulée",
         "assetReleased": "Actif remis en route",
-        "severityRaised": "Marqué « empêche de rouler ». Le véhicule est à l'arrêt.",
-        "severityLowered": "Marque « empêche de rouler » retirée",
-        "workOrderClosedToApprove": "Travaux terminés. Il reste à les approuver.",
-        "workOrderClosedCostToApprove": "Travaux terminés. Il reste à approuver le coût."
+        "severityRaised": "Le véhicule ne doit pas rouler. Il est à l'arrêt.",
+        "severityLowered": "Ce problème n'empêche plus de rouler",
+        "workOrderClosedToApprove": "Réparation terminée. Elle attend un accord.",
+        "workOrderClosedCostToApprove": "Réparation terminée. Son coût attend un accord.",
+        "issueTaken": "C'est noté : vous y travaillez",
+        "issueTakenOver": "Vous prenez le relais",
+        "issueLetGo": "Vous ne vous en occupez plus",
+        "repairNotFixed": "Renvoyé à l'atelier"
       }
     },
     "metrics": {
       "newProblems": "Réparations à planifier",
-      "newProblemsHint": "{count, plural, =0 {Aucun n'empêche de rouler} one {# empêche de rouler} other {# empêchent de rouler}}",
+      "newProblemsHint": "{count, plural, =0 {Aucun signalé dangereux} one {# empêche de rouler} other {# empêchent de rouler}}",
       "grounded": "À l'arrêt",
       "groundedHint": "Ne doivent pas rouler",
-      "inProgress": "Ordres de travail en cours",
+      "inProgress": "Réparations en cours",
       "repairDays": "Durée moyenne de réparation",
       "repairDaysValue": "{days, number} j",
       "repairDaysShort": "Moins d'un jour",
@@ -1774,9 +2160,9 @@
     "page": {
       "tabs": {
         "label": "Sections de la page",
-        "overview": "Vue d'ensemble",
+        "overview": "À traiter",
         "problems": "Problèmes",
-        "work-orders": "Ordres de travail",
+        "work-orders": "Réparations",
         "waitingCount": "{count, plural, one {réparation à planifier} other {réparations à planifier}}"
       }
     },
@@ -1785,14 +2171,13 @@
       "tiles": {
         "offTheRoad": "À l'arrêt",
         "offTheRoadSince": "{code} · depuis le {date}",
-        "workOrdersOpen": "Ordres de travail ouverts",
-        "workOrdersOpenHint": "{count, plural, =0 {Aucun à approuver} other {# à approuver}}",
+        "workOrdersOpen": "Réparations en cours",
+        "workOrdersOpenHint": "{count, plural, =0 {Aucune n'attend un accord} one {# attend un accord} other {# attendent un accord}}",
         "repairCost": "Coût des réparations",
-        "repairCostHint": "{count, plural, =0 {Aucun ordre de travail terminé sur {window} jours} one {# ordre de travail terminé sur {window} jours, coût à approuver compris} other {# ordres de travail terminés sur {window} jours, coûts à approuver compris}}"
+        "repairCostHint": "{count, plural, =0 {Aucune réparation terminée} one {# réparation terminée} other {# réparations terminées}} sur {window} jours"
       },
       "todo": {
-        "title": "À faire",
-        "empty": "Rien n'attend à l'atelier."
+        "title": "À faire"
       },
       "offRoad": {
         "title": "Jours à l'arrêt par mois",
@@ -1800,11 +2185,14 @@
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-véhicule} other {# jours-véhicule}} à l'arrêt",
         "monthPartial": "{month} (en cours)",
         "partial": "Mois en cours partiel : {month}, {days, plural, one {# jour} other {# jours}}.",
-        "open": "Ouvrir les ordres de travail",
+        "open": "Ouvrir les réparations",
         "monthHeader": "Mois",
         "valueHeader": "Jours à l'arrêt",
         "loadFailed": "Impossible de charger les jours à l'arrêt.",
-        "none": "Aucun véhicule à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}."
+        "none": "Aucun véhicule à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}.",
+        "monthNone": "Aucun véhicule à l'arrêt ce mois-là.",
+        "days": "{days, plural, one {# jour} other {# jours}}",
+        "total": "Total"
       }
     },
     "refusal": {
@@ -1812,10 +2200,17 @@
       "by": "Rejeté par",
       "at": "Rejeté le"
     },
+    "sentBack": {
+      "title": "À reprendre",
+      "by": "{name} · {when}",
+      "reason": "Qu'est-ce qui ne va pas ?",
+      "photo": "Photo du problème",
+      "photos": "Photos"
+    },
     "report": {
       "what": "Quel est le problème ?",
-      "canDrive": "L'actif peut-il être utilisé sans danger ?",
-      "canDriveHint": "Si vous répondez Non, l'actif est mis à l'arrêt tout de suite, jusqu'à ce que la Direction ou un administrateur le remette en route.",
+      "canDrive": "L'actif peut-il rouler ?",
+      "canDriveHint": "Si Non, il est mis à l'arrêt tout de suite.",
       "alreadyStopped": "Déjà à l'arrêt pour ce problème : {problem}",
       "yes": "Oui",
       "no": "Non",
@@ -1827,7 +2222,7 @@
       "costHelp": "Une estimation suffit. Mettez 0 s'il n'y a rien à payer.",
       "problem": "Quel problème signalé est concerné ?",
       "noProblem": "Aucun problème signalé",
-      "alreadyOpen": "Déjà ouvert sur ce véhicule : {orders}. N'en créez un autre que pour un autre travail."
+      "alreadyOpen": "Déjà en cours sur ce véhicule : {orders}."
     }
   },
   "stock": {
@@ -1844,20 +2239,18 @@
       }
     },
     "parts": {
-      "find": "Trouver un article",
       "columns": {
         "name": "Article",
         "unit": "Unité",
         "category": "Catégorie",
         "minimum": "Stock minimum",
-        "status": "État"
+        "status": "Statut"
       },
       "status": {
         "inactive": "Inactif",
         "active": "Actif"
       },
       "filters": {
-        "show": "Afficher",
         "active": "Utilisés",
         "all": "Tous",
         "negative": "Sous zéro",
@@ -1869,8 +2262,9 @@
       "empty": "Les articles gardés dans vos magasins seront ici.",
       "emptyLow": "Aucun article n’est sous son minimum. Les articles sans minimum ne sont pas vérifiés.",
       "emptyNegative": "Aucun article n’est sous zéro.",
+      "noMatch": "Aucun article ne correspond à « {name} ».",
       "minimumsNotChecked": "Le minimum d’un article vaut pour tous les magasins réunis. Vous n’en voyez qu’une partie : le stock bas n’est donc pas vérifié ici.",
-      "findOrAdd": "Trouver ou ajouter un article"
+      "searchPlaceholder": "Nom de l'article…"
     },
     "picker": {
       "placeholder": "Tapez le nom d'un article",
@@ -1878,7 +2272,8 @@
       "empty": "Aucun article ne correspond.",
       "create": "Créer l'article « {name} »",
       "loadFailed": "La recherche a échoué. Réessayez.",
-      "open": "Afficher les articles"
+      "open": "Afficher les articles",
+      "onHand": "{quantity} {unit} en stock"
     },
     "units": {
       "PIECE": "Pièce",
@@ -1932,8 +2327,8 @@
         "transferApproved": "Bon de transfert approuvé",
         "transferRejected": "Bon de transfert rejeté",
         "transferCancelled": "Bon de transfert annulé",
-        "transferDispatched": "Transfert expédié vers {branch} : {units, plural, one {# unité} other {# unités}}.",
-        "transferArrived": "Arrivée confirmée à {branch} : {units, plural, one {# unité} other {# unités}}. {missing, plural, =0 {Rien ne manque.} one {# unité n'est pas arrivée.} other {# unités ne sont pas arrivées.}}",
+        "transferDispatched": "Transfert expédié vers {branch} : {items, plural, one {# article} other {# articles}}.",
+        "transferArrived": "Arrivée confirmée à {branch}. {missing, plural, =0 {Rien ne manque.} one {# article n'est pas arrivé en entier.} other {# articles ne sont pas arrivés en entier.}}",
         "transferSettled": "Unités manquantes réglées"
       },
       "warnings": {
@@ -1990,7 +2385,8 @@
       "description": "Retire {quantity} × {part} du magasin pour {total}, et annule la facture dans Argent. La réception reste dans l'historique.",
       "reason": "Motif",
       "otherReason": "Motif en vos mots",
-      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique."
+      "openingDescription": "Retire {quantity} × {part} du magasin pour {total}. Le stock d'ouverture n'a pas de facture dans Argent, donc rien n'y change. Le stock d'ouverture reste dans l'historique.",
+      "belowBalance": "Cette réception a ajouté {quantity}, et le stock du magasin est maintenant de {balance}. L'annuler met ce stock à {after}. Si les articles sont bien arrivés, recevez-les de nouveau, puis comptez l'étagère."
     },
     "opening": {
       "kind": "Stock d'ouverture",
@@ -2029,7 +2425,8 @@
       "workOrderTitle": "Articles du magasin",
       "loading": "Chargement des articles sortis…",
       "loadFailed": "Impossible de charger les articles sortis.",
-      "noneOnWorkOrder": "Aucun article du magasin sur cet ordre de travail pour l'instant.",
+      "print": "Imprimer la sortie",
+      "noneOnWorkOrder": "Aucun article du magasin sur cette réparation.",
       "lineSummary": "{quantity} {unit} · {date}",
       "lineSummaryReturned": "{quantity} {unit} · {date} · {returned, plural, one {# retourné} other {# retournés}}",
       "status": {
@@ -2048,6 +2445,8 @@
       "reasonText": "Dites ce qui s'est passé",
       "reasonRequired": "Le comptage diffère du système : choisissez un motif.",
       "reasonTextRequired": "Dites ce qui s'est passé.",
+      "systemUnknown": "La quantité en magasin n'est pas encore affichée. Attendez qu'elle apparaisse, puis enregistrez.",
+      "systemFailed": "Impossible de charger la quantité en magasin. Vérifiez la connexion, puis réessayez.",
       "reasons": {
         "DAMAGED": "Abîmé",
         "LOST": "Perdu",
@@ -2061,27 +2460,41 @@
       "loading": "Chargement des inventaires…",
       "loadFailed": "Impossible de charger les inventaires.",
       "empty": {
-        "SUBMITTED": "Aucun inventaire n'attend de décision.",
+        "ALL": "Aucun inventaire pour l'instant.",
+        "SUBMITTED": "Aucun inventaire à approuver.",
+        "RECOUNT": "Aucun inventaire à refaire.",
         "APPROVED": "Aucun inventaire approuvé pour l'instant.",
         "REJECTED": "Aucun inventaire rejeté."
       },
       "filters": {
-        "show": "Afficher",
         "waiting": "À approuver",
+        "recount": "À recompter",
         "approved": "Approuvés",
         "rejected": "Rejetés"
+      },
+      "status": {
+        "SUBMITTED": "À approuver",
+        "RECOUNT": "À recompter",
+        "APPROVED": "Approuvé",
+        "REJECTED": "Rejeté"
       },
       "columns": {
         "part": "Article",
         "quantities": "Compté / système",
         "reason": "Motif",
         "countedBy": "Compté par",
-        "decidedBy": "Décidé par"
+        "decidedBy": "Décidé par",
+        "status": "Statut",
+        "counted": "Compté",
+        "system": "Système",
+        "difference": "Écart",
+        "countedAt": "Compté le"
       },
       "quantities": "Compté : {counted} · système : {system} · {difference}",
       "countedByLine": "{name}, {date}",
       "people": "Compté par {counter} · approuvé par {approver}",
       "noDifference": "Aucun écart",
+      "notDecided": "Pas encore décidé",
       "matched": "Conforme au système",
       "approveHint": "Ajuster le stock de {part} à la quantité comptée.",
       "rejectHint": "Le stock de {part} reste inchangé. Votre motif sera visible par la personne qui a compté.",
@@ -2100,6 +2513,7 @@
     "levels": {
       "columns": {
         "quantity": "En stock",
+        "inTransit": "En transfert",
         "average": "Prix moyen",
         "value": "Valeur",
         "branches": "Où"
@@ -2140,9 +2554,9 @@
         "chooseItem": "Choisir un article"
       },
       "inTransit": {
-        "company": "{count} en route, {value}",
-        "outgoing": "{count, plural, one {# parti, pas encore arrivé, {value}} other {# partis, pas encore arrivés, {value}}}",
-        "incoming": "{count} en route vers ici"
+        "company": "{count, plural, one {# article} other {# articles}} en route, {value}",
+        "outgoing": "{count, plural, one {# article parti, pas encore arrivé, {value}} other {# articles partis, pas encore arrivés, {value}}}",
+        "incoming": "{count, plural, one {# article} other {# articles}} en route vers ici"
       }
     },
     "movements": {
@@ -2167,30 +2581,42 @@
       "filters": {
         "part": "Article",
         "kind": "Mouvement",
-        "all": "Tous",
         "RECEIPT": "Reçus",
         "RECEIPT_REVERSAL": "Réceptions annulées",
         "ISSUE": "Sortis",
         "RETURN": "Retours",
         "TRANSFER_OUT": "Transferts expédiés",
         "TRANSFER_IN": "Transferts reçus",
-        "ADJUSTMENT": "Inventaires"
+        "ADJUSTMENT": "Ajustements"
       },
       "vehicleWorkOrder": "{vehicle} · {workOrder}",
       "loading": "Chargement des mouvements…",
       "loadFailed": "Impossible de charger les mouvements.",
       "empty": "Aucun mouvement pour l’instant.",
+      "emptyFiltered": "Aucun mouvement ne correspond à ces filtres.",
       "counted": "Compté : {counted}. Dans le système : {system}",
-      "supplierOrder": "{order} · {supplier}"
+      "supplierOrder": "{order} · {supplier}",
+      "valueCorrected": "Valeur corrigée",
+      "valueCorrectedWhy": "Les articles reçus et les articles sortis n'avaient plus le même prix. La valeur du magasin est corrigée ; la quantité ne change pas.",
+      "valueCorrectedBy": "Les articles reçus et les articles sortis n'avaient plus le même prix. La valeur du magasin est corrigée de {amount} ; la quantité ne change pas.",
+      "quantityUnchanged": "Quantité inchangée"
     },
     "orders": {
       "loading": "Chargement des bons de commande…",
       "loadFailed": "Impossible de charger les bons de commande.",
       "empty": "Aucun bon de commande. Un bon demande d'acheter des articles à un fournisseur.",
       "notFound": "Ce bon de commande n'existe pas, ou il appartient à une agence où vous ne travaillez pas.",
+      "orderItem": "Commander",
+      "orderNamedItem": "Commander : {item}",
+      "orderMore": "Commander encore",
+      "orderMoreNamedItem": "Commander encore : {item}",
+      "onOrder": {
+        "label": "En commande",
+        "one": "En commande : {quantity}",
+        "toApprove": "À approuver : {quantity}",
+        "several": "{parts} ({orders} bons)"
+      },
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "Commandés",
         "REJECTED": "Rejetés",
@@ -2208,7 +2634,9 @@
         "store": "Livrer à",
         "total": "Total",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "branch": "Agence",
+        "requestedAt": "Demandé le"
       },
       "requestedLine": "{name}, {date}",
       "storeLine": "{store}, {branch}",
@@ -2225,6 +2653,9 @@
         "quantity": "Quantité",
         "unitPrice": "Prix unitaire",
         "lastPrice": "Dernier prix : {amount}, {date}",
+        "alreadyOnOrder": "{said}, sur {number}. Ce bon s'y ajoute.",
+        "alreadyOnOrders": "{said}, sur {orders} bons. Ce bon s'y ajoute.",
+        "onOrderUnknown": "Impossible de vérifier si cet article est déjà en commande.",
         "addLine": "Ajouter un article",
         "removeLine": "Retirer l'article {position}",
         "total": "Total"
@@ -2262,7 +2693,7 @@
         "cancelled": "Annulé par {name}.",
         "partial": "Reçu en partie.",
         "complete": "Tout est au magasin.",
-        "expectedFollow": "{count, plural, one {# article est encore attendu} other {# articles sont encore attendus}} de {supplier}.",
+        "expectedFollow": "Encore attendu de {supplier} : {items}.",
         "completeFollow": "La dernière livraison est arrivée le {date}.",
         "ordered": "Commandé.",
         "orderedFollow": "Approuvé par {name}.",
@@ -2314,6 +2745,7 @@
       },
       "deliveries": {
         "empty": "Rien n'est encore arrivé.",
+        "print": "Imprimer le bon de réception",
         "title": "Reçue le {date}",
         "by": "Par {name}",
         "note": "Bon de livraison {number}",
@@ -2331,12 +2763,11 @@
       "notFound": "Ce bon de transfert n'existe pas, ou il concerne des agences où vous ne travaillez pas.",
       "route": "{from} → {to}",
       "requestedLine": "{name}, {date}",
-      "itemsLine": "{count, plural, one {# article} other {# articles}}, {units, plural, one {# unité} other {# unités}}",
+      "itemsLine": "{count, plural, one {# article} other {# articles}}",
+      "itemsQuantity": "{item}, {quantity} {unit}",
       "itemsLineShort": "{count, plural, one {# article} other {# articles}}, {sent, plural, one {# unité expédiée} other {# unités expédiées}} sur {units}",
       "sentShort": "{status}, {sent, plural, one {# sur {requested} expédiée} other {# sur {requested} expédiées}}",
       "filters": {
-        "show": "Afficher",
-        "ALL": "Tous",
         "WAITING_APPROVAL": "À approuver",
         "APPROVED": "À expédier",
         "IN_TRANSIT": "En route",
@@ -2357,7 +2788,11 @@
         "route": "De → vers",
         "items": "Articles",
         "requester": "Demandé par",
-        "status": "Statut"
+        "status": "Statut",
+        "from": "De",
+        "to": "Vers",
+        "units": "Unités",
+        "requestedAt": "Demandé le"
       },
       "form": {
         "where": "D'où, vers où",
@@ -2406,13 +2841,13 @@
         "reason": "Motif : « {reason} ».",
         "approved": "Approuvé, prêt à expédier.",
         "approvedFollow": "L'agence {from} charge les articles, puis enregistre ce qui est parti.",
-        "inTransit": "{count, plural, one {# unité} other {# unités}} en route vers {to}.",
+        "inTransit": "En route vers {to} : {items}.",
         "inTransitFollow": "L'agence {to} compte ce qui arrive et le confirme.",
         "inTransitOwnFollow": "Vous avez expédié ce transfert. Une autre personne confirme l'arrivée à {to}.",
         "complete": "Transfert terminé.",
         "completeFollow": "Tout ce qui a été expédié est arrivé à {to}.",
         "completeSettledFollow": "Plus rien n'est en route. L'historique dit ce que sont devenues les unités manquantes.",
-        "notSent": "{count, plural, one {# des {requested} unités demandées n'a pas été expédiée} other {# des {requested} unités demandées n'ont pas été expédiées}}. Faites un nouveau bon de transfert si besoin."
+        "notSent": "Pas expédié : {items}. Faites un nouveau bon de transfert si besoin."
       },
       "decision": {
         "approve": "L'agence {branch} pourra expédier les articles dès l'approbation.",
@@ -2475,15 +2910,16 @@
       "loading": "Chargement de ce qui attend…",
       "loadFailed": "Impossible de charger ce qui attend.",
       "empty": "Rien n’attend dans vos magasins.",
+      "show": "Voir",
       "showAll": "{count, plural, one {L’afficher} other {Afficher les #}}",
       "showFewer": "Afficher moins",
       "open": "Ouvrir",
       "incomplete": "Cette liste montre les {limit} plus anciens de chaque type. Il y en a d’autres.",
       "countOf": "Inventaire : {item}",
       "about": {
-        "count": "Compté : {counted}. Dans le système au comptage : {system}",
+        "count": "Compté : {counted} · système : {system}",
         "order": "{supplier} · {total}",
-        "transfer": "{from} vers {to} · {count, plural, one {# unité} other {# unités}}"
+        "transfer": "{from} vers {to} · {items}"
       },
       "status": {
         "DECIDE_COUNT": "À approuver",
@@ -2497,13 +2933,13 @@
         "SETTLE_MISSING": "Unités manquantes"
       },
       "next": {
-        "RECOUNT": "Ensuite : le rejeter et recompter. Le stock a bougé depuis, il ne peut donc plus être approuvé.",
-        "RECEIVE_ORDER": "Ensuite : enregistrer ce que le fournisseur livre. {received} unités sur {ordered} sont au magasin.",
-        "SETTLE_MISSING": "{count, plural, one {Ensuite : régler # unité manquante, ou la confirmer si elle arrive.} other {Ensuite : régler # unités manquantes, ou les confirmer si elles arrivent.}}"
+        "RECOUNT": "Le stock a bougé depuis ce comptage.",
+        "RECEIVE_ORDER": "Reçu : {received} sur {ordered}.",
+        "SETTLE_MISSING": "Il manque : {items}."
       },
       "who": {
-        "another": "En attente d’une autre personne ({roles}, {branch}). Vous avez fait l’étape d’avant : quelqu’un d’autre doit faire celle-ci.",
-        "ownOrder": "Vous avez envoyé ce bon. Quelqu’un d’autre peut l’approuver, ou vous pouvez le faire vous-même.",
+        "another": "En attente de quelqu’un d’autre ({roles}, {branch}) : vous avez fait l’étape d’avant.",
+        "ownOrder": "Vous avez envoyé ce bon. Quelqu’un d’autre peut l’approuver, ou vous-même.",
         "role": "En attente de : {roles}, {branch}"
       },
       "since": {
@@ -2557,7 +2993,7 @@
   },
   "persons": {
     "title": "Personnel",
-    "searchPlaceholder": "Rechercher un nom",
+    "searchPlaceholder": "Nom ou matricule…",
     "branchLabel": "Agence",
     "loading": "Chargement du personnel…",
     "loadFailed": "Impossible de charger le personnel.",
@@ -2569,9 +3005,10 @@
     "columns": {
       "displayName": "Nom",
       "personCode": "Matricule",
-      "defaultRole": "Rôle habituel",
+      "defaultRole": "Fonction",
       "active": "Statut",
-      "login": "Identifiant"
+      "login": "Accès à l'application",
+      "phone": "Téléphone"
     },
     "roles": {
       "DRIVER": "Chauffeur",
@@ -2594,10 +3031,27 @@
       "noneYet": "Cette personne n'a pas encore d'identifiant : elle ne peut pas se connecter à l'application.",
       "notLinked": "L'identifiant fonctionne, mais il n'est pas encore lié à {name}. Sur sa ligne, choisissez « Lier un identifiant existant »."
     },
-    "noMatch": "Aucune personne ne correspond."
+    "noMatch": "Aucune personne ne correspond.",
+    "active": "Actif",
+    "hasLogin": "Avec identifiant",
+    "noRole": "Fonction non renseignée",
+    "exportFile": "equipe",
+    "conflictBody": "Quelqu'un a modifié cette personne pendant votre saisie. Rechargez la liste et reprenez.",
+    "tabs": {
+      "label": "Vues du personnel",
+      "staff": "Équipe",
+      "access": "Accès à l'application"
+    },
+    "changes": {
+      "active": "Le nom de {name} sera de nouveau proposé dans les formulaires.",
+      "inactive": "Le nom de {name} ne sera plus proposé dans les formulaires.",
+      "loginKeepsName": "Son identifiant garde l'ancien nom : vous ne pouvez pas le changer vous-même.",
+      "loginOff": "Son identifiant est désactivé : cette personne ne peut plus se connecter.",
+      "loginStaysOff": "Son identifiant reste désactivé. Réactivez-le dans Accès à l'application.",
+      "stillSignsIn": "Son identifiant reste ouvert : vous ne pouvez pas le désactiver vous-même."
+    }
   },
   "users": {
-    "title": "Utilisateurs",
     "loading": "Chargement des utilisateurs…",
     "emptyHint": "Aucun utilisateur pour l'instant. Ajoutez la première personne qui se connectera.",
     "loadFailed": "Impossible de charger les utilisateurs.",
@@ -2612,7 +3066,8 @@
     "status": {
       "ACTIVE": "Actif",
       "LOCKED": "Verrouillé",
-      "DEACTIVATED": "Inactif"
+      "DEACTIVATED": "Inactif",
+      "PIN_PENDING": "PIN à choisir"
     },
     "roles": {
       "DIRECTOR": "Direction",
@@ -2639,10 +3094,10 @@
       "pinTooShort": "Le code doit contenir au moins {min} chiffres.",
       "cancel": "Annuler",
       "pinHint": "Au moins {min} chiffres. La personne choisit le sien à sa première connexion.",
-      "driverHint": "Déjà dans le Personnel ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien."
+      "driverHint": "Déjà dans l'onglet Équipe ? Créez l'identifiant depuis sa ligne : son travail s'affiche alors comme le sien.",
+      "closedBranch": "Agence fermée"
     },
     "actions": {
-      "roleHint": "Ce que {name} peut faire, et dans quelles agences.",
       "pinHint": "Définissez un nouveau code pour {name}. Cela déverrouille aussi le compte et ferme ses sessions ouvertes. Cette personne choisira son propre code à sa prochaine connexion.",
       "deactivateHint": "{name} ne pourra plus se connecter. Son historique est conservé et le compte peut être réactivé.",
       "reactivateHint": "{name} pourra de nouveau se connecter avec son code actuel.",
@@ -2653,7 +3108,6 @@
     "notify": {
       "success": {
         "added": "Utilisateur ajouté : {name}",
-        "roleChanged": "Rôle mis à jour : {name}",
         "pinReset": "Code réinitialisé : {name}",
         "deactivated": "Utilisateur désactivé : {name}",
         "reactivated": "Utilisateur réactivé : {name}",
@@ -2661,11 +3115,46 @@
         "loginRelinked": "Identifiant changé",
         "loginUnlinked": "Identifiant délié",
         "pinChanged": "Code PIN changé",
-        "loginCreated": "{name} peut maintenant se connecter avec « {username} »"
+        "loginCreated": "{name} peut maintenant se connecter avec « {username} »",
+        "updated": "Utilisateur modifié : {name}"
       },
       "pinResetBody": "Remettez le nouveau code à {name}. Cette personne choisira le sien à la connexion."
     },
-    "showFormer": "Afficher les personnes qui ne se connectent plus"
+    "searchPlaceholder": "Nom ou identifiant…",
+    "noMatch": "Aucun utilisateur ne correspond.",
+    "exportFile": "utilisateurs",
+    "filters": {
+      "branch": "Agence"
+    },
+    "changes": {
+      "none": "Rien n'a changé pour l'instant.",
+      "effect": "S'applique à sa prochaine action.",
+      "name": "{from} s'appellera {to}, aussi sur ses anciens enregistrements.",
+      "role": "{name} passe de {from} à {to}.",
+      "move": "{name} passe de {from} à {to}.",
+      "branches": "{name} aura accès à {to}, au lieu de {from}.",
+      "everyBranch": "toutes les agences",
+      "closedBranch": "une agence fermée",
+      "staffMove": "Dans l'équipe, {name} passe de {from} à {to}.",
+      "accessMove": "Son accès à l'application passe de {from} à {to}."
+    },
+    "alsoMove": {
+      "staff": "Changer aussi son agence dans l'équipe : {branch}",
+      "staffSeveral": "Changer aussi son agence dans l'équipe",
+      "staffPick": "Son agence dans l'équipe",
+      "staffPickHint": "Choisissez une agence, ou décochez pour la laisser comme elle est.",
+      "access": "Changer aussi son accès à l'application : {branches}"
+    },
+    "panel": {
+      "LOCKED": "Trop de codes erronés. Le compte se rouvre seul, ou réinitialisez le PIN.",
+      "PIN_PENDING": "Cette personne choisira son propre code PIN à sa prochaine connexion.",
+      "addedOn": "Ajouté le",
+      "readOnly": {
+        "director": "Seul ROUTIQ peut modifier un compte Direction.",
+        "self": "C'est votre propre compte : demandez à la Direction de le modifier.",
+        "outside": "Ce compte dépasse vos agences ou vos droits."
+      }
+    }
   },
   "branches": {
     "title": "Agences",
@@ -2680,7 +3169,8 @@
       "status": "Statut"
     },
     "status": {
-      "inactive": "Inactive"
+      "inactive": "Inactive",
+      "active": "Active"
     },
     "form": {
       "code": "Code",
@@ -2692,9 +3182,8 @@
       "cancel": "Annuler"
     },
     "actions": {
-      "renameHint": "Nouveau nom pour « {name} ». Le code reste inchangé.",
-      "deactivateHint": "Aucune nouvelle opération ne pourra viser « {name} ». Les enregistrements existants et l'historique sont conservés.",
-      "reactivateHint": "« {name} » pourra de nouveau recevoir des opérations.",
+      "deactivateHint": "Vous ne pourrez plus choisir {name} pour un nouvel enregistrement. Ce qui est déjà enregistré reste.",
+      "reactivateHint": "Vous pourrez de nouveau choisir {name} pour un nouvel enregistrement.",
       "conflictTitle": "Cette agence a changé",
       "conflictBody": "Quelqu'un a modifié cette agence pendant votre saisie. Rechargez la liste et reprenez.",
       "reload": "Recharger"
@@ -2702,13 +3191,19 @@
     "notify": {
       "success": {
         "created": "Agence créée : {name}",
-        "renamed": "Agence renommée : {name}",
         "deactivated": "Agence désactivée : {name}",
-        "reactivated": "Agence réactivée : {name}"
+        "reactivated": "Agence réactivée : {name}",
+        "updated": "Agence modifiée : {name}"
       },
       "info": {
         "switched": "Vous consultez : {branch}"
       }
+    },
+    "searchPlaceholder": "Nom ou code…",
+    "noMatch": "Aucune agence ne correspond.",
+    "exportFile": "agences",
+    "panel": {
+      "inactive": "Aucune nouvelle opération ici. L'historique est conservé."
     }
   },
   "history": {
@@ -2718,8 +3213,6 @@
     "loadFailed": "Impossible de charger l'historique.",
     "retry": "Réessayer",
     "empty": "Aucun historique",
-    "emptyChanges": "Aucune modification de données sur ce dossier. Affichez tout pour voir chaque événement.",
-    "showAll": "Tout afficher",
     "today": "Aujourd'hui",
     "yesterday": "Hier",
     "loadMore": "Charger plus",
@@ -2731,15 +3224,10 @@
     "origin": {
       "OFFLINE_SYNC": "Hors ligne",
       "CSV_IMPORT": "Import",
-      "API": "API",
+      "API": "Par un autre logiciel",
       "AI_AGENT": "IA"
     },
     "diff": {
-      "show": "Voir les changements",
-      "hide": "Masquer les changements",
-      "loading": "Chargement des changements…",
-      "loadFailed": "Impossible de charger les changements.",
-      "empty": "Aucun changement détaillé",
       "yes": "Oui",
       "no": "Non",
       "lines": "{count, plural, one {# ligne} other {# lignes}}, {total}",
@@ -2747,68 +3235,140 @@
       "unavailable": "Non disponible"
     },
     "event": {
-      "warranty-recorded": "Garantie ajoutée",
-      "warranty-corrected": "Garantie corrigée",
-      "warranty-ended": "Garantie arrêtée",
-      "other": "Autre modification",
-      "activity-created": "Activité créée",
-      "activity-closed": "Activité clôturée",
-      "activity-reopened": "Activité rouverte",
-      "activity-sheet_recorded": "Activité saisie",
-      "activity-asset_substituted": "Véhicule remplacé",
-      "movement_leg-recorded": "Étape enregistrée",
-      "meter_reading-recorded": "Relevé enregistré",
-      "meter_reading-corrected": "Relevé corrigé",
-      "asset-registered": "Véhicule enregistré",
-      "asset-commissioned": "Véhicule mis en service",
-      "asset-assigned": "Véhicule affecté à une agence",
-      "person-registered": "Personne enregistrée",
-      "person-login-linked": "Identifiant lié",
-      "person-login-relinked": "Identifiant changé",
-      "person-login-unlinked": "Identifiant délié",
-      "document-added": "Document ajouté",
-      "document-renewed": "Document renouvelé",
-      "financial_entry-posted": "Écriture comptée",
-      "financial_entry-submitted": "Écriture soumise à approbation",
-      "financial_entry-approved": "Écriture approuvée",
-      "financial_entry-rejected": "Écriture rejetée",
-      "financial_entry-reversed": "Écriture annulée",
-      "financial_entry-reversal_posted": "Écriture annulée",
-      "posting_period-locked": "Mois clôturé",
-      "posting_period-reopened": "Mois rouvert",
-      "approval-threshold-updated": "Montant d'approbation modifié",
-      "category-created": "Catégorie créée",
-      "category-relabeled": "Catégorie renommée",
-      "category-deactivated": "Catégorie désactivée",
-      "category-reactivated": "Catégorie réactivée",
-      "module-enabled": "Module activé",
-      "module-disabled": "Module désactivé",
-      "template_preset-materialized": "Modèle métier activé",
-      "template_preset-disabled": "Modèle métier désactivé",
-      "workspace-provisioned": "Entreprise créée",
-      "operational_issue-reported": "Problème signalé",
-      "operational_issue-resolved": "Problème résolu",
-      "operational_issue-dismissed": "Problème classé sans suite",
-      "work_order-created": "Ordre de travail créé",
-      "work_order-submitted": "Ordre de travail soumis",
-      "work_order-approved": "Ordre de travail approuvé",
-      "work_order-rejected": "Ordre de travail rejeté",
-      "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
-      "work_order-completed": "Ordre de travail terminé",
-      "work_order-completion_approved": "Réparation terminée approuvée",
-      "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
-      "work_order-cancelled": "Ordre de travail annulé",
-      "work_order-asset_released": "Actif remis en route",
-      "work_order-opened": "Ordre de travail ouvert",
-      "work_order-closure_submitted": "Clôture déclarée",
-      "work_order-closed": "Ordre de travail clôturé",
-      "work_order-closure_approved": "Clôture approuvée",
-      "asset_availability-opened": "Actif à l'arrêt",
-      "asset_availability-closed": "Actif remis en route",
-      "financial_entry-updated": "Écriture modifiée",
-      "operational_issue-severity_raised": "Marqué « empêche de rouler »",
-      "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée",
-      "note-acknowledged": "Note marquée comme vue"
+      "warranty-recorded": "{who} a ajouté une garantie{has, select, yes { de {what}} other {}}{ends, select, date { jusqu''au {until}} km { jusqu''au {until} ou {km, number} km} other {}}",
+      "warranty-corrected": "{who} a corrigé la garantie{has, select, yes { de {what}} other {}}{ends, select, date { jusqu''au {until}} km { jusqu''au {until} ou {km, number} km} other {}}",
+      "warranty-ended": "{who} a arrêté la garantie{has, select, yes { de {what}} other {}}",
+      "other": "{who} a fait une autre modification",
+      "activity-created": "{who} a créé l'activité",
+      "activity-planned": "{who} a planifié l'activité",
+      "activity-plan_updated": "{who} a modifié l'activité planifiée",
+      "activity-rescheduled": "{who} a changé les dates de l'activité",
+      "activity-assigned": "{who} a changé l'affectation de l'activité",
+      "activity-started": "{who} a démarré l'activité",
+      "activity-closed": "{who} a clôturé l'activité",
+      "activity-reopened": "{who} a rouvert l'activité",
+      "activity-cancelled": "{who} a annulé l'activité",
+      "activity-sheet_recorded": "{who} a saisi l'activité",
+      "activity-asset_substituted": "{who} a remplacé le véhicule de l'activité",
+      "movement_leg-recorded": "{who} a enregistré une étape{has, select, yes { : {what}} other {}}",
+      "meter_reading-recorded": "{who} {readingType, select, HOURS {a relevé {value, number} h} ODOMETER {a relevé {value, number} km} other {a fait un relevé}}",
+      "meter_reading-corrected": "{who} a corrigé un relevé",
+      "asset-registered": "{who} a enregistré le véhicule",
+      "asset-commissioned": "{who} a mis le véhicule en service",
+      "asset-assigned": "{who} a changé l'affectation du véhicule",
+      "asset-details_updated": "{who} a modifié les informations du véhicule",
+      "asset_availability-opened": "{who} a mis le véhicule à l'arrêt",
+      "asset_availability-closed": "{who} a remis le véhicule en route",
+      "person-registered": "{who} a ajouté la personne",
+      "person-updated": "{who} a modifié la fiche de la personne",
+      "person-login-linked": "{who} a donné un identifiant à la personne",
+      "person-login-relinked": "{who} a changé l'identifiant de la personne",
+      "person-login-unlinked": "{who} a retiré l'identifiant de la personne",
+      "member-added": "{who} a ajouté l'utilisateur",
+      "member-role-updated": "{who} a changé le rôle ou les agences",
+      "member-renamed": "{who} a changé le nom de l'utilisateur",
+      "member-deactivated": "{who} a désactivé l'utilisateur",
+      "member-reactivated": "{who} a réactivé l'utilisateur",
+      "member-pin-reset": "{who} a réinitialisé le code PIN",
+      "member-pin-changed": "{who} a changé son propre code PIN",
+      "member-director-appointed": "{who} a nommé cette personne à la direction",
+      "document-added": "{who} a ajouté un document{has, select, yes { : {what}} other {}}",
+      "document-renewed": "{who} a renouvelé un document{has, select, yes { : {what}} other {}}",
+      "financial_entry-submitted": "{who} {direction, select, REVENUE {a envoyé une recette pour approbation{hasAmount, select, yes { : {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a demandé{hasAmount, select, yes { {amount}} other { une dépense}}{has, select, yes { pour {what}} other {}}{paid, select, self {, déjà payés de son argent} person {, déjà payés par {payer}} owed {, à payer à {payer}} other {}}}}",
+      "financial_entry-posted": "{who} {direction, select, REVENUE {a enregistré une recette{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}} other {a enregistré une dépense{hasAmount, select, yes { de {amount}} other {}}{has, select, yes { pour {what}} other {}}{paid, select, self {, payée de son argent} person {, payée par {payer}} desk {, payée par la caisse} owed {, à payer à {payer}} unpaid {, à payer} other {}}}}",
+      "financial_entry-approved": "{who} {direction, select, REVENUE {a approuvé la recette} other {a approuvé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-rejected": "{who} {direction, select, REVENUE {a rejeté la recette} other {a rejeté la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-updated": "{who} {direction, select, REVENUE {a modifié la recette} other {a modifié la dépense}}",
+      "financial_entry-reversed": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-reversal_posted": "{who} {direction, select, REVENUE {a annulé la recette} other {a annulé la dépense}}{hasAmount, select, yes { de {amount}} other {}}",
+      "financial_entry-evidence_attached": "{who} {count, plural, one {a joint un reçu} other {a joint # fichiers}}",
+      "expense_settlement-recorded": "{who} a indiqué qui a payé",
+      "payment-recorded": "{who} {way, select, IN {a reçu {amount}{hasParty, select, yes { de {party}} other {}}} other {a remis {amount}{hasParty, select, yes { à {party}} other {}}}}{rest, select, some {, reste {left}} none {, il ne reste rien} other {}}",
+      "payment-cancelled": "{who} {way, select, IN {a annulé le paiement de {amount}{hasParty, select, yes { reçu de {party}} other {}}} other {a annulé le paiement de {amount}{hasParty, select, yes { à {party}} other {}}}}",
+      "posting_period-locked": "{who} a clôturé le mois",
+      "posting_period-reopened": "{who} a rouvert le mois",
+      "approval-threshold-updated": "{who} a changé un montant d'approbation",
+      "approval-rules-acknowledged": "{who} a lu les règles d'approbation",
+      "category-created": "{who} a créé la catégorie",
+      "category-relabeled": "{who} a renommé la catégorie",
+      "category-deactivated": "{who} a désactivé la catégorie",
+      "category-reactivated": "{who} a réactivé la catégorie",
+      "module-enabled": "{who} a activé le module",
+      "module-disabled": "{who} a désactivé le module",
+      "template_preset-materialized": "{who} a mis en place le modèle métier",
+      "template_preset-enabled": "{who} a activé le modèle métier",
+      "template_preset-disabled": "{who} a désactivé le modèle métier",
+      "workspace-provisioned": "{who} a créé l'entreprise",
+      "company-settings-details-changed": "{who} a changé le nom de l'entreprise",
+      "company-settings-logo-changed": "{who} a changé le logo",
+      "company-settings-logo-removed": "{who} a retiré le logo",
+      "company-settings-summary-schedule-changed": "{who} a changé le résumé du tableau de bord",
+      "company-settings-theme-changed": "{who} a changé le thème",
+      "branch-created": "{who} a créé l'agence",
+      "branch-renamed": "{who} a renommé l'agence",
+      "branch-updated": "{who} a modifié l'agence",
+      "branch-deactivated": "{who} a désactivé l'agence",
+      "branch-reactivated": "{who} a réactivé l'agence",
+      "dashboard-created": "{who} a créé le tableau de bord",
+      "dashboard-changed": "{who} a modifié le tableau de bord",
+      "dashboard-arranged": "{who} a réorganisé son tableau de bord",
+      "dashboard-removed": "{who} a supprimé le tableau de bord",
+      "command-no_change": "{who} a enregistré sans rien changer",
+      "note-added": "{who} a écrit une note",
+      "note-acknowledged": "{who} a vu la note",
+      "operational_issue-reported": "{who} {critical, select, yes {a signalé un problème qui empêche de rouler} other {a signalé un problème}}",
+      "operational_issue-resolved": "{who} a marqué le problème résolu",
+      "operational_issue-dismissed": "{who} a dit qu'il n'y a pas besoin de réparer",
+      "operational_issue-severity_raised": "{who} a indiqué que le problème empêche de rouler",
+      "operational_issue-severity_lowered": "{who} a indiqué que le problème n'empêche plus de rouler",
+      "operational_issue-taken": "{who} a pris le problème en charge",
+      "operational_issue-taken_over": "{who} a pris le relais sur le problème",
+      "operational_issue-let_go": "{who} a laissé le problème",
+      "operational_issue-sent_back": "{who} a renvoyé le problème à l'atelier",
+      "work_order-created": "{who} a planifié la réparation",
+      "work_order-submitted": "{who} a envoyé la réparation pour approbation",
+      "work_order-approved": "{who} a approuvé la réparation",
+      "work_order-rejected": "{who} a rejeté la réparation",
+      "work_order-completion_submitted": "{who} a terminé la réparation et l'a envoyée pour approbation",
+      "work_order-completed": "{who} a terminé la réparation",
+      "work_order-completion_approved": "{who} a approuvé la réparation terminée",
+      "work_order-completion_rejected": "{who} a renvoyé la réparation à l'atelier",
+      "work_order-cancelled": "{who} a annulé la réparation",
+      "work_order-asset_released": "{who} a remis le véhicule en route",
+      "work_order-opened": "{who} a ouvert une réparation",
+      "work_order-closure_submitted": "{who} a déclaré la réparation terminée",
+      "work_order-closed": "{who} a clôturé la réparation",
+      "work_order-closure_approved": "{who} a approuvé la clôture de la réparation",
+      "supplier-registered": "{who} a ajouté le fournisseur",
+      "supplier-updated": "{who} a modifié le fournisseur",
+      "inventory_item-created": "{who} a créé l'article",
+      "inventory_item-updated": "{who} a modifié l'article",
+      "stock_movement-issued": "{who} a sorti {what} du magasin de {store}",
+      "stock_movement-returned": "{who} a rendu {what} au magasin de {store}",
+      "stock_movement-received": "{who} a reçu {what} au magasin de {store}",
+      "stock_movement-receipt_reversed": "{who} a annulé la réception : {what}, magasin de {store}",
+      "stock_movement-adjusted": "{who} a corrigé le stock : {what}, magasin de {store}",
+      "stock_movement-opening_recorded": "{who} a saisi le stock d'ouverture : {what}, magasin de {store}",
+      "stock_movement-transferred_out": "{who} a expédié {what} du magasin de {store}",
+      "stock_movement-transferred_in": "{who} a reçu un transfert : {what}, magasin de {store}",
+      "stock_count-submitted": "{who} a envoyé l'inventaire pour approbation",
+      "stock_count-matched": "{who} a compté : le stock correspond",
+      "stock_count-approved": "{who} a approuvé l'inventaire",
+      "stock_count-rejected": "{who} a rejeté l'inventaire",
+      "purchase_order-submitted": "{who} a envoyé le bon de commande pour approbation",
+      "purchase_order-resubmitted": "{who} a corrigé et renvoyé le bon de commande",
+      "purchase_order-approved": "{who} a approuvé le bon de commande",
+      "purchase_order-self_approved": "{who} a approuvé son propre bon de commande",
+      "purchase_order-rejected": "{who} a rejeté le bon de commande",
+      "purchase_order-cancelled": "{who} a annulé le bon de commande",
+      "purchase_order-received": "{who} a reçu une livraison",
+      "transfer_order-submitted": "{who} a envoyé l'ordre de transfert pour approbation",
+      "transfer_order-approved": "{who} a approuvé l'ordre de transfert",
+      "transfer_order-rejected": "{who} a rejeté l'ordre de transfert",
+      "transfer_order-cancelled": "{who} a annulé l'ordre de transfert",
+      "transfer_order-dispatched": "{who} a expédié le transfert",
+      "transfer_order-arrival_confirmed": "{who} a confirmé l'arrivée du transfert",
+      "transfer_order-discrepancy_settled": "{who} a réglé les unités manquantes"
     },
     "field": {
       "startDate": "début",
@@ -2864,11 +3424,11 @@
       "lifecycleStatus": "statut",
       "commissionedAt": "mise en service",
       "custodianMembershipId": "chauffeur attitré",
-      "membershipId": "membre",
-      "personCode": "code personne",
+      "membershipId": "utilisateur",
+      "personCode": "matricule",
       "displayName": "nom",
       "phone": "téléphone",
-      "defaultRole": "rôle par défaut",
+      "defaultRole": "fonction",
       "role": "rôle",
       "entryNumber": "numéro d'écriture",
       "direction": "sens",
@@ -2881,7 +3441,7 @@
       "postedAt": "comptée le",
       "isLatePosting": "comptée un autre mois",
       "postingPeriodId": "mois",
-      "rejectedReason": "motif de rejet",
+      "rejectedReason": "motif du rejet",
       "lockedAt": "clôturé le",
       "documentTypeCode": "type de document",
       "documentNumber": "numéro de document",
@@ -2916,6 +3476,9 @@
       "estimateStatus": "statut d'estimation",
       "paymentMethod": "moyen de paiement",
       "paymentReference": "référence de paiement",
+      "method": "moyen de paiement",
+      "reference": "référence de paiement",
+      "paidOn": "date du paiement",
       "sourceReference": "référence source",
       "approvalNote": "note d'approbation",
       "reversesEntryId": "écriture annulée",
@@ -2961,14 +3524,34 @@
       "releaseNote": "note de remise en route",
       "resolvedAt": "résolution",
       "resolutionNote": "note de résolution",
-      "resolvedByWorkOrderId": "résolu par l'ordre de travail",
-      "dismissedAt": "classement sans suite",
-      "dismissReason": "motif du classement",
+      "resolvedByWorkOrderId": "résolu par la réparation",
+      "takenByPrincipalId": "s'en occupe",
+      "dismissedAt": "fermeture sans réparation",
+      "dismissReason": "raison de ne pas réparer",
       "defaultSafetyCritical": "empêche de rouler par défaut",
       "postings": "répartition",
       "reasonCode": "motif",
       "artifactIds": "fichiers",
-      "body": "note"
+      "body": "note",
+      "sentBackAt": "renvoyé le",
+      "sentBackReason": "pourquoi il est renvoyé",
+      "sentBackWorkOrderId": "réparation renvoyée",
+      "plannedStartAt": "départ prévu",
+      "plannedAssetId": "véhicule prévu",
+      "plannedDriverPersonId": "chauffeur prévu",
+      "plannedOriginText": "départ de",
+      "plannedDestinationText": "arrivée à",
+      "username": "identifiant",
+      "branchScope": "agences",
+      "supplierKind": "type de fournisseur",
+      "contactName": "personne à contacter",
+      "email": "e-mail",
+      "town": "ville",
+      "address": "adresse",
+      "locationNote": "où le trouver",
+      "quantity": "quantité",
+      "reasonText": "motif",
+      "other": "un autre détail"
     },
     "code": {
       "entryDirection": {
@@ -2990,9 +3573,9 @@
       },
       "module": {
         "CORE": "Socle",
-        "ASSETS": "Parc",
+        "ASSETS": "Véhicules",
         "DOCUMENTS": "Documents",
-        "FINANCE": "Finances",
+        "FINANCE": "Argent",
         "ACTIVITIES": "Activités",
         "MAINTENANCE": "Maintenance",
         "SCHEDULING": "Planification",
@@ -3007,6 +3590,7 @@
         "DOCUMENT_TYPE": "Type de document",
         "ISSUE_TYPE": "Type de problème",
         "PART_CATEGORY": "Catégorie d'article",
+        "SUPPLIER_TYPE": "Type de fournisseur",
         "FUEL_TYPE": "Type de carburant"
       },
       "evidencePolicy": {
@@ -3015,7 +3599,66 @@
       }
     },
     "latest": "Derniers événements",
-    "allHistory": "Tout l'historique"
+    "allHistory": "Tout l'historique",
+    "state": {
+      "REPORTED": "Signalé",
+      "SENT_BACK": "À reprendre",
+      "TAKEN": "Quelqu'un s'en occupe",
+      "WAITS_APPROVAL": "À approuver",
+      "BEING_REPAIRED": "En réparation",
+      "REPAIRED": "Réparé",
+      "BACK_ON_ROAD": "Remis en route",
+      "REFUSED": "Rejeté",
+      "CANCELLED": "Annulé",
+      "DISMISSED": "Pas besoin de réparer",
+      "PLANNED": "Planifié",
+      "UNDER_WAY": "En cours",
+      "CLOSED": "Clôturé"
+    },
+    "offRoad": "À l'arrêt",
+    "waitsApproval": "à approuver",
+    "recordedOn": "enregistré le {date}",
+    "people": {
+      "began": "{began, select, reported {Signalé} planned {Planifié} other {Enregistré}} par {by}{how, select, repaired {, {same, select, yes {qui l'a réparé} other {réparé par {handler}}}} inHand {, {same, select, yes {qui s'en occupe} other {pris en charge par {handler}}}} refused {, rejeté par {handler}} cancelled {, annulé par {handler}} dismissed {, classé par {handler}} other {}}",
+      "handled": "{how, select, repaired {Réparé par {handler}} refused {Rejeté par {handler}} cancelled {Annulé par {handler}} dismissed {Classé par {handler}} other {Pris en charge par {handler}}}",
+      "approvedBy": "Approuvé par {handler}",
+      "by": "par {handler}"
+    },
+    "payer": {
+      "CASH_DESK": "payés par la caisse",
+      "PERSON": "payés par {name}{left, select, some {, à rembourser} none {, remboursés} other {}}",
+      "NOT_PAID": "{left, select, none {payés à {name}} other {à payer à {name}}}",
+      "unpaid": "pas encore payés",
+      "now": {
+        "PERSON": "{settled, select, yes {Remboursé} other {À rembourser}}",
+        "NOT_PAID": "{settled, select, yes {Tout est payé} other {Pas encore payé}}"
+      }
+    },
+    "ofWhichToApprove": "dont {amount} à approuver",
+    "stock": {
+      "pieces": "{quantity, number} × {item}",
+      "measured": "{item} ({quantity, number} {unit})",
+      "item": "un article"
+    },
+    "record": {
+      "work_order": "Ordre de travail {number}",
+      "issue": "Problème {number}",
+      "stock_movement": "Mouvement de stock {number}",
+      "vehicle_warranty": "Garantie",
+      "open": "Ouvrir {name}"
+    },
+    "fieldValue": "{field} :",
+    "changedFrom": "avant : {value}",
+    "emptied": "aucun",
+    "steps": "{count, plural, one {# étape} other {# étapes}}",
+    "started": "commencé le {date}",
+    "earlierSteps": "Voir les étapes précédentes",
+    "filters": {
+      "kind": "Type",
+      "person": "Personne",
+      "dates": "Dates"
+    },
+    "noneMatch": "Rien ne correspond à ces filtres."
   },
   "dateField": {
     "placeholderDate": "jj/mm/aaaa",
@@ -3098,7 +3741,7 @@
       "failed": "Les réparations n'ont pas pu être chargées.",
       "more": "Afficher plus de réparations",
       "notListed": "Elle n'est pas dans la liste",
-      "notListedHint": "Créez d'abord son ordre de travail, puis terminez-la ici"
+      "notListedHint": "Planifiez-la d'abord, puis terminez-la ici"
     },
     "trips": {
       "title": "Que s'est-il passé sur la route ?",
@@ -3266,17 +3909,17 @@
       "submitting": "Enregistrement…"
     },
     "create-work-order": {
-      "label": "Créer un ordre de travail",
-      "submit": "Créer l'ordre de travail",
-      "submitting": "Création…",
-      "short": "Ordre",
+      "label": "Planifier une réparation",
+      "submit": "Planifier la réparation",
+      "submitting": "Enregistrement…",
+      "short": "Réparation",
       "plan": {
         "label": "Planifier la réparation"
       }
     },
     "complete-work-order": {
-      "label": "Terminer les travaux",
-      "submit": "Terminer les travaux",
+      "label": "Terminer la réparation",
+      "submit": "Terminer la réparation",
       "submitting": "Envoi…",
       "short": "Terminer"
     },
@@ -3350,6 +3993,29 @@
       "submit": "Enregistrer",
       "submitting": "Enregistrement…"
     },
+    "update-company-details": {
+      "label": "Modifier le nom",
+      "submit": "Enregistrer le nom",
+      "submitting": "Enregistrement…"
+    },
+    "set-company-logo": {
+      "label": "Ajouter un logo",
+      "submit": "Enregistrer le logo",
+      "submitting": "Envoi du logo…",
+      "replace": {
+        "label": "Remplacer le logo"
+      }
+    },
+    "set-company-theme": {
+      "label": "Choisir le thème",
+      "submit": "Enregistrer le thème",
+      "submitting": "Enregistrement du thème…"
+    },
+    "remove-company-logo": {
+      "label": "Retirer le logo",
+      "submit": "Retirer le logo",
+      "submitting": "Retrait…"
+    },
     "create-category": {
       "label": "Créer une catégorie",
       "submit": "Créer la catégorie",
@@ -3376,8 +4042,8 @@
       "submitting": "Création…"
     },
     "rename-branch": {
-      "label": "Renommer l'agence",
-      "submit": "Renommer l'agence",
+      "label": "Modifier l'agence",
+      "submit": "Enregistrer l'agence",
       "submitting": "Enregistrement…"
     },
     "set-branch-status": {
@@ -3406,8 +4072,8 @@
       }
     },
     "update-member-role": {
-      "label": "Modifier le rôle et les agences",
-      "submit": "Enregistrer le rôle",
+      "label": "Modifier l'utilisateur",
+      "submit": "Enregistrer l'utilisateur",
       "submitting": "Enregistrement…"
     },
     "deactivate-member": {
@@ -3441,11 +4107,11 @@
       "submitting": "Déliaison…"
     },
     "cancel-work-order": {
-      "label": "Annuler l'ordre de travail",
-      "submit": "Annuler l'ordre de travail",
+      "label": "Annuler la réparation",
+      "submit": "Annuler la réparation",
       "submitting": "Annulation…",
-      "short": "Annuler l'ordre",
-      "dismiss": "Garder l'ordre de travail"
+      "short": "Annuler la réparation",
+      "dismiss": "Garder la réparation"
     },
     "release-asset-to-service": {
       "label": "Remettre en route",
@@ -3459,8 +4125,8 @@
       "submitting": "Enregistrement…"
     },
     "approve-work-order": {
-      "label": "Approuver l'ordre de travail",
-      "submit": "Approuver l'ordre de travail",
+      "label": "Approuver la réparation",
+      "submit": "Approuver la réparation",
       "submitting": "Approbation…",
       "short": "Approuver"
     },
@@ -3471,10 +4137,10 @@
       "short": "Approuver"
     },
     "reject-work-order": {
-      "label": "Rejeter l'ordre de travail",
-      "submit": "Rejeter l'ordre de travail",
+      "label": "Rejeter la réparation",
+      "submit": "Rejeter la réparation",
       "submitting": "Rejet…",
-      "dismiss": "Garder l'ordre de travail"
+      "dismiss": "Retour"
     },
     "reject-work-order-completion": {
       "label": "Renvoyer à l'atelier",
@@ -3483,9 +4149,9 @@
       "dismiss": "Retour"
     },
     "dismiss-issue": {
-      "label": "Classer sans suite",
-      "submit": "Classer sans suite",
-      "submitting": "Classement…",
+      "label": "Pas besoin de réparer",
+      "submit": "Pas besoin de réparer",
+      "submitting": "Enregistrement…",
       "dismiss": "Garder le problème ouvert"
     },
     "update-pending-entry": {
@@ -3501,13 +4167,26 @@
       "dismiss": "Plus tard"
     },
     "change-issue-severity": {
-      "label": "Marquer « empêche de rouler »",
-      "submit": "Marquer « empêche de rouler »",
+      "label": "Le véhicule ne doit pas rouler",
+      "submit": "Le véhicule ne doit pas rouler",
       "submitting": "Enregistrement…",
       "lower": {
-        "label": "Retirer « empêche de rouler »",
-        "submit": "Retirer la mention",
-        "dismiss": "Garder la mention"
+        "label": "Ce problème n'empêche pas de rouler",
+        "submit": "Enregistrer",
+        "dismiss": "Ne rien changer"
+      }
+    },
+    "take-issue": {
+      "label": "Je m'en occupe",
+      "submit": "Je m'en occupe",
+      "submitting": "Enregistrement…",
+      "over": {
+        "label": "Prendre le relais",
+        "submit": "Prendre le relais"
+      },
+      "letGo": {
+        "label": "Je ne m'en occupe plus",
+        "submit": "Je ne m'en occupe plus"
       }
     },
     "acknowledge-note": {
@@ -3593,6 +4272,11 @@
     "save-my-dashboard": {
       "label": "Enregistrer le tableau",
       "submit": "Enregistrer le tableau",
+      "submitting": "Enregistrement…"
+    },
+    "arrange-my-dashboard": {
+      "label": "Organiser le tableau de bord",
+      "submit": "Enregistrer",
       "submitting": "Enregistrement…"
     },
     "remove-my-dashboard": {
@@ -3682,6 +4366,44 @@
       "short": "Régler les manquants",
       "submit": "Régler les manquants",
       "submitting": "Enregistrement…"
+    },
+    "report-repair-not-fixed": {
+      "label": "Pas réparé",
+      "submit": "Renvoyer à l'atelier",
+      "submitting": "Envoi…"
+    },
+    "update-person": {
+      "label": "Modifier la personne",
+      "submit": "Enregistrer la personne",
+      "submitting": "Enregistrement…"
+    },
+    "record-payment": {
+      "label": "Enregistrer un paiement",
+      "submit": "Enregistrer le paiement",
+      "submitting": "Enregistrement…",
+      "short": "Paiement",
+      "give": {
+        "label": "Remettre l'argent",
+        "submit": "Argent remis",
+        "short": "Remettre"
+      },
+      "takeBack": {
+        "label": "Récupérer l'argent",
+        "submit": "Argent reçu",
+        "short": "Récupérer"
+      },
+      "pay": {
+        "label": "Payer",
+        "submit": "Payé",
+        "short": "Payer"
+      }
+    },
+    "reverse-payment": {
+      "label": "Annuler le paiement",
+      "submit": "Annuler le paiement",
+      "submitting": "Annulation…",
+      "short": "Annuler le paiement",
+      "dismiss": "Garder le paiement"
     }
   },
   "vehicle": {
@@ -3722,7 +4444,7 @@
         "current": "Actuel : {name}.",
         "currentNone": "Actuellement personne.",
         "hint": "Seuls les utilisateurs dont les agences couvrent ce véhicule peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé.",
-        "empty": "Aucun membre ne peut encore en être le chauffeur attitré."
+        "empty": "Aucun membre ne peut encore être le chauffeur attitré de ce véhicule."
       }
     },
     "page": {
@@ -3807,7 +4529,7 @@
     "status": {
       "grounded": {
         "lead": "{days, plural, =0 {À l'arrêt depuis aujourd'hui} one {À l'arrêt depuis hier} other {À l'arrêt depuis # jours}} — problème signalé : « {report} ».",
-        "noWorkOrder": "Personne n'a encore planifié la réparation : le problème {issue} n'a pas d'ordre de travail.",
+        "noWorkOrder": "Personne n'a encore planifié la réparation ({issue}).",
         "repairRefused": "La réparation a été rejetée ({workOrder}) ; aucune autre n'est encore planifiée.",
         "awaitingAuthorization": "La réparation ({workOrder}) n'est pas encore approuvée : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} l'approuver.",
         "inProgress": "Réparation en cours : {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} la terminer ({workOrder}).",
@@ -3816,10 +4538,11 @@
         "awaitingRelease": "La réparation ({workOrder}) est terminée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
         "awaitingReleaseSignedOff": "La réparation ({workOrder}) est approuvée ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
         "issueClosedAwaitingRelease": "Le problème {issue} a été clos sans réparation ; {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
-        "otherIssueOpen": "La réparation ({workOrder}) est terminée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "otherIssueOpenSignedOff": "La réparation ({workOrder}) est approuvée, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "issueClosedOtherIssueOpen": "Le problème {issue} a été clos sans réparation, mais {count, plural, one {un autre problème l'empêche encore de rouler : « {description} » ({otherIssue}). Il doit être clos avant de le remettre en route.} other {# autres problèmes l'empêchent encore de rouler, dont « {description} » ({otherIssue}). Ils doivent être clos avant de le remettre en route.}}",
-        "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route."
+        "otherIssueOpen": "Réparation ({workOrder}) terminée, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "otherIssueOpenSignedOff": "Réparation ({workOrder}) approuvée, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "issueClosedOtherIssueOpen": "Problème {issue} clos sans réparation, mais {count, plural, one {un autre problème l'arrête : « {description} » ({otherIssue}).} other {# autres problèmes l'arrêtent, dont « {description} » ({otherIssue}).}}",
+        "doNotDrive": "Ne le conduisez pas avant qu'un responsable le remette en route.",
+        "repairDidNotHold": "La réparation ({workOrder}) n'a pas tenu : elle est à reprendre ({issue})."
       },
       "repairedLead": "Réparation terminée — {who} {people, plural, =0 {pouvez} one {doit} other {doivent}} le remettre en route.",
       "repairedFollow": "{workOrder} est {signedOff, select, yes {approuvé} other {terminé}}.",
@@ -3862,9 +4585,9 @@
       "selfReleaseForbidden": "Vous avez déclaré cette réparation terminée : une autre personne remet le véhicule en route.",
       "humanOnly": "Seule une personne peut remettre un véhicule en route.",
       "notGrounded": "Le véhicule n'est pas à l'arrêt.",
-      "noWorkOrderInProgress": "Aucun ordre de travail en cours.",
-      "noOpenWorkOrder": "Aucun ordre de travail ouvert.",
-      "nothingAwaitingAuthorization": "Aucun ordre de travail à approuver.",
+      "noWorkOrderInProgress": "Aucune réparation en cours.",
+      "noOpenWorkOrder": "Aucune réparation en cours.",
+      "nothingAwaitingAuthorization": "Aucune réparation à approuver.",
       "nothingAwaitingSignOff": "Aucune réparation terminée à approuver.",
       "nothingAwaitingReview": "Rien à approuver.",
       "noEntryMissingReceipt": "Aucune écriture sans reçu.",
@@ -3906,31 +4629,34 @@
       },
       "recent": {
         "title": "Récent",
-        "seeAll": "Tout l'historique",
-        "meta": "{name} · {date}"
+        "seeAll": "Tout l'historique"
       }
     },
     "attention": {
       "ISSUE_UNPLANNED": {
-        "title": "Le problème {ref} n'a pas d'ordre de travail",
-        "detail": "{description}"
+        "title": "Réparation à planifier : problème {ref}",
+        "detail": "{description}",
+        "titleSentBack": "Réparation à reprendre : problème {ref}",
+        "detailSentBack": "« {reason} »"
       },
       "ISSUE_OPEN_WHILE_AVAILABLE": {
         "title": "Le problème {ref} est toujours ouvert",
-        "detail": "{description}. Le véhicule est remis en route ; résolvez ou classez le problème."
+        "detail": "{description}. Le véhicule est remis en route : résolvez le problème, ou dites qu'il n'y a pas besoin de réparer.",
+        "titleSentBack": "Réparation à reprendre : problème {ref}",
+        "detailSentBack": "« {reason} »"
       },
       "WORK_ORDER_AWAITING_AUTHORIZATION": {
-        "title": "{ref} : travaux à approuver",
+        "title": "Réparation à approuver · {ref}",
         "detail": "{description}",
         "detailWithCost": "{description} · {expected} prévus"
       },
       "WORK_ORDER_IN_PROGRESS": {
-        "title": "{ref} en cours",
+        "title": "Réparation en cours · {ref}",
         "detail": "{description}",
         "detailSentBack": "Renvoyé à l'atelier : {reason}"
       },
       "WORK_ORDER_AWAITING_SIGN_OFF": {
-        "title": "{ref} : travaux terminés à approuver",
+        "title": "Réparation terminée à approuver · {ref}",
         "detail": "{description}",
         "detailCosts": "{actual} réels contre {expected} prévus",
         "detailActual": "{actual} réels"
@@ -3975,13 +4701,11 @@
       "title": "Maintenance",
       "loading": "Chargement de la maintenance…",
       "loadFailed": "Impossible de charger la maintenance.",
-      "workOrders": "Ordres de travail",
+      "workOrders": "Réparations en cours",
       "newProblems": "Réparations à planifier",
       "done": "Terminé",
-      "doneSummary": "{workOrders, plural, one {# ordre de travail} other {# ordres de travail}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
+      "doneSummary": "{workOrders, plural, one {# réparation} other {# réparations}}, {problems, plural, one {# problème clos} other {# problèmes clos}}",
       "nextStepYours": "La suite vous revient",
-      "notPlanned": "Pas encore planifié",
-      "inWorkOrder": "Dans un ordre de travail",
       "fromProblem": "du problème {ref}",
       "planned": "{amount} prévus",
       "noEstimate": "Sans estimation",
@@ -3993,7 +4717,8 @@
       "openedOn": "Ouvert le {date}",
       "reported": "signalé",
       "safetyCritical": "Empêche de rouler",
-      "empty": "Aucun problème et aucun travail en cours. Signalez un problème dès que quelque chose ne va pas."
+      "empty": "Aucun problème et aucune réparation en cours.",
+      "lastRepair": "Dernière réparation"
     },
     "money": {
       "title": "Argent",
@@ -4019,7 +4744,6 @@
       "monthBar": "{month} : dépenses {expenses}, recettes {revenue}",
       "entries": "Écritures",
       "entriesHint": "Rien n'est modifié : une annulation du même mois se range sous son écriture ; une annulation d'un mois suivant figure dans ce mois-là.",
-      "filterLabel": "Afficher les écritures",
       "filters": {
         "posted": "Comptées",
         "expenses": "Dépenses",
@@ -4122,11 +4846,10 @@
     },
     "history": {
       "title": "Historique",
-      "filterLabel": "Afficher les événements",
       "filters": {
-        "ALL": "Tout",
         "MAINTENANCE": "Maintenance",
         "MONEY": "Argent",
+        "STOCK": "Pièces du stock",
         "TRIPS": "Activités",
         "DOCUMENTS": "Documents",
         "READINGS": "Relevés",
@@ -4136,62 +4859,16 @@
       },
       "loading": "Chargement de l'historique…",
       "loadFailed": "Impossible de charger l'historique.",
-      "empty": "Rien de ce type pour l'instant.",
-      "loadMore": "Charger plus",
-      "open": "Ouvrir",
-      "event": {
-        "warranty-recorded": "Garantie ajoutée",
-        "warranty-corrected": "Garantie corrigée",
-        "warranty-ended": "Garantie arrêtée",
-        "asset-registered": "Véhicule enregistré",
-        "asset-commissioned": "Mis en service",
-        "asset-assigned": "{change, select, branch {Rattaché à l'agence {branch}} custodian {Nouveau chauffeur attitré : {custodian}} cleared {Chauffeur attitré retiré} other {Affectation modifiée}}",
-        "activity-created": "Activité {number} démarrée",
-        "activity-closed": "Activité {number} clôturée",
-        "activity-reopened": "Activité {number} rouverte",
-        "activity-sheet_recorded": "Activité {number} saisie",
-        "activity-asset_substituted": "Véhicule substitué sur l'activité {number}",
-        "movement_leg-recorded": "Étape enregistrée sur l'activité {number}",
-        "meter_reading-recorded": "{readingType, select, HOURS {Horamètre {value, number} h} other {Compteur {value, number} km}}",
-        "meter_reading-corrected": "{readingType, select, HOURS {Horamètre corrigé à {value, number} h} other {Compteur corrigé à {value, number} km}}",
-        "document-added": "Document ajouté : {type}",
-        "document-renewed": "Document renouvelé : {type}",
-        "financial_entry-posted": "Écriture comptée",
-        "financial_entry-submitted": "Écriture saisie et envoyée pour approbation",
-        "financial_entry-approved": "Écriture approuvée",
-        "financial_entry-rejected": "Écriture rejetée",
-        "financial_entry-reversed": "Écriture annulée",
-        "financial_entry-reversal_posted": "Écriture annulée",
-        "financial_entry-evidence_attached": "{count, plural, one {Reçu joint} other {# fichiers joints}}",
-        "operational_issue-reported": "Problème signalé",
-        "operational_issue-resolved": "Problème résolu",
-        "operational_issue-dismissed": "Problème classé sans suite",
-        "work_order-created": "Ordre de travail ouvert",
-        "work_order-submitted": "Ordre de travail envoyé pour approbation",
-        "work_order-approved": "Ordre de travail approuvé",
-        "work_order-rejected": "Ordre de travail rejeté",
-        "work_order-completion_submitted": "Réparation terminée, envoyée pour approbation",
-        "work_order-completed": "Travaux terminés",
-        "work_order-completion_approved": "Réparation terminée approuvée",
-        "work_order-completion_rejected": "Réparation renvoyée à l'atelier",
-        "work_order-cancelled": "Ordre de travail annulé",
-        "work_order-asset_released": "Remis en route",
-        "asset_availability-opened": "À l'arrêt",
-        "asset_availability-closed": "Remis en route",
-        "note-added": "Note ajoutée",
-        "financial_entry-updated": "Écriture modifiée avant examen",
-        "asset-details_updated": "Informations modifiées",
-        "operational_issue-severity_raised": "Problème marqué « empêche de rouler »",
-        "operational_issue-severity_lowered": "Marque « empêche de rouler » retirée d'un problème",
-        "note-acknowledged": "Note marquée comme vue"
-      },
-      "change": "{field} : {before} → {after}"
+      "someMoneyHidden": "Votre rôle ne voit pas toutes les dépenses de ce véhicule.",
+      "empty": "Tout ce qui arrive à ce véhicule sera ici.",
+      "loadMore": "Charger plus"
     },
     "panel": {
       "loading": "Chargement…",
       "notFound": "Indisponible",
       "notFoundHint": "Cet enregistrement n'existe pas, est hors de vos agences ou n'est pas consultable avec votre rôle.",
       "retry": "Réessayer",
+      "moreActions": "Autres actions",
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour à l'activité} document {Retour au document} warranty {Retour à la garantie} note {Retour à la note} other {Retour aux relevés}}",
       "workOrderTitle": "Ordre de travail {ref}",
       "workOrderEyebrow": "Ordre de travail {ref}",
@@ -4207,10 +4884,9 @@
       "noteBy": "Note de {name}",
       "noteAppendOnly": "Une note n'est jamais modifiée. Une correction est une nouvelle note.",
       "fromProblem": "Du problème {ref}",
-      "keepsGrounded": "Cet ordre de travail garde le véhicule à l'arrêt. Une fois terminé, un responsable le remet en route.",
-      "keepsGroundedUntilRelease": "Les travaux sont terminés, mais le véhicule reste à l'arrêt jusqu'à ce qu'un responsable le remette en route.",
-      "keepsGroundedOtherIssueOpen": "Les travaux sont terminés, mais le véhicule reste à l'arrêt : {count, plural, one {un autre problème l'empêche encore de rouler : « {description} ».} other {# autres problèmes l'empêchent encore de rouler, dont « {description} ».}}",
-      "completionSentBack": "Renvoyé à l'atelier : {reason}",
+      "keepsGrounded": "À l'arrêt jusqu'à la fin de la réparation.",
+      "keepsGroundedUntilRelease": "Réparé, mais à l'arrêt : un responsable doit le remettre en route.",
+      "keepsGroundedOtherIssueOpen": "Toujours à l'arrêt : {count, plural, one {« {description} » reste à régler.} other {# autres problèmes restent, dont « {description} ».}}",
       "opened": "Ouvert",
       "atBy": "{date} par {name}",
       "expectedCost": "Coût prévu",
@@ -4232,10 +4908,10 @@
       "reported": "Signalé",
       "photos": "Photos",
       "photoCount": "{count, plural, =0 {Aucune} one {# photo} other {# photos}}",
-      "workOrders": "Ordres de travail",
-      "noneYet": "Aucun pour l'instant",
+      "workOrders": "Réparations",
+      "noneYet": "Aucune pour l'instant",
       "resolution": "Résolution",
-      "safetyCriticalNote": "Un problème qui empêche de rouler met le véhicule à l'arrêt dès sa saisie. Seul un responsable peut le remettre en route.",
+      "safetyCriticalNote": "Le véhicule ne peut pas rouler. Un responsable le remettra en route.",
       "date": "Date",
       "costType": "Type de coût",
       "thisVehicle": "Ce véhicule",
@@ -4267,10 +4943,10 @@
       "waitingOn": {
         "authorization": "Un responsable doit l'approuver.",
         "completion": "L'atelier doit terminer la réparation.",
-        "signOff": "Un responsable doit approuver la réparation terminée et son coût.",
-        "release": "Un responsable doit remettre le véhicule en route.",
+        "signOff": "Un responsable doit approuver la réparation terminée.",
+        "release": "Un responsable doit le remettre en route.",
         "otherSafetyIssue": "En attente de la clôture {count, plural, one {d'un autre problème : « {description} ».} other {de # autres problèmes, dont « {description} ».}}",
-        "planning": "En attente d'un ordre de travail de l'atelier.",
+        "planning": "L'atelier doit planifier la réparation.",
         "entryReview": "À approuver par {approver, select, DIRECTION_APPROVES {la Direction} FINANCE_PEER_APPROVES {un autre membre de la Finance ou la Direction} FINANCE_APPROVES {la Finance} other {un approbateur}}. D'ici là, elle n'est pas comptée.",
         "entryReceipt": "En attente du reçu de {name}.",
         "documentRenewal": "En attente du renouvellement par l'exploitation."
@@ -4278,7 +4954,7 @@
       "photoNumber": "Photo {number}",
       "splitEntryNotEditable": "Cette écriture est répartie sur plusieurs lignes et ne peut pas être modifiée ici. Demandez son rejet, puis saisissez-la à nouveau.",
       "directionNoteEyebrow": "Note de la Direction",
-      "notSeenYet": "Personne ne l'a encore marquée comme vue. Elle reste dans la liste « À faire » du véhicule jusque-là.",
+      "notSeenYet": "Pas encore vue. Elle reste dans « À faire ».",
       "seenBy": "Vu par {name} le {date}",
       "acknowledgeHint": "Indique à la Direction que vous avez lu cette note. Elle quitte la liste « À faire » ; votre nom et l'heure restent sur la note."
     },
@@ -4336,7 +5012,7 @@
         "description": "Contrôlez les travaux terminés et leur coût."
       },
       "cancel-work-order": {
-        "description": "Arrêtez un ordre de travail devenu inutile."
+        "description": "Arrêtez une réparation devenue inutile."
       },
       "release": {
         "description": "Dit que le véhicule peut de nouveau rouler."
@@ -4386,8 +5062,7 @@
       "issue-stock": {
         "description": "Des articles du magasin vont sur ce véhicule."
       }
-    },
-    "moreFilters": "Plus"
+    }
   },
   "approvalRules": {
     "notice": {
@@ -4411,6 +5086,69 @@
   "settings": {
     "title": "Paramètres de l'entreprise",
     "retry": "Réessayer",
+    "loading": "Chargement des paramètres",
+    "loadFailed": "Les paramètres n'ont pas pu être chargés.",
+    "tabs": {
+      "label": "Rubriques des paramètres",
+      "company": "Entreprise",
+      "categories": "Catégories"
+    },
+    "company": {
+      "details": "Détails",
+      "name": "Nom",
+      "code": "Code de l'entreprise",
+      "currency": "Devise",
+      "timezone": "Fuseau horaire",
+      "fixed": "ROUTIQ fixe le code, la devise et le fuseau horaire.",
+      "nameHelp": "Visible par tous les membres.",
+      "conflictTitle": "Les paramètres ont changé",
+      "conflictBody": "Quelqu'un d'autre vient de les modifier. Actualisez, puis reprenez."
+    },
+    "logo": {
+      "title": "Logo",
+      "none": "Aucun logo. L'application affiche celui de ROUTIQ.",
+      "where": "Affiché en haut du menu de chaque membre.",
+      "file": "Fichier",
+      "choose": "Choisir un fichier",
+      "change": "Choisir un autre fichier",
+      "formats": "PNG, JPEG ou WebP, 2 Mo au plus. Un fond transparent convient le mieux.",
+      "preview": "Aperçu du logo choisi",
+      "removeHint": "L'application affichera de nouveau le logo ROUTIQ."
+    },
+    "theme": {
+      "title": "Thème",
+      "hint": "Les couleurs de l'application, pour tous les membres. Chacun garde son choix clair ou sombre.",
+      "trying": "Aperçu sur votre écran seulement, tant que vous n'enregistrez pas.",
+      "conflict": "Quelqu'un d'autre vient de modifier les paramètres de l'entreprise. Enregistrez de nouveau pour garder ce thème.",
+      "names": {
+        "ROUTIQ": "ROUTIQ",
+        "OCEAN": "Océan",
+        "FOREST": "Forêt",
+        "PLUM": "Prune"
+      }
+    },
+    "categories": {
+      "loading": "Chargement des catégories",
+      "loadFailed": "Les catégories n'ont pas pu être chargées.",
+      "search": "Nom de la catégorie",
+      "noMatch": "Aucune catégorie ne correspond.",
+      "exportName": "categories",
+      "name": "Nom",
+      "kind": "Liste",
+      "layer": "Axe de rentabilité",
+      "status": "Statut",
+      "active": "Active",
+      "inactive": "Inactive",
+      "createDescription": "Proposée dans les formulaires dès l'enregistrement.",
+      "renameDescription": "Les enregistrements existants affichent aussi le nouveau nom.",
+      "deactivateHint": "Les formulaires ne proposent plus « {name} ». Les enregistrements qui l'utilisent la gardent.",
+      "reactivateHint": "Les formulaires proposent de nouveau « {name} ».",
+      "labelFr": "Nom en français",
+      "labelEn": "Nom en anglais",
+      "labelEnHelp": "Laissez vide pour garder le nom français.",
+      "layerHelp": "Où le montant compte dans le résultat du véhicule.",
+      "nameTaken": "Cette liste a déjà une catégorie de ce nom."
+    },
     "approvals": {
       "title": "Approbations",
       "loading": "Chargement des règles d'approbation",
@@ -4421,14 +5159,14 @@
       "kind": {
         "record-expense": "Dépenses",
         "record-revenue": "Recettes",
-        "create-work-order": "Ordres de travail",
+        "create-work-order": "Réparations",
         "decision": "Décisions"
       },
       "roleKind": "{role} : {kind}",
       "override": "{kind}, {scope} : {role} {bounded, select, yes {jusqu'à {amount}} other {quel que soit le montant}}",
       "form": {
         "description": "S'applique à toutes les agences, dès la prochaine saisie.",
-        "descriptionWorkOrders": "S'applique à toutes les agences, dès le prochain ordre de travail.",
+        "descriptionWorkOrders": "S'applique à toutes les agences, dès la prochaine réparation.",
         "recording": "Comptée tout de suite jusqu'à",
         "recordingHint": "Les saisies jusqu'à ce montant comptent tout de suite, sans approbation.",
         "ceiling": "La Finance approuve jusqu'à",
@@ -4440,11 +5178,11 @@
         "whoIsTold": "Les membres {roles} verront les nouvelles règles sur leur prochain écran.",
         "conflictTitle": "Les montants ont changé pendant votre modification",
         "conflictBody": "Quelqu'un d'autre a enregistré de nouveaux montants. Actualisez pour les voir, puis refaites votre modification.",
-        "workOrder": "Ordres de travail sans approbation jusqu'à",
+        "workOrder": "Réparations sans approbation jusqu'à",
         "workOrderHint": "Au-delà, un Administrateur ou la Direction approuve."
       },
       "ruleMoney": "Dépenses et recettes",
-      "ruleWorkOrders": "Ordres de travail",
+      "ruleWorkOrders": "Réparations",
       "ruleOrders": "Bons de commande",
       "ordersRule": "Quel que soit le montant, un Administrateur ou la Direction approuve. Seule la Direction peut approuver son propre bon.",
       "workOrder": {
@@ -4453,11 +5191,11 @@
       },
       "exceptions": "Exceptions",
       "exception": {
-        "own": "Personne n'approuve sa propre saisie ni son propre ordre de travail.",
-        "ownWorkOrder": "Personne n'approuve son propre ordre de travail.",
+        "own": "Personne n'approuve sa propre saisie ni sa propre réparation.",
+        "ownWorkOrder": "Personne n'approuve sa propre réparation.",
         "free": "{role} : comptée tout de suite, quel que soit le montant",
-        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour un ordre de travail",
-        "freeWorkOrders": "{role} : ses ordres de travail n'attendent jamais",
+        "freeWithWorkOrders": "{role} : n'attend jamais, ni pour une saisie ni pour une réparation",
+        "freeWorkOrders": "{role} : ses réparations n'attendent jamais",
         "peer": "{role} : un autre membre de la Finance ou la Direction approuve",
         "steps": "{role} : {steps}",
         "stepsOf": "{role}, {kind} : {steps}"
@@ -4465,7 +5203,15 @@
     },
     "notify": {
       "success": {
-        "thresholdsSaved": "Montants d'approbation enregistrés"
+        "thresholdsSaved": "Montants d'approbation enregistrés",
+        "companyUpdated": "Nom de l'entreprise enregistré",
+        "logoSaved": "Logo enregistré",
+        "themeSaved": "Thème enregistré",
+        "logoRemoved": "Logo retiré",
+        "categoryCreated": "{name} ajoutée",
+        "categoryRenamed": "Catégorie renommée",
+        "categoryDeactivated": "{name} désactivée",
+        "categoryReactivated": "{name} réactivée"
       }
     }
   },
@@ -4524,8 +5270,8 @@
           "action": "Renouveler"
         },
         "WORK_ORDERS_TO_APPROVE": {
-          "titleOne": "Ordre de travail à approuver : {asset}",
-          "title": "{count, plural, one {# ordre de travail} other {# ordres de travail}} à approuver",
+          "titleOne": "Réparation à approuver : {asset}",
+          "title": "{count, plural, one {# réparation} other {# réparations}} à approuver",
           "detailOne": "{description} · {amount} · attend depuis le {since}",
           "detail": "{amount} · le plus ancien attend depuis le {since}"
         },
@@ -4588,6 +5334,13 @@
           "detail": "Le plus ancien compté le {since}",
           "action": "Régler les manquants"
         },
+        "COUNTS_TO_REDO": {
+          "titleOne": "Article à recompter : {item}",
+          "title": "{count, plural, one {# article} other {# articles}} à recompter",
+          "detailOne": "Le stock a bougé depuis le comptage du {since}",
+          "detail": "Le stock a bougé depuis ces comptages, le plus ancien du {since}",
+          "action": "Rejeter et recompter"
+        },
         "ORDERS_TO_CORRECT": {
           "titleOne": "Bon de commande rejeté : {supplier}",
           "title": "{count, plural, one {# bon de commande rejeté} other {# bons de commande rejetés}} à corriger",
@@ -4627,12 +5380,35 @@
           "title": "{asset} dépense {percent} de plus en carburant par km que la flotte",
           "detail": "{amount} par km · les autres autour de {median}",
           "action": "Vérifier le carburant"
+        },
+        "MONEY_TO_GIVE": {
+          "titleOne": "{named, select, yes {Remettre {amount} à {name}} other {Remettre {amount}}}",
+          "title": "{count, plural, one {# autre somme à remettre} other {# autres sommes à remettre}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Remettre"
+        },
+        "MONEY_TO_TAKE_BACK": {
+          "titleOne": "{named, select, yes {Récupérer {amount} auprès de {name}} other {Récupérer {amount}}}",
+          "title": "{count, plural, one {# autre somme à récupérer} other {# autres sommes à récupérer}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Récupérer"
+        },
+        "MONEY_TO_PAY": {
+          "titleOne": "{named, select, yes {Payer {amount} à {name}} other {Payer {amount}, nom à préciser}}",
+          "title": "{count, plural, one {# autre facture à payer} other {# autres factures à payer}}",
+          "detailOne": "Attend depuis le {since}",
+          "detail": "{amount} · la plus ancienne attend depuis le {since}",
+          "action": "Payer"
         }
       },
       "oneToApprove": "{what} à approuver",
       "toApprove": "{count, plural, one {# dépense à approuver} other {# dépenses à approuver}}",
       "oneDetail": "{amount} · attend depuis le {since}",
       "oneDetailPaidTo": "{amount} · {paidTo} · attend depuis le {since}",
+      "oneDetailDated": "{amount} · datée du {dated} · saisie le {since}",
+      "oneDetailPaidToDated": "{amount} · {paidTo} · datée du {dated} · saisie le {since}",
       "toApproveDetail": "{amount} · la plus ancienne attend depuis le {since}",
       "waitsFor": "Attend {who}",
       "waitsForNobody": "Personne ne peut encore l’approuver",
@@ -4652,7 +5428,8 @@
         "km": "Km",
         "revenue": "Recettes",
         "expenses": "Dépenses",
-        "profit": "Bénéfice"
+        "profit": "Bénéfice",
+        "tripsWithoutKm": "Activités sans km"
       },
       "tripsCount": "{count, plural, one {# activité} other {# activités}}",
       "tripsWithoutKm": "{count, plural, one {# activité sans km} other {# activités sans km}}",
@@ -4673,9 +5450,9 @@
       }
     },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des véhicules par agence",
-        "costs": "Coûts des véhicules par agence"
+      "measure": {
+        "profit": "Bénéfice des véhicules",
+        "costs": "Coûts des véhicules"
       },
       "empty": "Aucune agence n’a de véhicule sur cette période.",
       "companyCostsNote": "Les frais généraux ({amount}) ne sont pas répartis par agence.",
@@ -4770,7 +5547,6 @@
     },
     "seeAll": "Tout voir",
     "result": {
-      "title": "Résultat",
       "noEntries": "Rien de compté sur cette période.",
       "profitParts": "Recettes {revenue} − Dépenses {expenses}",
       "costParts": "Véhicules {vehicles} + Frais généraux {company}",
@@ -4784,6 +5560,13 @@
       "waitingBoth": "À approuver sur cette période, pas encore compté : {revenue} de recettes et {expenses} de dépenses."
     },
     "spending": {
+      "total": "Total",
+      "comparedWith": "par rapport à {period}",
+      "more": "{amount} de plus",
+      "less": "{amount} de moins",
+      "same": "Comme avant",
+      "new": "Rien avant",
+      "underOne": "moins de 1 %",
       "title": "Où est allé l’argent",
       "empty": "Aucune dépense comptée sur cette période.",
       "notInvoiced": "Reçu au magasin sans facture pour l'instant : {amount}. Pas compté dans les dépenses."
@@ -4796,7 +5579,6 @@
       "partsFromStore": "Avec {amount} de pièces du magasin. L'entreprise les compte quand le magasin les achète."
     },
     "months": {
-      "title": "12 derniers mois complets",
       "empty": "Aucun mois terminé avec des écritures."
     },
     "latest": {
@@ -4807,16 +5589,130 @@
       "trips": "Mes activités",
       "tripsFailed": "Impossible de charger vos activités. Réessayez.",
       "noTrips": "Aucune activité pour l’instant.",
+      "problems": "Mes problèmes signalés",
+      "noProblems": "Aucun problème signalé récemment.",
+      "problemsFailed": "Impossible de charger vos problèmes signalés. Réessayez.",
+      "problem": {
+        "reported": "Personne ne s'en occupe encore",
+        "authorization": "Réparation prévue, attend un accord",
+        "signOff": "Réparation terminée, en vérification",
+        "sentBack": "Pas encore bien réparé, à reprendre",
+        "stillOffRoad": "Réparé, pas encore remis en route",
+        "repairedBy": "Réparé par {name}, {ago}",
+        "repaired": "Réparé, {ago}",
+        "dismissed": "Pas réparé : {reason}"
+      },
       "missingReceipts": "Mes reçus manquants",
       "noMissingReceipts": "Tous vos reçus sont là.",
       "entries": "Mes écritures",
       "otherEntries": "Mes autres écritures",
-      "noEntries": "Vous n’avez encore rien enregistré.",
-      "refused": "Mes écritures rejetées"
+      "noEntries": "Vous n’avez encore enregistré aucune dépense ni recette.",
+      "refused": "Mes écritures rejetées",
+      "refusedLate": "{count, plural, one {# de vos écritures a été rejetée.} other {# de vos écritures ont été rejetées.}}",
+      "seeRefused": "Voir",
+      "noneRefused": "Plus aucune écriture rejetée."
     },
     "saved": {
       "title": "Mes tableaux de bord",
       "empty": "Aucun tableau de bord enregistré."
+    },
+    "board": {
+      "customize": "Personnaliser",
+      "customizeHint": "Cochez les cartes que vous voulez voir.",
+      "done": "Terminé",
+      "standard": "Revenir au tableau standard",
+      "undo": "Revenir en arrière",
+      "empty": "Aucune carte ici. Touchez « Personnaliser » pour en ajouter.",
+      "grip": "Déplacer ou retirer : {name}",
+      "up": "Monter",
+      "down": "Descendre",
+      "otherColumn": "Mettre dans l’autre colonne",
+      "remove": "Retirer du tableau",
+      "dropHere": "Déposez une carte ici.",
+      "loadFailed": {
+        "title": "Impossible de charger votre disposition.",
+        "body": "Voici le tableau standard. Votre disposition n’est pas perdue.",
+        "lastKnown": "Voici la dernière disposition connue sur cet appareil. Vous pourrez la changer une fois la vôtre chargée."
+      },
+      "notSaved": {
+        "title": "Votre disposition n’est pas enregistrée.",
+        "body": "Elle reste sur cet écran. Vérifiez la connexion, puis réessayez."
+      },
+      "conflict": {
+        "title": "Votre tableau a changé sur un autre appareil.",
+        "body": "Choisissez la disposition à garder.",
+        "keepMine": "Garder celle-ci",
+        "takeOther": "Prendre l’autre"
+      },
+      "dnd": {
+        "instructions": "Appuyez sur Espace pour prendre la carte, sur les flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "instructionsWide": "Appuyez sur Espace pour prendre la carte, sur les quatre flèches pour la déplacer, puis sur Espace pour la poser. Échap annule. Entrée ouvre les autres choix.",
+        "picked": "Carte prise : {name}.",
+        "cancelled": "Déplacement annulé : {name}.",
+        "place": "{name} : place {position} sur {count}.",
+        "placeLeft": "{name} : colonne de gauche, place {position} sur {count}.",
+        "placeRight": "{name} : colonne de droite, place {position} sur {count}."
+      }
+    },
+    "cards": {
+      "result": {
+        "title": "Résultat",
+        "description": "Ce que l’entreprise a gagné ou perdu."
+      },
+      "todo": {
+        "title": "À faire",
+        "description": "Ce qui attend, le plus urgent d’abord."
+      },
+      "spending": {
+        "title": "Où est allé l’argent",
+        "description": "Les dépenses par catégorie."
+      },
+      "trucks": {
+        "title": "Véhicules",
+        "description": "Ce que chaque véhicule rapporte ou coûte."
+      },
+      "months": {
+        "title": "Mois par mois",
+        "description": "Chaque mois terminé. Touchez-en un pour le détail."
+      },
+      "latest": {
+        "title": "Dernières dépenses",
+        "description": "Les dépenses les plus récentes."
+      },
+      "why": {
+        "title": "Pourquoi le résultat a changé",
+        "description": "Ce qui a changé depuis la période d’avant, si elle est connue."
+      },
+      "branches": {
+        "title": "Agences",
+        "description": "Le résultat des véhicules de chaque agence."
+      },
+      "comingUp": {
+        "title": "14 prochains jours",
+        "description": "Les documents à renouveler et le travail prévu."
+      },
+      "fleet": {
+        "title": "Parc",
+        "description": "Véhicules prêts, km parcourus et coût par km."
+      }
+    },
+    "why": {
+      "nothingBefore": "Rien à comparer avant cette période.",
+      "same": "Rien n’a changé.",
+      "earnedMore": "Plus de recettes",
+      "earnedLess": "Moins de recettes",
+      "spentMore": "Plus de dépenses",
+      "spentLess": "Moins de dépenses"
+    },
+    "fleet": {
+      "title": "Parc",
+      "loadFailed": "Impossible de charger le parc. Réessayez.",
+      "canDrive": "Peuvent rouler",
+      "of": "{count} sur {total}",
+      "distance": "Distance parcourue",
+      "km": "{km} km",
+      "costPerKm": "Coût par km",
+      "notKnown": "Pas encore connu"
     },
     "profitPage": {
       "profit": "Bénéfice",
@@ -4863,25 +5759,36 @@
   },
   "suppliers": {
     "title": "Fournisseurs",
-    "searchPlaceholder": "Rechercher un nom",
-    "showInactive": "Afficher les fournisseurs inactifs",
+    "searchPlaceholder": "Nom, type ou ville",
+    "exportName": "fournisseurs",
     "loading": "Chargement des fournisseurs…",
     "loadFailed": "Impossible de charger vos fournisseurs. Veuillez réessayer.",
     "retry": "Réessayer",
     "empty": "Aucun fournisseur pour l'instant. Ajoutez les garages, stations-service et vendeurs de pièces que vous payez.",
     "active": "Actif",
     "inactive": "Inactif",
-    "kinds": {
-      "GARAGE": "Garage",
-      "FUEL_STATION": "Station-service",
-      "PARTS_SELLER": "Vendeur de pièces",
-      "OTHER": "Autre"
-    },
     "fields": {
       "displayName": "Nom",
       "kind": "Type",
+      "contactName": "Personne à contacter",
       "phone": "Téléphone",
+      "email": "E-mail",
+      "town": "Ville",
+      "address": "Adresse",
+      "locationNote": "Où le trouver",
       "active": "Statut"
+    },
+    "type": {
+      "placeholder": "Chercher ou ajouter un type",
+      "open": "Voir les types",
+      "loading": "Chargement des types…",
+      "loadFailed": "Impossible de charger les types. Réessayez.",
+      "create": "Ajouter « {name} »"
+    },
+    "panel": {
+      "call": "Appeler",
+      "write": "Écrire",
+      "noContact": "Aucun contact renseigné."
     },
     "actions": {
       "deactivate": "Désactiver",
@@ -4889,7 +5796,8 @@
     },
     "form": {
       "editDescription": "Les écritures déjà enregistrées gardent le nom avec lequel elles l'ont été.",
-      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique."
+      "activeHelp": "Un fournisseur inactif quitte les listes de choix et garde son historique.",
+      "locationNoteExample": "Derrière la station Total"
     },
     "picker": {
       "placeholder": "Choisir un fournisseur",
@@ -4925,11 +5833,12 @@
     },
     "plan": {
       "other": "{who} {count, plural, one {planifie} other {planifient}} la réparation et {count, plural, one {dit} other {disent}} combien elle va coûter.",
-      "you": "Préparez maintenant la réparation : créez l'ordre de travail et dites combien elle va coûter.",
+      "you": "Planifiez maintenant la réparation et dites combien elle va coûter.",
       "nobody": "Personne dans l'entreprise ne peut encore planifier la réparation."
     },
     "repair": {
       "other": "{who} {count, plural, one {s'occupe} other {s'occupent}} ensuite de la réparation.",
+      "taken": "{who} s'occupe de la réparation.",
       "then": "Ensuite, {who} {count, plural, one {s'occupe} other {s'occupent}} de la réparation.",
       "you": "Vous pouvez faire la réparation.",
       "nobody": "Personne dans l'entreprise ne peut encore s'occuper de la réparation.",

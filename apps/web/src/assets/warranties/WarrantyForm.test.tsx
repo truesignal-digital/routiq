@@ -6,6 +6,7 @@ import type { AssetWarrantyRead } from "@routiq/contracts";
 import { FormDialog } from "@/components/command-form.js";
 import { sessionStore } from "../../auth/store.js";
 import { describeCommandForm } from "../../test/form-harness.js";
+import { supplierRow } from "../../test/supplier.js";
 import { WarrantyForm } from "./WarrantyForm.js";
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
@@ -35,9 +36,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async () =>
       Response.json({
-        items: [
-          { id: SUPPLIER_ID, displayName: "Concession Akwa", kind: "GARAGE", phone: null, active: true, rowVersion: 1 },
-        ],
+        items: [supplierRow({ id: SUPPLIER_ID, displayName: "Concession Akwa" })],
         nextCursor: null,
       }),
     ),

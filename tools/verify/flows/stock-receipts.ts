@@ -1,11 +1,10 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openItem } from "../stock-items.js";
 
 /**
  * Receive parts into the store and cancel the receipt (#757). Precondition:
- * Stock on for transports-ngwa (`entitlement --enable-module INVENTORY`,
- * features/settings.md) and a part named "Filtre à huile", created with
- * `create-inventory-item` through `pnpm verify api`. As the Administrateur
- * (or Direction): pick "Filtre à huile" with "fil", Receive from it, 10
+ * the seeded store. As the Administrateur
+ * (or Direction): find "Oil filter" with "oil", Receive from it, 10
  * at 5 000 with a supplier from the list (created there when missing) and a warranty end date; the receipt is in the
  * item's history and its invoice is a posted 50 000 expense in Money
  * (`GET /v1/stock/movements/:id`, `GET /v1/finance/entries/:id`). Then Cancel
@@ -20,23 +19,18 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
   await quiet();
-  // Stock opens on Overview for the roles that see its value; the picker is on Items.
+  // Stock opens on Overview for the roles that see its value; the search is on Items.
   await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
   await quiet();
 
-  const picker = page.getByLabel(t("Trouver ou ajouter un article", "Find or add an item"));
-  await picker.click();
-  await picker.pressSequentially("fil", { delay: 120 });
-  const oilFilter = page.getByRole("option", { name: /Filtre à huile/ }).first();
-  await oilFilter.waitFor();
-  await oilFilter.click();
-  const picked = page.getByRole("dialog", { name: "Filtre à huile", exact: true });
+  await openItem(page, t, "oil", "Oil filter");
+  const picked = page.getByRole("dialog", { name: "Oil filter", exact: true });
   const history = picked.locator("[data-slot='item-history']");
   const rows = history.locator("li");
   await history.waitFor();
   await quiet();
   await shot("part-picked", {
-    caption: "“fil” finds Filtre à huile; it opens beside the list with what a person can do and its history",
+    caption: "“oil” finds Oil filter; it opens beside the list with what a person can do and its history",
     highlight: picked,
   });
 
@@ -44,7 +38,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   const form = page.getByRole("dialog", { name: t("Recevoir des articles", "Receive items") });
   await form.waitFor();
   const part = form.getByLabel(t("Article", "Item"), { exact: false }).first();
-  if ((await part.inputValue()) !== "Filtre à huile") throw new Error(`the form opened with item "${await part.inputValue()}"`);
+  if ((await part.inputValue()) !== "Oil filter") throw new Error(`the form opened with item "${await part.inputValue()}"`);
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("10");
   await form.getByLabel(t("Prix unitaire", "Unit price"), { exact: true }).fill("5000");
   // With every branch in view the form asks which store the parts went into.
@@ -76,7 +70,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   const total = form.locator("[data-slot='receipt-total']");
   await total.getByText(/50\s?000/).waitFor();
   await shot("receive-form", {
-    caption: "Receive items opens on Filtre à huile: 10 at 5 000 makes 50 000, into Douala's store, from Auto Pièces Akwa",
+    caption: "Receive items opens on Oil filter: 10 at 5 000 makes 50 000, into Douala's store, from Auto Pièces Akwa",
     highlight: total,
   });
 
@@ -96,11 +90,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
     highlight: row,
   });
 
-  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("filtre a huile")}`);
+  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("oil filter")}`);
   const item = ((items.body as { items?: Array<{ id: string; name: string }> }).items ?? []).find(
-    (candidate) => candidate.name === "Filtre à huile",
+    (candidate) => candidate.name === "Oil filter",
   );
-  if (item === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Filtre à huile`);
+  if (item === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Oil filter`);
   const before = await apiGet(`/v1/inventory-items/${item.id}/movements`);
   type Movement = { id: string; kind: string; quantity: number; valueMinor: number; supplierId: string | null; supplierName: string | null; warrantyEndDate: string | null; reversedByMovementId: string | null; reversesMovementId: string | null };
   const receipt = ((before.body as { items?: Movement[] }).items ?? []).find(

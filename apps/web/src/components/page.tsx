@@ -27,7 +27,7 @@ export function PageHeader({
     <header className={cn("flex flex-col", className)}>
       {/* On a phone the actions sit under the title; they wrap rather than
           push the page wider than the screen (#183). */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:min-h-11 sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
         <h1 className={cn("min-w-0 text-2xl font-semibold break-words", titleClassName)}>{title}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

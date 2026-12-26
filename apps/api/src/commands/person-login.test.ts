@@ -131,6 +131,60 @@ describe("link-person-login.v1 and unlink-person-login.v1 (#569)", () => {
     expect(await loginOf()).toMatchObject({ loginPrincipalId: login.principalId, rowVersion: 2 });
   });
 
+  it("filters the people list by who has a login", async () => {
+    const without = await person("Sans Connexion");
+    const withLogin = await person("Avec Connexion");
+    const login = await driverLogin();
+    await api.ok(admin.token, "link-person-login", { personId: withLogin, principalId: login.principalId }, { expectedVersion: 1 });
+    const ids = async (hasLogin: boolean) => {
+      const response = await api.get(admin.token, `/v1/persons?hasLogin=${hasLogin}`);
+      expect(response.status).toBe(200);
+      return (response.body as { items: Array<{ id: string }> }).items.map((item) => item.id);
+    };
+
+    expect(await ids(true)).toContain(withLogin);
+    expect(await ids(true)).not.toContain(without);
+    expect(await ids(false)).toContain(without);
+    expect(await ids(false)).not.toContain(withLogin);
+  });
+
+  it("names the login only to an administrator who reaches it", async () => {
+    const personId = await person("Clarisse Ewane");
+    const login = await driverLogin();
+    await api.ok(admin.token, "link-person-login", { personId, principalId: login.principalId }, { expectedVersion: 1 });
+    const finance = await seedActor(ctx.db, { workspaceId, role: "FINANCE" });
+    const loginFor = async (actor: Actor) => {
+      const response = await api.get(actor.token, "/v1/persons");
+      expect(response.status).toBe(200);
+      const { items } = response.body as { items: Array<{ id: string; login?: unknown }> };
+      return items.find((item) => item.id === personId);
+    };
+
+    const members = (await api.get(director.token, "/v1/members?limit=100")).body as {
+      items: Array<{ principalId: string; displayName: string; username: string | null; rowVersion: number; branchScope: unknown }>;
+    };
+    const member = members.items.find((item) => item.principalId === login.principalId)!;
+    const named = {
+      displayName: member.displayName,
+      username: member.username,
+      role: "DRIVER",
+      branchScope: member.branchScope,
+      active: true,
+      rowVersion: member.rowVersion,
+    };
+    expect((await loginFor(admin))?.login).toEqual(named);
+    expect(await loginFor(finance)).toMatchObject({ loginPrincipalId: login.principalId });
+    expect(await loginFor(finance)).not.toHaveProperty("login");
+
+    // The login now works in every branch: beyond an administrator of Douala alone.
+    await ctx.db
+      .update(memberships)
+      .set({ allBranches: true, branchIds: [] })
+      .where(eq(memberships.id, login.membershipId));
+    expect(await loginFor(admin)).toMatchObject({ loginPrincipalId: login.principalId, login: null });
+    expect((await loginFor(director))?.login).toEqual({ ...named, branchScope: "ALL" });
+  });
+
   it("asks for the person's version, and refuses a stale one", async () => {
     const personId = await person("Jean Mbarga");
     const login = await driverLogin();

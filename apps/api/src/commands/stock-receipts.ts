@@ -3,6 +3,7 @@ import {
   receiveStockPayload,
   receiveStockPayloadV2,
   reverseStockReceiptPayload,
+  type CommandEnvelope,
   type CommandWarningCode,
   type ReceiveStockPayload,
   type ReceiveStockPayloadV2,
@@ -16,6 +17,7 @@ import {
 } from "@routiq/domain";
 import { and, eq } from "drizzle-orm";
 import {
+  branches,
   financialEntries,
   inventoryItems,
   purchaseReceiptLines,
@@ -25,6 +27,7 @@ import {
   stockMovements,
 } from "../db/schema.js";
 import { isModuleEnabled } from "../modules/registry.js";
+import { writeAllocationEntry } from "./allocation-entry.js";
 import { evaluateApproval } from "./approvals.js";
 import { branchIdsByCode, resolveTargetBranch } from "./branch-authorization.js";
 import {
@@ -44,6 +47,9 @@ import { requireActiveSupplier } from "./suppliers.js";
 
 /** The expense category of every receipt's invoice (docs/specs/stock.md). */
 export const STOCK_PURCHASE_CATEGORY = "STOCK_PURCHASE";
+
+/** Where a change of the store's value that no money paid for lands: a count's difference, a value correction. */
+export const STOCK_ADJUSTMENT_CATEGORY = "STOCK_ADJUSTMENT";
 
 /**
  * Runs the store's arithmetic (`@routiq/domain` stock-valuation). Its
@@ -160,6 +166,100 @@ export function movementState(row: MovementRow): Record<string, unknown> {
   };
 }
 
+interface ValueCorrectionRequest {
+  itemId: string;
+  locationId: string;
+  economicDate: string;
+  /** What the store's arithmetic asks to post beside a movement; 0 posts nothing. */
+  correctionMinor: bigint;
+}
+
+export interface PostedValueCorrection extends ValueCorrectionRequest {
+  entryId: string;
+}
+
+/**
+ * The Money side of a value correction (docs/specs/stock.md, "Arithmetic of a
+ * store below zero"), as an approved count posts its difference. It comes before any
+ * movement takes a number: a command that held the movement counter while it
+ * waited for the branch's entry counter could block one doing the opposite.
+ */
+export async function postValueCorrection(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  request: ValueCorrectionRequest,
+  outcome: { warnings: Set<CommandWarningCode>; children: CommandOutcomeChild[] },
+): Promise<PostedValueCorrection | null> {
+  if (request.correctionMinor === 0n) return null;
+  if (!(await isModuleEnabled(tx, ctx.workspaceId, "FINANCE"))) {
+    throw new CommandError(403, "MODULE_DISABLED", { module: "FINANCE" });
+  }
+  const [store] = await tx
+    .select({ branchId: branches.id, branchCode: branches.code, itemName: inventoryItems.name })
+    .from(stockLocations)
+    .innerJoin(branches, and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)))
+    .innerJoin(
+      inventoryItems,
+      and(eq(inventoryItems.workspaceId, stockLocations.workspaceId), eq(inventoryItems.id, request.itemId)),
+    )
+    .where(and(eq(stockLocations.workspaceId, ctx.workspaceId), eq(stockLocations.id, request.locationId)))
+    .limit(1);
+  if (store === undefined) throw new Error("a value correction needs its store and its item");
+  const entry = await writeAllocationEntry(tx, ctx, envelope, {
+    entryId: crypto.randomUUID(),
+    branch: { id: store.branchId, code: store.branchCode },
+    economicDate: request.economicDate,
+    description: store.itemName,
+    lines: [
+      { categoryCode: STOCK_ADJUSTMENT_CATEGORY, amountMinor: -request.correctionMinor },
+      { categoryCode: STOCK_PURCHASE_CATEGORY, amountMinor: request.correctionMinor },
+    ],
+  });
+  for (const warning of entry.warnings) outcome.warnings.add(warning);
+  outcome.children.push({ entityType: "financial_entry", id: entry.entryId, status: "POSTED", warnings: entry.warnings });
+  return { ...request, entryId: entry.entryId };
+}
+
+/** The correction's own movement: no unit, only value. The audit event names what made it necessary. */
+export async function writeValueCorrection(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  correction: PostedValueCorrection | null,
+  cause: { causedByMovementId: string } | { countId: string },
+): Promise<string | null> {
+  if (correction === null) return null;
+  const [movement] = await tx
+    .insert(stockMovements)
+    .values({
+      id: crypto.randomUUID(),
+      workspaceId: ctx.workspaceId,
+      movementNumber: await nextStockMovementNumber(tx, ctx),
+      kind: "ADJUSTMENT",
+      itemId: correction.itemId,
+      locationId: correction.locationId,
+      quantity: 0,
+      valueMinor: correction.correctionMinor,
+      currency: "XAF",
+      economicDate: correction.economicDate,
+      flags: [],
+      financialEntryId: correction.entryId,
+      reasonCode: "VALUE_CORRECTION",
+      createdByCommandId: envelope.commandId,
+    })
+    .returning();
+  if (!movement) throw new Error("stock_movements insert returned no row");
+  await appendAuditEvent(tx, ctx, envelope, {
+    eventType: "stock_movement.adjusted",
+    entityType: "stock_movement",
+    entityId: movement.id,
+    afterState: { ...movementState(movement), ...cause },
+    changedFields: ["kind", "quantity", "valueMinor", "reasonCode"],
+  });
+  return movement.id;
+}
+
 /** Who the parts came from: a supplier from the list (v2), or the name as typed (v1). */
 interface ReceiptSupplier {
   partyId: string | null;
@@ -211,6 +311,25 @@ function receiveStockCommand<P extends Omit<ReceiveStockPayload, "supplierName">
       const location = await ensureDefaultStockLocation(tx, ctx, envelope, branch.id);
       const totalMinor = receiptTotalMinor(payload);
 
+      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
+      const arrival = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
+      const warnings = new Set<CommandWarningCode>();
+      const corrected: CommandOutcomeChild[] = [];
+      // Before the invoice: one that waits for approval takes the branch's
+      // number without its month, and a take-out holds the month while it
+      // waits for that number.
+      const correction = await postValueCorrection(
+        tx,
+        ctx,
+        envelope,
+        {
+          itemId: item.id,
+          locationId: location.id,
+          economicDate: payload.economicDate,
+          correctionMinor: arrival.correctionMinor,
+        },
+        { warnings, children: corrected },
+      );
       // The invoice, judged by record-expense's rules for this category and
       // amount, as a work order's cost lines are: one set of thresholds per
       // expense, whichever form recorded it.
@@ -247,9 +366,12 @@ function receiveStockCommand<P extends Omit<ReceiveStockPayload, "supplierName">
         "stock-receipt",
       );
 
-      const bucketRow = await lockBucket(tx, ctx, envelope.commandId, item.id, location.id);
-      const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(payload.quantity), BigInt(totalMinor)));
-      const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
+      for (const warning of invoice.warnings) warnings.add(warning);
+      const children: CommandOutcomeChild[] = [
+        { entityType: "financial_entry", id: invoice.entryId, status: invoice.status, warnings: invoice.warnings },
+        ...corrected,
+      ];
+      const bucketVersion = await saveBucket(tx, ctx, bucketRow, arrival.bucket);
 
       const [movement] = await tx
         .insert(stockMovements)
@@ -283,19 +405,17 @@ function receiveStockCommand<P extends Omit<ReceiveStockPayload, "supplierName">
         afterState: {
           ...movementState(movement),
           unitPriceMinor: payload.unitPriceMinor,
-          bucket: bucketState(next, bucketVersion),
+          bucket: bucketState(arrival.bucket, bucketVersion),
         },
         changedFields: ["kind", "quantity", "valueMinor", "bucket"],
       });
+      await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movement.id });
 
-      const children: CommandOutcomeChild[] = [
-        { entityType: "financial_entry", id: invoice.entryId, status: invoice.status, warnings: invoice.warnings },
-      ];
       return {
         recordId: movement.id,
         rowVersion: 1,
         recordStatus: "RECEIVED",
-        warnings: [...new Set<CommandWarningCode>(invoice.warnings)],
+        warnings: [...warnings],
         children,
       };
     },
@@ -323,7 +443,7 @@ async function loadReceipt(tx: Tx, ctx: CommandContext, movementId: string) {
  * same reason. At most once: the ledger's `stock_movements_reverses_uq` is
  * the backstop for two at the same time. Parts of the receipt may already have
  * been issued, so the balance may go below zero: flagged NEGATIVE_BALANCE,
- * never refused.
+ * with the warning an issue gives, never refused.
  *
  * An invoice still waiting for approval is refused (STOCK_RECEIPT_EXPENSE_PENDING):
  * deciding it is Money's, and approving it after the receipt is gone would
@@ -428,6 +548,19 @@ const reverseStockReceiptCommand: CommandDefinition<ReverseStockReceiptPayload> 
     );
     const bucketVersion = await saveBucket(tx, ctx, bucketRow, reversal.bucket);
     const flags: StockMovementFlag[] = reversal.negativeBalance ? ["NEGATIVE_BALANCE"] : [];
+    if (reversal.negativeBalance) warnings.add("STOCK_NEGATIVE_BALANCE");
+    const correction = await postValueCorrection(
+      tx,
+      ctx,
+      envelope,
+      {
+        itemId: receipt.itemId,
+        locationId: receipt.locationId,
+        economicDate: receipt.economicDate,
+        correctionMinor: reversal.correctionMinor,
+      },
+      { warnings, children },
+    );
 
     const [movement] = await tx
       .insert(stockMovements)
@@ -463,6 +596,7 @@ const reverseStockReceiptCommand: CommandDefinition<ReverseStockReceiptPayload> 
       afterState: { ...movementState(movement), bucket: bucketState(reversal.bucket, bucketVersion) },
       changedFields: ["kind", "quantity", "valueMinor", "reversesMovementId", "bucket"],
     });
+    await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movement.id });
 
     return {
       recordId: movement.id,

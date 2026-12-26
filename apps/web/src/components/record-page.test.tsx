@@ -162,7 +162,7 @@ describe("StatusBlock", () => {
   it("says what waits and who acts, with the decision beside the sentence", () => {
     render(block);
     const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Waiting for your approval Finance decides.");
+    expect(status.textContent).toContain("Waiting for your approval. Finance decides.");
     expect(within(status).getByRole("button", { name: "Approve entry" })).toBeTruthy();
   });
 

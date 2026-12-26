@@ -77,6 +77,7 @@ whatever its access says.
 | Area | Feature | Direction | Administrateur | Finance | Caissier | Technicien | Chauffeur |
 |---|---|---|---|---|---|---|---|
 | Home | Home dashboard | ✓ | ✓ | ✓ money view | ✓ cash view | ✓ work queue | ✓ own trips |
+| Home | Arrange my own Dashboard: move, add and remove its cards (#883); each person changes only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | My own dashboards: build, drag, save, remove (#770); each person sees only their own | ✓ | ✓ | ✓ | — | — | — |
 | Home | Reports page *(planned)* | ✓ | ✓ | ✓ money reports | — | — | — |
 | Vehicles | See vehicles and the vehicle workspace | ✓ | ✓ | ✓ | V | V | V |
@@ -93,6 +94,8 @@ whatever its access says.
 | Maintenance | Create and run a work order (above the work-order limit it waits for approval) | ✓ | S | — | — | S | — |
 | Maintenance | Add parts and labour to a work order | ✓ | ✓ | — | — | S | — |
 | Maintenance | Approve a work order and its completion | A | A | — | — | — | — |
+| Maintenance | Say who is on a problem: take it, take it over, let it go (reserves nothing) | ✓ | ✓ | — | — | ✓ | — |
+| Maintenance | Say a finished repair did not fix the vehicle, with a photo if there is one (a driver: only a vehicle assigned to them or on their trip now) | ✓ | ✓ | — | — | — | ✓ own |
 | Maintenance | Resolve or dismiss a problem | ✓ | ✓ | — | — | ✓ | — |
 | Maintenance | Release a vehicle to service | ✓ | ✓ | — | — | — | — |
 | Maintenance | Stock: create a part (also from the part picker, without leaving the form) | ✓ | ✓ | — | — | ✓ | — |
@@ -129,7 +132,11 @@ whatever its access says.
 | Money | See entries and the ledger | ✓ | ✓ | ✓ | V branch entries | V work-order costs | V own expenses |
 | Money | Lock a period (the whole company's month; open question below) | ✓ | — | ✓ | — | — | — |
 | Money | Reopen a locked period | ✓ | — | — | — | — | — |
-| Money | Pay suppliers, in instalments, with receipts *(planned)* | A | V | ✓ | ✓ cash | — | — |
+| Money | Say who paid for a repair, when recording its cost (ADR-0019) | ✓ | ✓ | — | — | ✓ | — |
+| Money | See what is still to give, take back or pay | ✓ | ✓ | ✓ | V branch | V own, on the repair | — |
+| Money | Record a payment, never to or from oneself | ✓ | — | ✓ | ✓ cash and mobile money | — | — |
+| Money | Cancel a payment, never one to or from oneself | ✓ | — | ✓ | — | — | — |
+| Money | Pay suppliers for purchase orders, in instalments, with receipts *(planned; repairs built, above)* | A | V | ✓ | ✓ cash | — | — |
 | Money | See the suppliers list and pick a supplier on an expense (ADR-0016) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Add a supplier, from the list or the expense form's picker | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Money | Rename, re-kind or deactivate a supplier | ✓ | ✓ | ✓ | — | — | — |

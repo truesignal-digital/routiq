@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
-vi.mock("./useMaintenance.js", () => ({
+vi.mock("./useMaintenance.js", async (actual) => ({
+  ...(await actual<typeof import("./useMaintenance.js")>()),
   maintenanceQueryKey: (slug: string | undefined) => ["ws", slug, "maintenance"],
   useIssues: () => ({ data: { pages: [] } }),
   useWorkOrder: () => ({ data: mocks.detail, isPending: false, isError: false }),
@@ -40,12 +41,21 @@ vi.mock("../categories/useCategories.js", () => ({
     isError: false,
   }),
 }));
+vi.mock("../suppliers/useSuppliers.js", async (actual) => ({
+  ...(await actual<typeof import("../suppliers/useSuppliers.js")>()),
+  useSuppliers: () => ({
+    data: { pages: [{ items: [{ id: "00000000-0000-4000-8000-0000000000d1", displayName: "Garage Akwa", kind: "GARAGE" }] }] },
+    isPending: false,
+    isError: false,
+  }),
+}));
 vi.mock("../artifacts/upload.js", () => ({
   uploadArtifact: mocks.upload,
   downscaleImage: async (file: File) => file,
 }));
 
 const WORK_ORDER_ID = "00000000-0000-4000-8000-0000000000a1";
+const GARAGE_ID = "00000000-0000-4000-8000-0000000000d1";
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
 const sessionIdentity = { username: "boris", workspaceSlug: "ngwa" };
 
@@ -85,6 +95,8 @@ function makeDetail(overrides: Partial<WorkOrderDetail> = {}): WorkOrderDetail {
     cancelReason: null,
     rejectReason: null,
     completionRejectReason: null,
+    sentBack: null,
+    takenBy: { principalId: null, displayName: null, scope: "WORKSPACE" },
     resolveLinkedIssue: false,
     createdByCommandId: "00000000-0000-4000-8000-0000000000c1",
     chronologie: [],
@@ -174,7 +186,13 @@ function renderForm(client: CommandClient, viewer: MeContext = me("ADMIN"), work
   return { panel: screen.getByRole("dialog"), onDismiss };
 }
 
-const submitButton = (panel: HTMLElement) => within(panel).getByRole("button", { name: "Complete work" });
+/** "Who paid?", asked once whatever the number of amounts (ADR-0019). */
+const cashDeskPaid = async (panel: HTMLElement, given = "1000000") => {
+  await userEvent.click(within(panel).getByRole("radio", { name: /^The cash desk/ }));
+  await userEvent.type(within(panel).getByLabelText("How much cash were you given?"), given);
+};
+
+const submitButton = (panel: HTMLElement) => within(panel).getByRole("button", { name: "Finish the repair" });
 
 beforeAll(async () => {
   await i18n.changeLanguage("en");
@@ -214,11 +232,12 @@ describe("closing a work order with nothing recorded", () => {
     expect(submitButton(panel).hasAttribute("disabled")).toBe(true);
 
     await userEvent.type(amount, "50000");
+    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
     const [sent] = client.seen;
-    expect(sent).toMatchObject({ name: "complete-work-order", version: 2 });
+    expect(sent).toMatchObject({ name: "complete-work-order", version: 4 });
     expect(sent!.envelope.expectedVersion).toBe(3);
     expect(sent!.payload).toMatchObject({
       workOrderId: WORK_ORDER_ID,
@@ -244,6 +263,7 @@ describe("closing a work order with nothing recorded", () => {
       const client = recordingClient();
       const { panel } = renderForm(client, { ...me("ADMIN"), timezone: "Pacific/Kiritimati" });
       await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "50000");
+      await cashDeskPaid(panel);
       await userEvent.click(submitButton(panel));
       await waitFor(() => expect(client.seen).toHaveLength(1));
       expect(client.seen[0]!.payload).toMatchObject({
@@ -288,6 +308,7 @@ describe("closing a work order with nothing recorded", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Tyres" }));
     await userEvent.type(within(second).getByLabelText("Amount"), "20000");
     await userEvent.type(within(second).getByLabelText("Detail"), "Pneu avant");
+    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -295,6 +316,12 @@ describe("closing a work order with nothing recorded", () => {
     expect(lines).toHaveLength(2);
     expect(lines[1]).toMatchObject({ categoryCode: "TYRES", amountMinor: 20_000, note: "Pneu avant" });
     expect(lines[0]!["entryId"]).not.toBe(lines[1]!["entryId"]);
+  });
+
+  it("offers the phone's camera for the receipt, as a driver's form does", () => {
+    const { panel } = renderForm(recordingClient());
+    expect(within(panel).getByRole("button", { name: /Take a photo/ })).toBeTruthy();
+    expect(panel.querySelector("input[capture]")).toBeTruthy();
   });
 
   it("sends the receipt photo with its line and on the envelope", async () => {
@@ -307,6 +334,7 @@ describe("closing a work order with nothing recorded", () => {
       new File(["receipt"], "recu.jpg", { type: "image/jpeg" }),
     );
     await waitFor(() => expect(mocks.upload).toHaveBeenCalled());
+    await cashDeskPaid(panel);
     await waitFor(() => expect(submitButton(panel).hasAttribute("disabled")).toBe(false));
     await userEvent.click(submitButton(panel));
 
@@ -316,6 +344,95 @@ describe("closing a work order with nothing recorded", () => {
     expect(client.seen[0]!.payload).toMatchObject({
       costLines: [{ evidenceArtifactIds: [photoId] }],
     });
+  });
+});
+
+describe("who paid for the repair (#891)", () => {
+  const withStock = ["CORE", "FINANCE", "MAINTENANCE", "INVENTORY"] as const;
+  const tile = (panel: HTMLElement, name: RegExp) => within(panel).getByRole("radio", { name });
+
+  it("keeps the close shut until it is answered, then sends one answer for every amount", async () => {
+    const client = recordingClient();
+    const { panel } = renderForm(client, me("TECHNICIAN"));
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    expect(submitButton(panel).hasAttribute("disabled")).toBe(true);
+    await userEvent.click(tile(panel, /^Me/));
+    await userEvent.click(within(panel).getByRole("button", { name: "Add another cost" }));
+    const second = within(panel).getAllByTestId("cost-line")[1]!;
+    await userEvent.type(within(second).getByLabelText("Amount"), "5000");
+    expect(within(panel).getByText(/35.000.*/, { selector: "[role=status]" })).toBeTruthy();
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.payload).toMatchObject({ settlement: { paidBy: "PERSON" } });
+  });
+
+  it("says what is still missing while the button is off", async () => {
+    const { panel } = renderForm(recordingClient(), me("TECHNICIAN"));
+    expect(within(panel).getByText("Enter how much the repair cost.")).toBeTruthy();
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    expect(within(panel).getByText("Say who paid.")).toBeTruthy();
+    await userEvent.click(tile(panel, /^The cash desk/));
+    expect(within(panel).getByText("Enter how much cash you were given.")).toBeTruthy();
+    await userEvent.type(within(panel).getByLabelText("How much cash were you given?"), "30000");
+    expect(within(panel).queryByText("Enter how much cash you were given.")).toBeNull();
+    expect(submitButton(panel).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("names the truck and the repair under the title, and asks the optional words last", () => {
+    const { panel } = renderForm(recordingClient());
+    expect(document.getElementById(panel.getAttribute("aria-describedby")!)?.textContent).toMatch(/ · /);
+    const cost = within(panel).getByLabelText("How much did the repair cost?");
+    const words = within(panel).getByLabelText("What was done");
+    expect(cost.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("has no optional box to put the cursor in while the repair still loads", () => {
+    mocks.detail = undefined;
+    const { panel } = renderForm(recordingClient());
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
+  it("offers to name the garage that was already paid, and sends it with the cost", async () => {
+    const client = recordingClient();
+    const { panel } = renderForm(client, me("TECHNICIAN"));
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    await userEvent.click(tile(panel, /^Me/));
+    const garage = within(panel).getByRole("combobox", { name: "Which garage?" });
+    await userEvent.click(garage);
+    await userEvent.click(await screen.findByRole("option", { name: /Garage Akwa/ }));
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({
+      version: 4,
+      payload: { settlement: { paidBy: "PERSON" }, supplierId: GARAGE_ID },
+    });
+  });
+
+  it("says nothing about payment when nothing was spent", async () => {
+    const client = recordingClient();
+    const { panel } = renderForm(client);
+    await userEvent.click(tile(panel, /^Me/));
+    await userEvent.click(within(panel).getByRole("button", { name: "No cost" }));
+    expect(within(panel).queryByRole("radio", { name: /^Me/ })).toBeNull();
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect("settlement" in client.seen[0]!.payload).toBe(false);
+  });
+
+  it("offers our store only where parts are kept, and leaves the form as it was", async () => {
+    const { panel } = renderForm(recordingClient(), me("TECHNICIAN"));
+    expect(within(panel).queryByRole("button", { name: /^Our store/ })).toBeNull();
+    cleanup();
+
+    const { panel: stocked } = renderForm(recordingClient(), me("TECHNICIAN", [...withStock]));
+    await userEvent.type(within(stocked).getByLabelText("How much did the repair cost?"), "30000");
+    await userEvent.click(within(stocked).getByRole("button", { name: /^Our store/ }));
+    const parts = (await screen.findAllByRole("dialog", { hidden: true })).at(-1)!;
+    expect(parts).not.toBe(stocked);
+    await userEvent.click(within(parts).getByRole("button", { name: "Cancel" }));
+    expect(
+      (within(stocked).getByLabelText("How much did the repair cost?") as HTMLInputElement).value.replace(/\D/g, ""),
+    ).toBe("30000");
   });
 });
 
@@ -353,6 +470,7 @@ describe("closing a work order with costs already recorded", () => {
     await userEvent.click(within(panel).getByRole("button", { name: "Yes, add a cost" }));
     expect(submitButton(panel).hasAttribute("disabled")).toBe(true);
     await userEvent.type(within(panel).getByLabelText("Amount to add"), "15000");
+    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -391,11 +509,12 @@ describe("after the close", () => {
     });
     const { panel } = renderForm(client);
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. The cost still has to be approved.",
+      title: "Repair finished. Its cost waits for a yes.",
     });
   });
 
@@ -405,10 +524,35 @@ describe("after the close", () => {
     });
     const { panel } = renderForm(client);
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "50000");
+    await cashDeskPaid(panel);
     await userEvent.click(submitButton(panel));
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
-    expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Work completed" });
+    expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({ title: "Repair finished" });
+  });
+
+  it.each([
+    ["8 000 too much", "38000", /You have 8.000.FCFA to give back to the cash desk/],
+    ["5 000 too little", "25000", /The cash desk owes you 5.000.FCFA/],
+  ])("says what the money leaves: %s", async (_case, given, sentence) => {
+    const { panel } = renderForm(recordingClient());
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "30000");
+    await cashDeskPaid(panel, given);
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
+    expect(JSON.stringify(mocks.toastAdd.mock.calls[0]![0])).toMatch(sentence);
+  });
+
+  it("says nothing of the money while the cost waits for a yes", async () => {
+    const client = recordingClient({
+      children: [{ entityType: "financial_entry", id: "e1", status: "SUBMITTED", warnings: [] }],
+    });
+    const { panel } = renderForm(client);
+    await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    await userEvent.click(within(panel).getByRole("radio", { name: /^Me/ }));
+    await userEvent.click(submitButton(panel));
+    await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
+    expect(JSON.stringify(mocks.toastAdd.mock.calls[0]![0])).not.toContain("owes you");
   });
 
   it("says the work waits for approval when the close itself is held", async () => {
@@ -419,7 +563,7 @@ describe("after the close", () => {
 
     await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalled());
     expect(mocks.toastAdd.mock.calls[0]![0]).toMatchObject({
-      title: "Work completed. It still has to be approved.",
+      title: "Repair finished. It waits for a yes.",
     });
   });
 });
@@ -485,14 +629,15 @@ describe("who acts on a finished repair", () => {
     // Nothing is asked until the closer said what the repair cost.
     expect(asked).toHaveLength(0);
     await userEvent.type(within(panel).getByLabelText("How much did the repair cost?"), "450000");
+    await cashDeskPaid(panel);
     expect(await within(panel).findByText(/Nadège E\. \(Finance\) has to approve the cost before it is counted\./)).toBeTruthy();
     await waitFor(() => expect(asked.at(-1)).toContain("costLineMinor=450000"));
     expect(asked.at(-1)).toContain("vehicleStops=true");
 
     await userEvent.click(submitButton(panel));
-    expect(await within(panel).findByText("Work completed. The cost still has to be approved.")).toBeTruthy();
+    expect(await within(panel).findByText("Repair finished. Its cost waits for a yes.")).toBeTruthy();
     expect(within(panel).getByText("Nadège E. (Finance) has to approve the cost before it is counted.")).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: "Complete work" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Finish the repair" })).toBeNull();
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(onDismiss).not.toHaveBeenCalled();
   });

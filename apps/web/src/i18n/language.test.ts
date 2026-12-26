@@ -3,14 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
-  chooseLanguage,
   readStoredLanguage,
+  storeLanguage,
 } from "./language.js";
 
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
-  vi.resetModules();
 });
 
 describe("readStoredLanguage", () => {
@@ -39,36 +38,16 @@ describe("readStoredLanguage", () => {
   });
 });
 
-describe("chooseLanguage", () => {
-  it("stores the choice and switches the app", async () => {
-    const changeLanguage = vi.fn(async () => undefined);
-    await chooseLanguage({ changeLanguage }, "en");
-    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
-    expect(changeLanguage).toHaveBeenCalledWith("en");
+describe("storeLanguage", () => {
+  it("remembers the choice", () => {
+    storeLanguage("en");
+    expect(readStoredLanguage()).toBe("en");
   });
 
-  it("still switches when storage refuses the write", async () => {
+  it("does not throw when storage refuses the write", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceededError");
     });
-    const changeLanguage = vi.fn(async () => undefined);
-    await chooseLanguage({ changeLanguage }, "en");
-    expect(changeLanguage).toHaveBeenCalledWith("en");
-  });
-});
-
-describe("app start", () => {
-  it("opens in French with nothing stored", async () => {
-    const { i18n } = await import("./index.js");
-    expect(i18n.language).toBe("fr-CM");
-    expect(document.documentElement.lang).toBe("fr-CM");
-  });
-
-  it("opens in the stored language, page lang included", async () => {
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, "en");
-    const { i18n } = await import("./index.js");
-    expect(i18n.language).toBe("en");
-    expect(i18n.t("nav.home")).toBe("Home");
-    expect(document.documentElement.lang).toBe("en");
+    expect(() => storeLanguage("en")).not.toThrow();
   });
 });

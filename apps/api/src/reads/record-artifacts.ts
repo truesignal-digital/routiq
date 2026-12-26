@@ -53,13 +53,13 @@ export async function commandArtifacts(
 }
 
 /**
- * The stored file, only when `commandId` linked it — the check a record-scoped
+ * The stored file, only when one of `commandIds` linked it — the check a record-scoped
  * download makes after authorizing the record. Any miss is the same 404.
  */
 export async function linkedArtifact(
   tx: TenantTx,
   workspaceId: string,
-  commandId: string,
+  commandIds: readonly string[],
   artifactId: string,
 ): Promise<typeof sourceArtifacts.$inferSelect> {
   const [row] = await tx
@@ -76,7 +76,7 @@ export async function linkedArtifact(
             .where(
               and(
                 eq(commandSourceArtifacts.workspaceId, workspaceId),
-                eq(commandSourceArtifacts.commandId, commandId),
+                inArray(commandSourceArtifacts.commandId, [...commandIds]),
                 eq(commandSourceArtifacts.artifactId, artifactId),
               ),
             ),

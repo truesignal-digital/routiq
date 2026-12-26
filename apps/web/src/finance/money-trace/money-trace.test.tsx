@@ -193,6 +193,19 @@ describe("the sum behind a figure", () => {
     expect(screen.getByRole("heading", { name: "Expenses" })).toBeDefined();
   });
 
+  it("shows a month's details at once: what the expenses were for, each opening its entries", async () => {
+    const user = userEvent.setup();
+    const link = <TraceLink month figure={{ of: "PROFIT", from: "2026-11-01", to: "2026-11-30" }}>Nov</TraceLink>;
+    await openTrace(link, "Nov");
+    const list = await screen.findByRole("list", { name: "Expenses" });
+    expect(plain(list)).toContain("Fuel");
+    expect(plain(list)).toContain("300 000 FCFA");
+    await user.click(within(list).getByRole("button", { name: /^Fuel/ }));
+    expect(await screen.findByText("Full tank before Yaoundé")).toBeDefined();
+    expect(asked.at(-1)).toContain("from=2026-11-01");
+    expect(asked.at(-1)).toContain("category=FUEL");
+  });
+
   it("keeps money to approve below the sum, and names who it waits for", async () => {
     const user = userEvent.setup();
     await openTrace();

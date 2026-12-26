@@ -94,6 +94,7 @@ describe("register affordances by role", () => {
   it("keeps Import out of the list's menu for a role that may not register a truck", async () => {
     renderWith("CASHIER");
     await userEvent.click(document.querySelector("[data-slot='list-actions']")!);
+    expect(await screen.findByRole("menuitem", { name: "Exporter vers Excel" })).toBeDefined();
     expect(await screen.findByRole("menuitem", { name: "Imprimer les codes QR" })).toBeDefined();
     expect(screen.queryByRole("menuitem", { name: "Importer" })).toBeNull();
     // The column choice sits in the same menu.

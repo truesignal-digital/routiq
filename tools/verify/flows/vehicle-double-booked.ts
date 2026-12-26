@@ -1,5 +1,6 @@
 import { startTrip } from "../arrange.js";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * A truck on two unfinished trips (#577), on VH003 (Douala), which the demo
@@ -17,7 +18,7 @@ const flow: DriveScript = async (ctx) => {
   const { page, t, shot, quiet, log } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];

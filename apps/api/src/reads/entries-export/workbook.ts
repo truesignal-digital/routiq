@@ -19,7 +19,7 @@ export interface ExportEntry {
   postingPeriodCode: string | null;
   categoryLabel: string;
   description: string | null;
-  vehicle: string | null;
+  vehicles: readonly { assetCode: string; registrationNumber: string | null }[];
   trip: string | null;
   reversesEntryId: string | null;
   /** On a cancellation row: the reason its own command gave. */
@@ -103,6 +103,7 @@ const ENTRY_COLUMNS = [
   "date",
   "number",
   "vehicle",
+  "plate",
   "trip",
   "category",
   "description",
@@ -120,6 +121,7 @@ const BOOK_COLUMNS = [
   "date",
   "number",
   "vehicle",
+  "plate",
   "trip",
   "category",
   "description",
@@ -142,6 +144,7 @@ const WIDTHS: Record<keyof ExportWords["columns"], number> = {
   date: 16,
   number: 16,
   vehicle: 14,
+  plate: 18,
   trip: 14,
   category: 22,
   description: 32,
@@ -200,6 +203,14 @@ function entryReason(words: ExportWords, entry: ExportEntry): string | null {
   return reasonLabel(words, entry.cancelledBy.reasonCode, entry.cancelledBy.reasonText);
 }
 
+/** The code and the plate, one column each, so either can be filtered on. */
+function vehicleCells(words: ExportWords, entry: ExportEntry): [Cell, Cell] {
+  return [
+    text(entry.vehicles.length === 0 ? words.noVehicle : entry.vehicles.map((vehicle) => vehicle.assetCode).join(", ")),
+    text(entry.vehicles.flatMap((vehicle) => vehicle.registrationNumber ?? []).join(", ")),
+  ];
+}
+
 function entriesSheet(words: ExportWords, entries: readonly ExportEntry[]): Sheet<never> {
   const { lines, folded } = foldCancellations(entries);
   const data: Row[] = [header(ENTRY_COLUMNS.map((key) => words.columns[key]))];
@@ -208,7 +219,7 @@ function entriesSheet(words: ExportWords, entries: readonly ExportEntry[]): Shee
     data.push([
       date(entry.economicDate, words),
       text(entry.entryNumber),
-      text(entry.vehicle),
+      ...vehicleCells(words, entry),
       text(entry.trip),
       text(entry.categoryLabel),
       text(entry.description),
@@ -236,7 +247,7 @@ function booksSheet(words: ExportWords, entries: readonly ExportEntry[]): Sheet<
     data.push([
       date(entry.economicDate, words),
       text(entry.entryNumber),
-      text(entry.vehicle),
+      ...vehicleCells(words, entry),
       text(entry.trip),
       text(entry.categoryLabel),
       text(entry.description),

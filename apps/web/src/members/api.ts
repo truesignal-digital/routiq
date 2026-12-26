@@ -1,4 +1,4 @@
-import type { MemberListItem } from "@routiq/contracts";
+import type { MemberListItem, MemberStatus, Role } from "@routiq/contracts";
 
 export interface MemberListResponse {
   items: MemberListItem[];
@@ -8,6 +8,13 @@ export interface MemberListResponse {
 export interface MemberListParams {
   /** Off by default server-side; the screen turns it on to reactivate someone. */
   includeDeactivated?: boolean;
+  /** Asking for DEACTIVATED needs no `includeDeactivated`. */
+  status?: MemberStatus;
+  role?: Role;
+  /** Members who can work in this branch, those with every branch included. */
+  branchId?: string;
+  /** Matches the name or the username. */
+  search?: string;
   /** `field:asc|desc` over the read's declared sortFields; the cursor keys on it. */
   sort?: string;
   cursor?: string;
@@ -17,6 +24,10 @@ export interface MemberListParams {
 function memberQuery(params: MemberListParams): string {
   const query = new URLSearchParams();
   if (params.includeDeactivated) query.append("includeDeactivated", "true");
+  if (params.status) query.append("status", params.status);
+  if (params.role) query.append("role", params.role);
+  if (params.branchId) query.append("branchId", params.branchId);
+  if (params.search) query.append("search", params.search);
   if (params.sort) query.append("sort", params.sort);
   if (params.cursor) query.append("cursor", params.cursor);
   if (params.limit !== undefined) query.append("limit", String(params.limit));

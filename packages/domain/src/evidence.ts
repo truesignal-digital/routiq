@@ -26,7 +26,7 @@ export type EntryEvidenceState = (typeof ENTRY_EVIDENCE_STATES)[number];
 
 export type EntryEvidencePolicy = "RECEIPT_EXPECTED" | "NO_RECEIPT_EXPECTED";
 
-export type EntryPaymentMethod = "CASH" | "MOMO" | "OM" | "BANK" | "OTHER";
+export type EntryPaymentMethod = "CASH" | "MOMO" | "OM" | "BANK" | "OTHER" | "ON_ACCOUNT";
 
 /** The methods whose transaction reference counts as evidence (§5.4). */
 export const REFERENCE_PAYMENT_METHODS: readonly EntryPaymentMethod[] = ["MOMO", "OM", "BANK"];

@@ -4,7 +4,7 @@ import {
   type PurchaseRefusalReason,
   type ReceivePurchaseOrderPayload,
 } from "@routiq/contracts";
-import { receiveStock } from "@routiq/domain";
+import { receiveStock, type StockBucket } from "@routiq/domain";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   inventoryItems,
@@ -30,9 +30,11 @@ import {
   bucketState,
   lockBucket,
   movementState,
+  postValueCorrection,
   saveBucket,
   STOCK_PURCHASE_CATEGORY,
   valuate,
+  writeValueCorrection,
 } from "./stock-receipts.js";
 
 /** What suppliers delivered on an order and have not invoiced yet (ADR-0017). */
@@ -185,7 +187,31 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
       createdByCommandId: envelope.commandId,
     });
 
-    for (const { line, movementId, quantity, valueMinor } of accepted) {
+    // Every correction is posted before the first movement takes a number. One
+    // item may stand on several lines: each starts from what the last one left.
+    const held = new Map<string, StockBucket>();
+    const goods = [];
+    for (const delivered of accepted) {
+      const { itemId } = delivered.line;
+      const before = held.get(itemId) ?? bucketOf(await lockBucket(tx, ctx, envelope.commandId, itemId, order.storeId));
+      const arrival = valuate(() => receiveStock(before, BigInt(delivered.quantity), delivered.valueMinor));
+      held.set(itemId, arrival.bucket);
+      const correction = await postValueCorrection(
+        tx,
+        ctx,
+        envelope,
+        {
+          itemId,
+          locationId: order.storeId,
+          economicDate: payload.economicDate,
+          correctionMinor: arrival.correctionMinor,
+        },
+        { warnings, children },
+      );
+      goods.push({ ...delivered, next: arrival.bucket, correction });
+    }
+
+    for (const { line, movementId, quantity, valueMinor, next, correction } of goods) {
       const [receiptLine] = await tx
         .insert(purchaseReceiptLines)
         .values({
@@ -200,7 +226,6 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
 
       // Read again: another line of this delivery may have changed it.
       const bucketRow = await lockBucket(tx, ctx, envelope.commandId, line.itemId, order.storeId);
-      const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(quantity), valueMinor));
       const bucketVersion = await saveBucket(tx, ctx, bucketRow, next);
       const [movement] = await tx
         .insert(stockMovements)
@@ -235,6 +260,7 @@ const receivePurchaseOrderCommand: CommandDefinition<ReceivePurchaseOrderPayload
         },
         changedFields: ["kind", "quantity", "valueMinor", "bucket"],
       });
+      await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movement.id });
     }
     if (refusals.length > 0) {
       await tx.insert(purchaseReceiptRefusals).values(

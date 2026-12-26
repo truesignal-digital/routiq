@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import {
   canCancelTransfer,
   canConfirmTransfer,
@@ -29,10 +30,12 @@ import { TransferDispatchForm } from "@/stock/TransferDispatchForm.js";
 import { TransferHistory } from "@/stock/TransferHistory.js";
 import { TransferSettleForm } from "@/stock/TransferSettleForm.js";
 import { linesShort } from "@/stock/TransferShortage.js";
+import { linesText } from "@/stock/items-text.js";
 import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.js";
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
 import { unitWord } from "../stock/unit-word.js";
+import { transferOrderPapers } from "@/stock/papers.js";
 
 /** One transfer between two stores: what moves, who acts next, and what happened. */
 export function TransferOrderDetailScreen() {
@@ -104,16 +107,21 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
           itemsText,
           t("stock.transfers.facts.requestedBy", {
             name: nameOf(transfer.requester),
-            date: formatDate(transfer.createdAt.slice(0, 10), undefined, "short"),
+            date: formatDate(transfer.createdAt, undefined, "short"),
           }),
           recordNumber("transfer_order", transfer.transferNumber),
         ]}
         actions={
-          canCancelTransfer(me, transfer) ? (
-            <Button variant="outline" onClick={() => setOpen("cancel")}>
-              {label("cancel-transfer-order")}
-            </Button>
-          ) : undefined
+          <>
+            <PrintButton
+              build={async (context) => (await transferOrderPapers()).transferOrderPaper(transfer, context)}
+            />
+            {canCancelTransfer(me, transfer) && (
+              <Button variant="outline" onClick={() => setOpen("cancel")}>
+                {label("cancel-transfer-order")}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -196,7 +204,9 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
   const withNotSent = (sentence: string) =>
     missing === 0
       ? sentence
-      : `${sentence} ${t("stock.transfers.block.notSent", { count: missing, requested: transfer.requestedUnits })}`;
+      : `${sentence} ${t("stock.transfers.block.notSent", {
+          items: linesText(t, transfer.lines, (line) => line.requestedQuantity - (line.dispatchedQuantity ?? line.requestedQuantity)),
+        })}`;
 
   const who = useWhoActs(whoActsAsk(me, transfer));
 
@@ -288,7 +298,10 @@ function useTransferStatusBlock(transfer: TransferOrderDetail, onOpen: (form: Op
       return {
         tone: "waiting",
         icon: Truck,
-        lead: t("stock.transfers.block.inTransit", { count: transfer.inTransitUnits, to }),
+        lead: t("stock.transfers.block.inTransit", {
+          to,
+          items: linesText(t, transfer.lines, (line) => line.inTransitQuantity),
+        }),
         follow: withNotSent(
           who ?? t(dispatched ? "stock.transfers.block.inTransitOwnFollow" : "stock.transfers.block.inTransitFollow", { to }),
         ),
@@ -328,11 +341,13 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       header: heading(id),
       meta: {
         phone: "meta",
+        align: "right",
         label: heading(id),
         phoneText: (line) => {
           const quantity = quantityOf(line);
           return quantity === null ? null : t("stock.transfers.lines.phone", { label: heading(id), quantity });
         },
+        exportValue: quantityOf,
       },
       cell: ({ row }) => {
         const quantity = quantityOf(row.original);
@@ -346,8 +361,15 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       {
         id: "item",
         header: heading("item"),
-        meta: { phone: "title", label: heading("item") },
-        cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
+        meta: {
+          phone: "title",
+          label: heading("item"),
+          exportValue: [
+            { label: heading("item"), value: (line) => line.item.name },
+            { label: t("stock.parts.columns.unit"), value: (line) => t(`stock.units.${line.item.unit}`) },
+          ],
+        },
+        cell: ({ row }) => <span className="block min-w-40 font-medium whitespace-normal">{row.original.item.name}</span>,
       },
       count("requested", (line) => line.requestedQuantity),
       count("dispatched", (line) => line.dispatchedQuantity),
@@ -362,6 +384,7 @@ function TransferLines({ transfer }: { transfer: TransferOrderDetail }) {
       data={transfer.lines}
       getRowId={(line) => line.lineKey}
       primaryColumn={{ columnId: "item" }}
+      exportAs={{ fileName: t("dataTable.fileNames.transferLines") }}
     />
   );
 }

@@ -114,7 +114,7 @@ export function LogFuelForm({
     const { assetId } = values;
     if (expense === undefined) {
       if (branchCode === undefined) return { ok: false, code: "NETWORK_ERROR" };
-      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 3);
+      expenseIntent.current ??= createCommandIntent<ExpensePayload>(client, "record-expense", 4);
       const station = values.station;
       const result = await expenseIntent.current.submit(
         toRecordExpensePayload({
@@ -158,7 +158,7 @@ export function LogFuelForm({
     };
   }
 
-  const fuel = useCommandForm(logFuelValues, "record-expense", 3, {
+  const fuel = useCommandForm(logFuelValues, "record-expense", 4, {
     defaults: () => ({
       paymentMethod: "CASH" as const,
       at: nowLocal(),

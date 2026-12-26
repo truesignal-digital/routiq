@@ -20,8 +20,9 @@
  *
  * Not here, deliberately: tables whose rows have a lifecycle but are never
  * deleted (financial_entries, work_orders, asset_availability_intervals,
- * operational_issues, workspace_templates), and principals, sessions and
- * workspaces, which take no UPDATE but are removed by PIN reset and seed reset.
+ * operational_issues, workspace_templates), principals, whose name alone may be
+ * corrected (0073), and sessions and workspaces, which take no UPDATE but are
+ * removed by PIN reset and seed reset.
  */
 export const APPEND_ONLY_TABLES = {
   auditEvents: { update: [], delete: "never" },
@@ -56,6 +57,9 @@ export const APPEND_ONLY_TABLES = {
   transferConfirmations: { update: [], delete: "never" },
   transferConfirmationLines: { update: [], delete: "never" },
   transferSettlements: { update: [], delete: "never" },
+  /** Who paid for a cost, and the money that changed hands since (0075). */
+  expenseSettlements: { update: [], delete: "never" },
+  payments: { update: [], delete: "never" },
   /**
    * Posted lines are immutable (trigger financial_postings_immutable). A
    * pending entry's author may replace its lines (#85): the delete trigger
