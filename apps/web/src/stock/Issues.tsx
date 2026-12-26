@@ -12,6 +12,7 @@ import { canSeeStockValue } from "./permissions.js";
 import { remainingOf, type ReturnableIssue } from "./ReturnPartsForm.js";
 import { useWorkOrderIssues } from "./useStockMovements.js";
 import { unitWord } from "./unit-word.js";
+import { issuePapers } from "./papers.js";
 
 type MovementRow = Pick<StockMovementListItem, "id" | "quantity" | "returnedQuantity">;
 
@@ -100,7 +101,7 @@ export function WorkOrderParts({ workOrder, onIssue, onReturn }: WorkOrderPartsP
         {rows.length > 0 && (
           <PrintButton
             label={t("stock.issues.print")}
-            build={async (context) => (await import("./issue-paper.js")).workOrderIssuesPaper(rows, workOrder.number, context)}
+            build={async (context) => (await issuePapers()).workOrderIssuesPaper(rows, workOrder.number, context)}
           />
         )}
       </div>

@@ -7,6 +7,7 @@ import { useRecordNumber } from "@/lib/record-number.js";
 import type { PrintListProps } from "@/modules/manifest.js";
 import { workOrderMoneyShown } from "./permissions.js";
 import { useWorkOrders, workOrderQueryOptions } from "./useMaintenance.js";
+import { workOrderPapers } from "./papers.js";
 
 /** The work orders of the Forms page. */
 export function PrintWorkOrders({ search }: PrintListProps) {
@@ -36,7 +37,7 @@ export function PrintWorkOrders({ search }: PrintListProps) {
         to: `/assets/${order.asset.id}/maintenance?panel=work_order:${order.id}`,
         print: async (context) => {
           const [{ workOrderPaper }, detail] = await Promise.all([
-            import("./work-order-paper.js"),
+            workOrderPapers(),
             fresh(workOrderQueryOptions(slug, order.id)),
           ]);
           return workOrderPaper(detail, workOrderMoneyShown(me?.role, me?.enabledModules), context);

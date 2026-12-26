@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils.js";
 import { CancelPaymentForm } from "./CancelPaymentForm.js";
 import { PaymentForm } from "./PaymentForm.js";
 import { owedSentence, partyName, payAction } from "./words.js";
+import { paymentPapers } from "../papers.js";
 
 const PAID_BY_ICON: Record<SettlementPaidBy, LucideIcon> = { CASH_DESK: Banknote, PERSON: User, NOT_PAID: Clock };
 
@@ -141,7 +142,7 @@ export function SettlementBlock({
                   <PrintButton
                     label={t("finance.payments.print")}
                     build={async (context) =>
-                      (await import("./payment-paper.js")).paymentPaper(
+                      (await paymentPapers()).paymentPaper(
                         { payment, settlement, cancellation, about: expense?.name ?? about, entryNumber: expense?.number },
                         context,
                       )

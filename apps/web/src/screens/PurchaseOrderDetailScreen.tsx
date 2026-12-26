@@ -29,6 +29,7 @@ import { canReadPurchaseOrders } from "@/stock/permissions.js";
 import { linesText } from "../stock/items-text.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
 import { unitWord } from "../stock/unit-word.js";
+import { purchaseOrderPapers } from "@/purchasing/papers.js";
 
 /** One purchase order: what it asks for, who decides it, and every version sent. */
 export function PurchaseOrderDetailScreen() {
@@ -113,7 +114,7 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
         actions={
           <>
             <PrintButton
-              build={async (context) => (await import("@/purchasing/purchase-order-paper.js")).purchaseOrderPaper(order, context)}
+              build={async (context) => (await purchaseOrderPapers()).purchaseOrderPaper(order, context)}
             />
             {canCancelOrder(me, order) && (
               <Button variant="outline" onClick={() => setOpen("cancel")}>

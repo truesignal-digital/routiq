@@ -52,6 +52,7 @@ import { useMoneyRefresh } from "@/lib/useMoneyRefresh.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { entrySteps, mayAddReceipt } from "@/vehicle/flow.js";
 import { viewerOf } from "@/vehicle/model.js";
+import { entryPapers } from "@/finance/papers.js";
 
 export function FinanceEntryDetailScreen() {
   const { t } = useTranslation();
@@ -349,7 +350,7 @@ function EntryPage({
         ]}
         actions={
           <>
-            <PrintButton build={async (context) => (await import("@/finance/entry-paper.js")).entryPaper(entry, context)} />
+            <PrintButton build={async (context) => (await entryPapers()).entryPaper(entry, context)} />
             {attachInHeader && (
               <Button variant="outline" onClick={onAttach}>
                 {label("attach-evidence")}

@@ -3,7 +3,7 @@ import { LoaderCircle, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { Paper, PaperContext } from "./paper.js";
-import { usePrint } from "./usePrint.js";
+import { usePrint, usePrinting } from "./usePrint.js";
 
 /** "Print" in a record's header, beside its other actions. */
 export function PrintButton({
@@ -19,6 +19,7 @@ export function PrintButton({
 }) {
   const { t } = useTranslation();
   const print = usePrint();
+  const printing = usePrinting();
   const [busy, setBusy] = useState(false);
   const onClick = async () => {
     setBusy(true);
@@ -29,7 +30,7 @@ export function PrintButton({
     <Button
       type="button"
       variant="outline"
-      disabled={busy}
+      disabled={busy || printing}
       aria-busy={busy}
       aria-label={of === undefined ? undefined : `${label ?? t("common.print")}, ${of}`}
       onClick={() => void onClick()}

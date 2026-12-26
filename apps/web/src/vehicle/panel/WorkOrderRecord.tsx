@@ -40,6 +40,7 @@ import { WorkOrderParts } from "@/stock/Issues.js";
 import { IssuePartsForm } from "@/stock/IssuePartsForm.js";
 import { canIssueStock, canReadStock } from "@/stock/permissions.js";
 import { ReturnPartsForm, type ReturnableIssue } from "@/stock/ReturnPartsForm.js";
+import { workOrderPapers } from "@/maintenance/papers.js";
 
 export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | undefined }) {
   const { t, i18n } = useTranslation();
@@ -244,7 +245,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
             icon: Printer,
             onSelect: () =>
               print(async (context) =>
-                (await import("@/maintenance/work-order-paper.js")).workOrderPaper(
+                (await workOrderPapers()).workOrderPaper(
                   wo,
                   { estimate: gates.workOrderEstimate, actual: gates.workOrderCosts },
                   context,

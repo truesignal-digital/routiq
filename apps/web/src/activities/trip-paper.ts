@@ -42,6 +42,7 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
   const leaves = trip.startedAt === null ? trip.plannedStartAt : trip.startedAt;
   const planned = trip.status === "PLANNED";
   const running = planned || trip.status === "OPEN";
+  const cancelled = trip.status === "CANCELLED";
 
   return {
     title: t("activities.sheetTitle"),
@@ -82,6 +83,7 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
                 {
                   label: t("trip.toCollect"),
                   value: formatMoney(trip.amountToCollectMinor, { currency: trip.priceCurrency ?? undefined, locale }),
+                  struck: cancelled,
                 },
               ]),
           ...routeFact(trip, context),
@@ -91,7 +93,8 @@ export function tripPaper(trip: ActivityDetail, money: TripPaperMoney, context: 
       ...moneyBlock(trip, money, running, context),
       { kind: "text", title: t("trip.remarks"), text: trip.description, lines: 2 },
     ],
-    signatures: tripSignatures(context, driver),
+    // Only a trip that never left is cancelled, so there is nothing for anyone to sign.
+    signatures: cancelled ? [null, null, null] : tripSignatures(context, driver),
   };
 }
 
@@ -195,7 +198,7 @@ function moneyBlock(trip: ActivityDetail, money: TripPaperMoney, running: boolea
                   : undefined,
           },
           {
-            text: formatMoney(entry.amountMinor, { locale, sign: { context: "ledger", direction: entry.direction } }),
+            text: amount(entry.amountMinor),
             struck: cancelled || refused,
           },
         ];

@@ -25,6 +25,7 @@ import { useAssetOptions } from "@/assets/useAssetOptions.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { toSortParam } from "@/lib/sort-param.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { tripPapers } from "@/activities/papers.js";
 
 const STATUS_OPTIONS = ["OPEN", "CLOSED"] as const;
 
@@ -185,7 +186,7 @@ export function ActivitiesScreen() {
                       key: "printBlank",
                       label: t("common.printBlank"),
                       icon: Printer,
-                      onSelect: () => print(async (context) => (await import("@/activities/trip-paper.js")).blankTripPaper(context)),
+                      onSelect: () => print(async (context) => (await tripPapers()).blankTripPaper(context)),
                     },
                   ]
                 : []

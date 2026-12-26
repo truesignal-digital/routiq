@@ -5,6 +5,7 @@ import { useFreshRecord } from "@/forms/useFreshRecord.js";
 import { useRecordNumber } from "@/lib/record-number.js";
 import type { PrintListProps } from "@/modules/manifest.js";
 import { transferOrderQueryOptions, useTransferOrders } from "./useTransferOrders.js";
+import { transferOrderPapers } from "./papers.js";
 
 /** The transfer orders of the Forms page. */
 export function PrintTransfers({ search }: PrintListProps) {
@@ -28,7 +29,7 @@ export function PrintTransfers({ search }: PrintListProps) {
         to: `/stock/transfers/${transfer.id}`,
         print: async (context) => {
           const [{ transferOrderPaper }, detail] = await Promise.all([
-            import("./transfer-order-paper.js"),
+            transferOrderPapers(),
             fresh(transferOrderQueryOptions(slug, transfer.id)),
           ]);
           return transferOrderPaper(detail, context);

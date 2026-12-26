@@ -29,6 +29,7 @@ import { canReadCounts, canReadPurchaseOrders, canReadTransfers } from "./permis
 import { ReceiptPanel } from "./Receipts.js";
 import { useInventoryItem } from "./useInventoryItems.js";
 import { useStockLedger } from "./useStockOverview.js";
+import { issuePapers } from "./papers.js";
 
 const KIND_ICONS = {
   RECEIPT: PackagePlus,
@@ -278,7 +279,7 @@ export function MovementsTable({
                 {
                   key: "print",
                   label: t("common.print"),
-                  onSelect: () => print(async (context) => (await import("./issue-paper.js")).issuePaper(row, context)),
+                  onSelect: () => print(async (context) => (await issuePapers()).issuePaper(row, context)),
                 },
               ]
             : []

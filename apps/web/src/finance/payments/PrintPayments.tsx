@@ -8,6 +8,7 @@ import type { PrintListProps } from "@/modules/manifest.js";
 import { aboutText } from "./PaymentForm.js";
 import { owedDetailQueryOptions, usePayments } from "./useOwed.js";
 import { partyName } from "./words.js";
+import { paymentPapers } from "../papers.js";
 
 /** The payments of the Forms page, each printed for both sides to sign. */
 export function PrintPayments({ search }: PrintListProps) {
@@ -29,7 +30,7 @@ export function PrintPayments({ search }: PrintListProps) {
         amount: { minor: Math.abs(row.amountMinor), currency: row.currency },
         print: async (context) => {
           const [{ paymentPaper }, settlement] = await Promise.all([
-            import("./payment-paper.js"),
+            paymentPapers(),
             fresh(owedDetailQueryOptions(slug, row.settlementId)),
           ]);
           const payment = settlement.payments.find(({ id }) => id === row.id);

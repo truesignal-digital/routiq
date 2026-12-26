@@ -38,6 +38,7 @@ import {
   TabSkeleton,
   WideRecordSkeleton,
 } from "./components/page-skeletons.js";
+import { paperFiles } from "./print/lazy-paper.js";
 import { ScreenError, ScreenPending, SectionError } from "./shell/RoutePending.js";
 import { lazyScreen, retryFailedScreens } from "./shell/lazy-screen.js";
 
@@ -1116,6 +1117,11 @@ export async function preloadScreens(busy: () => boolean = () => false): Promise
   for (const loader of Object.values(LOADERS)) {
     while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
     await loader().catch(() => undefined);
+  }
+  // Last: a blank form is printed where there is no network, but nobody waits on it here.
+  for (const paper of paperFiles()) {
+    while (busy()) await new Promise((resolve) => setTimeout(resolve, 250));
+    await paper().catch(() => undefined);
   }
 }
 

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/page";
 import { PrintButton } from "@/print/PrintButton.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { unitWord } from "../stock/unit-word.js";
+import { purchaseOrderPapers } from "./papers.js";
 
 /** Every delivery against one order, newest first: what went into the store, and what did not and why. */
 export function PurchaseDeliveries({ order }: { order: PurchaseOrderDetail }) {
@@ -68,7 +69,7 @@ function DeliveryCard({ delivery, order }: { delivery: PurchaseDeliveryView; ord
       <div>
         <PrintButton
           label={t("stock.orders.deliveries.print")}
-          build={async (context) => (await import("./purchase-order-paper.js")).deliveryPaper(order, delivery, context)}
+          build={async (context) => (await purchaseOrderPapers()).deliveryPaper(order, delivery, context)}
         />
       </div>
     </li>

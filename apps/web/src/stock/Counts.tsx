@@ -35,6 +35,7 @@ import { canCountStock, canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useStockCounts } from "./useStockCounts.js";
 import { unitWord } from "./unit-word.js";
+import { countSheetPapers } from "./papers.js";
 
 export type CountDecision = "approve" | "reject";
 
@@ -179,7 +180,7 @@ export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const print = usePrint();
   const printBlank = () =>
     print(async (context) =>
-      (await import("./count-sheet-paper.js")).blankCountSheet(context, { queryClient, workspaceSlug }),
+      (await countSheetPapers()).blankCountSheet(context, { queryClient, workspaceSlug }),
     );
   const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
   const shown = filterValues.status as CountStanding | undefined;

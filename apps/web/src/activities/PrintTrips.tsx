@@ -7,6 +7,7 @@ import { PrintableRecords } from "@/forms/PrintableRecords.js";
 import { useFreshRecord } from "@/forms/useFreshRecord.js";
 import { contributes, type PrintListProps } from "@/modules/manifest.js";
 import { activityQueryOptions, useActivities } from "./useActivities.js";
+import { tripPapers } from "./papers.js";
 
 /** The trips of the Forms page, each printed as its sheet. */
 export function PrintTrips({ search }: PrintListProps) {
@@ -33,7 +34,7 @@ export function PrintTrips({ search }: PrintListProps) {
         to: `/activities/${trip.id}`,
         print: async (context) => {
           const [{ tripPaper }, activity] = await Promise.all([
-            import("./trip-paper.js"),
+            tripPapers(),
             fresh(activityQueryOptions(slug, trip.id)),
           ]);
           return tripPaper(

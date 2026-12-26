@@ -48,6 +48,8 @@ export function workOrderPaper(order: WorkOrderDetail, shown: WorkOrderPaperMone
                 {
                   label: t("vehicle.panel.expectedCost"),
                   value: order.expectedCostMinor === null ? null : money(order.expectedCostMinor),
+                  // What was already spent on it stays in the books, so only this one is struck.
+                  struck: over,
                 },
               ]
             : []),

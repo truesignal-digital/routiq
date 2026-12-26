@@ -3,6 +3,7 @@ import { Package } from "lucide-react";
 import { canCountStock, canReadStock, canReadTransfers, STOCK_PAGE_ROLES } from "../../stock/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
+import { countSheetPapers } from "../../stock/papers.js";
 
 /**
  * Stock (docs/specs/stock.md; contract: `MODULE_MANIFESTS` in
@@ -64,7 +65,7 @@ export const inventoryManifest: WebModuleManifest = {
     "count-sheet": {
       blank: {
         offered: canCountStock,
-        build: async (context, source) => (await import("../../stock/count-sheet-paper.js")).blankCountSheet(context, source),
+        build: async (context, source) => (await countSheetPapers()).blankCountSheet(context, source),
       },
     },
   },

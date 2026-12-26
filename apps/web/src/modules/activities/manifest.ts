@@ -3,6 +3,7 @@ import type { Role } from "@routiq/contracts";
 import { canRecordActivities } from "../../activities/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
+import { tripPapers } from "../../activities/papers.js";
 
 const onlyFor =
   (roles: readonly Role[]) =>
@@ -49,7 +50,7 @@ export const activitiesManifest: WebModuleManifest = {
     "trip-sheet": {
       blank: {
         offered: canRecordActivities,
-        build: async (context) => (await import("../../activities/trip-paper.js")).blankTripPaper(context),
+        build: async (context) => (await tripPapers()).blankTripPaper(context),
       },
       records: { offered: readsTrips, list: lazyScreen(() => import("../../activities/PrintTrips.js"), "PrintTrips") },
     },

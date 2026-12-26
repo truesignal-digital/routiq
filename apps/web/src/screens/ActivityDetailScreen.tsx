@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { RecordNumber } from "@/components/record-number.js";
 import { formatDate, formatDateTime, formatDayMonth, localizedLabel } from "@/lib/format.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
+import { tripPapers } from "@/activities/papers.js";
 
 /** People know a trip by where it went and when. One with no route recorded keeps its number as title. */
 function tripTitle(
@@ -103,7 +104,7 @@ function TripPage({ activity }: { activity: ActivityDetail }) {
     <PrintButton
       key="print"
       build={async (context) =>
-        (await import("@/activities/trip-paper.js")).tripPaper(
+        (await tripPapers()).tripPaper(
           activity,
           { entries, totals: tripTotals, scope: entriesScope(me?.role) },
           context,

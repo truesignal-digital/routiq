@@ -16,6 +16,8 @@ export interface PaperFact {
   value?: string | null | undefined;
   /** Boxes to tick by hand, on a blank form. */
   choices?: readonly string[] | undefined;
+  /** The paper was refused or cancelled: this amount is not to be paid or collected. */
+  struck?: boolean | undefined;
   /** Takes the whole width instead of half of it. */
   wide?: boolean | undefined;
 }

@@ -39,6 +39,7 @@ import { SentBackNote } from "./SentBackNote.js";
 import { isActiveWorkOrder } from "./status.js";
 import { useCommandLabel } from "../commands/labels.js";
 import { NotRecorded } from "@/components/not-recorded.js";
+import { workOrderPapers } from "./papers.js";
 
 const STAGE_OF: Partial<Record<WorkOrderListItem["status"], RepairStage>> = {
   SUBMITTED: "authorization",
@@ -336,7 +337,7 @@ function SheetActions({
   return (
     <div className="flex flex-wrap gap-2">
       {buttons}
-      <PrintButton build={async (context) => (await import("./work-order-paper.js")).workOrderPaper(detail, money, context)} />
+      <PrintButton build={async (context) => (await workOrderPapers()).workOrderPaper(detail, money, context)} />
     </div>
   );
 }

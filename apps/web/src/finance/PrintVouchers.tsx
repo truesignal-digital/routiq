@@ -6,6 +6,7 @@ import { localizedLabel } from "@/lib/format.js";
 import type { PrintListProps } from "@/modules/manifest.js";
 import { useEntries } from "./useEntries.js";
 import { entryQueryOptions } from "./useEntry.js";
+import { entryPapers } from "./papers.js";
 
 /** The expenses and revenue of the Forms page, each printed as its voucher. */
 export function PrintVouchers({ search }: PrintListProps) {
@@ -34,7 +35,7 @@ export function PrintVouchers({ search }: PrintListProps) {
         to: `/finance/entries/${entry.id}`,
         print: async (context) => {
           const [{ entryPaper }, detail] = await Promise.all([
-            import("./entry-paper.js"),
+            entryPapers(),
             fresh(entryQueryOptions(slug, entry.id)),
           ]);
           return entryPaper(detail, context);

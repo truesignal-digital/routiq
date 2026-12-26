@@ -5,6 +5,7 @@ import { maintenanceQueryKey } from "../../maintenance/query-key.js";
 import { canReportIssues } from "../../maintenance/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
+import { problemReportPapers } from "../../maintenance/papers.js";
 
 const WORKSHOP_PAGE_ROLES: readonly Role[] = ["DIRECTOR", "ADMIN", "TECHNICIAN"];
 
@@ -67,7 +68,7 @@ export const maintenanceManifest: WebModuleManifest = {
       blank: {
         offered: canReportIssues,
         build: async (context, source) =>
-          (await import("../../maintenance/problem-report-paper.js")).blankProblemReport(context, source),
+          (await problemReportPapers()).blankProblemReport(context, source),
       },
     },
     "work-order": {

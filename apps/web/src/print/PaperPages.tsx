@@ -40,7 +40,8 @@ function FactValue({ fact }: { fact: PaperFact }) {
       </span>
     );
   }
-  return written(fact.value) ? fact.value : <Line />;
+  if (!written(fact.value)) return <Line />;
+  return fact.struck === true ? <span className="paper-struck">{fact.value}</span> : fact.value;
 }
 
 /** Two facts a line, on the same columns as every other document; a wide one has its own line. */

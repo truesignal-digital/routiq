@@ -8,6 +8,7 @@ import { movementStateText } from "./MovementState.js";
 import { whyText } from "./Movements.js";
 import { stockMovementQueryOptions } from "./useStockMovements.js";
 import { useStockLedger } from "./useStockOverview.js";
+import { issuePapers, receiptPapers } from "./papers.js";
 
 function useMovementLine() {
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ export function PrintReceipts({ search }: PrintListProps) {
         ...line(row),
         print: async (context) => {
           const [{ receiptPaper }, detail] = await Promise.all([
-            import("./receipt-paper.js"),
+            receiptPapers(),
             fresh(stockMovementQueryOptions(slug, row.id)),
           ]);
           return receiptPaper(detail, context);
@@ -45,6 +46,8 @@ export function PrintReceipts({ search }: PrintListProps) {
 
 /** What was taken out of the store. */
 export function PrintIssues({ search }: PrintListProps) {
+  const slug = useActiveSession()?.workspaceSlug;
+  const fresh = useFreshRecord();
   const line = useMovementLine();
   return (
     <PrintableRecords
@@ -53,7 +56,10 @@ export function PrintIssues({ search }: PrintListProps) {
       rowsOf={(page) => page.items}
       describe={(row) => ({
         ...line(row),
-        print: async (context) => (await import("./issue-paper.js")).issuePaper(row, context),
+        print: async (context) => {
+          const [{ issuePaper }, detail] = await Promise.all([issuePapers(), fresh(stockMovementQueryOptions(slug, row.id))]);
+          return issuePaper(detail, context);
+        },
       })}
     />
   );

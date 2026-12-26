@@ -112,6 +112,7 @@ describe("workOrderPaper", () => {
       expect(tablesOf(paper)).toHaveLength(0);
       expect(paper.signatures.map((box) => box?.name ?? null)).toEqual(["Hervé Nkoulou", null, null]);
       expect(paper.signatures.slice(1)).toEqual([null, null]);
+      expect(paper.blocks[0]).toMatchObject({ facts: expect.arrayContaining([expect.objectContaining({ label: "Coût prévu", struck: true })]) });
     }
   });
 

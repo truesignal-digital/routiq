@@ -108,6 +108,22 @@ describe("tripPaper", () => {
     );
     expect(paper.notice?.title).toContain("ce départ n'a pas eu lieu");
     expect(paper.notice?.detail).toContain("Client absent");
+    expect(paper.signatures).toEqual([null, null, null]);
+  });
+
+  it("strikes what a cancelled trip was to collect, but not money that was really spent on it", async () => {
+    const paper = tripPaper(
+      trip({ status: "CANCELLED", amountToCollectMinor: 250_000 }),
+      { entries: [entry({})], totals: true, scope: "LEDGER" },
+      await paperIn("en"),
+    );
+    const facts = paper.blocks.flatMap((block) => (block.kind === "facts" ? block.facts : []));
+    expect(facts.find((fact) => fact.label === "To collect on delivery")).toMatchObject({ struck: true });
+    expect(factsOf(paper)["To collect on delivery"]).toBe("250 000 FCFA");
+    const money = tablesOf(paper).at(-1);
+    expect(money?.rows[0]?.[2]).toMatchObject({ struck: false });
+    expect(rowsOf(money)[0]?.at(-1)).toBe("400 000 FCFA");
+    expect(totalsOf(money)).toEqual(["Expenses: 400 000 FCFA"]);
   });
 });
 

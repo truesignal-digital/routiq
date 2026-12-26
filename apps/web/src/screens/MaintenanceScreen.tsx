@@ -56,6 +56,7 @@ import { useRowSteps } from "@/maintenance/useRowSteps.js";
 import { WorkOrderSheet } from "@/maintenance/WorkOrderSheet.js";
 import { panelParam } from "@/vehicle/model.js";
 import { BranchScopedEmptyState } from "@/shell/BranchScopeNotices.js";
+import { problemReportPapers } from "@/maintenance/papers.js";
 
 const WORK_ORDER_VIEWS: readonly WorkOrderView[] = [
   "open",
@@ -282,7 +283,7 @@ function ProblemsTab({
   const workspaceSlug = useActiveSession()?.workspaceSlug;
   const printBlank = () =>
     print(async (context) =>
-      (await import("@/maintenance/problem-report-paper.js")).blankProblemReport(context, { queryClient, workspaceSlug }),
+      (await problemReportPapers()).blankProblemReport(context, { queryClient, workspaceSlug }),
     );
   const issueRows = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 

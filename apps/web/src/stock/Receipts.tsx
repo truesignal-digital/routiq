@@ -22,6 +22,7 @@ import { MovementState } from "./MovementState.js";
 import { ReverseReceiptForm } from "./ReverseReceiptForm.js";
 import { useStockMovement } from "./useStockMovements.js";
 import { unitWord } from "./unit-word.js";
+import { receiptPapers } from "./papers.js";
 
 /**
  * One receipt in the side panel: the part, quantity, price and total, the
@@ -72,7 +73,7 @@ export function ReceiptPanel({
         )}
         {detail !== undefined && (
           <div className="flex flex-wrap gap-2">
-            <PrintButton build={async (context) => (await import("./receipt-paper.js")).receiptPaper(detail, context)} />
+            <PrintButton build={async (context) => (await receiptPapers()).receiptPaper(detail, context)} />
             {detail.kind === "RECEIPT" &&
               detail.purchaseOrder === null &&
               detail.reversedByMovementId === null &&

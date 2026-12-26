@@ -35,6 +35,7 @@ import { TransferStatusBadge, unitsNotSent } from "@/stock/TransferStatusBadge.j
 import { useTransferOrder } from "@/stock/useTransferOrders.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
 import { unitWord } from "../stock/unit-word.js";
+import { transferOrderPapers } from "@/stock/papers.js";
 
 /** One transfer between two stores: what moves, who acts next, and what happened. */
 export function TransferOrderDetailScreen() {
@@ -113,7 +114,7 @@ function TransferPage({ transfer }: { transfer: TransferOrderDetail }) {
         actions={
           <>
             <PrintButton
-              build={async (context) => (await import("@/stock/transfer-order-paper.js")).transferOrderPaper(transfer, context)}
+              build={async (context) => (await transferOrderPapers()).transferOrderPaper(transfer, context)}
             />
             {canCancelTransfer(me, transfer) && (
               <Button variant="outline" onClick={() => setOpen("cancel")}>

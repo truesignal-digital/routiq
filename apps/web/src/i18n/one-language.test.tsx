@@ -8,6 +8,8 @@ import { LANGUAGE_STORAGE_KEY } from "./language.js";
 /** Languages whose file cannot be downloaded, and every try at one. */
 const unreachable = new Set<string>();
 const tries: string[] = [];
+/** What a download waits for before it answers. */
+let arrival: Promise<void> = Promise.resolve();
 
 /** The app as a new page would run it: no language downloaded yet. */
 async function newPage() {
@@ -28,6 +30,7 @@ async function newPage() {
 beforeEach(() => {
   unreachable.clear();
   tries.length = 0;
+  arrival = Promise.resolve();
   vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
   // The real files behind a connection the test can cut.
   vi.doMock("../shell/lazy-file.js", async (importOriginal) => {
@@ -39,6 +42,7 @@ beforeEach(() => {
           const file = await importer();
           const language = file.default.mySettings.language === "Langue" ? "fr" : "en";
           tries.push(language);
+          await arrival;
           if (unreachable.has(language)) throw new TypeError("Failed to fetch dynamically imported module");
           return file;
         }),
@@ -215,5 +219,24 @@ describe("a start language that does not arrive", () => {
     await page();
     expect(await screen.findByRole("heading", { name: "The app" })).toBeTruthy();
     expect(tries).toEqual(["fr"]);
+  });
+
+  it("says the connection is slow when the words take long, then opens by itself", async () => {
+    let arrive = () => {};
+    arrival = new Promise((resolve) => (arrive = resolve));
+    const waits = vi.spyOn(globalThis, "setTimeout");
+    const opened = await openApp();
+    expect(holder.textContent).toBe("");
+    const slow = waits.mock.calls.find(([, after]) => after === 5_000);
+    waits.mockRestore();
+    act(() => (slow?.[0] as () => void)());
+    const said = screen.getByRole("status");
+    expect(said.textContent).toContain("La connexion est lente. ROUTIQ s'ouvre dès que possible.");
+    expect(said.textContent).toContain("The connection is slow. ROUTIQ opens as soon as it can.");
+
+    arrive();
+    expect(await screen.findByRole("heading", { name: "The app" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    await opened();
   });
 });

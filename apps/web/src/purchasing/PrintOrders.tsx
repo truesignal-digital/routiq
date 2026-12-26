@@ -6,6 +6,7 @@ import { useRecordNumber } from "@/lib/record-number.js";
 import type { PrintListProps } from "@/modules/manifest.js";
 import { orderStatusKey } from "./PurchaseOrderStatusBadge.js";
 import { purchaseOrderQueryOptions, usePurchaseDeliveries, usePurchaseOrders } from "./usePurchaseOrders.js";
+import { purchaseOrderPapers } from "./papers.js";
 
 /** The purchase orders of the Forms page. */
 export function PrintPurchaseOrders({ search }: PrintListProps) {
@@ -28,7 +29,7 @@ export function PrintPurchaseOrders({ search }: PrintListProps) {
         to: `/stock/orders/${order.id}`,
         print: async (context) => {
           const [{ purchaseOrderPaper }, detail] = await Promise.all([
-            import("./purchase-order-paper.js"),
+            purchaseOrderPapers(),
             fresh(purchaseOrderQueryOptions(slug, order.id)),
           ]);
           return purchaseOrderPaper(detail, context);
@@ -62,7 +63,7 @@ export function PrintDeliveries({ search }: PrintListProps) {
         to: `/stock/orders/${delivery.order.id}`,
         print: async (context) => {
           const [{ deliveryPaper }, order] = await Promise.all([
-            import("./purchase-order-paper.js"),
+            purchaseOrderPapers(),
             fresh(purchaseOrderQueryOptions(slug, delivery.order.id)),
           ]);
           const received = order.deliveries.find(({ id }) => id === delivery.id);
