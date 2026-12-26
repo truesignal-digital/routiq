@@ -9,6 +9,7 @@ import { chooseLanguage } from "@/i18n/language.js";
 import { ChangeMyPinForm } from "@/members/ChangeMyPinForm.js";
 import { MemberBadge } from "@/shell/NameMenu.js";
 import { useWho } from "@/shell/who.js";
+import { appVersion } from "@/telemetry/index.js";
 
 const languages = [
   { code: "fr-CM", base: "fr", label: "Français" },
@@ -76,6 +77,10 @@ export function MySettingsScreen() {
           <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
         </button>
       </div>
+
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        {t("brand.poweredBy")} · {appVersion()}
+      </p>
 
       {changingPin && <ChangeMyPinForm kind="quick-entry" onDismiss={() => setChangingPin(false)} />}
     </PageContainer>
