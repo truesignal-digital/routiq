@@ -10,6 +10,7 @@ import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
+import type { AuthContext } from "../auth/types.js";
 import type { Db } from "../db/client.js";
 import { branches, categories, inventoryItems, stockBuckets, stockLocations } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
@@ -99,12 +100,42 @@ function toItem(row: ItemRow) {
   };
 }
 
+/** What each store of the caller's branches holds of these parts (#758): a store belongs to a branch, so its quantities are branch-scoped. */
+async function storeBalances(tx: TenantTx, auth: AuthContext, itemIds: string[]) {
+  if (itemIds.length === 0) return [];
+  const conditions: SQL[] = [eq(stockBuckets.workspaceId, auth.workspaceId), inArray(stockBuckets.itemId, itemIds)];
+  if (auth.branchScope !== "ALL") {
+    conditions.push(auth.branchScope.length === 0 ? sql`false` : inArray(stockLocations.branchId, [...auth.branchScope]));
+  }
+  const rows = await tx
+    .select({
+      itemId: stockBuckets.itemId,
+      locationId: stockLocations.id,
+      locationName: stockLocations.name,
+      branchId: stockLocations.branchId,
+      branchCode: branches.code,
+      quantity: stockBuckets.qtyOnHand,
+    })
+    .from(stockBuckets)
+    .innerJoin(
+      stockLocations,
+      and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
+    )
+    .innerJoin(
+      branches,
+      and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)),
+    )
+    .where(and(...conditions))
+    .orderBy(asc(stockLocations.name));
+  return rows.map((row) => ({ ...row, quantity: Number(row.quantity) }));
+}
+
 const itemParams = z.object({ itemId: z.uuid() });
 
 /**
  * The parts reads (#753). A part belongs to the workspace, not to a branch, so
- * the gate is workspace-wide; quantities per magasin, which are branch-scoped,
- * arrive with receipts (slice 3) and will be narrowed to the caller's branches.
+ * the gate is workspace-wide; quantities per store are narrowed to the caller's
+ * branches.
  */
 export function registerInventoryReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
   const deps = { db, requireAuth };
@@ -127,18 +158,22 @@ export function registerInventoryReadRoutes(app: FastifyInstance, db: Db, requir
       if (match !== undefined) conditions.push(match);
       if (decoded !== undefined) conditions.push(afterKeyset(nameColumn, sort.direction, inventoryItems.id, decoded));
 
-      const rows = await read((tx) =>
-        selectItems(tx)
+      const { rows, page, onHand } = await read(async (tx) => {
+        const rows = await selectItems(tx)
           .where(and(...conditions))
           .orderBy(...keysetOrderBy(nameColumn, sort.direction, inventoryItems.id))
           // One extra row is the has-next probe, never returned.
-          .limit(limit + 1),
-      );
-      const page = rows.slice(0, limit);
+          .limit(limit + 1);
+        const page = rows.slice(0, limit);
+        return { rows, page, onHand: await storeBalances(tx, auth, page.map((row) => row.id)) };
+      });
       const last = page.at(-1);
       const nextCursor =
         rows.length > limit && last !== undefined ? encodeKeysetCursor(sort, last.nameKey, last.id) : null;
-      return inventoryItemListResponse.parse({ items: page.map(toItem), nextCursor });
+      return inventoryItemListResponse.parse({
+        items: page.map((row) => ({ ...toItem(row), onHand: onHand.filter((store) => store.itemId === row.id) })),
+        nextCursor,
+      });
     },
   );
 
@@ -154,38 +189,11 @@ export function registerInventoryReadRoutes(app: FastifyInstance, db: Db, requir
           .where(and(eq(inventoryItems.workspaceId, auth.workspaceId), eq(inventoryItems.id, params.data.itemId)))
           .limit(1);
         if (row === undefined) return undefined;
-        // The part's balance in each store of the caller's branches (#758):
-        // a store belongs to a branch, so its quantities are branch-scoped.
-        const conditions: SQL[] = [eq(stockBuckets.workspaceId, auth.workspaceId), eq(stockBuckets.itemId, row.id)];
-        if (auth.branchScope !== "ALL") {
-          conditions.push(auth.branchScope.length === 0 ? sql`false` : inArray(stockLocations.branchId, [...auth.branchScope]));
-        }
-        const onHand = await tx
-          .select({
-            locationId: stockLocations.id,
-            locationName: stockLocations.name,
-            branchId: stockLocations.branchId,
-            branchCode: branches.code,
-            quantity: stockBuckets.qtyOnHand,
-          })
-          .from(stockBuckets)
-          .innerJoin(
-            stockLocations,
-            and(eq(stockLocations.workspaceId, stockBuckets.workspaceId), eq(stockLocations.id, stockBuckets.locationId)),
-          )
-          .innerJoin(
-            branches,
-            and(eq(branches.workspaceId, stockLocations.workspaceId), eq(branches.id, stockLocations.branchId)),
-          )
-          .where(and(...conditions))
-          .orderBy(asc(stockLocations.name));
+        const onHand = await storeBalances(tx, auth, [row.id]);
         return { row, onHand };
       });
       if (found === undefined) throw notFound();
-      return inventoryItemDetail.parse({
-        ...toItem(found.row),
-        onHand: found.onHand.map((store) => ({ ...store, quantity: Number(store.quantity) })),
-      });
+      return inventoryItemDetail.parse({ ...toItem(found.row), onHand: found.onHand });
     },
   );
 }

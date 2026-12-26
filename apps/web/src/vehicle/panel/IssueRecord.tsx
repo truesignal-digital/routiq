@@ -7,7 +7,10 @@ import {
   IssueSeverityForm,
   ReleaseForm,
 } from "@/maintenance/MaintenanceDialogs.js";
-import { IssueStatusBadge } from "@/maintenance/IssueStatusBadge.js";
+import { problemFacts } from "@/maintenance/repair-progress.js";
+import { RepairSteps } from "@/maintenance/RepairSteps.js";
+import { SentBackNote } from "@/maintenance/SentBackNote.js";
+import { useTakeIssue } from "../useTakeIssue.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
 import { Chronologie } from "@/maintenance/WorkOrderSheet.js";
 import { useVehicle, type PanelForm } from "../context.js";
@@ -15,6 +18,7 @@ import { groundingFacts, isActiveWorkOrder, issueSteps } from "../flow.js";
 import { RecordNumber } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
 import { DetailHeader, DetailSection, FactList, LinkButton, Note, SafetyMark } from "../parts.js";
+import { oneTapAction } from "../steps.js";
 import { useIssue } from "../useVehicle.js";
 import { RecordFileRow } from "@/components/record-file-row.js";
 import { PanelFooter, PanelLoading, PanelMissing, useFormHost } from "./shared.js";
@@ -31,6 +35,7 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
   const locale = i18n.language;
   const unplanned =
     query.data?.status === "OPEN" && !query.data.workOrders.some((wo) => isActiveWorkOrder(wo.status));
+  const { take } = useTakeIssue();
   const whoPlans = useRepairStepText(unplanned ? "planning" : null, { assetId: asset.id });
 
   if (query.isPending) return <PanelLoading />;
@@ -41,7 +46,7 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
   const grounding = groundingFacts(asset);
   const planned = issue.workOrders.some((wo) => isActiveWorkOrder(wo.status));
   const steps = issueSteps(
-    { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned },
+    { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned, takenBy: issue.takenBy },
     viewer,
     grounding,
   );
@@ -81,20 +86,21 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
       ? `${issue.description.slice(0, TITLE_MAX - 1).trimEnd()}…`
       : issue.description;
   const category = categoryLabel(issue.category);
+  const bornSentBack = issue.sentBack?.at === issue.reportedAt;
+  const shownAbove = new Set(bornSentBack ? [] : issue.sentBack?.artifacts.map((photo) => photo.artifactId));
+  const photos = (issue.artifacts ?? []).filter((photo) => !shownAbove.has(photo.artifactId));
 
   return (
     <>
       <DetailHeader
         eyebrow={t("vehicle.panel.issueEyebrow", { ref: recordNumberText(t, "issue", issue.number) })}
         title={title}
-        meta={
-          <>
-            <IssueStatusBadge issue={issue} />
-            {issue.safetyCritical && issue.status === "OPEN" && <SafetyMark />}
-          </>
-        }
+        meta={issue.safetyCritical && issue.status === "OPEN" ? <SafetyMark /> : undefined}
       />
       <div className="space-y-6 p-4">
+        <RepairSteps facts={problemFacts(issue)} />
+        {/* A problem a refusal created says the same words with the same photos: its own report is enough. */}
+        {issue.sentBack !== null && !bornSentBack && <SentBackNote sentBack={issue.sentBack} issueId={issue.id} />}
         {title !== issue.description && <p className="text-sm">{issue.description}</p>}
         <FactList
           rows={[
@@ -121,10 +127,10 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
           ]}
         />
         {/* An API older than the file lists sends none; show nothing rather than fail. */}
-        {(issue.artifacts ?? []).length > 0 && (
+        {photos.length > 0 && (
           <DetailSection title={t("vehicle.panel.photos")}>
             <ul className="divide-y rounded-lg border">
-              {(issue.artifacts ?? []).map((file, index) => (
+              {photos.map((file, index) => (
                 <RecordFileRow
                   key={file.artifactId}
                   name={file.originalFileName ?? t("vehicle.panel.photoNumber", { number: index + 1 })}
@@ -155,8 +161,12 @@ export function IssueRecord({ id, form }: { id: string; form: PanelForm | undefi
       </div>
       <PanelFooter
         steps={steps}
-        waiting={unplanned ? (whoPlans ?? t("vehicle.panel.waitingOn.planning")) : null}
-        onStep={panel.openStep}
+        waiting={unplanned && issue.takenBy === null ? (whoPlans ?? t("vehicle.panel.waitingOn.planning")) : null}
+        onStep={(step) => {
+          const tap = oneTapAction(step.key);
+          if (tap === undefined) panel.openStep(step);
+          else void take({ id: issue.id, rowVersion: issue.rowVersion, assetId: asset.id }, tap);
+        }}
       />
     </>
   );

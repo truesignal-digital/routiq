@@ -9,12 +9,15 @@ export function MoneyRow({
   detail,
   amount,
   loss = false,
+  quiet = false,
   total = false,
 }: {
   name: ReactNode;
   detail?: ReactNode;
   amount: string;
   loss?: boolean | undefined;
+  /** Words in place of an amount. */
+  quiet?: boolean;
   /** The line the rows above add up to. */
   total?: boolean;
 }) {
@@ -26,7 +29,7 @@ export function MoneyRow({
           <span className="text-xs font-normal text-muted-foreground">{detail}</span>
         )}
       </span>
-      <span className={cn("shrink-0 text-right tabular-nums", loss && "text-destructive")}>{amount}</span>
+      <span className={cn("shrink-0 text-right tabular-nums", loss && "text-destructive", quiet && "text-muted-foreground")}>{amount}</span>
     </span>
   );
 }

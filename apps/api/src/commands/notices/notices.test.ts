@@ -249,6 +249,23 @@ describe("notices", () => {
       ]);
     });
 
+    it("tells who declared it finished when the driver says it is not fixed", async () => {
+      const assetId = await seedAsset(ctx.app, director.token);
+      const custody = { assetId, custodianMembershipId: driver.membershipId };
+      await api.ok(admin.token, "assign-asset", custody, { expectedVersion: 1 });
+      const workOrderId = randomUUID();
+      const order = { workOrderId, assetId, description: "Freins", expectedCostMinor: 20_000 };
+      await api.ok(technician.token, "create-work-order", order);
+      const done = { workOrderId, actualCostMinor: 20_000, summary: "Plaquettes changées" };
+      const finishedOrder = await api.ok(secondTechnician.token, "complete-work-order", done, { expectedVersion: 1 });
+
+      const notFixed = { workOrderId, reason: "Ça grince toujours", newIssueId: randomUUID() };
+      await api.ok(driver.token, "report-repair-not-fixed", notFixed, { expectedVersion: finishedOrder.rowVersion });
+      expect(await told(workOrderId)).toMatchObject([
+        { who: "secondTechnician", event: "REPAIR_REFUSED", settled: false, facts: { reason: "Ça grince toujours" } },
+      ]);
+    });
+
     it("does not ask the person who finished it", async () => {
       const workOrderId = await finished(admin);
       expect(await names(workOrderId, "REPAIR_WAITING")).toEqual(["director"]);

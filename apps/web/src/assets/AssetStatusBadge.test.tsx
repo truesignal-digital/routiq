@@ -17,21 +17,20 @@ afterEach(cleanup);
 
 describe("AssetStatusBadge", () => {
   const cases = [
-    ["REGISTERED", "bg-foreground/[0.05]", null, "Registered"],
+    ["REGISTERED", "bg-foreground/[0.05]", "lucide-circle-dashed", "Registered"],
     ["IN_SERVICE", "bg-success/10", "lucide-circle-check", "In service"],
     ["UNDER_MAINTENANCE", "bg-warning/10", "lucide-wrench", "In maintenance"],
-    ["SOLD", "bg-foreground/[0.05]", null, "Sold"],
-    ["RETIRED", "bg-foreground/[0.05]", null, "Retired"],
+    ["SOLD", "bg-foreground/[0.05]", "lucide-banknote", "Sold"],
+    ["RETIRED", "bg-foreground/[0.05]", "lucide-archive", "Retired"],
     ["WRITTEN_OFF", "bg-destructive/10", "lucide-circle-x", "Written off"],
-  ] as const satisfies readonly (readonly [AssetLifecycleStatus, string, string | null, string])[];
+  ] as const satisfies readonly (readonly [AssetLifecycleStatus, string, string, string])[];
 
   it.each(cases)("shows %s with its one tone, glyph and label", (status, tone, icon, label) => {
     const { container } = render(<AssetStatusBadge status={status} />);
     const badge = container.firstElementChild;
 
     expect(badge?.className).toContain(tone);
-    if (icon === null) expect(badge?.querySelector("svg")).toBeNull();
-    else expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
+    expect(badge?.querySelector(`.${icon}`)).toBeTruthy();
     expect(badge?.textContent).toBe(label);
   });
 });

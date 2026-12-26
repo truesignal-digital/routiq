@@ -225,7 +225,7 @@ describe("helpers", () => {
 
   it("covers the owner paths the decision names, and leaves ordinary work free", () => {
     const owned = (file: string) => OWNER_PATHS.some((p) => p.pattern.test(file));
-    for (const file of ["apps/api/src/db/schema.ts", "apps/api/src/db/grants.test.ts", "apps/api/src/commands/dispatcher.ts", "packages/contracts/src/envelope.ts", "docker-compose.demo.yml", "apps/web/Dockerfile", ".env.example", "package.json"]) {
+    for (const file of ["apps/api/src/db/schema.ts", "apps/api/src/db/grants.test.ts", "apps/api/src/console/access.ts", "apps/api/src/commands/dispatcher.ts", "packages/contracts/src/envelope.ts", "docker-compose.demo.yml", "apps/web/Dockerfile", ".env.example", "package.json"]) {
       expect(owned(file), file).toBe(true);
     }
     for (const file of ["apps/web/src/home/Home.tsx", "apps/api/src/reads/assets.ts", "docs/adr/0016-x.md", "packages/contracts/src/commands/add-note.ts"]) {

@@ -10,6 +10,7 @@ import { authDb, db } from "./db/client.js";
 import { JOB_DEFINITIONS } from "./jobs/definitions.js";
 import { startJobsWithServer } from "./jobs/runner.js";
 import { initSentry } from "./observability/sentry.js";
+import { publicOrigin } from "./public-origin.js";
 import { buildServer } from "./server.js";
 import { createS3Storage, ensureBucket, type S3StorageConfig } from "./storage/s3.js";
 
@@ -32,13 +33,20 @@ const s3Config: S3StorageConfig | undefined = s3Endpoint
     }
   : undefined;
 
+const publicUrl = process.env["PUBLIC_URL"];
+const origin = publicOrigin(publicUrl);
+
 const app = buildServer({
   db,
   authDb,
+  publicOrigin: origin,
   ...(s3Config ? { storage: createS3Storage(s3Config) } : {}),
 });
 
 startJobsWithServer(app, { db, authDb }, JOB_DEFINITIONS);
+if (publicUrl && origin === undefined) {
+  app.log.error({ event: "public_url.invalid" }, "PUBLIC_URL is not a web address; vehicle codes cannot be printed");
+}
 
 if (s3Config) {
   // Storage trouble must not keep the rest of the API down: log it and serve;

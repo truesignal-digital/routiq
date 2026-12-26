@@ -54,6 +54,7 @@ import { registerNoteReadRoutes } from "./notes.js";
 import { registerAssetCustodianReadRoutes } from "./asset-custodians.js";
 import { registerAssetFinanceReadRoutes } from "./asset-finance.js";
 import { registerAssetHistoryReadRoutes } from "./asset-history.js";
+import { drivesVehicleSql } from "../commands/own-records.js";
 import { loadAvailability, loadCustodian, loadLastReading } from "./asset-header.js";
 import { registerAssetReadingReadRoutes } from "./asset-readings.js";
 import { registerCategoryReadRoutes } from "./categories.js";
@@ -126,7 +127,7 @@ interface AssetScopeFilters {
 }
 
 /** No new operational records after these (§4.1): out of the fleet that can work. */
-const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
+export const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 
 /** The vehicle holds an open availability interval. Says nothing unless MAINTENANCE is on. */
 function openIntervalSql(): SQL {
@@ -363,7 +364,7 @@ async function loadFinanceSummary(
 const RECENT_ACTIVITY_LIMIT = 10;
 
 /** `%` and `_` are ILIKE wildcards; a user typing them means the literal. */
-function likePattern(search: string): string {
+export function likePattern(search: string): string {
   return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 
@@ -814,6 +815,11 @@ export function registerAssetReadRoutes(
             assetId,
             header.custodianMembershipId,
           );
+          const {
+            rows: [driving],
+          } = await tx.execute<{ drives: boolean }>(
+            sql`select ${drivesVehicleSql(auth, assetId)} as drives`,
+          );
           const availability = modules.has("MAINTENANCE")
             ? await loadAvailability(tx, auth.workspaceId, assetId)
             : ({ state: "NOT_ASSESSED" } as const);
@@ -828,6 +834,7 @@ export function registerAssetReadRoutes(
             custodian,
             availability,
             lastReading,
+            drivenByYou: driving?.drives === true,
           };
         });
 
@@ -845,6 +852,7 @@ export function registerAssetReadRoutes(
           custodian,
           availability,
           lastReading,
+          drivenByYou,
         } = result;
         return assetDetail.parse({
           id: header.id,
@@ -875,6 +883,7 @@ export function registerAssetReadRoutes(
           commissionedAt: header.commissionedAt?.toISOString() ?? null,
           customValues: header.customValues,
           branchId: header.branchId,
+          ...(drivenByYou ? { drivenByYou } : {}),
           branch: { code: header.branchCode, name: header.branchName },
           ...(finance === undefined ? {} : { finance }),
           recentActivities: activityRows.map((row) => ({

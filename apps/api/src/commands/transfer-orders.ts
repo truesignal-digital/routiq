@@ -46,16 +46,19 @@ import {
 } from "./dispatcher.js";
 import { nextStockMovementNumber, nextTransferOrderNumber } from "./numbering.js";
 import { requireActiveItems } from "./purchase-orders.js";
-import { STOCK_ADJUSTMENT_CATEGORY } from "./stock-counts.js";
 import { ensureDefaultStockLocation } from "./stock-locations.js";
 import {
   bucketOf,
   bucketState,
   lockBucket,
   movementState,
+  postValueCorrection,
   saveBucket,
+  STOCK_ADJUSTMENT_CATEGORY,
   STOCK_PURCHASE_CATEGORY,
   valuate,
+  writeValueCorrection,
+  type PostedValueCorrection,
 } from "./stock-receipts.js";
 
 /** Store value that went from one branch to another; it sums to 0 over the company. */
@@ -395,15 +398,43 @@ async function writeMovement(
   });
 }
 
+interface Intake extends Pick<MovementRequest, "bucketRow" | "next"> {
+  correction: PostedValueCorrection | null;
+}
+
+/** Locks the bucket the units enter and posts what their arrival corrects, before a movement takes a number. */
+async function prepareIntake(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  move: Pick<MovementRequest, "line" | "storeId" | "economicDate"> & { quantity: number; valueMinor: bigint },
+  outcome: { warnings: Set<CommandWarningCode>; children: CommandOutcomeChild[] },
+): Promise<Intake> {
+  const bucketRow = await lockBucket(tx, ctx, envelope.commandId, move.line.itemId, move.storeId);
+  const arrival = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(move.quantity), move.valueMinor));
+  const correction = await postValueCorrection(
+    tx,
+    ctx,
+    envelope,
+    {
+      itemId: move.line.itemId,
+      locationId: move.storeId,
+      economicDate: move.economicDate,
+      correctionMinor: arrival.correctionMinor,
+    },
+    outcome,
+  );
+  return { bucketRow, next: arrival.bucket, correction };
+}
+
 async function takeIn(
   tx: Tx,
   ctx: CommandContext,
   envelope: CommandEnvelope,
-  move: Omit<MovementRequest, "bucketRow" | "next"> & { quantity: number; valueMinor: bigint },
+  { correction, ...move }: MovementRequest & Intake & { quantity: number; valueMinor: bigint },
 ): Promise<void> {
-  const bucketRow = await lockBucket(tx, ctx, envelope.commandId, move.line.itemId, move.storeId);
-  const next = valuate(() => receiveStock(bucketOf(bucketRow), BigInt(move.quantity), move.valueMinor));
-  await writeMovement(tx, ctx, envelope, { ...move, kind: "TRANSFER_IN", bucketRow, next });
+  await writeMovement(tx, ctx, envelope, { ...move, kind: "TRANSFER_IN" });
+  await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: move.id });
 }
 
 function transferLabel(transfer: TransferRow): string {
@@ -612,7 +643,7 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
     // Every bucket is locked here, in item order and before any number is
     // drawn, as an issue or a delivery does, so a dispatch never holds a number
     // that whoever holds one of these buckets waits for.
-    const loaded: (DispatchTransferPayload["lines"][number] & {
+    const counted: (DispatchTransferPayload["lines"][number] & {
       line: LineRow;
       bucketRow: Awaited<ReturnType<typeof lockBucket>>;
     })[] = [];
@@ -627,12 +658,32 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
           onHand,
         });
       }
-      loaded.push({ ...moved, bucketRow });
+      counted.push({ ...moved, bucketRow });
+    }
+
+    const warnings = new Set<CommandWarningCode>();
+    const children: CommandOutcomeChild[] = [];
+    const loaded = [];
+    for (const moved of counted) {
+      const issue = valuate(() => issueStock(bucketOf(moved.bucketRow), BigInt(moved.quantity)));
+      const correction = await postValueCorrection(
+        tx,
+        ctx,
+        envelope,
+        {
+          itemId: moved.line.itemId,
+          locationId: transfer.sourceStoreId,
+          economicDate: payload.economicDate,
+          correctionMinor: issue.correctionMinor,
+        },
+        { warnings, children },
+      );
+      loaded.push({ ...moved, issue, correction });
     }
 
     const sent: { lineKey: string; quantity: number; valueMinor: number }[] = [];
-    for (const { line, movementId, quantity, bucketRow } of loaded) {
-      const issue = valuate(() => issueStock(bucketOf(bucketRow), BigInt(quantity)));
+    for (const { line, movementId, quantity, bucketRow, issue, correction } of loaded) {
+      await writeValueCorrection(tx, ctx, envelope, correction, { causedByMovementId: movementId });
       await writeMovement(tx, ctx, envelope, {
         id: movementId,
         kind: "TRANSFER_OUT",
@@ -672,7 +723,8 @@ const dispatchTransferCommand: CommandDefinition<DispatchTransferPayload> = {
       recordId: transfer.id,
       rowVersion: dispatched.rowVersion,
       recordStatus: "IN_TRANSIT",
-      warnings: [],
+      warnings: [...warnings],
+      children,
     };
   },
 };
@@ -758,6 +810,12 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
         children.push({ entityType: "financial_entry", id: entryId, status: "POSTED", warnings: raised });
       }
     }
+    const intakes = new Map<string, Intake>();
+    for (const { line, movementId, quantity, valueMinor } of arrived) {
+      if (quantity === 0) continue;
+      const move = { line, storeId: transfer.destinationStoreId, economicDate: payload.economicDate, quantity, valueMinor };
+      intakes.set(movementId, await prepareIntake(tx, ctx, envelope, move, { warnings, children }));
+    }
 
     await tx.insert(transferConfirmations).values({
       id: payload.confirmationId,
@@ -770,8 +828,10 @@ const confirmTransferArrivalCommand: CommandDefinition<ConfirmTransferArrivalPay
       createdByCommandId: envelope.commandId,
     });
     for (const { line, movementId, quantity, excessQuantity, valueMinor } of arrived) {
-      if (quantity > 0) {
+      const intake = intakes.get(movementId);
+      if (intake !== undefined) {
         await takeIn(tx, ctx, envelope, {
+          ...intake,
           id: movementId,
           line,
           storeId: transfer.destinationStoreId,
@@ -861,18 +921,18 @@ const settleTransferDiscrepancyCommand: CommandDefinition<SettleTransferDiscrepa
 
     const back = payload.outcome === "BACK_AT_SOURCE";
     const children: CommandOutcomeChild[] = [];
-    const warnings: CommandWarningCode[] = [];
+    const warnings = new Set<CommandWarningCode>();
     let entryId: string | null = null;
     if (back) {
-      await takeIn(tx, ctx, envelope, {
-        id: payload.movementId,
+      const move = {
         line,
         storeId: transfer.sourceStoreId,
         economicDate: payload.economicDate,
         quantity: payload.quantity,
         valueMinor,
-        financialEntryId: null,
-      });
+      };
+      const intake = await prepareIntake(tx, ctx, envelope, move, { warnings, children });
+      await takeIn(tx, ctx, envelope, { ...move, ...intake, id: payload.movementId, financialEntryId: null });
     } else if (valueMinor > 0n) {
       const entry = await writeAllocationEntry(tx, ctx, envelope, {
         entryId: payload.entryId,
@@ -885,7 +945,7 @@ const settleTransferDiscrepancyCommand: CommandDefinition<SettleTransferDiscrepa
         ],
       });
       entryId = entry.entryId;
-      warnings.push(...entry.warnings);
+      for (const warning of entry.warnings) warnings.add(warning);
       children.push({ entityType: "financial_entry", id: entryId, status: "POSTED", warnings: entry.warnings });
     }
     await tx.insert(transferSettlements).values({
@@ -924,7 +984,7 @@ const settleTransferDiscrepancyCommand: CommandDefinition<SettleTransferDiscrepa
       },
       changedFields: ["settlements", "rowVersion"],
     });
-    return { recordId: payload.settlementId, rowVersion, recordStatus: status, warnings, children };
+    return { recordId: payload.settlementId, rowVersion, recordStatus: status, warnings: [...warnings], children };
   },
 };
 

@@ -127,6 +127,13 @@ describe("GET /v1/branches", () => {
     const body = (await list()).json() as { items: BranchRow[] };
     const row = body.items.find((item) => item.id === branchId);
     expect(row).toMatchObject({ code: "GRA", active: false, rowVersion: 2 });
+
+    const codes = async (query: string) =>
+      ((await list(query)).json() as { items: BranchRow[] }).items.map((item) => item.code);
+    expect(await codes("?active=false")).toEqual(["GRA"]);
+    expect(await codes("?active=true")).not.toContain("GRA");
+    expect(await codes("?search=garou")).toEqual(["GRA"]);
+    expect(await codes("?search=gra")).toEqual(["GRA"]);
   });
 
   it("shows every branch to an admin whose membership names only one", async () => {

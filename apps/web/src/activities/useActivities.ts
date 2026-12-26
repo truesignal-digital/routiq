@@ -4,7 +4,7 @@ import type {
   ActivityListResponse,
   ActivitySummary,
 } from "@routiq/contracts";
-import { sessionStore, useActiveSession } from "../auth/store.js";
+import { useActiveSession } from "../auth/store.js";
 import { authed, listQueryOptions } from "../lib/list-query.js";
 import { useBranchScopedParams } from "../shell/branch-scope.js";
 
@@ -21,6 +21,8 @@ export async function fetchActivities(
     to?: string;
     /** Closed trips missing fuel or km (#665). */
     missing?: string;
+    /** A trip's number, its vehicle, customer or place. */
+    search?: string;
     sort?: string;
     cursor?: string;
   } = {},
@@ -51,6 +53,7 @@ export interface UseActivitiesParams {
   to?: string;
   /** Closed trips missing fuel or km (#665). */
   missing?: string;
+  search?: string;
   /** `field:asc|desc`; the cursor is keyed on it, so a change starts a new query. */
   sort?: string;
 }
@@ -80,18 +83,16 @@ export async function fetchActivity(
   return (await response.json()) as ActivityDetail;
 }
 
-export function useActivity(activityId: string) {
-  const session = useActiveSession();
-
-  return useQuery<ActivityDetail>({
-    queryKey: ["ws", session?.workspaceSlug, "activities", "detail", activityId],
-    enabled: session !== undefined,
-    queryFn: ({ signal }) => {
-      const token = sessionStore.getToken();
-      if (token === undefined) throw new Error("AUTH_REQUIRED");
-      return fetchActivity(token, activityId, signal);
-    },
+export function activityQueryOptions(workspaceSlug: string | undefined, activityId: string) {
+  return queryOptions<ActivityDetail>({
+    queryKey: ["ws", workspaceSlug, "activities", "detail", activityId],
+    enabled: workspaceSlug !== undefined,
+    queryFn: authed((token, signal) => fetchActivity(token, activityId, signal)),
   });
+}
+
+export function useActivity(activityId: string) {
+  return useQuery(activityQueryOptions(useActiveSession()?.workspaceSlug, activityId));
 }
 
 function isActivitySummary(value: unknown): value is ActivitySummary {

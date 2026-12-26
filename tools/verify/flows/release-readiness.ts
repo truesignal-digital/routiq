@@ -1,5 +1,6 @@
 import type { Locator, Page } from "playwright-core";
 import { openSidebar, signOutThroughNameMenu, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { resolveAccount } from "../accounts.js";
 import { leaveConfirmation, reportProblem } from "../report-problem.js";
 
@@ -24,7 +25,7 @@ async function openVh003(ctx: DriveContext): Promise<string> {
   const { page, t, quiet } = ctx;
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
@@ -60,15 +61,15 @@ async function signInAs(page: Page, role: string) {
 async function completeTheRepair(ctx: DriveContext) {
   const { page, t, shot, quiet } = ctx;
   const status = statusBlock(ctx);
-  await status.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await status.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const form = page.getByRole("dialog").last();
   await form.waitFor();
   await form.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await form.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
   const noCost = form.getByRole("button", { name: t("Aucun coût", "No cost"), exact: true });
   if ((await noCost.count()) > 0) await noCost.first().click();
-  await form.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await form.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
 
   const note = page

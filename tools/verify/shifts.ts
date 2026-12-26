@@ -4,14 +4,14 @@ import type { Page } from "playwright-core";
  * Layout shifts named by where they happened (#494). A shift is a
  * `layout-shift` entry without recent input; its region is the named part of
  * the app its moved nodes sit in. The app marks regions with
- * `data-shift-region` (header, notice, page); the sidebar keeps its own
+ * `data-shift-region` (header, notice, page, and the first page's board); the sidebar keeps its own
  * `data-slot="sidebar"`, because the vendored Sidebar passes extra props to a
  * Sheet, not to a DOM node, on phone widths.
  *
  * A whole-page CLS score misses what users notice: each shift here is small, so
  * the sum stays "good" while the sidebar visibly rebuilds.
  */
-export const SHIFT_REGIONS = ["sidebar", "header", "notice", "page"] as const;
+export const SHIFT_REGIONS = ["sidebar", "header", "notice", "board", "page"] as const;
 export type ShiftRegion = (typeof SHIFT_REGIONS)[number];
 
 export interface Shift {
@@ -60,6 +60,9 @@ export function readShifts(page: Page, since = 0): Promise<Shift[]> {
 export function pageNow(page: Page): Promise<number> {
   return page.evaluate(() => performance.now());
 }
+
+/** How far everything moved in all, named or not. */
+export const total = (shifts: readonly Shift[]): number => shifts.reduce((sum, { value }) => sum + value, 0);
 
 /** Shifts that moved something in a named region. */
 export function named(shifts: readonly Shift[]): Shift[] {

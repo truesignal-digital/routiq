@@ -43,7 +43,9 @@ export async function startCast(page: Page, dir: string, viewport: Viewport): Pr
     void cdp.send("Page.screencastFrameAck", { sessionId: event.sessionId }).catch(() => undefined);
     const { deviceWidth, deviceHeight, timestamp } = event.metadata;
     // A full-page screenshot briefly resizes the page; those frames are not what a user sees.
-    if (deviceWidth !== undefined && deviceHeight !== undefined && (Math.round(deviceWidth) !== viewport.width || Math.round(deviceHeight) !== viewport.height)) return;
+    // A flow that moves to a phone resizes the window itself, and those are.
+    const shown = page.viewportSize() ?? viewport;
+    if (deviceWidth !== undefined && deviceHeight !== undefined && (Math.round(deviceWidth) !== shown.width || Math.round(deviceHeight) !== shown.height)) return;
     count += 1;
     const file = `${String(count).padStart(5, "0")}.jpg`;
     writeFileSync(path.join(dir, file), Buffer.from(event.data, "base64"));

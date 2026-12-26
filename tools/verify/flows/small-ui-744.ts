@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
 import { openSidebar, type DriveContext, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * The pilot's small UI fixes (#744), by the role signed in.
@@ -39,8 +40,8 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
   if (withKm.length < usage.vehicles.length) {
     const known = new RegExp(t(`connus pour ${withKm.length} camions? sur ${usage.vehicles.length}`, `known for ${withKm.length} of ${usage.vehicles.length} trucks`));
     if (!known.test(sentence)) throw new Error(`the km sentence does not count ${withKm.length} of ${usage.vehicles.length}: "${sentence}"`);
-    if (missing === 0 && !sentence.includes(t("les autres n’ont aucun trajet terminé", "the others have no finished trip"))) {
-      throw new Error(`no trip lacks km, yet the sentence does not say the others have no finished trip: "${sentence}"`);
+    if (missing === 0 && !sentence.includes(t("les autres n’ont ni relevé de km ni trajet terminé", "the others have neither km readings nor a finished trip"))) {
+      throw new Error(`no trip lacks km, yet the sentence does not say what the others lack: "${sentence}"`);
     }
   }
 
@@ -74,7 +75,7 @@ async function overview({ page, t, nav, shot, quiet, log, apiGet, lang }: DriveC
 async function openFuelForm(page: Page, t: DriveContext["t"]) {
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH001/ }).first().click();
+  await openListRow(page, "VH001");
   await page.getByRole("heading", { level: 1, name: "VH001" }).waitFor();
   const more = page.getByRole("button", { name: t("Plus d'actions", "More actions"), exact: true });
   await ((await more.isVisible()) ? more : page.getByRole("button", { name: t("Plus", "More"), exact: true })).click();

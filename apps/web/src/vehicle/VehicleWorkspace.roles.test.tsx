@@ -58,7 +58,7 @@ describe("the status sentence and the step beside it, per role", () => {
     // The sentence says the repair must finish first; a release nobody can give yet is not a button.
     { role: "DIRECTOR" },
     { role: "ADMIN" },
-    { role: "TECHNICIAN", button: "Complete work" },
+    { role: "TECHNICIAN", button: "Finish the repair" },
     // Work-order sign-off moved to the managers (ADR-0009): Finance and the counter only read.
     { role: "FINANCE" },
     { role: "CASHIER" },
@@ -74,7 +74,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const go = block.getByRole("button", { name: button }) as HTMLButtonElement;
       expect(go.disabled).toBe(false);
     } else {
-      expect(block.queryByRole("button", { name: /Complete work|Put back on the road|Approve/ })).toBeNull();
+      expect(block.queryByRole("button", { name: /Finish the repair|Put back on the road|Approve/ })).toBeNull();
     }
     expect(block.queryByText("Do not drive it until a manager puts it back on the road.") !== null).toBe(
       doNotDrive === true,
@@ -89,7 +89,7 @@ describe("the status sentence and the step beside it, per role", () => {
       workOrderDetails: [workOrderDetail("SUBMITTED", { createdBy: actor(ME_ID, "Awa") })],
     });
     const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-    const approve = (await within(panel).findByRole("button", { name: "Approve work order" })) as HTMLButtonElement;
+    const approve = (await within(panel).findByRole("button", { name: "Approve the repair" })) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
     expect(within(panel).getByText(new RegExp(`You created ${WO_REF}, so someone else approves it\\.`))).toBeTruthy();
   });
@@ -99,28 +99,28 @@ describe("the status sentence and the step beside it, per role", () => {
     const path = `/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`;
     await openVehicle(path, { role: "ADMIN", ...submitted, workOrderDetails: [workOrderDetail("SUBMITTED")] });
     let panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-    expect(((await within(panel).findByRole("button", { name: "Approve work order" })) as HTMLButtonElement).disabled).toBe(false);
+    expect(((await within(panel).findByRole("button", { name: "Approve the repair" })) as HTMLButtonElement).disabled).toBe(false);
     cleanup();
     await openVehicle(path, { role: "FINANCE", ...submitted, workOrderDetails: [workOrderDetail("SUBMITTED")] });
     panel = await screen.findByRole("dialog", { name: /Brake repair/ });
     await within(panel).findByText(/Brake repair/);
-    expect(within(panel).queryByRole("button", { name: "Approve work order" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Approve the repair" })).toBeNull();
   });
 
-  it("keeps Complete work for the managers in the work order's footer and the actions sheet", async () => {
+  it("keeps Finish the repair for the managers in the work order's footer and the actions sheet", async () => {
     await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
       role: "ADMIN",
       asset: inRepair,
       workOrderDetails: [workOrderDetail("APPROVED")],
     });
     const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-    expect(await within(panel).findByRole("button", { name: "Complete work" })).toBeTruthy();
+    expect(await within(panel).findByRole("button", { name: "Finish the repair" })).toBeTruthy();
     cleanup();
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", asset: inRepair });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
-    expect((within(sheet).getByRole("button", { name: /Complete work/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((within(sheet).getByRole("button", { name: /Finish the repair/ }) as HTMLButtonElement).disabled).toBe(false);
     // What can't be done yet stays out of the list; searching for it says what it waits for.
     expect(within(sheet).queryByRole("button", { name: /Put back on the road/ })).toBeNull();
     await user.type(within(sheet).getByRole("textbox", { name: "Search actions" }), "back on the road");
@@ -216,7 +216,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const block = await sentence();
       await waitFor(() =>
         expect(block.textContent).toContain(
-          `The repair (${WO_REF}) is completed, but another problem still makes it not safe to drive: “Steering locks on the left” (${OTHER_REF}). It must be closed before it goes back on the road.`,
+          `The repair (${WO_REF}) is done, but another problem keeps it off: “Steering locks on the left” (${OTHER_REF}).`,
         ),
       );
       expect(block.textContent).not.toMatch(/waiting on a manager/);
@@ -230,7 +230,7 @@ describe("the status sentence and the step beside it, per role", () => {
       const block = await sentence();
       await waitFor(() =>
         expect(block.textContent).toContain(
-          `La réparation (${WO_REF_FR}) est terminée, mais un autre problème l'empêche encore de rouler : « Steering locks on the left » (PB-0005). Il doit être clos avant de le remettre en route.`,
+          `Réparation (${WO_REF_FR}) terminée, mais un autre problème l'arrête : « Steering locks on the left » (PB-0005).`,
         ),
       );
       expect(block.textContent).not.toMatch(/en attente d'un responsable/);
@@ -288,23 +288,23 @@ describe("the status sentence and the step beside it, per role", () => {
     });
     // Well inside the first retry's 1 s backoff.
     expect(
-      await screen.findByText("This vehicle does not exist or is outside your branches.", {}, { timeout: 500 }),
+      await screen.findByText("This truck does not exist or is outside your branches.", {}, { timeout: 500 }),
     ).toBeTruthy();
     expect(requested(recorded, `/v1/assets/${ASSET_ID}`)).toHaveLength(1);
   });
 
   it("retries any other failure twice before offering a retry", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this truck.");
     expect(requested(recorded, `/v1/assets/${ASSET_ID}`)).toHaveLength(3);
   });
 
   it("says a vehicle outside the caller's branches is not found, and offers a retry on failure", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 404 });
-    expect(await screen.findByText("This vehicle does not exist or is outside your branches.")).toBeTruthy();
+    expect(await screen.findByText("This truck does not exist or is outside your branches.")).toBeTruthy();
     cleanup();
     await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER", assetStatus: 500 });
-    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this vehicle.");
+    expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this truck.");
   });
 });
 
@@ -331,7 +331,7 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     ADMIN: ["Record expense", "Report a problem", "Record a trip", "More"],
     FINANCE: ["Record expense", "Record revenue", "Add note", "More"],
     CASHIER: ["Record expense", "Record revenue", "Add note", "More"],
-    TECHNICIAN: ["Create work order", "Report a problem", "Add note", "More"],
+    TECHNICIAN: ["Plan a repair", "Report a problem", "Add note", "More"],
     DRIVER: ["Log fuel", "Report a problem", "Record the km", "More"],
   };
 
@@ -341,6 +341,8 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     const toolbar = await screen.findByRole("toolbar", { name: "Quick actions" });
     expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(labels);
     expect(toolbar.className).not.toMatch(/fixed|sticky/);
+    const todo = await screen.findByText("To do");
+    expect(toolbar.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("names the repair to plan, not a new work order, when a problem has none yet", async () => {
@@ -351,7 +353,7 @@ describe("header, phone actions and all-actions sheet, per role", () => {
     await user.click(within(toolbar).getByRole("button", { name: "More" }));
     const sheet = await screen.findByRole("dialog", { name: "All actions" });
     expect(within(sheet).getByRole("button", { name: /^Plan the repair/ })).toBeTruthy();
-    expect(within(sheet).queryByRole("button", { name: /^Create work order/ })).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: /^Plan a repair/ })).toBeNull();
   });
 
   it("lists Finance's own area first, only what can be done now, and finds the rest by search", async () => {

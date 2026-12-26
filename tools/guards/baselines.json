@@ -15,7 +15,7 @@
     "apps/web/src/vehicle/panel/StandaloneForm.tsx": 7,
     "apps/web/src/vehicle/tabs/DetailsTab.tsx": 1,
     "apps/web/src/vehicle/useVehicle.ts": 1,
-    "apps/web/src/vehicle/VehicleWorkspaceScreen.tsx": 5
+    "apps/web/src/vehicle/VehicleWorkspaceScreen.tsx": 1
   },
   "H16": {
     "apps/web/src/components/ui/file-upload.tsx": 1

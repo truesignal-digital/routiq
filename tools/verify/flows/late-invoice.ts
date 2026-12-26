@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { resolveAccount } from "../accounts.js";
 import { approveRow } from "../approve-row.js";
 import { openSidebar, signOutThroughNameMenu, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { leaveConfirmation } from "../report-problem.js";
 
 interface WorkOrderRead {
@@ -50,12 +51,12 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor({ timeout: 90_000 });
   await quiet();
   await nav(`/assets/${asset.id}?panel=work_order:${order.id}`);
   let panel = page.getByRole("dialog").last();
-  await panel.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
+  await panel.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const close = page.getByRole("dialog").last();
   await close.getByLabel(t("Ce qui a été fait", "What was done")).fill("Brake lines bled, pressure sensor replaced");
   await close.getByRole("group", { name: t("Le problème est-il réglé ?", "Is the problem fixed?") }).getByText(t("Oui", "Yes"), { exact: true }).click();
@@ -66,8 +67,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     caption: "The technician closes the brake repair before the garage's invoice arrives",
     highlight: pending,
   });
-  await close.getByRole("button", { name: t("Terminer les travaux", "Complete work"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(`^${t("Travaux terminés", "Work completed")}`));
+  await close.getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(`^${t("Réparation terminée", "Repair finished")}`));
   await quiet();
 
   const closed = await readOrder();
@@ -110,6 +111,8 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await form.getByRole("combobox", { name: t("Pour quoi", "What for") }).click();
   await page.getByRole("option", { name: t("Réparations", "Repairs") }).click();
   await form.getByLabel(t("Montant", "Amount")).fill("62000");
+  const whoPaid = form.getByRole("group", { name: t("Qui a payé ?", "Who paid?") });
+  await whoPaid.getByText(t("Pas encore payé", "Not paid yet"), { exact: true }).click();
   const reason = form.getByLabel(t("Raison", "Reason"), { exact: true });
   await reason.fill(t("Facture reçue après clôture", "Invoice received after the close"));
   await reason.scrollIntoViewIfNeeded();

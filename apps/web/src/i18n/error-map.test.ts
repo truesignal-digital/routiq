@@ -9,7 +9,7 @@ import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 
 // Client-side codes that never come from the API registry.
-const CLIENT_CODES = ["NETWORK_ERROR", "READ_FAILED", "generic"] as const;
+const CLIENT_CODES = ["NETWORK_ERROR", "READ_FAILED", "COMPANY_LOGO_FORMAT", "generic"] as const;
 
 const ALL_CODES = [
   ...AUTH_ERROR_CODES,

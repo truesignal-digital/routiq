@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib";
  * the reason in the file, so the owner sees it in the PR diff.
  */
 export const METRICS = {
-  "web.initial-js-gzip": "JavaScript the first page load downloads (entry + modulepreload), gzip bytes",
+  "web.initial-js-gzip": "JavaScript the first page load downloads (entry + modulepreload + the heavier of the two languages, of which a start downloads one), gzip bytes",
   "web.initial-css-gzip": "CSS the first page load downloads, gzip bytes",
   "web.all-js-gzip": "every JavaScript chunk the build emits, gzip bytes",
 } as const;
@@ -48,6 +48,19 @@ export function initialAssets(indexHtml: string): { js: string[]; css: string[] 
   return { js: local(js), css: local(css) };
 }
 
+/**
+ * The file of each language, one of which every first load downloads. No
+ * `<link>` names them, because the browser picks by the device's choice, so
+ * they are read from the script that starts the download
+ * (`apps/web/start-language.ts`). Never dropped silently: no attribute, no measurement.
+ */
+export function startLanguages(indexHtml: string): string[] {
+  const written = /data-start-languages='([^']+)'/.exec(indexHtml)?.[1];
+  const files = written === undefined ? [] : Object.values(JSON.parse(written) as Record<string, string>);
+  if (files.length === 0) throw new Error("index.html names no start language, so the first load cannot be counted; see apps/web/start-language.ts");
+  return files;
+}
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -58,11 +71,14 @@ function listFiles(dir: string): string[] {
 export function measureWebBuild(dist: string): Values {
   const indexFile = path.join(dist, "index.html");
   if (!existsSync(indexFile)) throw new Error(`${indexFile} not found; build first: pnpm --filter @routiq/web build`);
-  const { js, css } = initialAssets(readFileSync(indexFile, "utf8"));
+  const indexHtml = readFileSync(indexFile, "utf8");
+  const { js, css } = initialAssets(indexHtml);
   if (js.length === 0) throw new Error(`${indexFile} loads no module script; the parser in tools/metrics/metrics.ts needs updating`);
   const sum = (files: string[]) => files.reduce((total, file) => total + gzipBytes(file), 0);
+  const languages = startLanguages(indexHtml).filter((href) => !js.includes(href));
+  const heaviestLanguage = Math.max(0, ...languages.map((href) => gzipBytes(path.join(dist, href))));
   return {
-    "web.initial-js-gzip": sum(js.map((href) => path.join(dist, href))),
+    "web.initial-js-gzip": sum(js.map((href) => path.join(dist, href))) + heaviestLanguage,
     "web.initial-css-gzip": sum(css.map((href) => path.join(dist, href))),
     "web.all-js-gzip": sum(listFiles(dist).filter((file) => file.endsWith(".js"))),
   };

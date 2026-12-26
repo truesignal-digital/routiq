@@ -2,31 +2,29 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ChevronRight, CircleCheck, Megaphone, TriangleAlert } from "lucide-react";
-import type { VehicleHistoryItem } from "@routiq/contracts";
-import { RecordText } from "@/components/record-number";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InfoButton } from "@/components/info-button.js";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CompactStory } from "@/history/HistoryStories.js";
 import { formatDateTime, formatMoney, formatMonth } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import { attentionText } from "../attentionText.js";
 import { useVehicle } from "../context.js";
 import { buildTodos, groundingFacts, groundingStep, groupTodos, type Todo } from "../flow.js";
-import { describeEvent, oneLinePerFact } from "../historyEvents.js";
 import { CardHead, Count, SeverityIcon, useStepLabel } from "../parts.js";
 import { QuickActions } from "../QuickActions.js";
 import { STEP_ICONS } from "../steps.js";
-import { useAssetFinance, useAssetHistory } from "../useVehicle.js";
+import { RECENT_STORIES, useAssetFinance, useAssetStories } from "../useVehicle.js";
 import { tabPath } from "../VehicleTabsNav.js";
-import { EVENT_TONE_CLASS } from "./HistoryTab.js";
+import { useOpenRecord } from "./HistoryTab.js";
 
 /** To-dos in the first view; the rest open on "See all". */
 const FIRST_TODOS = 3;
 
 /**
- * The Overview tab: what needs someone on this vehicle, what this role can
- * start, this month's money, and the latest events.
+ * The Overview tab: what this role can start (phones), what needs someone on
+ * this vehicle, this month's money, and the latest events.
  */
 export function NowTab() {
   const { asset, viewer, attention, attentionStatus, gates, can } = useVehicle();
@@ -35,6 +33,8 @@ export function NowTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-4">
+        {/* First on a phone: whoever scanned the truck came to do something. */}
+        <QuickActions />
         <TodoCard
           todos={todos}
           status={attentionStatus}
@@ -44,7 +44,6 @@ export function NowTab() {
             (asset.lifecycleStatus === "REGISTERED" && can("commission"))
           }
         />
-        <QuickActions />
       </div>
       <div className="space-y-6">
         {gates.money && <MonthCard />}
@@ -394,14 +393,13 @@ function MonthCard() {
   );
 }
 
-const RECENT_EVENTS = 3;
-
 function RecentCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { asset } = useVehicle();
-  const query = useAssetHistory(asset.id, undefined, RECENT_EVENTS + 1);
-  const items = oneLinePerFact(query.data?.pages[0]?.items ?? []).slice(0, RECENT_EVENTS);
+  const query = useAssetStories(asset.id, {}, RECENT_STORIES);
+  const openRecord = useOpenRecord();
+  const stories = query.data?.pages[0]?.items ?? [];
 
   return (
     <Card className="gap-0 py-0">
@@ -424,57 +422,17 @@ function RecentCard() {
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
         </div>
-      ) : items.length === 0 ? (
+      ) : stories.length === 0 ? (
         <p className="px-4 py-5 text-sm text-muted-foreground">{t("vehicle.history.empty")}</p>
       ) : (
         <ol className="divide-y">
-          {items.map((item) => (
-            <CompactEvent key={item.eventId} item={item} />
+          {stories.map((story) => (
+            <li key={story.id}>
+              <CompactStory story={story} onOpen={openRecord(story.last)} />
+            </li>
           ))}
         </ol>
       )}
     </Card>
-  );
-}
-
-function CompactEvent({ item }: { item: VehicleHistoryItem }) {
-  const { t, i18n } = useTranslation();
-  const { gates, panel } = useVehicle();
-  const view = describeEvent(item, t, i18n.language, gates);
-  const Icon = view.icon;
-  const actor =
-    item.actor.scope === "PLATFORM"
-      ? t("history.actor.platform")
-      : (item.actor.displayName ?? t("history.actor.unknown"));
-  const body = (
-    <>
-      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-md", EVENT_TONE_CLASS[view.tone])}>
-        <Icon className="size-3.5" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-snug">
-          <RecordText text={view.title} numbers={[view.titleNumber]} />
-        </span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {t("vehicle.now.recent.meta", { name: actor, date: formatDateTime(item.occurredAt, i18n.language) })}
-        </span>
-      </span>
-    </>
-  );
-  const record = view.record;
-  return (
-    <li>
-      {record !== null ? (
-        <button
-          type="button"
-          onClick={() => panel.openRecord(record)}
-          className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex items-start gap-3 px-4 py-2.5">{body}</div>
-      )}
-    </li>
   );
 }

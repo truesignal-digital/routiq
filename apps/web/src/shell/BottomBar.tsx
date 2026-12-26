@@ -47,7 +47,7 @@ export function BottomBar() {
           to={to}
           aria-current={current ? "page" : undefined}
           aria-describedby={countId}
-          className={cn(TARGET, current ? "text-foreground" : "text-muted-foreground")}
+          className={cn(TARGET, current ? "text-selected" : "text-muted-foreground")}
         >
           <Icon className="size-5" aria-hidden />
           <span className="line-clamp-2 max-w-full text-center">{t(labelKey)}</span>

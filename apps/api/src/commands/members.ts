@@ -5,16 +5,19 @@ import {
   MEMBER_ADMIN_ROLES,
   updateMemberRoleV1Payload,
   type BranchScope,
+  type CommandEnvelope,
   type Role,
   deactivateMemberPayload,
   reactivateMemberPayload,
   resetMemberPinPayload,
+  updateMemberPayload,
   updateMemberRolePayload,
   type AddMemberPayload,
   type DeactivateMemberPayload,
   type MemberBranchScope,
   type ReactivateMemberPayload,
   type ResetMemberPinPayload,
+  type UpdateMemberPayload,
   type UpdateMemberRolePayload,
 } from "@routiq/contracts";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
@@ -390,8 +393,108 @@ registerCommand<AddMemberPayload>({ ...addMember, version: 2, payloadSchema: add
 /** v1 shipped with the pre-ADR-0009 roles; its payload maps each to the role it became. */
 registerCommand<AddMemberPayload>({ ...addMember, version: 1, payloadSchema: addMemberV1Payload });
 
+/**
+ * The name lives on the principal, which carries no workspace: the caller has
+ * already proven the membership, and swapped its version, in this transaction.
+ */
+async function renamePrincipal(
+  tx: Tx,
+  principalId: string,
+  displayName: string,
+): Promise<{ before: string; after: string }> {
+  const [current] = await tx
+    .select({ displayName: principals.displayName })
+    .from(principals)
+    .where(eq(principals.id, principalId))
+    .limit(1);
+  if (!current) throw new Error("memberships.principal_id names no principal");
+  await tx.update(principals).set({ displayName }).where(eq(principals.id, principalId));
+  return { before: current.displayName, after: displayName };
+}
+
+/**
+ * One member's name, role and branches, every rule included. `update-person`
+ * runs it for the linked login, so both sides of a move commit together.
+ */
+export async function applyMemberUpdate(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  payload: UpdateMemberPayload,
+  expectedVersion: number | undefined,
+): Promise<MembershipRow> {
+  const actor = await beginMemberAdministration(tx, ctx);
+  if (expectedVersion === undefined) {
+    throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");
+  }
+  // Branches too, not just the role: an ADMIN widening their own reach is
+  // the same escalation as promoting themselves.
+  if (payload.principalId === ctx.principalId) {
+    throw new CommandError(422, "SELF_ROLE_CHANGE", { principalId: payload.principalId });
+  }
+
+  const before = await loadMembership(tx, ctx, payload.principalId);
+  const nextRole = payload.role ?? before.role;
+  const nextScope = payload.branchScope ?? branchScopeOf(before);
+  assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
+  assertMayManage(actor, { role: nextRole, branchScope: nextScope });
+
+  // Unreachable while `grantableRoles` refuses a DIRECTOR target; kept as the
+  // backstop for a caller that is not a tenant. Only a live demotion can
+  // strand the workspace: a deactivated membership is not counted.
+  if (before.role === "DIRECTOR" && nextRole !== "DIRECTOR" && before.deactivatedAt === null) {
+    await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
+  }
+
+  const scope =
+    payload.branchScope === undefined
+      ? undefined
+      : await resolveBranchScope(tx, ctx, payload.branchScope);
+
+  const after = await updateMembershipAtVersion(
+    tx,
+    ctx,
+    payload.principalId,
+    expectedVersion,
+    {
+      ...(payload.role === undefined ? {} : { role: payload.role }),
+      ...(scope === undefined
+        ? {}
+        : { allBranches: scope.allBranches, branchIds: scope.branchIds }),
+    },
+  );
+  const renamed =
+    payload.displayName === undefined
+      ? undefined
+      : await renamePrincipal(tx, payload.principalId, payload.displayName);
+
+  const accessChanged = payload.role !== undefined || payload.branchScope !== undefined;
+  await appendAuditEvent(tx, ctx, envelope, {
+    eventType: accessChanged ? "member.role-updated" : "member.renamed",
+    entityType: "membership",
+    entityId: payload.principalId,
+    beforeState: {
+      ...(renamed === undefined ? {} : { displayName: renamed.before }),
+      role: before.role,
+      branchScope: branchScopeOf(before),
+    },
+    afterState: {
+      ...(renamed === undefined ? {} : { displayName: renamed.after }),
+      role: after.role,
+      branchScope: branchScopeOf(after),
+    },
+    changedFields: [
+      ...(renamed === undefined ? [] : ["displayName"]),
+      ...(payload.role === undefined ? [] : ["role"]),
+      ...(payload.branchScope === undefined ? [] : ["branchScope"]),
+    ],
+  });
+
+  return after;
+}
+
 const updateMemberRole: Omit<
-  CommandDefinition<UpdateMemberRolePayload>,
+  CommandDefinition<UpdateMemberPayload>,
   "version" | "payloadSchema"
 > = {
   name: "update-member-role",
@@ -400,64 +503,16 @@ const updateMemberRole: Omit<
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
-    const actor = await beginMemberAdministration(tx, ctx);
-    const expectedVersion = envelope.expectedVersion;
-    if (expectedVersion === undefined) {
-      throw new CommandError(400, "EXPECTED_VERSION_REQUIRED");
-    }
-    // Branches too, not just the role: an ADMIN widening their own reach is
-    // the same escalation as promoting themselves.
-    if (payload.principalId === ctx.principalId) {
-      throw new CommandError(422, "SELF_ROLE_CHANGE", { principalId: payload.principalId });
-    }
-
-    const before = await loadMembership(tx, ctx, payload.principalId);
-    const nextRole = payload.role ?? before.role;
-    const nextScope = payload.branchScope ?? branchScopeOf(before);
-    assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
-    assertMayManage(actor, { role: nextRole, branchScope: nextScope });
-
-    // Unreachable while `grantableRoles` refuses a DIRECTOR target; kept as the
-    // backstop for a caller that is not a tenant. Only a live demotion can
-    // strand the workspace: a deactivated membership is not counted.
-    if (before.role === "DIRECTOR" && nextRole !== "DIRECTOR" && before.deactivatedAt === null) {
-      await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
-    }
-
-    const scope =
-      payload.branchScope === undefined
-        ? undefined
-        : await resolveBranchScope(tx, ctx, payload.branchScope);
-
-    const after = await updateMembershipAtVersion(
-      tx,
-      ctx,
-      payload.principalId,
-      expectedVersion,
-      {
-        ...(payload.role === undefined ? {} : { role: payload.role }),
-        ...(scope === undefined
-          ? {}
-          : { allBranches: scope.allBranches, branchIds: scope.branchIds }),
-      },
-    );
-
-    await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "member.role-updated",
-      entityType: "membership",
-      entityId: payload.principalId,
-      beforeState: { role: before.role, branchScope: branchScopeOf(before) },
-      afterState: { role: after.role, branchScope: branchScopeOf(after) },
-      changedFields: [
-        ...(payload.role === undefined ? [] : ["role"]),
-        ...(payload.branchScope === undefined ? [] : ["branchScope"]),
-      ],
-    });
-
+    const after = await applyMemberUpdate(tx, ctx, envelope, payload, envelope.expectedVersion);
     return { recordId: payload.principalId, rowVersion: after.rowVersion };
   },
 };
 
+registerCommand<UpdateMemberPayload>({
+  ...updateMemberRole,
+  version: 3,
+  payloadSchema: updateMemberPayload,
+});
 registerCommand<UpdateMemberRolePayload>({
   ...updateMemberRole,
   version: 2,
@@ -470,6 +525,70 @@ registerCommand<UpdateMemberRolePayload>({
   payloadSchema: updateMemberRoleV1Payload,
 });
 
+/**
+ * Switches one login off, every rule included. `update-person` runs it for the
+ * linked login of someone who leaves, so neither half can be forgotten.
+ */
+export async function applyMemberDeactivation(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  principalId: string,
+): Promise<MembershipRow> {
+  const actor = await beginMemberAdministration(tx, ctx);
+
+  // Ordered ahead of the last-director count so the lone admin who clicks their
+  // own row is told what they actually did, not that a rule about other
+  // people was violated.
+  if (principalId === ctx.principalId) {
+    throw new CommandError(422, "SELF_DEACTIVATION", { principalId });
+  }
+
+  const before = await loadMembership(tx, ctx, principalId);
+  assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
+  if (before.deactivatedAt !== null) {
+    throw new CommandError(409, "INVALID_STATE_TRANSITION", {
+      from: "DEACTIVATED",
+      to: "DEACTIVATED",
+    });
+  }
+  /*
+   * A backstop rather than a live path today: no tenant command touches a
+   * DIRECTOR (`assertMayManage`). It stays because the day this command gains
+   * a caller who is not a tenant — a vendor support path, the AI principal of
+   * §7 — that rule stops covering the invariant and this one has to.
+   */
+  if (before.role === "DIRECTOR") {
+    await assertAnotherActiveDirectorRemains(tx, ctx, principalId);
+  }
+
+  const deactivatedAt = new Date();
+  const after = await bumpMembership(tx, ctx, principalId, { deactivatedAt });
+  // Both doors: the membership stops authorizing, the credential stops
+  // logging in. Neither alone is revocation.
+  await tx
+    .update(credentials)
+    .set({ disabledAt: deactivatedAt })
+    .where(
+      and(
+        eq(credentials.workspaceId, ctx.workspaceId),
+        eq(credentials.principalId, principalId),
+      ),
+    );
+  await revokeSessions(tx, ctx, principalId);
+
+  await appendAuditEvent(tx, ctx, envelope, {
+    eventType: "member.deactivated",
+    entityType: "membership",
+    entityId: principalId,
+    beforeState: { status: "ACTIVE", role: before.role },
+    afterState: { status: "DEACTIVATED", role: after.role },
+    changedFields: ["deactivatedAt"],
+  });
+
+  return after;
+}
+
 registerCommand<DeactivateMemberPayload>({
   name: "deactivate-member",
   version: 1,
@@ -479,57 +598,7 @@ registerCommand<DeactivateMemberPayload>({
   branchAuthorization: { kind: "workspace" },
 
   async execute(tx, ctx, envelope, payload) {
-    const actor = await beginMemberAdministration(tx, ctx);
-
-    // Ordered ahead of the last-director count so the lone admin who clicks their
-    // own row is told what they actually did, not that a rule about other
-    // people was violated.
-    if (payload.principalId === ctx.principalId) {
-      throw new CommandError(422, "SELF_DEACTIVATION", { principalId: payload.principalId });
-    }
-
-    const before = await loadMembership(tx, ctx, payload.principalId);
-    assertMayManage(actor, { role: before.role, branchScope: branchScopeOf(before) });
-    if (before.deactivatedAt !== null) {
-      throw new CommandError(409, "INVALID_STATE_TRANSITION", {
-        from: "DEACTIVATED",
-        to: "DEACTIVATED",
-      });
-    }
-    /*
-     * A backstop rather than a live path today: no tenant command touches a
-     * DIRECTOR (`assertMayManage`). It stays because the day this command gains
-     * a caller who is not a tenant — a vendor support path, the AI principal of
-     * §7 — that rule stops covering the invariant and this one has to.
-     */
-    if (before.role === "DIRECTOR") {
-      await assertAnotherActiveDirectorRemains(tx, ctx, payload.principalId);
-    }
-
-    const deactivatedAt = new Date();
-    const after = await bumpMembership(tx, ctx, payload.principalId, { deactivatedAt });
-    // Both doors: the membership stops authorizing, the credential stops
-    // logging in. Neither alone is revocation.
-    await tx
-      .update(credentials)
-      .set({ disabledAt: deactivatedAt })
-      .where(
-        and(
-          eq(credentials.workspaceId, ctx.workspaceId),
-          eq(credentials.principalId, payload.principalId),
-        ),
-      );
-    await revokeSessions(tx, ctx, payload.principalId);
-
-    await appendAuditEvent(tx, ctx, envelope, {
-      eventType: "member.deactivated",
-      entityType: "membership",
-      entityId: payload.principalId,
-      beforeState: { status: "ACTIVE", role: before.role },
-      afterState: { status: "DEACTIVATED", role: after.role },
-      changedFields: ["deactivatedAt"],
-    });
-
+    const after = await applyMemberDeactivation(tx, ctx, envelope, payload.principalId);
     return { recordId: payload.principalId, rowVersion: after.rowVersion, recordStatus: "DEACTIVATED" };
   },
 });

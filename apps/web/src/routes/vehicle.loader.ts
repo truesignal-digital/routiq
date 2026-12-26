@@ -3,7 +3,7 @@ import { categoriesQueryOptions } from "../categories/useCategories.js";
 import { canReadFinance } from "../finance/permissions.js";
 import { actionDef, actionPermitted } from "../vehicle/actions.js";
 import { viewerOf } from "../vehicle/model.js";
-import { assetAttentionQueryOptions, assetFinanceQueryOptions, assetHistoryQueryOptions } from "../vehicle/useVehicle.js";
+import { assetAttentionQueryOptions, assetFinanceQueryOptions, assetStoriesQueryOptions, RECENT_STORIES } from "../vehicle/useVehicle.js";
 import { ensure, ensureList, scope, settle, type LoaderArgs } from "./scope.js";
 
 /**
@@ -29,7 +29,7 @@ export async function vehicleNow(args: LoaderArgs & { params: { assetId: string 
   const { assetId } = args.params;
   await settle(
     canReadFinance(me?.role, me?.enabledModules) && ensure(client, assetFinanceQueryOptions(slug, assetId, undefined)),
-    ensureList(client, assetHistoryQueryOptions(slug, assetId, undefined, 5)),
+    ensureList(client, assetStoriesQueryOptions(slug, assetId, {}, RECENT_STORIES)),
   );
 }
 

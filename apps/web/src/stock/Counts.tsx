@@ -1,33 +1,41 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { ClipboardList, Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ApproveStockCountPayload,
   RejectStockCountPayload,
   StockCountListItem,
-  StockCountStatus,
 } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import { CommandForm, ReasonField, useCommandSubmission, type CommandSurface } from "@/components/command-form.js";
-import { DataTable, type DataTableColumn } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn, type DataTableFilter } from "@/components/data-table.js";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { everyPage, exportDay } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatDateTime } from "@/lib/format.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
+import { usePrint } from "@/print/usePrint.js";
 import { useMeContext } from "../auth/me.js";
 import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent } from "../commands/intent.js";
+import { countStanding, type CountStanding } from "./count-standing.js";
+import { CountStatusBadge } from "./CountStatusBadge.js";
 import { signedQuantity } from "./CountStockForm.js";
-import { canDecideCount } from "./permissions.js";
+import { ItemPanel } from "./ItemPanel.js";
+import type { PartChoice } from "./PartForms.js";
+import { canCountStock, canDecideCount } from "./permissions.js";
 import { stockQueryKey } from "./useInventoryItems.js";
 import { useStockCounts } from "./useStockCounts.js";
 import { unitWord } from "./unit-word.js";
+import { countSheetPapers } from "./papers.js";
 
 export type CountDecision = "approve" | "reject";
 
@@ -45,7 +53,7 @@ function countColumn<T>(id: string, header: string, meta: DataTableColumn<T>["me
   return { id, header, meta: { ...meta, label: header } };
 }
 
-function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountListItem>[] {
+function useCountColumns(shown: CountStanding | undefined): DataTableColumn<StockCountListItem>[] {
   const { t } = useTranslation();
   const reasonOf = useReasonText();
   return useMemo<DataTableColumn<StockCountListItem>[]>(() => {
@@ -58,46 +66,99 @@ function useCountColumns(shown: StockCountStatus): DataTableColumn<StockCountLis
     const countedBy = (item: StockCountListItem) =>
       t("stock.counts.countedByLine", {
         name: item.countedBy.displayName ?? "",
-        date: formatDate(item.countedAt.slice(0, 10), undefined, "short"),
+        date: formatDate(item.countedAt, undefined, "short"),
       });
+    /** Why nobody decided a count: it still waits, or it matched and needed nobody. */
+    const undecided = (item: StockCountListItem) =>
+      item.decidedBy !== null
+        ? null
+        : t(item.status === "SUBMITTED" ? "stock.counts.notDecided" : "stock.counts.matched");
     return [
       {
-        ...countColumn<StockCountListItem>("part", t("stock.counts.columns.part"), { phone: "title" }),
+        ...countColumn<StockCountListItem>("part", t("stock.counts.columns.part"), {
+          phone: "title",
+          exportValue: (item) => item.item.name,
+        }),
         cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
       },
       {
-        ...countColumn<StockCountListItem>("quantities", t("stock.counts.columns.quantities"), { phone: "meta", phoneText: quantities }),
+        ...countColumn<StockCountListItem>("quantities", t("stock.counts.columns.quantities"), {
+          phone: "meta",
+          phoneText: quantities,
+          exportValue: [
+            { label: t("stock.counts.columns.counted"), value: (item) => item.countedQuantity },
+            { label: t("stock.counts.columns.system"), value: (item) => item.systemQuantity },
+            { label: t("stock.counts.columns.difference"), value: (item) => item.differenceQuantity },
+          ],
+        }),
         cell: ({ row }) => <span className="tabular-nums">{quantities(row.original)}</span>,
       },
       {
-        ...countColumn<StockCountListItem>("reason", t("stock.counts.columns.reason"), { phone: "meta", phoneText: reasonOf }),
+        ...countColumn<StockCountListItem>("reason", t("stock.counts.columns.reason"), {
+          phone: "meta",
+          phoneText: reasonOf,
+          exportValue: (item) => reasonOf(item) ?? t("stock.counts.noDifference"),
+        }),
         cell: ({ row }) => reasonOf(row.original) ?? <span className="text-muted-foreground">{t("stock.counts.noDifference")}</span>,
       },
       {
-        ...countColumn<StockCountListItem>("countedBy", t("stock.counts.columns.countedBy"), { phone: "meta", phoneText: countedBy }),
+        ...countColumn<StockCountListItem>("countedBy", t("stock.counts.columns.countedBy"), {
+          phone: "meta",
+          phoneText: countedBy,
+          exportValue: [
+            { label: t("stock.counts.columns.countedBy"), value: (item) => item.countedBy.displayName },
+            { label: t("stock.counts.columns.countedAt"), value: (item) => exportDay(item.countedAt) },
+          ],
+        }),
         cell: ({ row }) => countedBy(row.original),
       },
-      ...(shown === "SUBMITTED"
+      ...(shown === "SUBMITTED" || shown === "RECOUNT"
         ? []
         : [
             {
-              ...countColumn<StockCountListItem>("decidedBy", t("stock.counts.columns.decidedBy"), { phone: "hidden" }),
+              ...countColumn<StockCountListItem>("decidedBy", t("stock.counts.columns.decidedBy"), {
+                phone: "hidden",
+                exportValue: (item) => undecided(item) ?? item.decidedBy?.displayName ?? null,
+              }),
               cell: ({ row }: { row: { original: StockCountListItem } }) =>
-                row.original.decidedBy === null ? (
-                  <span className="text-muted-foreground">{t("stock.counts.matched")}</span>
+                undecided(row.original) === null ? (
+                  (row.original.decidedBy?.displayName ?? <NotRecorded />)
                 ) : (
-                  (row.original.decidedBy.displayName ?? <NotRecorded />)
+                  <span className="text-muted-foreground">{undecided(row.original)}</span>
                 ),
             },
           ]),
+      {
+        ...countColumn<StockCountListItem>("status", t("stock.counts.columns.status"), {
+          phone: "status",
+          exportValue: (item) => t(`stock.counts.status.${countStanding(item)}`),
+        }),
+        cell: ({ row }) => <CountStatusBadge count={row.original} />,
+      },
     ];
   }, [t, reasonOf, shown]);
 }
 
-type CountsShown = "SUBMITTED" | "APPROVED" | "REJECTED";
+const FILTER_KEYS = ["status"] as const;
+
+/** Stock › Counts (#759): every count, newest first; the status filter narrows to the ones to approve. */
+export function CountsTab() {
+  const navigate = useNavigate();
+  const decide = useSearch({ from: "/app/stock/counts", select: (search) => search.decide });
+  const [openItem, setOpenItem] = useState<PartChoice | undefined>(undefined);
+  return (
+    <>
+      <CountsList
+        onOpenItem={setOpenItem}
+        decide={decide}
+        onDecided={() => void navigate({ to: ".", replace: true, search: (previous) => ({ ...previous, decide: undefined }) })}
+      />
+      {openItem !== undefined && <ItemPanel key={openItem.id} part={openItem} onClose={() => setOpenItem(undefined)} />}
+    </>
+  );
+}
 
 export interface CountsListProps {
-  shown: CountsShown;
   /** Opens the item a count is about, for a reader who has nothing to decide on it. */
   onOpenItem?: (item: StockCountListItem["item"]) => void;
   /** The waiting count a link asked to decide: its form opens as soon as the list holds it. */
@@ -107,21 +168,48 @@ export interface CountsListProps {
 }
 
 /**
- * Stock › Counts (#759): "Counts waiting" first, then the decided ones. An
+ * Stock › Counts (#759): every count, or the ones of one status. An
  * Administrateur opens a waiting count to approve or reject it; Direction only
  * an Administrateur's count; the counter never their own (role-config below).
  */
-export function CountsList({ shown, onOpenItem, decide, onDecided }: CountsListProps) {
+export function CountsList({ onOpenItem, decide, onDecided }: CountsListProps) {
   const { t } = useTranslation();
   const me = useMeContext();
-  const counts = useStockCounts({ status: shown });
+  const workspaceSlug = useActiveSession()?.workspaceSlug;
+  const queryClient = useQueryClient();
+  const print = usePrint();
+  const printBlank = () =>
+    print(async (context) =>
+      (await countSheetPapers()).blankCountSheet(context, { queryClient, workspaceSlug }),
+    );
+  const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
+  const shown = filterValues.status as CountStanding | undefined;
+  const filters: DataTableFilter[] = [
+    {
+      columnId: "status",
+      type: "select",
+      placeholder: t("stock.counts.columns.status"),
+      options: [
+        { value: "SUBMITTED", label: t("stock.counts.filters.waiting") },
+        { value: "RECOUNT", label: t("stock.counts.filters.recount") },
+        { value: "APPROVED", label: t("stock.counts.filters.approved") },
+        { value: "REJECTED", label: t("stock.counts.filters.rejected") },
+      ],
+    },
+  ];
+  const counts = useStockCounts({ standing: shown });
   const rows = counts.data?.pages.flatMap((page) => page.items) ?? [];
   const columns = useCountColumns(shown);
   const [picked, setPicked] = useState<{ count: StockCountListItem; decision: CountDecision } | undefined>(undefined);
   // role-config: who decides which count (docs/specs/stock.md, Proposed 3).
   const canDecide = (row: StockCountListItem) => row.status === "SUBMITTED" && canDecideCount(me, row);
-  const asked = decide === undefined ? undefined : rows.find((row) => row.id === decide && canDecide(row));
-  const deciding = picked ?? (asked === undefined ? undefined : { count: asked, decision: "approve" as const });
+  const decisionOn = (count: StockCountListItem) =>
+    ({ count, decision: countStanding(count) === "RECOUNT" ? "reject" : "approve" }) as const;
+  // Kept once found: a count refused as outdated leaves the list of those to approve while its form still says why.
+  const [asked, setAsked] = useState<StockCountListItem | undefined>(undefined);
+  const found = decide === undefined || asked?.id === decide ? undefined : rows.find((row) => row.id === decide && canDecide(row));
+  if (found !== undefined) setAsked(found);
+  const deciding = picked ?? (asked === undefined || asked.id !== decide ? undefined : decisionOn(asked));
 
   return (
     <>
@@ -142,7 +230,12 @@ export function CountsList({ shown, onOpenItem, decide, onDecided }: CountsListP
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={{ columnId: "part" }}
-          onRowClick={(row) => (canDecide(row) ? setPicked({ count: row, decision: "approve" }) : onOpenItem?.(row.item))}
+          filters={filters}
+          filterValues={filterValues}
+          onFilterChange={setFilterValues}
+          listActions={canCountStock(me?.role) ? [{ key: "printBlank", label: t("common.printBlank"), icon: Printer, onSelect: printBlank }] : []}
+          exportAs={{ fileName: t("dataTable.fileNames.counts"), loadAll: () => everyPage(counts) }}
+          onRowClick={(row) => (canDecide(row) ? setPicked(decisionOn(row)) : onOpenItem?.(row.item))}
           loadMore={{
             hasNextPage: counts.hasNextPage,
             isFetching: counts.isFetchingNextPage,
@@ -154,7 +247,7 @@ export function CountsList({ shown, onOpenItem, decide, onDecided }: CountsListP
             ) : (
               <BranchScopedEmptyState
                 icon={<ClipboardList className="size-7" aria-hidden />}
-                firstRun={{ message: t(`stock.counts.empty.${shown}`) }}
+                firstRun={{ message: t(`stock.counts.empty.${shown ?? "ALL"}`) }}
               />
             )
           }
@@ -272,6 +365,11 @@ export function StockCountDecisionForm({
       onDismiss={onDismiss}
     >
       <dl data-slot="count-decision-facts" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">{t("stock.counts.columns.status")}</dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          <CountStatusBadge count={count} />
+          {count.stale && !blocked && t("stock.openWork.next.RECOUNT")}
+        </dd>
         <dt className="text-muted-foreground">{t("stock.counts.facts.counted")}</dt>
         <dd className="tabular-nums">{quantity(count.countedQuantity)}</dd>
         <dt className="text-muted-foreground">{t("stock.counts.facts.systemThen")}</dt>

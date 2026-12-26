@@ -109,31 +109,12 @@ export function RoutiqLogo({
   );
 }
 
-/**
- * The company logo set in Company settings, once #350 serves it. While it is
- * absent the header shows the ROUTIQ logo itself, so nothing credits ROUTIQ twice.
- */
-export function useCompanyLogo(): string | undefined {
-  return undefined;
-}
-
-/** "powered by ROUTIQ", shown only while a company logo fills the header. */
-export function PoweredByRoutiq({
-  companyLogo,
-  className,
-}: {
-  companyLogo: string | undefined;
-  className?: string | undefined;
-}) {
+/** "by ROUTIQ", beside the logo of a company that set its own. */
+export function ByRoutiq({ className }: { className?: string | undefined }) {
   const { t } = useTranslation();
-  if (companyLogo === undefined) return null;
   return (
-    <span
-      className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}
-      data-slot="powered-by-routiq"
-    >
-      <RoutiqMark className="size-4" />
-      <span>{t("brand.poweredBy")}</span>
+    <span className={cn("text-[11px] leading-tight whitespace-nowrap text-muted-foreground", className)} data-slot="by-routiq">
+      {t("brand.poweredBy")}
     </span>
   );
 }

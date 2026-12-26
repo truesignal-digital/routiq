@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronRight, Printer, TriangleAlert } from "lucide-react";
 import type { WorkOrderDetail } from "@routiq/contracts";
 import { RecordEntryForm } from "@/finance/RecordEntryForm.js";
+import { aboutText } from "@/finance/payments/PaymentForm.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
 import { formatDateTime, formatMoney } from "@/lib/format.js";
 import { cn } from "@/lib/utils";
 import {
@@ -16,8 +18,11 @@ import { Chronologie, CostSoFar, WorkOrderCosts } from "@/maintenance/WorkOrderS
 import { isActiveWorkOrder } from "@/maintenance/status.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
 import { useRepairStepText } from "@/next-step/useRepairStep.js";
-import { WorkOrderStatusBadge } from "@/maintenance/WorkOrderStatusBadge.js";
 import { WorkOrderRefusal } from "@/maintenance/WorkOrderRefusal.js";
+import { NotRepairedForm } from "@/maintenance/NotRepairedForm.js";
+import { personOnRepair, workOrderFacts } from "@/maintenance/repair-progress.js";
+import { RepairSteps } from "@/maintenance/RepairSteps.js";
+import { SentBackNote } from "@/maintenance/SentBackNote.js";
 import { useVehicle, type PanelForm } from "../context.js";
 import { groundingFacts, situationOf, workOrderSteps, workOrderWaiting } from "../flow.js";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -29,16 +34,19 @@ import {
   useFormHost,
 } from "./shared.js";
 import { RecordHistorySheet } from "@/components/record-history-sheet.js";
+import { usePrint } from "@/print/usePrint.js";
 import { contributes } from "@/modules/manifest.js";
 import { WorkOrderParts } from "@/stock/Issues.js";
 import { IssuePartsForm } from "@/stock/IssuePartsForm.js";
 import { canIssueStock, canReadStock } from "@/stock/permissions.js";
 import { ReturnPartsForm, type ReturnableIssue } from "@/stock/ReturnPartsForm.js";
+import { workOrderPapers } from "@/maintenance/papers.js";
 
 export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | undefined }) {
   const { t, i18n } = useTranslation();
   const { asset, attention, viewer, panel, gates } = useVehicle();
   const query = useWorkOrder(id);
+  const print = usePrint();
   const [returning, setReturning] = useState<ReturnableIssue | undefined>(undefined);
   const host = useFormHost(t("vehicle.panel.workOrderTitle", { ref: recordNumberText(t, "work_order", query.data?.number) }));
   const locale = i18n.language;
@@ -51,6 +59,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
     query.data === undefined ? null : workOrderWaiting(query.data.status, isGrounding, otherIssue !== undefined);
   const whoActs = useRepairStepText(waiting === "otherSafetyIssue" ? null : waiting, {
     assetId: asset.id,
+    takenBy: query.data && personOnRepair(query.data),
     makerId: (waiting === "authorization" ? query.data?.createdBy : query.data?.completedBy)?.principalId,
   });
 
@@ -60,6 +69,7 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
   if (wo.asset.id !== asset.id) return <PanelMissing />;
 
   const steps = workOrderSteps(wo, viewer, grounding);
+  const onIt = wo.status === "APPROVED" ? personOnRepair(wo) : null;
 
   if (form !== undefined) {
     return <WorkOrderForm stepKey={form.key} wo={wo} host={host} />;
@@ -81,15 +91,12 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
       <DetailHeader
         eyebrow={t("vehicle.panel.workOrderEyebrow", { ref: recordNumberText(t, "work_order", wo.number) })}
         title={wo.description}
-        meta={
-          <>
-            <WorkOrderStatusBadge status={wo.status} />
-            {wo.issue?.safetyCritical === true && isActiveWorkOrder(wo.status) && <SafetyMark />}
-          </>
-        }
+        meta={wo.issue?.safetyCritical === true && isActiveWorkOrder(wo.status) ? <SafetyMark /> : undefined}
       />
       <div className="space-y-6 p-4">
+        {wo.status !== "REJECTED" && <RepairSteps facts={workOrderFacts(wo)} />}
         <WorkOrderRefusal workOrder={wo} />
+        {wo.sentBack !== null && wo.issue !== null && <SentBackNote sentBack={wo.sentBack} issueId={wo.issue.id} />}
         {wo.issue !== null && (
           <button
             type="button"
@@ -118,9 +125,6 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
                 : t("vehicle.panel.keepsGroundedOtherIssueOpen", otherIssueParams)}
           </Note>
         )}
-        {wo.status === "APPROVED" && wo.completionRejectReason !== null && (
-          <Note>{t("vehicle.panel.completionSentBack", { reason: wo.completionRejectReason })}</Note>
-        )}
         {wo.costToCome !== null && (
           <Note tone="warning">
             {wo.costToCome.reason === "INVOICE_PENDING"
@@ -143,6 +147,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
 
         <FactList
           rows={[
+            ...(onIt === null
+              ? []
+              : ([[t("maintenance.workOrders.columns.takenBy"), actor(onIt.displayName)]] as const)),
             [
               t("vehicle.panel.opened"),
               t("vehicle.panel.atBy", {
@@ -206,6 +213,9 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
             <WorkOrderCosts detail={wo} locale={locale} />
           </DetailSection>
         )}
+        {wo.settlements?.map((settlement) => (
+          <SettlementBlock key={settlement.settlementId} settlement={settlement} about={aboutText({ asset: wo.asset, workOrder: wo })} />
+        ))}
 
         {showParts && (
           <DetailSection title={t("stock.issues.workOrderTitle")}>
@@ -228,6 +238,21 @@ export function WorkOrderRecord({ id, form }: { id: string; form: PanelForm | un
         steps={steps}
         waiting={waiting === null ? null : t(`vehicle.panel.waitingOn.${waiting}`, otherIssueParams ?? {})}
         who={whoActs}
+        extra={[
+          {
+            key: "print",
+            label: t("common.print"),
+            icon: Printer,
+            onSelect: () =>
+              print(async (context) =>
+                (await workOrderPapers()).workOrderPaper(
+                  wo,
+                  { estimate: gates.workOrderEstimate, actual: gates.workOrderCosts },
+                  context,
+                ),
+              ),
+          },
+        ]}
         onStep={panel.openStep}
       />
       {returning !== undefined && (
@@ -267,6 +292,8 @@ function WorkOrderForm({
       return <WorkOrderDecisionForm {...common} workOrder={ref} decision="approve-completion" />;
     case "reject-completion":
       return <WorkOrderDecisionForm {...common} workOrder={ref} decision="reject-completion" />;
+    case "report-not-repaired":
+      return <NotRepairedForm {...common} workOrder={ref} refusal={false} />;
     case "complete-work-order":
       return <CompleteWorkOrderForm {...common} workOrder={ref} />;
     case "cancel-work-order":

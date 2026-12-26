@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PoweredByRoutiq, RoutiqLogo, useCompanyLogo } from "@/components/brand/routiq-logo";
+import { RoutiqLogo } from "@/components/brand/routiq-logo";
+import { appPage, pageAfterSignIn, scannedVehicle } from "../auth/after-sign-in.js";
 import { login } from "../auth/api.js";
 import { clearSessionEndedNotice, sessionEndedNotice } from "../auth/sign-out.js";
 import { sessionStore } from "../auth/store.js";
@@ -33,12 +34,13 @@ export function LoginScreen() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { redirect: redirectTo } = useSearch({ from: "/login" });
+  const kept = appPage(useRouter(), redirectTo);
   const last = sessionStore.getLastIdentity();
+  const company = scannedVehicle(kept)?.company ?? last?.workspaceSlug ?? "";
 
   const [errorCode, setErrorCode] = useState<string>();
   const [lockedMinutes, setLockedMinutes] = useState<number>();
   const [pinShown, setPinShown] = useState(false);
-  const companyLogo = useCompanyLogo();
 
   const formSchema = useMemo(
     () =>
@@ -53,8 +55,8 @@ export function LoginScreen() {
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      workspaceSlug: last?.workspaceSlug ?? "",
-      username: last?.username ?? "",
+      workspaceSlug: company,
+      username: last?.workspaceSlug === company ? last.username : "",
       pin: "",
     },
   });
@@ -75,14 +77,13 @@ export function LoginScreen() {
     queryClient.clear();
     clearSessionEndedNotice();
     sessionStore.save(result.session);
-    // The kept page was the last member's; anyone else starts on their own landing page.
+    const page = pageAfterSignIn(kept, last, values);
     // A PIN someone else set: choose one's own before anything else opens.
     if (result.session.pinChangeRequired) {
-      void navigate({ to: "/choose-pin" });
+      void navigate({ to: "/choose-pin", search: page === "/" ? {} : { redirect: page } });
       return;
     }
-    const sameMember = last?.workspaceSlug === values.workspaceSlug && last.username === values.username;
-    void navigate({ to: (sameMember ? safeInternalPath(redirectTo) : undefined) ?? "/" });
+    void navigate({ href: page });
   }
 
   return (
@@ -184,16 +185,6 @@ export function LoginScreen() {
           </Button>
         </form>
       </Form>
-
-      <footer className="mt-10 flex justify-center empty:hidden">
-        <PoweredByRoutiq companyLogo={companyLogo} />
-      </footer>
     </main>
   );
-}
-
-/** Only app-internal paths may be used as post-login redirect targets. */
-function safeInternalPath(path: string | undefined): string | undefined {
-  if (path === undefined) return undefined;
-  return path.startsWith("/") && !path.startsWith("//") ? path : undefined;
 }

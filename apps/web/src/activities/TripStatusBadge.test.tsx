@@ -57,10 +57,10 @@ describe("trip status badge", () => {
     expect(badge?.textContent).toBe(label);
   });
 
-  it("says a complete closed trip in plain text: the normal case needs no chip", () => {
+  it("says a complete closed trip as plainly as the others: icon, word and colour", () => {
     const { container } = render(<TripStatusBadge trip={closed} />);
     expect(container.textContent).toBe("Closed");
-    expect(container.querySelector("[data-slot=badge], svg")).toBeNull();
+    expect(container.querySelector("[data-slot=badge] svg")).toBeTruthy();
   });
 
   it("speaks French by default", async () => {

@@ -26,10 +26,7 @@ export const inventoryItemCategory = z.object({
   labelEn: z.string(),
 });
 
-/**
- * A part as the list, the picker and its page show it. Quantities on hand
- * per magasin come with receipts (slice 3 of the Stock spec).
- */
+/** A part as the list, the picker and its page show it. */
 export const inventoryItem = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -40,8 +37,6 @@ export const inventoryItem = z.object({
   /** So an edit can send it as expectedVersion. */
   rowVersion: z.number().int().positive(),
 });
-
-export const inventoryItemListResponse = listResponse(inventoryItem);
 
 /**
  * One store's balance of the part (#758): what the issue form shows and warns
@@ -58,6 +53,16 @@ export const inventoryItemOnHand = z.object({
   quantity: z.number().int(),
 });
 
+/**
+ * One row of the list: the part, and how many each store of the caller's
+ * branches holds, so whoever picks a part sees whether there is any.
+ */
+export const inventoryListItem = inventoryItem.extend({
+  onHand: z.array(inventoryItemOnHand.pick({ branchCode: true, quantity: true })),
+});
+
+export const inventoryItemListResponse = listResponse(inventoryListItem);
+
 /** `GET /v1/inventory-items/:itemId`: the part, and its balance in each store of the caller's branches. */
 export const inventoryItemDetail = inventoryItem.extend({
   onHand: z.array(inventoryItemOnHand),
@@ -65,6 +70,7 @@ export const inventoryItemDetail = inventoryItem.extend({
 
 export type InventoryItemListQuery = z.input<typeof inventoryItemListQuery>;
 export type InventoryItem = z.infer<typeof inventoryItem>;
+export type InventoryListItem = z.infer<typeof inventoryListItem>;
 export type InventoryItemCategory = z.infer<typeof inventoryItemCategory>;
 export type InventoryItemListResponse = z.infer<typeof inventoryItemListResponse>;
 export type InventoryItemDetail = z.infer<typeof inventoryItemDetail>;

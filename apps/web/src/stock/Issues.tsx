@@ -4,6 +4,7 @@ import type { InventoryUnit, StockIssueListItem, StockMovementListItem } from "@
 import { useCommandLabel } from "@/commands/labels.js";
 import { ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { PrintButton } from "@/print/PrintButton.js";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import { useMeContext } from "../auth/me.js";
@@ -11,6 +12,7 @@ import { canSeeStockValue } from "./permissions.js";
 import { remainingOf, type ReturnableIssue } from "./ReturnPartsForm.js";
 import { useWorkOrderIssues } from "./useStockMovements.js";
 import { unitWord } from "./unit-word.js";
+import { issuePapers } from "./papers.js";
 
 type MovementRow = Pick<StockMovementListItem, "id" | "quantity" | "returnedQuantity">;
 
@@ -89,14 +91,20 @@ export function WorkOrderParts({ workOrder, onIssue, onReturn }: WorkOrderPartsP
           })}
         </ul>
       )}
-      {workOrder.open && onIssue !== undefined && (
-        <div>
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {workOrder.open && onIssue !== undefined && (
           <Button type="button" variant="outline" onClick={onIssue}>
             <PackageMinus className="size-4" aria-hidden />
             {label("issue-stock")}
           </Button>
-        </div>
-      )}
+        )}
+        {rows.length > 0 && (
+          <PrintButton
+            label={t("stock.issues.print")}
+            build={async (context) => (await issuePapers()).workOrderIssuesPaper(rows, workOrder.number, context)}
+          />
+        )}
+      </div>
     </div>
   );
 }
