@@ -54,7 +54,6 @@ export function NotificationBell({ client }: { client?: CommandClient }) {
             type="button"
             variant="ghost"
             size="desktop-icon-sm"
-            className="relative"
             aria-label={
               unread === undefined
                 ? t("notifications.bellUnknown")
@@ -65,15 +64,17 @@ export function NotificationBell({ client }: { client?: CommandClient }) {
           />
         }
       >
-        <Bell className="size-5 desktop:size-4" aria-hidden />
-        {/* Out of the flow: a count that arrives never moves the header (#495). */}
-        {unread !== undefined && unread > 0 && (
-          <NavCountBadge
-            value={unread}
-            aria-hidden
-            className="absolute top-0.5 right-0 h-4.5 min-w-4.5 rounded-full px-1 desktop:-top-1.5 desktop:-right-1.5"
-          />
-        )}
+        <span className="relative">
+          <Bell className="size-5" aria-hidden />
+          {/* Out of the flow: a count that arrives never moves the header (#495). */}
+          {unread !== undefined && unread > 0 && (
+            <NavCountBadge
+              value={unread}
+              aria-hidden
+              className="absolute -top-1.5 left-2.5 h-4 min-w-4 rounded-full px-1"
+            />
+          )}
+        </span>
       </PopoverTrigger>
       {/* Focus starts on the panel, never on "Mark all as read": a second Enter would clear every mark. */}
       <PopoverContent
@@ -81,7 +82,7 @@ export function NotificationBell({ client }: { client?: CommandClient }) {
         initialFocus={panel}
         align="end"
         data-slot="notifications"
-        className="w-[min(25rem,calc(100vw-1rem))] gap-0 p-0"
+        className="max-h-(--available-height) w-[min(25rem,calc(100vw-1rem))] gap-0 p-0"
       >
         <NotificationPanel panel={panel} onLeave={() => setOpen(false)} {...(client === undefined ? {} : { client })} />
       </PopoverContent>
@@ -110,7 +111,7 @@ function NotificationPanel({
 
   return (
     <>
-      <div className="flex min-h-12 items-center justify-between gap-2 border-b ps-3 pe-1">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b pr-1 pl-3">
         <PopoverTitle className="font-semibold">{t("notifications.title")}</PopoverTitle>
         {newest !== undefined && items?.some((item) => item.status === "UNREAD") && (
           <Button
@@ -173,7 +174,7 @@ function NotificationPanel({
           <p className="mt-1 text-muted-foreground">{t("notifications.emptyHint")}</p>
         </div>
       ) : (
-        <ul className="max-h-[min(30rem,calc(100dvh-12rem))] overflow-y-auto overscroll-contain">
+        <ul className="max-h-96 min-h-0 overflow-y-auto overscroll-contain">
           {items.map((item) => (
             <NotificationRow
               key={item.id}
@@ -225,7 +226,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (le
         </span>
         <span className="line-clamp-2 text-xs text-muted-foreground">{detail}</span>
         {reason !== undefined && (
-          <span className={cn("line-clamp-3 text-xs", settled && "text-muted-foreground")}>
+          <span className={cn("line-clamp-2 text-xs", settled && "text-muted-foreground")}>
             {t("notifications.reason", { reason })}
           </span>
         )}

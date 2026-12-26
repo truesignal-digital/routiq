@@ -332,7 +332,9 @@ export function listCommandDefinitions(): AnyCommandDefinition[] {
 
 /** The latest version of a tenant command, for reads and notices that name who may run it. */
 export function tenantCommand(name: string): Extract<AnyCommandDefinition, { allowedRoles: readonly Role[] }> {
-  const definition = listCommandDefinitions().find((candidate) => candidate.name === name && candidate.scope !== "platform");
+  const [definition] = listCommandDefinitions()
+    .filter((candidate) => candidate.name === name && candidate.scope !== "platform")
+    .sort((a, b) => b.version - a.version);
   if (definition === undefined || !("allowedRoles" in definition)) throw new Error(`no tenant command ${name}`);
   return definition;
 }

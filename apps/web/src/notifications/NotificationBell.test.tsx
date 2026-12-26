@@ -165,6 +165,19 @@ describe("NotificationBell (#756)", () => {
     expect(words(rows[1]!)).toContain("Sent back by Mme Ngo, 2 hours ago");
   });
 
+  it("learns of a new notice within a minute while the page stays open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderBell();
+      await bell("Notifications, 2 unread");
+      items = [{ ...waiting, id: id(8) }, ...items];
+      await act(() => vi.advanceTimersByTimeAsync(55_000));
+      await bell("Notifications, 3 unread");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows no number when nothing is unread", async () => {
     items = [];
     renderBell();

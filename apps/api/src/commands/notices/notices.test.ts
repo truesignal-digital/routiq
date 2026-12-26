@@ -184,6 +184,7 @@ describe("notices", () => {
       await api.ok(technician.token, "create-work-order", payload, envelope);
       expect(await api.ok(technician.token, "create-work-order", payload, envelope)).toMatchObject({ idempotentReplay: true });
       expect(await names(payload.workOrderId, "WORK_ORDER_WAITING")).toEqual(["admin", "director"]);
+      await api.ok(admin.token, "approve-work-order", { workOrderId: payload.workOrderId }, { expectedVersion: 1 });
     });
 
     it("leaves nothing behind when the command fails", async () => {
@@ -206,7 +207,9 @@ describe("notices", () => {
     });
 
     it("tells nobody about rows an import brings in", async () => {
-      expect(await told(await askWorkOrder(technician, { envelope: { origin: "CSV_IMPORT" } }))).toEqual([]);
+      const workOrderId = await askWorkOrder(technician, { envelope: { origin: "CSV_IMPORT" } });
+      expect(await told(workOrderId)).toEqual([]);
+      await api.ok(admin.token, "approve-work-order", { workOrderId }, { expectedVersion: 1 });
     });
   });
 
@@ -251,6 +254,86 @@ describe("notices", () => {
       expect(await names(workOrderId, "REPAIR_WAITING")).toEqual(["director"]);
       await api.ok(director.token, "approve-work-order-closure", { workOrderId }, { expectedVersion: 3 });
       expect(await names(workOrderId, "REPAIR_WAITING")).toEqual([]);
+    });
+  });
+
+  describe("a vehicle that changes branch", () => {
+    async function parked(options: { waitsFor: "approval" | "check" }) {
+      const assetId = await seedAsset(ctx.app, director.token);
+      const workOrderId = randomUUID();
+      const order = { workOrderId, assetId, description: "Boîte de vitesses", expectedCostMinor: ABOVE_LIMIT };
+      await api.ok(technician.token, "create-work-order", order);
+      if (options.waitsFor === "check") {
+        await api.ok(director.token, "update-approval-threshold", { commandType: "complete-work-order", amountMaxMinor: 50_000 });
+        await api.ok(director.token, "approve-work-order", { workOrderId }, { expectedVersion: 1 });
+        const done = { workOrderId, actualCostMinor: 420_000, summary: "Boîte remplacée" };
+        await api.ok(secondTechnician.token, "complete-work-order", done, { expectedVersion: 2 });
+      }
+      let version = 1;
+      const move = async (branchCode: string, envelope: Record<string, unknown> = {}) => {
+        const moved = await api.ok(finance.token, "assign-asset", { assetId, branchCode }, { expectedVersion: version, ...envelope });
+        version = moved.rowVersion;
+      };
+      return { workOrderId, move };
+    }
+    interface Seen {
+      entityId: string;
+      event: string;
+      status: string;
+      actorName: string | null;
+    }
+    /** What a reader's own bell shows of one record. */
+    async function seen(who: Actor, entityId: string): Promise<Array<[string, string, string | null]>> {
+      const { body } = await api.get(who.token, "/v1/notifications");
+      return (body as { items: Seen[] }).items
+        .filter((item) => item.entityId === entityId)
+        .map((item) => [item.event, item.status, item.actorName]);
+    }
+    const unread = async (who: Actor) =>
+      ((await api.get(who.token, "/v1/notifications/count")).body as { unread: number }).unread;
+
+    it.each([
+      ["approval", "WORK_ORDER_WAITING", "WORK_ORDERS_TO_APPROVE", () => technician],
+      ["check", "REPAIR_WAITING", "REPAIRS_TO_APPROVE", () => secondTechnician],
+    ] as const)("takes a work order waiting for its %s to whoever decides there", async (waitsFor, event, code, asker) => {
+      const { workOrderId, move } = await parked({ waitsFor });
+      expect(await names(workOrderId, event)).toEqual(["admin", "director"]);
+      const before = await unread(yaoundeAdmin);
+
+      await move("YDE");
+      // One each: who was asked already is not asked twice.
+      expect(await names(workOrderId, event)).toEqual(["admin", "director", "yaoundeAdmin"]);
+      expect(await asked(code, (row) => row.link.id === workOrderId)).toEqual(["admin", "director", "yaoundeAdmin"]);
+      expect(await seen(yaoundeAdmin, workOrderId)).toEqual([[event, "UNREAD", asker().displayName]]);
+      expect(await unread(yaoundeAdmin)).toBe(before + 1);
+
+      await move("DLA");
+      expect(await asked(code, (row) => row.link.id === workOrderId)).toEqual(["admin", "director"]);
+      expect(await seen(yaoundeAdmin, workOrderId)).toEqual([]);
+      expect(await unread(yaoundeAdmin)).toBe(before);
+      expect(await seen(admin, workOrderId)).toHaveLength(waitsFor === "check" ? 2 : 1);
+
+      await move("YDE");
+      expect(await seen(yaoundeAdmin, workOrderId)).toEqual([[event, "UNREAD", asker().displayName]]);
+    });
+
+    it("takes the settled notices too, and asks nobody about what no longer waits", async () => {
+      const { workOrderId, move } = await parked({ waitsFor: "approval" });
+      await move("YDE");
+      await api.ok(admin.token, "approve-work-order", { workOrderId }, { expectedVersion: 1 });
+      expect(await seen(yaoundeAdmin, workOrderId)).toMatchObject([["WORK_ORDER_WAITING", "SETTLED", technician.displayName]]);
+      await move("DLA");
+      expect(await seen(yaoundeAdmin, workOrderId)).toEqual([]);
+      expect(await names(workOrderId, "WORK_ORDER_WAITING")).toEqual([]);
+    });
+
+    it("moves the notices and tells nobody when an import moved the vehicle", async () => {
+      const { workOrderId, move } = await parked({ waitsFor: "approval" });
+      await move("YDE", { origin: "CSV_IMPORT" });
+      expect(await names(workOrderId, "WORK_ORDER_WAITING")).toEqual(["admin", "director"]);
+      const rows = await ctx.db.select().from(notifications).where(eq(notifications.entityId, workOrderId));
+      const [yaounde] = await ctx.db.select().from(branches).where(and(eq(branches.workspaceId, workspaceId), eq(branches.code, "YDE")));
+      expect(new Set(rows.map((row) => row.branchId))).toEqual(new Set([yaounde!.id]));
     });
   });
 

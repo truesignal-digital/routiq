@@ -1,5 +1,5 @@
 import type { CommandEnvelope, NotificationEvent, NotificationFacts } from "@routiq/contracts";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { notifications } from "../../db/schema.js";
 import type { CommandContext, Tx } from "../dispatcher.js";
 
@@ -59,6 +59,28 @@ export function registerNoticeRules(entityType: string, byEvent: Readonly<Record
   }
 }
 
+/** A record whose branch is another record's: a repair is where its vehicle is. */
+export interface FollowingRecord {
+  entityType: string;
+  entityId: string;
+  /** What it still asks for, and the command that asked, null when no trail names it. Absent when nothing waits. */
+  waiting?: { draft: NoticeDraft; askedByCommandId: string | null };
+}
+
+/** The module's own records that go where this one went, read after the move. */
+export type BranchFollower = (notice: NoticeContext) => Promise<FollowingRecord[]>;
+
+const followers = new Map<string, BranchFollower[]>();
+
+/**
+ * For an event that may change a record's branch. Several modules may follow
+ * the same one, which is why this is not a notice rule.
+ */
+export function registerBranchFollower(entityType: string, eventType: string, follower: BranchFollower): void {
+  const key = `${entityType}:${eventType}`;
+  followers.set(key, [...(followers.get(key) ?? []), follower]);
+}
+
 export function hasNoticeRule(entityType: string, eventType: string): boolean {
   return rules.has(`${entityType}:${eventType}`);
 }
@@ -88,46 +110,119 @@ export async function writeNotices(
     const rule = rules.get(`${event.entityType}:${event.eventType}`);
     return rule === undefined || rule.appliesTo?.(event) === false ? [] : [{ event, rule }];
   });
-  if (matched.length === 0) return;
+  const imported = envelope.origin === "CSV_IMPORT";
 
-  await tx
-    .update(notifications)
-    .set({ settledAt: sql`now()` })
-    .where(
-      and(
-        eq(notifications.workspaceId, ctx.workspaceId),
-        inArray(notifications.entityId, [...new Set(matched.map(({ event }) => event.entityId))]),
-        isNull(notifications.settledAt),
-      ),
-    );
-
-  if (envelope.origin === "CSV_IMPORT") return;
+  if (matched.length > 0) {
+    await tx
+      .update(notifications)
+      .set({ settledAt: sql`now()` })
+      .where(
+        and(
+          eq(notifications.workspaceId, ctx.workspaceId),
+          inArray(notifications.entityId, [...new Set(matched.map(({ event }) => event.entityId))]),
+          isNull(notifications.settledAt),
+        ),
+      );
+  }
 
   // Sequential: one transaction owns one connection.
   for (const { event, rule } of matched) {
+    if (imported) break;
     const draft = await rule.draft?.({ tx, ctx, event, once });
-    if (draft === undefined) continue;
-    const recipients = new Set(
-      draft.recipients
-        .filter((member) => member.principalId !== ctx.principalId)
-        .map((member) => member.membershipId),
-    );
-    if (recipients.size === 0) continue;
-    await tx
-      .insert(notifications)
-      .values(
-        [...recipients].map((membershipId) => ({
-          workspaceId: ctx.workspaceId,
-          membershipId,
-          event: draft.event,
-          entityType: event.entityType,
-          entityId: event.entityId,
-          branchId: draft.branchId,
-          moment: envelope.commandId,
-          facts: draft.facts,
-          createdByCommandId: envelope.commandId,
-        })),
-      )
-      .onConflictDoNothing();
+    if (draft !== undefined) await insertNotices(tx, ctx, envelope, event, draft, envelope.commandId);
   }
+
+  for (const event of events) {
+    const branchId = branchMovedTo(event);
+    if (branchId === undefined) continue;
+    for (const follower of followers.get(`${event.entityType}:${event.eventType}`) ?? []) {
+      const records = await follower({ tx, ctx, event, once });
+      await moveNotices(tx, ctx, envelope, branchId, records, imported);
+    }
+  }
+}
+
+function branchMovedTo(event: RecordedEvent): string | undefined {
+  if (!event.changedFields?.includes("branchId")) return undefined;
+  const branchId = (event.afterState as { branchId?: unknown } | null)?.branchId;
+  return typeof branchId === "string" ? branchId : undefined;
+}
+
+/**
+ * A notice follows its record to the new branch, settled ones too: the old
+ * branch stops seeing it, and whoever decides there now is asked, unless a
+ * notice of the same request already waits for them.
+ */
+async function moveNotices(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  branchId: string,
+  records: readonly FollowingRecord[],
+  imported: boolean,
+): Promise<void> {
+  if (records.length === 0) return;
+  await tx
+    .update(notifications)
+    .set({ branchId })
+    .where(
+      and(
+        eq(notifications.workspaceId, ctx.workspaceId),
+        inArray(notifications.entityId, records.map((record) => record.entityId)),
+        ne(notifications.branchId, branchId),
+      ),
+    );
+  if (imported) return;
+
+  for (const { waiting, ...record } of records) {
+    if (waiting === undefined) continue;
+    const { draft, askedByCommandId } = waiting;
+    const open = await tx
+      .select({ membershipId: notifications.membershipId })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.workspaceId, ctx.workspaceId),
+          eq(notifications.entityId, record.entityId),
+          eq(notifications.event, draft.event),
+          isNull(notifications.settledAt),
+        ),
+      );
+    const already = new Set(open.map((row) => row.membershipId));
+    const recipients = draft.recipients.filter((member) => !already.has(member.membershipId));
+    await insertNotices(tx, ctx, envelope, record, { ...draft, recipients }, askedByCommandId);
+  }
+}
+
+async function insertNotices(
+  tx: Tx,
+  ctx: CommandContext,
+  envelope: CommandEnvelope,
+  record: { entityType: string; entityId: string },
+  draft: NoticeDraft,
+  /** Whose act the reader is told about: "Sent by". */
+  createdByCommandId: string | null,
+): Promise<void> {
+  const recipients = new Set(
+    draft.recipients
+      .filter((member) => member.principalId !== ctx.principalId)
+      .map((member) => member.membershipId),
+  );
+  if (recipients.size === 0) return;
+  await tx
+    .insert(notifications)
+    .values(
+      [...recipients].map((membershipId) => ({
+        workspaceId: ctx.workspaceId,
+        membershipId,
+        event: draft.event,
+        entityType: record.entityType,
+        entityId: record.entityId,
+        branchId: draft.branchId,
+        moment: envelope.commandId,
+        facts: draft.facts,
+        createdByCommandId,
+      })),
+    )
+    .onConflictDoNothing();
 }

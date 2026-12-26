@@ -160,7 +160,7 @@ END $$;
 --> statement-breakpoint
 
 GRANT SELECT, INSERT ON notifications TO routiq_app;
-GRANT UPDATE (read_at, settled_at) ON notifications TO routiq_app;
+GRANT UPDATE (read_at, settled_at, branch_id) ON notifications TO routiq_app;
 
 --> statement-breakpoint
 
