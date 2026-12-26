@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ChevronDown,
   ChevronRight,
   Ellipsis,
   Hourglass,
@@ -13,7 +12,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AttentionSeverity } from "@routiq/contracts";
-import { FilterChips, type ChipOption } from "@/components/filter-chips";
 import { InfoButton } from "@/components/info-button.js";
 import { EmptyState } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -282,52 +280,6 @@ export function useStepLabel() {
     }
     return label(STEP_COMMANDS[step.key]);
   };
-}
-
-const CHIPS_IN_VIEW = 4;
-
-/**
- * At most four filters in view, the others behind "More". A filter with
- * nothing behind it is left out, and the chosen one is always in view.
- */
-export function TabFilters<K extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly ChipOption<K>[];
-  value: K;
-  onChange: (key: K) => void;
-}) {
-  const { t } = useTranslation();
-  const useful = options.filter((option) => option.count !== 0 || option.key === value);
-  const first = useful.slice(0, CHIPS_IN_VIEW);
-  const chosen = useful.find((option) => option.key === value);
-  const shown =
-    chosen === undefined || first.includes(chosen) ? first : [...first.slice(0, CHIPS_IN_VIEW - 1), chosen];
-  const rest = useful.filter((option) => !shown.includes(option));
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <FilterChips label={label} options={shown} value={value} onChange={onChange} layout="wrap" />
-      {rest.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
-            {t("vehicle.moreFilters")}
-            <ChevronDown aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {rest.map((option) => (
-              <DropdownMenuItem key={option.key} onClick={() => onChange(option.key)}>
-                {option.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </div>
-  );
 }
 
 /** An empty tab: what will be here, and the one way to start. */

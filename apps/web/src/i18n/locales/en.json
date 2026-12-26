@@ -2141,7 +2141,10 @@
         "monthHeader": "Month",
         "valueHeader": "Days off the road",
         "loadFailed": "Could not load the days off the road.",
-        "none": "No vehicle was off the road in the last {count, plural, one {# month} other {# months}}."
+        "none": "No vehicle was off the road in the last {count, plural, one {# month} other {# months}}.",
+        "monthNone": "No vehicle was off the road that month.",
+        "days": "{days, plural, one {# day} other {# days}}",
+        "total": "Total"
       }
     },
     "refusal": {
@@ -4661,7 +4664,6 @@
       "monthBar": "{month}: expenses {expenses}, revenue {revenue}",
       "entries": "Entries",
       "entriesHint": "Nothing is edited: a cancellation in the same month folds under its entry; one from a later month is listed in that month.",
-      "filterLabel": "Show entries",
       "filters": {
         "posted": "Counted",
         "expenses": "Expenses",
@@ -4977,8 +4979,7 @@
       "issue-stock": {
         "description": "Items from the store go on this vehicle."
       }
-    },
-    "moreFilters": "More"
+    }
   },
   "approvalRules": {
     "notice": {
@@ -5057,6 +5058,8 @@
       "inactive": "Inactive",
       "createDescription": "Offered in forms as soon as it is saved.",
       "renameDescription": "Existing records show the new name too.",
+      "deactivateHint": "Forms stop offering \"{name}\". Records that use it keep it.",
+      "reactivateHint": "Forms offer \"{name}\" again.",
       "labelFr": "French name",
       "labelEn": "English name",
       "labelEnHelp": "Leave empty to keep the French name.",

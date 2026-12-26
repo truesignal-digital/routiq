@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCategories } from "@/categories/useCategories.js";
 import {
+  formatCount,
   formatLitres,
   formatMoney,
   formatMonth,
@@ -22,14 +23,15 @@ import {
 import { cn } from "@/lib/utils";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { useVehicle } from "../context.js";
-import { CardHead, SubHead, TabAction, TabEmpty, TabFilters, TabHeader } from "../parts.js";
+import { CardHead, SubHead, TabAction, TabEmpty, TabHeader } from "../parts.js";
 import { wholeShares } from "@/lib/shares.js";
 import { toSortParam } from "@/lib/sort-param.js";
 import { DEFAULT_SORTING, MoneyEntries } from "./MoneyTabEntries.js";
 import { useAssetFinance, useVehicleEntries, type VehicleEntriesFilter } from "../useVehicle.js";
 import { periodLabel } from "./NowTab.js";
 
-type Chip = "posted" | "expenses" | "revenue" | "review" | "rejected" | "missing";
+const VIEWS = ["posted", "review", "rejected", "missing", "expenses", "revenue"] as const;
+type EntriesView = (typeof VIEWS)[number];
 
 interface MoneySearch {
   period?: string;
@@ -38,7 +40,7 @@ interface MoneySearch {
   evidence?: "missing";
 }
 
-function chipOf(search: MoneySearch): Chip {
+function viewOf(search: MoneySearch): EntriesView {
   if (search.evidence === "missing") return "missing";
   if (search.entries === "review") return "review";
   if (search.entries === "rejected") return "rejected";
@@ -47,8 +49,8 @@ function chipOf(search: MoneySearch): Chip {
   return "posted";
 }
 
-function searchOf(chip: Chip): Omit<MoneySearch, "period"> {
-  switch (chip) {
+function searchOf(view: EntriesView): Omit<MoneySearch, "period"> {
+  switch (view) {
     case "posted":
       return {};
     case "expenses":
@@ -65,11 +67,11 @@ function searchOf(chip: Chip): Omit<MoneySearch, "period"> {
 }
 
 /**
- * Each chip is a query with its basis named: posted money by POSTING period,
+ * Each view is a query with its basis named: posted money by POSTING period,
  * pending and rejected by ECONOMIC month; missing receipts across all months.
  */
-export function entriesFilter(chip: Chip, period: string): VehicleEntriesFilter {
-  switch (chip) {
+export function entriesFilter(view: EntriesView, period: string): VehicleEntriesFilter {
+  switch (view) {
     case "posted":
       return { status: "LEDGER", periodCode: period };
     case "expenses":
@@ -116,13 +118,18 @@ function MoneySection() {
   const thisMonth = useWorkspaceMonth();
   const period = search.period ?? thisMonth;
   const financeQuery = useAssetFinance(asset.id, period, true);
-  const chip = chipOf(search);
-  const filter = entriesFilter(chip, period);
+  const view = viewOf(search);
+  const filter = entriesFilter(view, period);
   const [sorting, setSorting] = useState(DEFAULT_SORTING);
   const sorted = { ...filter, sort: toSortParam(sorting) };
   const entriesQuery = useVehicleEntries(asset.id, sorted, true);
   const revenueTypes = useCategories("REVENUE_CATEGORY");
   const finance = financeQuery.data;
+  const counts: Partial<Record<EntriesView, number | undefined>> = {
+    posted: finance?.posted.eventCount,
+    review: finance?.pending.entryCount,
+    rejected: finance?.rejected.entryCount,
+  };
   const money = (minor: number, sign?: MoneySign) =>
     formatMoney(minor, { currency: asset.currency, locale, ...(sign === undefined ? {} : { sign }) });
 
@@ -146,7 +153,7 @@ function MoneySection() {
   // Nothing this month and nothing in the months the chart covers: tiles of
   // zeros and an empty chart would say it four more times.
   const emptyMonth =
-    chip === "posted" &&
+    view === "posted" &&
     finance !== undefined &&
     finance.posted.eventCount + finance.pending.entryCount + finance.rejected.entryCount === 0 &&
     finance.evidenceMissing.postedCount + finance.evidenceMissing.pendingCount === 0 &&
@@ -166,7 +173,7 @@ function MoneySection() {
                 variant="ghost"
                 size="desktop-icon-sm"
                 aria-label={t("vehicle.money.periodPrev")}
-                onClick={() => go({ ...searchOf(chip), period: shiftMonth(period, -1) })}
+                onClick={() => go({ ...searchOf(view), period: shiftMonth(period, -1) })}
               >
                 <ChevronLeft aria-hidden />
               </Button>
@@ -175,7 +182,7 @@ function MoneySection() {
                 size="desktop-icon-sm"
                 aria-label={t("vehicle.money.periodNext")}
                 disabled={period >= thisMonth}
-                onClick={() => go({ ...searchOf(chip), period: shiftMonth(period, 1) })}
+                onClick={() => go({ ...searchOf(view), period: shiftMonth(period, 1) })}
               >
                 <ChevronRight aria-hidden />
               </Button>
@@ -237,7 +244,7 @@ function MoneySection() {
                 finance={finance}
                 money={money}
                 onOpen={(month) => {
-                  if (month !== period) go({ ...searchOf(chip), period: month });
+                  if (month !== period) go({ ...searchOf(view), period: month });
                 }}
               />
             </Card>
@@ -248,24 +255,24 @@ function MoneySection() {
       {!emptyMonth && (
         <section>
           <SubHead title={t("vehicle.money.entries")} info={t("vehicle.money.entriesHint")} />
-          <div className="mb-3">
-            <TabFilters
-              label={t("vehicle.money.filterLabel")}
-              options={[
-                { key: "posted", label: t("vehicle.money.filters.posted"), count: finance?.posted.eventCount },
-                { key: "review", label: t("vehicle.money.filters.review"), count: finance?.pending.entryCount },
-                { key: "rejected", label: t("vehicle.money.filters.rejected"), count: finance?.rejected.entryCount },
-                { key: "missing", label: t("vehicle.money.filters.missing") },
-                { key: "expenses", label: t("vehicle.money.filters.expenses") },
-                { key: "revenue", label: t("vehicle.money.filters.revenue") },
-              ]}
-              value={chip}
-              onChange={(next) => go(searchOf(next))}
-            />
-          </div>
           <MoneyEntries
-            key={`${chip} ${period}`}
+            key={period}
             filter={filter}
+            filters={[
+              {
+                columnId: "view",
+                type: "select",
+                placeholder: t("vehicle.money.entries"),
+                defaultValue: "posted",
+                options: VIEWS.map((value) => {
+                  const label = t(`vehicle.money.filters.${value}`);
+                  const count = counts[value];
+                  return { value, label: count === undefined ? label : `${label} (${formatCount(count, locale)})` };
+                }),
+              },
+            ]}
+            filterValues={view === "posted" ? {} : { view }}
+            onFilterChange={(values) => go(searchOf(VIEWS.find((value) => value === values["view"]) ?? "posted"))}
             query={entriesQuery}
             sorting={sorting}
             onSortingChange={setSorting}

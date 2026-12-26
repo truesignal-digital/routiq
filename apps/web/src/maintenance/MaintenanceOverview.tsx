@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { FleetUsageResponse, MaintenanceSummary } from "@routiq/contracts";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MetricStrip, metricTiles, moneyMetric, type MetricTile } from "@/components/metric-strip.js";
+import { FormDialog, FormDialogHeader } from "@/components/command-form.js";
 import { MonthColumns } from "@/components/overview/month-columns.js";
 import { TO_DO_LIMIT, ToDoList } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
@@ -13,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { todoItem } from "@/dashboard/attention-words.js";
 import { useTodo } from "@/dashboard/useFleetAttention.js";
 import { MyBalanceCard } from "@/finance/payments/MyBalanceCard.js";
-import { formatCount, formatDate, formatMonth } from "@/lib/format.js";
+import { formatCount, formatDate, formatMonth, startOfSentence } from "@/lib/format.js";
 import { PAGE_USAGE_RANGE, useFleetUsage } from "@/overview/useFleetUsage.js";
 import { roleLanding } from "@/shell/landing.js";
 import type { MaintenanceDialog } from "./MaintenanceDialogs.js";
@@ -138,6 +140,8 @@ function OffRoadCard({
   const partial = months?.find((month) => month.partial);
   // Twelve zeros read as a broken chart: one sentence says it.
   const quiet = months?.every((month) => month.days === 0) ?? false;
+  const [opened, setOpened] = useState<string | null>(null);
+  const openedMonth = months?.find((month) => month.periodCode === opened);
   return (
     <Card data-slot="days-off-road">
       <CardHeader>
@@ -154,6 +158,7 @@ function OffRoadCard({
           <MonthColumns
             monthHeader={t("maintenance.overview.offRoad.monthHeader")}
             valueHeader={t("maintenance.overview.offRoad.valueHeader")}
+            onOpen={(column) => setOpened(column.key)}
             columns={months.map((month) => {
               const name = shortMonth(month.periodCode, language, "long");
               const values = { month: name, days: month.days };
@@ -182,8 +187,67 @@ function OffRoadCard({
             {t("maintenance.overview.offRoad.open")}
           </Link>
         </div>
+        {usage !== undefined && openedMonth !== undefined && (
+          <OffRoadMonth usage={usage} month={openedMonth} onClose={() => setOpened(null)} />
+        )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Which vehicles a month's days belong to; a row opens that vehicle's repairs. */
+function OffRoadMonth({
+  usage,
+  month,
+  onClose,
+}: {
+  usage: FleetUsageResponse;
+  month: NonNullable<FleetUsageResponse["offRoadByMonth"]>[number];
+  onClose: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage;
+  const name = startOfSentence(formatMonth(month.periodCode, language), language);
+  return (
+    <FormDialog onClose={onClose}>
+      <FormDialogHeader
+        title={month.partial ? t("maintenance.overview.offRoad.monthPartial", { month: name }) : name}
+        description={t("maintenance.overview.offRoad.valueHeader")}
+      />
+      {month.vehicles.length === 0 ? (
+        <p className="p-4 text-sm">{t("maintenance.overview.offRoad.monthNone")}</p>
+      ) : (
+        <>
+          <ul data-slot="off-road-vehicles" className="min-h-0 flex-1 divide-y overflow-y-auto">
+            {month.vehicles.map(({ assetId, days }) => {
+              const vehicle = usage.vehicles.find((row) => row.assetId === assetId);
+              return (
+                <li key={assetId}>
+                  <Link
+                    to="/assets/$assetId/maintenance"
+                    params={{ assetId }}
+                    className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{vehicle?.assetCode}</span>
+                      {vehicle?.registrationNumber != null && (
+                        <span className="text-muted-foreground">{` · ${vehicle.registrationNumber}`}</span>
+                      )}
+                    </span>
+                    <span className="tabular-nums">{t("maintenance.overview.offRoad.days", { days })}</span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="flex shrink-0 justify-between gap-4 border-t px-4 py-3 font-semibold">
+            <span>{t("maintenance.overview.offRoad.total")}</span>
+            <span className="tabular-nums">{t("maintenance.overview.offRoad.days", { days: month.days })}</span>
+          </p>
+        </>
+      )}
+    </FormDialog>
   );
 }
 

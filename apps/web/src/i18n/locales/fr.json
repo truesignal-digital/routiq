@@ -2141,7 +2141,10 @@
         "monthHeader": "Mois",
         "valueHeader": "Jours à l'arrêt",
         "loadFailed": "Impossible de charger les jours à l'arrêt.",
-        "none": "Aucun véhicule à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}."
+        "none": "Aucun véhicule à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}.",
+        "monthNone": "Aucun véhicule à l'arrêt ce mois-là.",
+        "days": "{days, plural, one {# jour} other {# jours}}",
+        "total": "Total"
       }
     },
     "refusal": {
@@ -4661,7 +4664,6 @@
       "monthBar": "{month} : dépenses {expenses}, recettes {revenue}",
       "entries": "Écritures",
       "entriesHint": "Rien n'est modifié : une annulation du même mois se range sous son écriture ; une annulation d'un mois suivant figure dans ce mois-là.",
-      "filterLabel": "Afficher les écritures",
       "filters": {
         "posted": "Comptées",
         "expenses": "Dépenses",
@@ -4977,8 +4979,7 @@
       "issue-stock": {
         "description": "Des articles du magasin vont sur ce véhicule."
       }
-    },
-    "moreFilters": "Plus"
+    }
   },
   "approvalRules": {
     "notice": {
@@ -5057,6 +5058,8 @@
       "inactive": "Inactive",
       "createDescription": "Proposée dans les formulaires dès l'enregistrement.",
       "renameDescription": "Les enregistrements existants affichent aussi le nouveau nom.",
+      "deactivateHint": "Les formulaires ne proposent plus « {name} ». Les enregistrements qui l'utilisent la gardent.",
+      "reactivateHint": "Les formulaires proposent de nouveau « {name} ».",
       "labelFr": "Nom en français",
       "labelEn": "Nom en anglais",
       "labelEnHelp": "Laissez vide pour garder le nom français.",

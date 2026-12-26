@@ -333,7 +333,8 @@
       "offRoad": {
         "column": "{month} : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
         "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
-        "none": "Aucun camion à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}."
+        "none": "Aucun camion à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}.",
+        "monthNone": "Aucun camion à l'arrêt ce mois-là."
       }
     },
     "report": {

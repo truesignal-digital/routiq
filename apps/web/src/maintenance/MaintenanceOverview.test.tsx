@@ -12,11 +12,14 @@ import { testUsage } from "../overview/test-usage.js";
 import { MaintenanceOverview } from "./MaintenanceOverview.js";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
-    <a href={search === undefined ? to : `${to}?${new URLSearchParams(search).toString()}`} {...props}>
-      {children}
-    </a>
-  ),
+  Link: ({ to, params, search, children, ...props }: { to: string; params?: { assetId: string }; search?: Record<string, string>; children?: ReactNode }) => {
+    const path = params === undefined ? to : to.replace("$assetId", params.assetId);
+    return (
+      <a href={search === undefined ? path : `${path}?${new URLSearchParams(search).toString()}`} {...props}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 const SUMMARY = {
@@ -206,9 +209,27 @@ describe("Maintenance › Overview (#665)", () => {
   it("draws days off the road per month, the current month partial and said so (#668)", async () => {
     const { container } = renderWith(SUMMARY);
     await vi.waitFor(() => expect(container.querySelectorAll("[data-slot=month-column]")).toHaveLength(12));
-    expect(screen.getByRole("img", { name: "October (so far): 12 vehicle-days off the road" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "October (so far): 12 vehicle-days off the road" })).toBeTruthy();
     expect(screen.getByText("October is partial (9 days).")).toBeTruthy();
     expect(linkOf("Open repairs")).toBe("/maintenance/work-orders");
+  });
+
+  it("opens a month on the vehicles its days belong to, each leading to its repairs (#883)", async () => {
+    renderWith(SUMMARY);
+    fireEvent.click(await screen.findByRole("button", { name: "October (so far): 12 vehicle-days off the road" }));
+    const month = await screen.findByRole("dialog", { name: "October 2026 (so far)" });
+    const rows = within(month).getAllByRole("link");
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^VH003.*10 days$/), expect.stringMatching(/^VH012.*2 days$/)]);
+    expect(rows[0]!.getAttribute("href")).toBe("/assets/a3/maintenance");
+    expect(within(month).getByText("12 days")).toBeTruthy();
+  });
+
+  it("says so when no vehicle stopped in the month it opens", async () => {
+    const usage = testUsage();
+    const [first, ...others] = usage.offRoadByMonth!;
+    renderWith(SUMMARY, { usage: { ...usage, offRoadByMonth: [{ ...first!, days: 0, vehicles: [] }, ...others] } });
+    fireEvent.click(await screen.findByRole("button", { name: "November: 0 vehicle-days off the road" }));
+    expect(await screen.findByText("No vehicle was off the road that month.")).toBeTruthy();
   });
 
   it("says in one sentence that nothing was off the road, instead of drawing zeros", async () => {

@@ -208,7 +208,7 @@ describe("Money", () => {
     expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
   });
 
-  it("reads the month from the URL and names each chip's basis in its query", async () => {
+  it("reads the month from the URL and names each filter's basis in its query", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
       entries: [entryRow({ status: "POSTED", postingPeriodCode: "2026-08" })],
@@ -221,7 +221,8 @@ describe("Money", () => {
     expect(posted?.searchParams.get("periodCode")).toBe("2026-08");
     expect(posted?.searchParams.get("assetId")).toBe(ASSET_ID);
 
-    await user.click(screen.getByRole("radio", { name: /To approve/ }));
+    await openSelect(user, screen.getByRole("combobox", { name: "Entries" }));
+    await user.click(await screen.findByRole("option", { name: /^To approve/ }));
     await waitFor(() => expect(requested(recorded, "/v1/finance/entries").at(-1)?.searchParams.get("status")).toBe("SUBMITTED"));
     const review = requested(recorded, "/v1/finance/entries").at(-1);
     expect(review?.searchParams.get("economicMonth")).toBe("2026-08");
@@ -292,7 +293,7 @@ describe("Money", () => {
         entries: [entryRow({ status: "SUBMITTED" })],
       });
       await screen.findByText("DLA-2026-00006");
-      expect(screen.getByRole("radio", { name: new RegExp(name) })).toBeTruthy();
+      expect(screen.getByRole("combobox", { name: i18n.t("vehicle.money.entries", { lng: locale }) }).textContent).toContain(name);
       expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(2);
       expect(screen.getAllByText(badge).length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText(/^Pending$|^En attente$/)).toBeNull();
@@ -342,8 +343,8 @@ describe("Money", () => {
     const later = screen.getByText("DLA-2026-00010").closest("tr")!;
     const own = screen.getByText("DLA-2026-00012").closest("tr")!;
 
-    // The chip counts the lines it lists, not the rows in the books.
-    expect(screen.getByRole("radio", { name: /Counted/ }).textContent).toContain("3");
+    // The filter counts the lines it lists, not the rows in the books.
+    expect(screen.getByRole("combobox", { name: "Entries" }).textContent).toContain("3");
     expect(folded.querySelector(".line-through")).not.toBeNull();
     expect(later.querySelector(".line-through")).toBeNull();
     expect(within(later).getByText("Cancelled in September 2026")).toBeTruthy();
@@ -440,7 +441,8 @@ describe("Money", () => {
     expect(await screen.findByText("6 months to July 2026")).toBeTruthy();
     const card = (await screen.findByText("Expenses by category")).closest<HTMLElement>("[data-slot=card]")!;
     expect(card.textContent).toContain("70\u00a0000");
-    expect(screen.getByRole("radio", { name: "Missing receipt, all months" })).toBeTruthy();
+    // The list keeps its own filter, on what counts.
+    expect(screen.getByRole("combobox", { name: "Entries" }).textContent).toContain("Entries: Counted");
   });
 
   it("asks for the receipt of a posted entry, not of one whose cancellation has posted (#473)", async () => {

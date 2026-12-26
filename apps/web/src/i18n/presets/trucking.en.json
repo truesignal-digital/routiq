@@ -319,7 +319,8 @@
       "offRoad": {
         "column": "{month}: {days, plural, one {# truck-day} other {# truck-days}} off the road",
         "columnPartial": "{month} (so far): {days, plural, one {# truck-day} other {# truck-days}} off the road",
-        "none": "No truck was off the road in the last {count, plural, one {# month} other {# months}}."
+        "none": "No truck was off the road in the last {count, plural, one {# month} other {# months}}.",
+        "monthNone": "No truck was off the road that month."
       }
     },
     "report": {

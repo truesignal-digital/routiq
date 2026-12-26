@@ -3,7 +3,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import { FileText, Receipt } from "lucide-react";
 import { LIST_LIMIT_DEFAULT, type FinancialEntryListItem } from "@routiq/contracts";
-import { DataTable, type DataTableColumn } from "@/components/data-table.js";
+import { DataTable, type DataTableColumn, type DataTableProps } from "@/components/data-table.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { RecordText } from "@/components/record-number";
 import { EntryEventStatus, foldedAmountClass, isFolded } from "@/finance/EntryCancellation.js";
@@ -43,7 +43,8 @@ export function MoneyEntries({
   query,
   sorting,
   onSortingChange,
-}: {
+  ...filtering
+}: Pick<DataTableProps<FinancialEntryListItem>, "filters" | "filterValues" | "onFilterChange"> & {
   filter: VehicleEntriesFilter;
   query: ReturnType<typeof useVehicleEntries>;
   sorting: SortingState;
@@ -148,18 +149,9 @@ export function MoneyEntries({
     });
   }, [shared, t, locale, panel, tripLinks, workOrderLinks]);
 
-  if (query.isError) {
-    return (
-      <ErrorState
-        message={t("vehicle.money.loadFailed")}
-        retryLabel={t("vehicle.panel.retry")}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  }
-
   return (
     <DataTable
+      {...filtering}
       columns={columns}
       data={query.data?.pages.flatMap((page) => page.entries) ?? []}
       getRowId={(entry) => entry.id}
@@ -200,7 +192,14 @@ export function MoneyEntries({
         pageSize: LIST_LIMIT_DEFAULT,
       }}
       emptyState={
-        query.isPending ? (
+        // In the table, so a filter whose read failed can still be changed.
+        query.isError ? (
+          <ErrorState
+            message={t("vehicle.money.loadFailed")}
+            retryLabel={t("vehicle.panel.retry")}
+            onRetry={() => void query.refetch()}
+          />
+        ) : query.isPending ? (
           <LoadingState label={t("vehicle.money.loading")} />
         ) : (
           <EmptyState icon={<Receipt className="size-6" aria-hidden />} message={t("vehicle.money.noEntries")} />
