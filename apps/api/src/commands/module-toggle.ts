@@ -5,12 +5,11 @@ import {
   MODULE_CODES,
   moduleToggleRefusal,
   moduleToggleV2Payload,
-  moduleToggleV3Payload,
   type CommandEnvelope,
   type ModuleToggleV2Payload,
-  type ModuleToggleV3Payload,
   type HistoryEventType,
 } from "@routiq/contracts";
+import { moduleToggleV3Payload, type ModuleToggleV3Payload } from "@routiq/contracts/console";
 import { and, eq, sql } from "drizzle-orm";
 import type { OperatorContext } from "../auth/types.js";
 import { workspaceModules } from "../db/schema.js";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MODULE_TOGGLE_REASON_MAX, moduleToggleV3Payload } from "./commands/module-toggle.js";
+import { moduleToggleV2Payload } from "./commands/module-toggle.js";
 import { commandEnvelope } from "./envelope.js";
 import { TOGGLEABLE_MODULE_CODES } from "./modules.js";
 import { TEMPLATE_CODES } from "./templates.js";
@@ -138,7 +138,18 @@ export const consoleChangeList = z.object({
 });
 export type ConsoleChangeList = z.infer<typeof consoleChangeList>;
 
-export const CONSOLE_REASON_MAX = MODULE_TOGGLE_REASON_MAX;
+export const CONSOLE_REASON_MAX = 200;
+
+/**
+ * v3 of `enable-module` and `disable-module`: v2 with the reason of the change,
+ * kept in the company's own history (ADR-0020). The Console and the command
+ * line send nothing else.
+ */
+export const moduleToggleV3Payload = moduleToggleV2Payload.extend({
+  reason: z.string().trim().min(1).max(CONSOLE_REASON_MAX),
+});
+export type ModuleToggleV3Payload = z.infer<typeof moduleToggleV3Payload>;
+
 /** The one thing a person types for a switch. */
 export const consoleReason = moduleToggleV3Payload.pick({ reason: true });
 
