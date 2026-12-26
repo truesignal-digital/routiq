@@ -85,14 +85,24 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     const swipeUp = async (holdMs: number) => {
-      await grip.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      // Low on the screen, so the card above is in reach whatever its height today.
+      await grip.evaluate((element) => {
+        element.scrollIntoView({ block: "end" });
+        window.scrollBy(0, 90);
+      });
       const box = await grip.boundingBox();
       if (box === null) throw new Error("handle not on screen");
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const above = await grip.evaluate((element) => {
+        const cards = [...document.querySelectorAll("[data-card]")];
+        const own = cards.findIndex((card) => card.contains(element));
+        return cards[own - 1]?.getBoundingClientRect().top ?? 0;
+      });
+      const step = (y - Math.max(above + 10, 110)) / 12;
       await touch("touchStart", x, y);
       await page.waitForTimeout(holdMs);
-      for (let step = 1; step <= 12; step += 1) {
-        await touch("touchMove", x, y - step * 22);
+      for (let moved = 1; moved <= 12; moved += 1) {
+        await touch("touchMove", x, y - moved * step);
         await page.waitForTimeout(16);
       }
       await page.waitForTimeout(300);

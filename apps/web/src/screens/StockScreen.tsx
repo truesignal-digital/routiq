@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Navigate, Outlet, useMatches } from "@tanstack/react-router";
-import { ClipboardCheck, PackagePlus, ShoppingCart } from "lucide-react";
+import { ClipboardCheck, Package, PackagePlus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import { PAGE_TABS } from "@/modules/manifest.js";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
+import { PermissionDenied } from "@/components/permission-denied.js";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStartOrder } from "@/purchasing/useStartOrder.js";
@@ -17,6 +18,7 @@ import {
   canCountStock,
   canReadCounts,
   canReadPurchaseOrders,
+  canReadStock,
   canReadTransfers,
   canReceiveStock,
   canSeeStockValue,
@@ -70,6 +72,9 @@ export function StockScreen() {
   const [startSlot, setStartSlot] = useState<HTMLElement | null>(null);
   const tab = stockTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
 
+  if (me !== undefined && !canReadStock(me.role)) {
+    return <PermissionDenied title={t("stock.title")} icon={<Package className="size-7" aria-hidden />} code="ROLE_FORBIDDEN" />;
+  }
   if (tab === "overview" && me !== undefined && !seesValue) return <Navigate to="/stock/parts" replace />;
   if (tab === "counts" && me !== undefined && !showCounts) return <Navigate to="/stock/parts" replace />;
 

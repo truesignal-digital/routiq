@@ -9,7 +9,7 @@ import { openSidebar, type DriveScript } from "../browser.js";
  */
 const EXPECTED: Record<string, { daily: readonly [string, string][]; company: readonly [string, string][] }> = {
   DIRECTOR: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
     company: [
       ["Fournisseurs", "Suppliers"],
       ["Personnel", "People"],
@@ -17,17 +17,17 @@ const EXPECTED: Record<string, { daily: readonly [string, string][]; company: re
     ],
   },
   ADMIN: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
     company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"], ["Paramètres de l'entreprise", "Company settings"]],
   },
   FINANCE: {
-    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Stock", "Stock"], ["Argent", "Money"]],
+    daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Stock", "Stock"], ["Argent", "Money"], ["Formulaires", "Forms"]],
     company: [["Fournisseurs", "Suppliers"], ["Personnel", "People"]],
   },
-  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"]], company: [["Fournisseurs", "Suppliers"]] },
+  CASHIER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Argent", "Money"], ["Formulaires", "Forms"]], company: [["Fournisseurs", "Suppliers"]] },
   // Maintenance is the technician's first page, so there is no Dashboard row leading back to it.
-  TECHNICIAN: { daily: [["Camions", "Trucks"], ["Maintenance", "Maintenance"], ["Stock", "Stock"]], company: [["Fournisseurs", "Suppliers"]] },
-  DRIVER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"]], company: [] },
+  TECHNICIAN: { daily: [["Camions", "Trucks"], ["Maintenance", "Maintenance"], ["Stock", "Stock"], ["Formulaires", "Forms"]], company: [["Fournisseurs", "Suppliers"]] },
+  DRIVER: { daily: [["Tableau de bord", "Dashboard"], ["Camions", "Trucks"], ["Trajets", "Trips"], ["Formulaires", "Forms"]], company: [] },
 };
 
 const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {

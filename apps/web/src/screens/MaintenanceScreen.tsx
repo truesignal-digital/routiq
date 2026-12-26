@@ -9,6 +9,7 @@ import { issueStatuses, workOrderStatuses } from "@routiq/contracts";
 import { DataTable, type DataTableFilter, type DataTableFilterValues } from "@/components/data-table";
 import { ModulePage, type ModulePageTab } from "@/components/module-page.js";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { TabSkeleton } from "@/components/page-skeletons.js";
 import { everyPage } from "@/components/table-export";
 import { Button } from "@/components/ui/button";
 import { useMeContext } from "@/auth/me.js";
@@ -105,6 +106,8 @@ export function MaintenanceScreen() {
   const label = useCommandLabel();
   const me = useMeContext();
   const tab = maintenanceTabOf(useMatches({ select: (matches) => matches.at(-1)?.routeId }));
+  // The router draws this screen as soon as the page's own reads are in; the Overview's may still be on the way.
+  const tabPending = useMatches({ select: (matches) => matches.at(-1)?.status === "pending" });
 
   const permissions = {
     manage: canManageWorkOrders(me?.role, me?.enabledModules),
@@ -155,7 +158,7 @@ export function MaintenanceScreen() {
         )
       }
     >
-      {tab === "overview" && <MaintenanceOverview onAction={setDialog} />}
+      {tab === "overview" && (tabPending ? <TabSkeleton /> : <MaintenanceOverview onAction={setDialog} />)}
       {tab === "problems" && <ProblemsTab onAction={setDialog} onStart={startReport} />}
       {tab === "work-orders" && (
         <WorkOrdersTab

@@ -64,6 +64,14 @@ describe("each role's sidebar (#312)", () => {
     expect(sidebar(role)).toEqual(expected[role]);
   });
 
+  it("a Director of a company with Stock on has ten rows: the nine of #895 and Forms (#942)", () => {
+    const rows = sidebar("DIRECTOR", [...EVERY, "INVENTORY", "PURCHASING"]);
+    expect(rows).toEqual({
+      daily: ["home", "assets", "activities", "maintenance", "stock", "finances", "forms"],
+      company: ["suppliers", "people", "companySettings"],
+    });
+  });
+
   it("keeps People for who may see the app users when Trips is off, and drops it for Finance, who reads staff only", () => {
     const modules = EVERY.filter((code) => code !== "ACTIVITIES");
     for (const role of ROLES) {

@@ -5,8 +5,12 @@ import { PRESET_VOCABULARIES } from "./presets/index.js";
 
 const NAMESPACE = "translation";
 
-/** The company's preset per i18n instance, so a language downloaded later gets its words too. */
-const presets = new WeakMap<I18n, TemplateCode>();
+/**
+ * The company's preset, so a language downloaded later gets its words too. Kept
+ * by the store the words live in: `useTranslation` hands out its own copy of
+ * the instance, with the same store.
+ */
+const presets = new WeakMap<I18n["store"], TemplateCode>();
 
 /**
  * Swaps the active terminology overlay on the shared resource store.
@@ -18,8 +22,8 @@ const presets = new WeakMap<I18n, TemplateCode>();
  * string.
  */
 export function applyPresetVocabulary(i18n: I18n, preset: TemplateCode | undefined): void {
-  if (preset === undefined) presets.delete(i18n);
-  else presets.set(i18n, preset);
+  if (preset === undefined) presets.delete(i18n.store);
+  else presets.set(i18n.store, preset);
   for (const [language, base] of loadedCatalogs()) {
     i18n.addResourceBundle(language, NAMESPACE, base, true, true);
     if (preset !== undefined) i18n.addResourceBundle(language, NAMESPACE, PRESET_VOCABULARIES[preset][language], true, true);
@@ -29,5 +33,5 @@ export function applyPresetVocabulary(i18n: I18n, preset: TemplateCode | undefin
 /** Downloads a language if it is not here yet and hands i18n its words, in the company's vocabulary. */
 export async function addLanguage(i18n: I18n, language: CatalogLanguage, beforeReload?: () => void): Promise<void> {
   await loadCatalog(language, beforeReload);
-  if (!i18n.hasResourceBundle(language, NAMESPACE)) applyPresetVocabulary(i18n, presets.get(i18n));
+  if (!i18n.hasResourceBundle(language, NAMESPACE)) applyPresetVocabulary(i18n, presets.get(i18n.store));
 }

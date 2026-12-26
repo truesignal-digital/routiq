@@ -125,6 +125,25 @@ describe("switching language", () => {
     expect(page.i18n.t("nav.home")).toBe("Home");
   });
 
+  it("keeps the company's own words when the language is picked on My settings", async () => {
+    const page = await newPage();
+    await page.start();
+    page.applyPresetVocabulary(page.i18n, "TRUCKING");
+    const { MySettingsScreen } = await import("../screens/MySettingsScreen.js");
+    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MySettingsScreen />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole("radio", { name: "English" }));
+    expect(await screen.findByRole("heading", { name: "Language" })).toBeTruthy();
+    expect(page.i18n.t("nav.assets")).toBe("Trucks");
+    await userEvent.click(screen.getByRole("radio", { name: "Français" }));
+    expect(await screen.findByRole("heading", { name: "Langue" })).toBeTruthy();
+    expect(page.i18n.t("nav.assets")).toBe("Camions");
+  });
+
   it("still switches when storage refuses the write", async () => {
     const page = await newPage();
     await page.start();

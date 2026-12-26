@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   toastAdd: vi.fn(),
   navigate: vi.fn(),
   language: "en",
+  tabStatus: "success",
 }));
 
 /** The address the screen draws its tab from; a tab link or a navigate moves it. */
@@ -62,8 +63,8 @@ vi.mock("@tanstack/react-router", async () => {
     useSearch: () => useTestSearch(),
     useRouterState: ({ select }: { select: (state: { location: { pathname: string } }) => unknown }) =>
       select({ location: { pathname: useSyncExternalStore(path.subscribe, path.get) } }),
-    useMatches: ({ select }: { select: (matches: Array<{ routeId: string }>) => unknown }) =>
-      select([{ routeId: `/app${useSyncExternalStore(path.subscribe, path.get)}` }]),
+    useMatches: ({ select }: { select: (matches: Array<{ routeId: string; status: string }>) => unknown }) =>
+      select([{ routeId: `/app${useSyncExternalStore(path.subscribe, path.get)}`, status: mocks.tabStatus }]),
     Link: ({
       to,
       search: _search,
@@ -387,6 +388,7 @@ beforeEach(() => {
   issuedIssueQueries.length = 0;
   me = admin;
   mocks.language = "en";
+  mocks.tabStatus = "success";
   workOrderRow = makeWorkOrder("APPROVED");
   detail = makeDetail(workOrderRow);
   issueRows = [issue];
@@ -409,6 +411,24 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+describe("MaintenanceScreen — a tab whose reads are still on the way", () => {
+  it("holds the Overview's place until they are in, so nothing on it moves", async () => {
+    path.set("/maintenance");
+    mocks.tabStatus = "pending";
+    renderScreen();
+    expect(await screen.findByText("shell.pageLoading")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("keeps a list and its search box on screen while a filter loads", async () => {
+    mocks.tabStatus = "pending";
+    renderScreen();
+    expect(await screen.findByText("Remplacement des plaquettes de frein")).toBeTruthy();
+    expect(screen.queryByText("shell.pageLoading")).toBeNull();
+  });
+});
 
 describe("MaintenanceScreen — work order queue", () => {
   it("lists the work orders the read returned", async () => {

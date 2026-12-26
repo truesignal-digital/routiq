@@ -12,7 +12,8 @@ import { sidebarPaths, tapText, tapTo } from "../tap.js";
  * Home's board (#883) is measured at 360 px as well, and twice: as a device
  * that never drew it, whose cards have only their usual heights, then
  * reloaded. The whole page has a limit there too, named regions or not.
- * Run: pnpm verify drive flow:no-shift --role director, then --role cashier
+ * Run: pnpm verify drive flow:no-shift --role director, then --role cashier, then --role technician,
+ * whose first page is Maintenance
  */
 export const HOLD_MS = 1_500;
 
@@ -33,8 +34,11 @@ const VIEWPORTS = [
 
 /** A row whose address opens the first tab the person may see. */
 const LANDS_ON: Readonly<Record<string, string>> = { "/more/people": "/more/people/staff" };
+/** The workshop does not see what the store is worth, so Stock opens on its items. */
+const TECHNICIAN_LANDS_ON: Readonly<Record<string, string>> = { ...LANDS_ON, "/stock": "/stock/parts" };
 
-const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, account, shot, quiet, log, apiGet }) => {
+  const [landing, landsOn] = account.role === "TECHNICIAN" ? ["/maintenance", TECHNICIAN_LANDS_ON] : ["/", LANDS_ON];
   let holding = false;
   await page.route("**/v1/**", async (route) => {
     const request = route.request();
@@ -79,7 +83,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
   for (const { homeOnly, ...viewport } of VIEWPORTS) {
     await page.setViewportSize(viewport);
     const at = `${viewport.width}px`;
-    await tapTo(page, "/");
+    await tapTo(page, landing);
     await quiet();
 
     const reload = () => page.reload().then(() => undefined);
@@ -89,7 +93,7 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
     if (homeOnly) continue;
 
     for (const path of await sidebarPaths(page)) {
-      await measure(`${at} tap ${path}`, await pageNow(page), () => tapTo(page, path, LANDS_ON[path]));
+      await measure(`${at} tap ${path}`, await pageNow(page), () => tapTo(page, path, landsOn[path]));
     }
 
     if (firstCode === undefined) {

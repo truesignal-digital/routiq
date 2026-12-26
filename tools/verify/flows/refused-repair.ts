@@ -16,10 +16,10 @@ type Issue = { id: string; description: string; status: string; sentBack: { reas
  *   first in the inbox, to redo;
  * - the second gets a new problem on VH001 with the same reason and photo;
  * - approving the first one's next completion resolves its problem.
- * Mutates the slot (a threshold, repairs); reset with `pnpm verify up --reseed`.
+ * Mutates the slot (repairs, and the limit for finishing one, left out of reach); reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:refused-repair --role admin --lang en|fr
  */
-const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, state }) => {
+const refuseRepairs: DriveScript = async ({ page, t, nav, shot, quiet, log, state }) => {
   const stamp = new Date().toISOString().slice(11, 19);
   const what = `${t("Le démarreur tourne dans le vide", "The starter spins without catching")} (${stamp})`;
   const planned = `${t("Vidange et filtres", "Oil change and filters")} (${stamp})`;
@@ -126,6 +126,15 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, state }) => {
   log("approved: the problem is resolved");
   await inbox();
   await shot("after-approval-phone", { caption: "Approved: the problem leaves the inbox" });
+};
+
+/** No command takes a limit away, so it ends above any repair: a flow after this one finds its repairs finished without a yes. */
+const flow: DriveScript = async (tools) => {
+  try {
+    await refuseRepairs(tools);
+  } finally {
+    await mustCommand(tools.state, "director", "update-approval-threshold", { commandType: "complete-work-order", amountMaxMinor: 100_000_000 });
+  }
 };
 
 export default flow;

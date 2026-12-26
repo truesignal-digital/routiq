@@ -135,10 +135,10 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   await checkRefusal("work-order sheet", sheet);
   await closeDialogs();
 
-  // A link to the refused orders: the bar has no chip for them, so the address adds its own, pressed.
+  // A link to the refused orders opens the list with its status filter on.
   const rejectedWord = t("Rejeté", "Rejected");
   await nav("/maintenance/work-orders?status=REJECTED");
-  await page.getByRole("radiogroup").first().getByRole("radio", { name: new RegExp(`^${rejectedWord}`), checked: true }).waitFor();
+  await page.getByText(new RegExp(`^${t("Statut", "Status")}.*${rejectedWord}`)).first().waitFor();
   await quiet();
   const rows = page.locator("[data-slot='data-table'] tbody tr");
   const rowTexts = await rows.allTextContents();
