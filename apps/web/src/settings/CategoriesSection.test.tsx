@@ -40,7 +40,12 @@ beforeAll(() => {
 });
 beforeEach(() => {
   sessionStore.save({ ...sessionIdentity, token: "token", expiresAt: new Date(Date.now() + 60_000).toISOString() });
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ categories: ALL })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.includes("/v1/history/") ? { items: [], people: [], nextCursor: null } : { categories: ALL }),
+    ),
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -87,19 +92,33 @@ describe("Company settings → Categories (#356)", () => {
     expect(screen.queryByText("Washing")).toBeNull();
   });
 
-  it("offers an Administrator no action (ADR-0013)", async () => {
-    open("ADMIN");
-    await row("Tolls");
-    expect(screen.queryByRole("button", { name: i18n.t("dataTable.actions") })).toBeNull();
+  it("offers an Administrator the history and no change (ADR-0013)", async () => {
+    const { user } = open("ADMIN");
+    await user.click(within(await row("Tolls")).getByRole("button", { name: i18n.t("dataTable.actions") }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["History"]);
+  });
+
+  it("opens the history of the category that was picked", async () => {
+    const { user } = open("DIRECTOR");
+    await user.click(within(await row("Tolls")).getByRole("button", { name: i18n.t("dataTable.actions") }));
+    await user.click(await screen.findByRole("menuitem", { name: "History" }));
+    expect(await screen.findByRole("dialog", { name: "Record history" })).toBeTruthy();
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes(`/category/${tolls.id}`))).toBe(true),
+    );
   });
 
   it.each([
     ["Washing", "Deactivate category", "deactivate-category", washing],
     ["Tanker", "Reactivate category", "reactivate-category", tanker],
-  ])("the Director changes %s's state at the version on screen", async (name, action, command, target) => {
+  ])("asks before it changes %s's state, at the version on screen", async (name, action, command, target) => {
     const { client, user } = open("DIRECTOR");
     await user.click(within(await row(name)).getByRole("button", { name: i18n.t("dataTable.actions") }));
     await user.click(await screen.findByRole("menuitem", { name: action }));
+    const question = await screen.findByRole("dialog", { name: action });
+    expect(question.textContent).toContain(name);
+    expect(client.seen).toHaveLength(0);
+    await user.click(within(question).getByRole("button", { name: action }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
     expect(client.seen[0]).toMatchObject({
       name: command,

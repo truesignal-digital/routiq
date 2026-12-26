@@ -1,15 +1,13 @@
 import { useMemo, useState } from "react";
-import { CirclePause, CirclePlay, Pencil, Tags } from "lucide-react";
+import { CirclePause, CirclePlay, History, Pencil, Tags } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   inventoryItemNameKey as nameKey,
   type CategoryKind,
   type CompanyCategory,
-  type DeactivateCategoryPayload,
 } from "@routiq/contracts";
 import { useMeContext } from "@/auth/me.js";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
-import { createCommandIntent } from "@/commands/intent.js";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
@@ -19,19 +17,19 @@ import {
   type DataTableRowAction,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { StatusBadge } from "@/components/status-badge.js";
 import { localizedLabel } from "@/lib/format.js";
-import { notifyCommandError, notifyCommandSuccess } from "@/lib/notify.js";
 import { canChangeCategories, canRetire, categoryKindsFor } from "./categories.js";
-import { CreateCategoryForm, RenameCategoryForm } from "./CategoryForms.js";
-import { useCompanyCategories, useRefreshCategories } from "./useCompanySettings.js";
+import { CategoryStatusForm, CreateCategoryForm, RenameCategoryForm } from "./CategoryForms.js";
+import { useCompanyCategories } from "./useCompanySettings.js";
 
 const PRIMARY_COLUMN = { columnId: "name" } as const;
 
 /**
  * Company settings → Categories (#356): every list the forms offer, in one
  * table. Direction adds, renames, deactivates and reactivates; Administrators
- * read. A category keeps its code, so what was filed under it stays there.
+ * read them and their history. A category keeps its code, so what was filed under it stays there.
  */
 export function CategoriesSection({
   creating,
@@ -46,11 +44,12 @@ export function CategoriesSection({
   const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const me = useMeContext();
-  const refresh = useRefreshCategories();
   const canChange = canChangeCategories(me?.role);
   const { data, isPending, isError, refetch } = useCompanyCategories();
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
   const [renaming, setRenaming] = useState<CompanyCategory>();
+  const [switching, setSwitching] = useState<CompanyCategory>();
+  const [historyOf, setHistoryOf] = useState<string>();
 
   const enabledModules = me?.enabledModules;
   const kinds = useMemo(() => categoryKindsFor(enabledModules ?? []), [enabledModules]);
@@ -76,23 +75,6 @@ export function CategoriesSection({
         kinds.indexOf(a.kind) - kinds.indexOf(b.kind) ||
         localizedLabel(a, i18n.language).localeCompare(localizedLabel(b, i18n.language), i18n.language),
     );
-
-  async function setActive(category: CompanyCategory, active: boolean) {
-    const intent = createCommandIntent<DeactivateCategoryPayload>(
-      client,
-      active ? "reactivate-category" : "deactivate-category",
-      1,
-    );
-    const result = await intent.submit({ categoryId: category.id }, { expectedVersion: category.rowVersion });
-    void refresh();
-    if (!result.ok) {
-      notifyCommandError("settings", result.code);
-      return;
-    }
-    notifyCommandSuccess("settings", active ? "categoryReactivated" : "categoryDeactivated", result.outcome.warnings, {
-      values: { name: localizedLabel(category, i18n.language) },
-    });
-  }
 
   const filters: DataTableFilter[] = [
     { columnId: "search", type: "search", placeholder: t("settings.categories.search") },
@@ -139,29 +121,35 @@ export function CategoriesSection({
     },
   ];
 
-  const rowActions = (category: CompanyCategory): DataTableRowAction<CompanyCategory>[] => [
-    { key: "rename", label: label("relabel-category"), icon: Pencil, onSelect: setRenaming },
-    ...(!category.active
+  const history: DataTableRowAction<CompanyCategory> = {
+    key: "history",
+    label: t("history.action"),
+    icon: History,
+    onSelect: (row) => setHistoryOf(row.id),
+  };
+  const statusAction = (category: CompanyCategory): DataTableRowAction<CompanyCategory>[] => {
+    if (!category.active) {
+      return [{ key: "reactivate", label: label("reactivate-category"), icon: CirclePlay, onSelect: setSwitching }];
+    }
+    if (!canRetire(category)) return [];
+    return [
+      {
+        key: "deactivate",
+        label: label("deactivate-category"),
+        icon: CirclePause,
+        destructive: true,
+        onSelect: setSwitching,
+      },
+    ];
+  };
+  const rowActions = (category: CompanyCategory): DataTableRowAction<CompanyCategory>[] =>
+    canChange
       ? [
-          {
-            key: "reactivate",
-            label: label("reactivate-category"),
-            icon: CirclePlay,
-            onSelect: (row: CompanyCategory) => void setActive(row, true),
-          },
+          { key: "rename", label: label("relabel-category"), icon: Pencil, onSelect: setRenaming },
+          history,
+          ...statusAction(category),
         ]
-      : canRetire(category)
-        ? [
-            {
-              key: "deactivate",
-              label: label("deactivate-category"),
-              icon: CirclePause,
-              destructive: true,
-              onSelect: (row: CompanyCategory) => void setActive(row, false),
-            },
-          ]
-        : []),
-  ];
+      : [history];
 
   if (isError) {
     return (
@@ -184,7 +172,7 @@ export function CategoriesSection({
         primaryColumn={PRIMARY_COLUMN}
         exportAs={{ fileName: t("settings.categories.exportName") }}
         getRowId={(category) => category.id}
-        {...(canChange ? { rowActions } : {})}
+        rowActions={rowActions}
         pagination={{}}
         emptyState={
           isPending ? (
@@ -211,6 +199,17 @@ export function CategoriesSection({
           client={client}
           onDismiss={() => setRenaming(undefined)}
         />
+      )}
+      {switching !== undefined && (
+        <CategoryStatusForm
+          key={switching.id}
+          category={switching}
+          client={client}
+          onDismiss={() => setSwitching(undefined)}
+        />
+      )}
+      {historyOf !== undefined && (
+        <RecordHistorySheet entityType="category" entityId={historyOf} onClose={() => setHistoryOf(undefined)} />
       )}
     </>
   );

@@ -9,6 +9,7 @@ import {
   type CommandResult,
   type CompanyCategory,
   type CreateCategoryPayload,
+  type DeactivateCategoryPayload,
   type RelabelCategoryPayload,
 } from "@routiq/contracts";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
@@ -17,6 +18,7 @@ import { useCommandLabel } from "@/commands/labels.js";
 import { ChoiceField, TextField } from "@/components/form/fields.js";
 import { FormLayout } from "@/components/form/form-layout.js";
 import { useCommandForm } from "@/components/use-command-form.js";
+import { localizedLabel } from "@/lib/format.js";
 import { categoryCode, nameTaken, takesLayer } from "./categories.js";
 import { useRefreshCategories } from "./useCompanySettings.js";
 
@@ -174,6 +176,50 @@ export function RenameCategoryForm({
       }}
     >
       <NameFields />
+    </FormLayout>
+  );
+}
+
+const nothingToFill = z.object({});
+
+/** Asks before a category leaves the forms' lists, or comes back to them. */
+export function CategoryStatusForm({
+  category,
+  client = commandClient,
+  onDismiss,
+}: Omit<CategoryFormProps, "categories"> & { category: CompanyCategory }) {
+  const { t, i18n } = useTranslation();
+  const label = useCommandLabel();
+  const refresh = useRefreshCategories();
+  const command = category.active ? "deactivate-category" : "reactivate-category";
+  const name = localizedLabel(category, i18n.language);
+  const [intent] = useState(() => createCommandIntent<DeactivateCategoryPayload>(client, command, 1));
+  const form = useCommandForm(nothingToFill, command, 1, {
+    defaults: () => ({}),
+    send: () => intent.submit({ categoryId: category.id }, { expectedVersion: category.rowVersion }),
+    success: () => ({
+      namespace: "settings",
+      message: category.active ? "categoryDeactivated" : "categoryReactivated",
+      values: { name },
+    }),
+    onDone: () => void refresh(),
+    onDismiss,
+    client,
+  });
+
+  return (
+    <FormLayout
+      kind="decision"
+      {...(category.active ? { tone: "destructive" as const } : {})}
+      form={form}
+      title={label(command)}
+      description={t(category.active ? "settings.categories.deactivateHint" : "settings.categories.reactivateHint", { name })}
+      onReload={async () => {
+        await refresh();
+        onDismiss();
+      }}
+    >
+      {null}
     </FormLayout>
   );
 }
