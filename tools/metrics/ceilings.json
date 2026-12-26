@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 878776,
+    "ceiling": 878660,
     "raises": [
       {
         "date": "2026-10-06",
@@ -425,13 +425,13 @@
       {
         "date": "2026-12-25",
         "from": 867233,
-        "to": 878776,
-        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
+        "to": 878660,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 24860,
+    "ceiling": 24866,
     "raises": [
       {
         "date": "2026-10-06",
@@ -550,13 +550,13 @@
       {
         "date": "2026-12-25",
         "from": 24576,
-        "to": 24860,
-        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
+        "to": 24866,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 318658,
+    "ceiling": 318850,
     "raises": [
       {
         "date": "2026-10-06",
@@ -927,8 +927,8 @@
       {
         "date": "2026-12-25",
         "from": 317007,
-        "to": 318658,
-        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.9 kB, load when they are opened"
+        "to": 318850,
+        "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
       }
     ]
   }

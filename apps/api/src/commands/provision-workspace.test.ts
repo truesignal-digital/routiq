@@ -624,6 +624,25 @@ describe("provision-workspace.v3", () => {
     ).toHaveLength(1);
   });
 
+  it("never creates a company without Vehicles, in any version", async () => {
+    for (const version of [3, 2, 1]) {
+      const body = provisionBody({ disabledModules: ["DOCUMENTS", "ASSETS"] });
+      const { branches: branchList, ...rest } = body.payload;
+      const payload = version === 1 ? { ...rest, branch: branchList[0] } : body.payload;
+
+      const refused = await dispatchCommand(platform, operator, { ...body, version, payload });
+
+      expect(refused, `v${version}`).toMatchObject({
+        status: 409,
+        body: { error: { code: "MODULE_ALWAYS_ON", metadata: { module: "ASSETS" } } },
+      });
+      expect(
+        await db.select().from(workspaces).where(eq(workspaces.id, body.payload.workspace.id)),
+        `v${version}`,
+      ).toEqual([]);
+    }
+  });
+
   /** v2 shipped the legacy role codes: a tenant file written against it still provisions. */
   it("v2 still provisions, reading a legacy user role as the role it became", async () => {
     const v3 = provisionBody();
