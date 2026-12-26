@@ -29,8 +29,15 @@ export function useCustodianSlot(assetId: string, current: AssetCustodian | null
     <div className="flex flex-col gap-2">
       <Label htmlFor="vehicle-custodian">{t("vehicle.forms.custodian.label")}</Label>
       <Select value={choice ?? null} onValueChange={(next) => setChoice((next as string | null) ?? undefined)}>
-        <SelectTrigger id="vehicle-custodian" className="w-full" aria-label={t("vehicle.forms.custodian.label")}>
-          <SelectValue placeholder={t("vehicle.forms.custodian.choose")} />
+        <SelectTrigger
+          id="vehicle-custodian"
+          className="w-full"
+          aria-label={t("vehicle.forms.custodian.label")}
+          disabled={!candidates.isSuccess}
+        >
+          <SelectValue
+            placeholder={t(candidates.isPending ? "vehicle.forms.custodian.loading" : "vehicle.forms.custodian.choose")}
+          />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NOBODY}>{t("vehicle.forms.custodian.none")}</SelectItem>
@@ -47,6 +54,11 @@ export function useCustodianSlot(assetId: string, current: AssetCustodian | null
           : t("vehicle.forms.custodian.current", { name: current.displayName })}
       </p>
       <p className="text-xs text-muted-foreground">{t("vehicle.forms.custodian.hint")}</p>
+      {candidates.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {t("vehicle.forms.custodian.loadFailed")}
+        </p>
+      )}
       {candidates.isSuccess && items.length === 0 && (
         <p className="text-xs text-muted-foreground">{t("vehicle.forms.custodian.empty")}</p>
       )}

@@ -1,28 +1,44 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StockLedgerItem, StockLevel, StockLevelListResponse, StockSummary } from "@routiq/contracts";
 import { sessionStore } from "../auth/store.js";
 import { DataTable } from "../components/data-table.js";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
+import { exportedFile } from "../test/exported-file.js";
 import { usePartColumns } from "./columns.js";
 import { MovementsTab } from "./Movements.js";
+import { PartsTab } from "./PartsTab.js";
 import { StockOverview } from "./StockOverview.js";
 
+const navigate = vi.hoisted(() => vi.fn());
+const address = vi.hoisted(() => ({ search: {} as Record<string, string> }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
     <a href={search === undefined ? to : `${to}?${new URLSearchParams(search).toString()}`} {...props}>
       {children}
     </a>
   ),
+  useNavigate: () => navigate,
+  useSearch: () => address.search,
 }));
 
 /** Text with the grouping and unit spaces (no-break, narrow no-break) as plain spaces. */
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/[\u00a0\u202f]/g, " ") ?? "";
 
 const identity = { username: "stock-value-test", workspaceSlug: "stock-value-test" };
+
+/** Nothing between stores, no minimum set. */
+const QUIET = {
+  asOf: "2026-12-22T09:00:00.000Z",
+  inTransit: { outgoingUnits: 0, incomingUnits: 0, outgoingItems: 0, incomingItems: 0, valueMinor: 0 },
+  belowMinimum: null,
+} satisfies Partial<StockSummary>;
 
 function level(overrides: Partial<StockLevel>): StockLevel {
   return {
@@ -37,6 +53,9 @@ function level(overrides: Partial<StockLevel>): StockLevel {
     averageUnitCostMinor: 5_000,
     valueMinor: 30_000,
     negativeBalance: false,
+    branches: [],
+    inTransit: { outgoingUnits: 0, incomingUnits: 0 },
+    minimumCheck: null,
     ...overrides,
   };
 }
@@ -52,6 +71,7 @@ function movement(overrides: Partial<StockLedgerItem>): StockLedgerItem {
     unitPriceMinor: null,
     valueMinor: -20_000,
     currency: "XAF",
+    supplierId: null,
     supplierName: null,
     warrantyEndDate: null,
     flags: [],
@@ -61,6 +81,8 @@ function movement(overrides: Partial<StockLedgerItem>): StockLedgerItem {
     asset: { id: "22222222-2222-4222-8222-222222222222", assetCode: "LT-101", registrationNumber: null },
     workOrder: null,
     returnedQuantity: 0,
+    purchaseOrder: null,
+    transferOrder: null,
     item: { id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" },
     ...overrides,
   };
@@ -92,12 +114,13 @@ describe("Stock value (#760)", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
   beforeEach(() => sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" }));
   afterEach(() => {
+    address.search = {};
     cleanup();
     vi.unstubAllGlobals();
     sessionStore.logout(identity);
   });
 
-  it("shows the store value, the items in stock and the items below zero on the Overview", async () => {
+  it("shows the store value and the items below zero on the Overview", async () => {
     serve({
       "/v1/stock/summary": {
         storeValueMinor: 30_000,
@@ -106,6 +129,7 @@ describe("Stock value (#760)", () => {
         partsInStock: 1,
         negativeBalanceCount: 1,
         countsWaiting: 2,
+        ...QUIET,
       } satisfies StockSummary,
     });
     wrap(<StockOverview />);
@@ -117,36 +141,12 @@ describe("Stock value (#760)", () => {
     expect(within(tile).getByText("Includes 1 item below zero")).toBeTruthy();
     const negative = document.querySelector('[data-metric="negative"]') as HTMLElement;
     expect(negative.dataset.tone).toBe("warning");
-    expect(within(negative).getByRole("link", { name: "Negative balance" }).getAttribute("href")).toBe(
+    expect(within(negative).getByRole("link", { name: "Below zero" }).getAttribute("href")).toBe(
       "/stock/parts?show=negative",
     );
-    expect(within(document.querySelector('[data-metric="parts"]') as HTMLElement).getByText("of 4 items")).toBeTruthy();
-    // Counts waiting (#759) open Stock › Counts.
-    const waiting = document.querySelector('[data-metric="counts-waiting"]') as HTMLElement;
-    expect(text(waiting.querySelector('[data-slot="metric-value"]'))).toBe("2");
-    expect(waiting.dataset.tone).toBe("warning");
-    expect(within(waiting).getByRole("link", { name: "Counts waiting" }).getAttribute("href")).toBe("/stock/counts");
   });
 
-  it("shows no counts-waiting tile to a role that does not read counts", async () => {
-    serve({
-      "/v1/stock/summary": {
-        storeValueMinor: 0,
-        currency: "XAF",
-        partCount: 0,
-        partsInStock: 0,
-        negativeBalanceCount: 0,
-        countsWaiting: null,
-      } satisfies StockSummary,
-    });
-    wrap(<StockOverview />);
-    await waitFor(() =>
-      expect(text(document.querySelector('[data-metric="store-value"] [data-slot="metric-value"]'))).toBe("0 FCFA"),
-    );
-    expect(document.querySelector('[data-metric="counts-waiting"]')).toBeNull();
-  });
-
-  it("lists quantity, average price and value per item, and flags an item below zero", () => {
+  it("lists quantity and value per item, and flags an item below zero", () => {
     wrap(
       <PartsList
         valueShown
@@ -154,10 +154,8 @@ describe("Stock value (#760)", () => {
       />,
     );
     expect(screen.getByRole("columnheader", { name: "On hand" })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "Average price" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Value" })).toBeTruthy();
     const filters = screen.getByText("Filtre à huile").closest("tr") as HTMLElement;
-    expect(text(filters)).toContain("5 000 FCFA");
     expect(text(filters)).toContain("30 000 FCFA");
     const wipers = screen.getByText("Balais").closest("tr") as HTMLElement;
     expect(within(wipers).getByText("Below zero")).toBeTruthy();
@@ -166,7 +164,6 @@ describe("Stock value (#760)", () => {
   it("gives the Technicien quantities with no price or value column", () => {
     wrap(<PartsList valueShown={false} rows={[level({ averageUnitCostMinor: null, valueMinor: null })]} />);
     expect(screen.getByRole("columnheader", { name: "On hand" })).toBeTruthy();
-    expect(screen.queryByRole("columnheader", { name: "Average price" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Value" })).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
   });
@@ -182,8 +179,7 @@ describe("Stock value (#760)", () => {
         valueShown: true,
       },
     });
-    const onKindChange = vi.fn();
-    wrap(<MovementsTab kind="ALL" onKindChange={onKindChange} />);
+    wrap(<MovementsTab />);
     expect(await screen.findByText("Garage Akwa")).toBeTruthy();
     expect(screen.getByText("LT-101")).toBeTruthy();
     expect(screen.getByText("−4")).toBeTruthy();
@@ -192,14 +188,87 @@ describe("Stock value (#760)", () => {
     expect(table).toContain("−20 000 FCFA");
     expect(table).toContain("+50 000 FCFA");
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/v1/stock/movements")).toBe(true);
-    screen.getByRole("radio", { name: "Taken out" }).click();
-    expect(onKindChange).toHaveBeenCalledWith("ISSUE");
+    const user = userEvent.setup();
+    await openSelect(user, screen.getByRole("combobox", { name: "Movement" }));
+    await user.click(screen.getByRole("option", { name: "Taken out" }));
+    expect(navigate.mock.lastCall?.[0].search({ part: "p" })).toEqual({ kind: "ISSUE" });
+  });
+
+  it("names the transfer a movement belongs to, and opens it", async () => {
+    const transferOrder = { id: "55555555-5555-4555-8555-555555555555", transferNumber: 4 };
+    serve({
+      "/v1/stock/movements": {
+        items: [movement({ kind: "TRANSFER_IN", quantity: 3, valueMinor: 15_000, asset: null, transferOrder })],
+        nextCursor: null,
+        valueShown: true,
+      },
+    });
+    wrap(
+      <MeCtx.Provider value={{ role: "TECHNICIAN" } as MeContext}>
+        <MovementsTab />
+      </MeCtx.Provider>,
+    );
+    expect(await screen.findByText("TO-0004")).toBeTruthy();
+    expect(screen.getByText("Transfer received")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filtre à huile" }));
+    expect(navigate).toHaveBeenCalledWith({ to: `/stock/transfers/${transferOrder.id}` });
+    expect(screen.getByRole("link", { name: "TO-0004" }).getAttribute("href")).toBe(`/stock/transfers/${transferOrder.id}`);
+  });
+
+  it("names the item its address filters on, and asks the read for that item alone", async () => {
+    const itemId = "11111111-1111-4111-8111-111111111111";
+    const fetchMock = serve({
+      "/v1/stock/movements": { items: [movement({})], nextCursor: null, valueShown: true },
+      [`/v1/inventory-items/${itemId}`]: { item: { ...level({}), id: itemId } },
+    });
+    address.search = { part: itemId };
+    wrap(<MovementsTab />);
+    await screen.findByText("LT-101");
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === `/v1/stock/movements?itemId=${itemId}`)).toBe(true);
+  });
+
+  describe("in the exported file (#884, #834)", () => {
+    const technician = { role: "TECHNICIAN", enabledModules: ["CORE", "INVENTORY"], branchScope: "ALL" } as unknown as MeContext;
+    // Worst case: the API says the values are not theirs, and sends them all the same.
+    const leaky = { valueShown: false, nextCursor: null };
+
+    it("gives the Technicien no value of an item", async () => {
+      serve({
+        "/v1/stock/levels": { ...leaky, items: [level({})], total: null, minimumsChecked: false },
+        "/v1/stock/open-work": { items: [], total: 0 },
+      });
+      wrap(<MeCtx.Provider value={technician}><PartsTab /></MeCtx.Provider>);
+      await screen.findByText("Filtre à huile");
+      const { headings, rows } = await exportedFile(userEvent.setup());
+      expect(headings).toEqual(["Item", "On hand", "In transit", "Unit", "Status"]);
+      expect(rows).toEqual([["Filtre à huile", 6, null, "Piece", "Active"]]);
+    });
+
+    it("gives the Technicien no value of a movement", async () => {
+      serve({ "/v1/stock/movements": { ...leaky, items: [movement({ kind: "RECEIPT", quantity: 10, unitPriceMinor: 5_000, valueMinor: 50_000 })] } });
+      wrap(<MeCtx.Provider value={technician}><MovementsTab /></MeCtx.Provider>);
+      await screen.findByText("+10");
+      const { headings, rows } = await exportedFile(userEvent.setup());
+      expect(headings).not.toContain("Value");
+      expect(rows.flat()).not.toContain(50_000);
+      expect(rows.flat()).not.toContain(5_000);
+      expect(rows.flat()).toContain(10);
+    });
+
+    it("gives those who see the value its exact amount, with the sign", async () => {
+      serve({ "/v1/stock/movements": { valueShown: true, nextCursor: null, items: [movement({})] } });
+      wrap(<MeCtx.Provider value={{ ...technician, role: "DIRECTOR" }}><MovementsTab /></MeCtx.Provider>);
+      await screen.findByText("−4");
+      const { headings, rows } = await exportedFile(userEvent.setup());
+      expect(rows[0]?.[headings.indexOf("Value")]).toBe(-20_000);
+    });
   });
 
   it("asks the read for one kind when the address names it", async () => {
     const fetchMock = serve({ "/v1/stock/movements": { items: [], nextCursor: null, valueShown: false } satisfies Partial<StockLevelListResponse> });
-    wrap(<MovementsTab kind="RETURN" onKindChange={vi.fn()} />);
-    expect(await screen.findByText("No movements yet.")).toBeTruthy();
+    address.search = { kind: "RETURN" };
+    wrap(<MovementsTab />);
+    expect(await screen.findByText("No movement matches these filters.")).toBeTruthy();
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/v1/stock/movements?kind=RETURN")).toBe(true);
   });
 });

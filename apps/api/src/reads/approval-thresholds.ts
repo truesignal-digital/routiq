@@ -4,28 +4,35 @@ import {
   ROLES,
   type ApprovalThresholdsResponse,
 } from "@routiq/contracts";
-import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
-import { CEILING_BAND_TYPES, loadApprovalBands, RECORDING_BAND_TYPES } from "../commands/approval-bands.js";
+import {
+  CEILING_BAND_TYPES,
+  loadApprovalBands,
+  RECORDING_BAND_TYPES,
+  WORK_ORDER_BAND_TYPES,
+} from "../commands/approval-bands.js";
 import { chainSteps, entryRecorderRoles, rolesMovedBy } from "../commands/approval-rule-changes.js";
 import { loadApprovalRules } from "../commands/approvals.js";
 import type { Db } from "../db/client.js";
 import {
   approvalRuleChanges,
   approvalRules,
+  auditEvents,
   branches,
   commands,
   principals,
   workspaces,
 } from "../db/schema.js";
 import type { TenantTx } from "../db/tenant.js";
+import { isModuleEnabled } from "../modules/registry.js";
 import { defineRead } from "./define-read.js";
 
-const BAND_TYPES = [...RECORDING_BAND_TYPES, ...CEILING_BAND_TYPES];
+const ENTRY_BAND_TYPES = [...RECORDING_BAND_TYPES, ...CEILING_BAND_TYPES];
 
 /** Rules kept to one branch or one category: the bands leave them alone. */
-async function overrides(tx: TenantTx, workspaceId: string) {
+async function overrides(tx: TenantTx, workspaceId: string, commandTypes: readonly string[]) {
   const rows = await tx
     .select({
       commandType: approvalRules.commandType,
@@ -40,7 +47,7 @@ async function overrides(tx: TenantTx, workspaceId: string) {
     .where(
       and(
         eq(approvalRules.workspaceId, workspaceId),
-        inArray(approvalRules.commandType, BAND_TYPES),
+        inArray(approvalRules.commandType, [...commandTypes]),
         or(isNotNull(approvalRules.branchId), isNotNull(approvalRules.categoryCode)),
       ),
     )
@@ -52,9 +59,9 @@ async function overrides(tx: TenantTx, workspaceId: string) {
   }));
 }
 
-/** The latest change to the chain, named like the notice names it (#422). */
-async function lastChange(tx: TenantTx, workspaceId: string) {
-  const [latest] = await tx
+/** The latest move of the entry chain, named like the notice names it (#422). */
+async function lastChainChange(tx: TenantTx, workspaceId: string) {
+  const [chain] = await tx
     .select({ changedAt: approvalRuleChanges.changedAt, changedBy: principals.displayName })
     .from(approvalRuleChanges)
     .leftJoin(
@@ -68,6 +75,40 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
     .where(eq(approvalRuleChanges.workspaceId, workspaceId))
     .orderBy(desc(approvalRuleChanges.changedAt), desc(approvalRuleChanges.id))
     .limit(1);
+  return chain;
+}
+
+/**
+ * The latest change to what this screen shows. The work-order limit moves
+ * nobody's entries, so it has no notice and its change is read from its audit
+ * event.
+ */
+async function lastChange(tx: TenantTx, workspaceId: string, withMoney: boolean) {
+  const chain = withMoney ? await lastChainChange(tx, workspaceId) : undefined;
+  const [workOrder] = await tx
+    .select({ changedAt: auditEvents.occurredAt, changedBy: principals.displayName })
+    .from(auditEvents)
+    .leftJoin(principals, eq(principals.id, auditEvents.tenantActorPrincipalId))
+    .where(
+      and(
+        eq(auditEvents.workspaceId, workspaceId),
+        eq(auditEvents.entityType, "approval_rule"),
+        eq(auditEvents.eventType, "approval-threshold.updated"),
+        sql`${auditEvents.beforeState} IS DISTINCT FROM ${auditEvents.afterState}`,
+        or(
+          arrayContains(auditEvents.changedFields, ["workOrderThresholdMinor"]),
+          sql`${auditEvents.afterState} ->> 'commandType' = 'create-work-order'`,
+        ),
+      ),
+    )
+    .orderBy(desc(auditEvents.occurredAt), desc(auditEvents.id))
+    .limit(1);
+  const latest =
+    chain !== undefined && workOrder !== undefined
+      ? chain.changedAt >= workOrder.changedAt
+        ? chain
+        : workOrder
+      : (chain ?? workOrder);
   return latest === undefined
     ? null
     : { changedAt: latest.changedAt.toISOString(), changedBy: latest.changedBy };
@@ -75,9 +116,11 @@ async function lastChange(tx: TenantTx, workspaceId: string) {
 
 /**
  * `GET /v1/approval-thresholds` (#354): the Company settings view of the
- * money chain, for the Director and the Administrators like the command that
- * moves it (#711). The chain is
- * about money entries, so with the Finance module off there is nothing to set.
+ * money chain and the work-order limit, for the Director and the
+ * Administrators like the command that moves them (#711). Core, like that
+ * command: a company with Maintenance and no Finance still has a work-order
+ * limit. With Finance off the two money bands are answered, because v3 sends
+ * them back unchanged, and nothing else about money entries is.
  */
 export function registerApprovalThresholdsReadRoutes(
   app: FastifyInstance,
@@ -89,7 +132,7 @@ export function registerApprovalThresholdsReadRoutes(
     { db, requireAuth },
     {
       path: "/v1/approval-thresholds",
-      module: "FINANCE",
+      module: "CORE",
       roles: COMPANY_SETTINGS_ROLES,
       branchScope: "workspace",
     },
@@ -100,6 +143,9 @@ export function registerApprovalThresholdsReadRoutes(
           .from(workspaces)
           .where(eq(workspaces.id, auth.workspaceId));
         const bands = await loadApprovalBands(tx, auth.workspaceId);
+        // With Maintenance off there is no order to limit; the rule keeps its amount.
+        const withWorkOrders = await isModuleEnabled(tx, auth.workspaceId, "MAINTENANCE");
+        const withMoney = await isModuleEnabled(tx, auth.workspaceId, "FINANCE");
 
         const decisionRules = await loadApprovalRules(tx, auth.workspaceId, "approve-entry");
         const recordRules = new Map(
@@ -110,7 +156,7 @@ export function registerApprovalThresholdsReadRoutes(
             ),
           ),
         );
-        const roles = ROLES.flatMap((role) => {
+        const roles = (withMoney ? ROLES : []).flatMap((role) => {
           const chains = APPROVAL_CHAIN_COMMAND_TYPES.filter((commandType) =>
             entryRecorderRoles(commandType).includes(role),
           ).map((commandType) => ({
@@ -127,10 +173,17 @@ export function registerApprovalThresholdsReadRoutes(
             bands.recordingThresholdMinor === null ? null : Number(bands.recordingThresholdMinor),
           financeCeilingMinor:
             bands.financeCeilingMinor === null ? null : Number(bands.financeCeilingMinor),
+          workOrderThresholdMinor:
+            !withWorkOrders || bands.workOrderThresholdMinor === null
+              ? null
+              : Number(bands.workOrderThresholdMinor),
           roles,
-          overrides: await overrides(tx, auth.workspaceId),
-          affectedRoles: rolesMovedBy(BAND_TYPES),
-          lastChange: await lastChange(tx, auth.workspaceId),
+          overrides: await overrides(tx, auth.workspaceId, [
+            ...(withMoney ? ENTRY_BAND_TYPES : []),
+            ...(withWorkOrders ? WORK_ORDER_BAND_TYPES : []),
+          ]),
+          affectedRoles: withMoney ? rolesMovedBy(ENTRY_BAND_TYPES) : [],
+          lastChange: await lastChange(tx, auth.workspaceId, withMoney),
         };
       }),
   );

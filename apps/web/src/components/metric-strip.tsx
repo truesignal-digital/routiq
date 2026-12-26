@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { InfoButton } from "@/components/info-button.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { Skeleton } from "@/components/ui/skeleton.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.js";
 import { moneyFigure, notRecorded } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
 
@@ -28,7 +27,7 @@ export interface MetricTile {
   value: string | null;
   /**
    * The API withholds this figure from the viewer. The value is left out, not
-   * called unrecorded: nobody failed to enter it (apps/web/AGENTS.md, Missing values).
+   * called unrecorded: nobody failed to enter it (docs/design/consistency/README.md, "Missing values").
    */
   withheld?: boolean;
   /** Small text after the value, such as a currency, so long amounts fit a phone tile. */
@@ -197,15 +196,7 @@ function Tile({
             tile.label
           )}
           {tile.info !== undefined && (
-            <Tooltip>
-              <TooltipTrigger
-                className="relative z-10 ml-auto inline-flex rounded-sm text-muted-foreground hover:text-foreground"
-                aria-label={t("common.howCalculated")}
-              >
-                <Info className="size-3.5" aria-hidden />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-64">{tile.info}</TooltipContent>
-            </Tooltip>
+            <InfoButton>{tile.info}</InfoButton>
           )}
         </dt>
         <dd className="m-0">
@@ -252,7 +243,7 @@ function Tile({
               to={tile.secondary.to}
               {...(tile.secondary.search === undefined ? {} : { search: tile.secondary.search })}
               data-slot="metric-secondary"
-              className="relative z-10 mt-1 inline-block text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="relative z-[1] mt-1 block w-fit text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {tile.secondary.label}
             </Link>

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createElement, type ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeCtx, type MeContext } from "@/auth/me.js";
+import * as presetOverlay from "@/i18n/preset-overlay.js";
 import { i18n } from "@/i18n/index.js";
 import { ImportVehiclesScreen } from "./ImportVehiclesScreen.js";
 import { headerLabels } from "./labels.js";
@@ -88,6 +89,16 @@ afterEach(() => {
 });
 
 describe("header wordings", () => {
+  it("still reads a template downloaded under the former labels", () => {
+    const labels = headerLabels(i18n);
+    const fieldOf = (header: string) => labels.get(normalizeLabel(header));
+    expect(["Classe d'actif", "Asset class", "Type"].map(fieldOf)).toEqual(["assetClass", "assetClass", "assetClass"]);
+    expect(["Date d'acquisition", "Acquisition date", "Date bought"].map(fieldOf)).toEqual(Array(3).fill("acquisitionDate"));
+    expect(["Montant d'acquisition (FCFA)", "Acquisition amount (FCFA)", "Price paid (FCFA)"].map(fieldOf)).toEqual(
+      Array(3).fill("acquisitionAmount"),
+    );
+  });
+
   it("each French and English label names exactly one field", () => {
     const labels = headerLabels(i18n);
     for (const field of allImportFields()) {
@@ -109,7 +120,7 @@ describe("ImportVehiclesScreen", () => {
     );
 
     expect(await screen.findByText("2 rows ready, 2 rows to fix")).toBeTruthy();
-    expect(screen.getAllByText("Branch: not found in your workspace").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Branch: not found in your company").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Asset code: already registered").length).toBeGreaterThan(0);
     // A row to fix still names its code, so the user can find it in the file (#774).
     expect(screen.getAllByText("VH3").length).toBeGreaterThan(0);
@@ -117,7 +128,7 @@ describe("ImportVehiclesScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("2 registered, 0 awaiting approval, 0 failed, 2 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("2 registered, 0 to approve, 0 failed, 2 rows not sent")).toBeTruthy();
     expect(mocks.submit).toHaveBeenCalledTimes(2);
     for (const [submission] of mocks.submit.mock.calls) {
       expect(submission).toMatchObject({ name: "register-asset", version: 2, envelope: { origin: "CSV_IMPORT" } });
@@ -136,7 +147,7 @@ describe("ImportVehiclesScreen", () => {
     await user.upload(screen.getByLabelText("Choose a CSV file"), csv("Asset code,Asset class,Branch\nVH1,TRUCK,DLA\nVH2,TRUCK,DLA\n"));
     await user.click(await screen.findByRole("button", { name: "Import 2 vehicles" }));
 
-    expect(await screen.findByText("0 registered, 1 awaiting approval, 1 failed, 0 rows not sent")).toBeTruthy();
+    expect(await screen.findByText("0 registered, 1 to approve, 1 failed, 0 rows not sent")).toBeTruthy();
     expect(screen.getAllByText(/\(DUPLICATE_REGISTRATION_NUMBER\)/).length).toBeGreaterThan(0);
   });
 
@@ -148,6 +159,20 @@ describe("ImportVehiclesScreen", () => {
 
     expect(await screen.findByText('Unknown column: "Colour". Use the template\'s headers.')).toBeTruthy();
     expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("asks to try again when the other language's labels cannot be downloaded, and reads the file the next time", async () => {
+    const user = userEvent.setup();
+    const file = () => csv("Asset code,Asset class,Branch,Colour\nVH1,TRUCK,DLA,red\n");
+    const load = vi.spyOn(presetOverlay, "addLanguage").mockRejectedValue(new Error("offline"));
+    renderAs(admin);
+
+    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    expect(await screen.findByText(i18n.t("errors.READ_FAILED"))).toBeTruthy();
+
+    load.mockRestore();
+    await user.upload(screen.getByLabelText("Choose a CSV file"), file());
+    expect(await screen.findByText(/^Unknown column: "Colour"/)).toBeTruthy();
   });
 
   it("is closed to roles that may not register a vehicle", () => {

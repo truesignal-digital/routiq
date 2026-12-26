@@ -7,9 +7,10 @@ import {
   type HistoryDiffChange,
   type HistoryFieldShape,
   type HistoryItem,
+  type HistoryPerson,
 } from "@routiq/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
 import {
@@ -23,6 +24,9 @@ import {
   vi,
 } from "vitest";
 import { i18n } from "../i18n/index.js";
+import { localDayKey } from "@/lib/format.js";
+import { openSelect } from "@/test-select.js";
+import type { RecordHistorySheetProps } from "./record-history-sheet.js";
 
 const ENTITY_ID = "00000000-0000-4000-8000-000000000010";
 const SECOND_EVENT_ID = "00000000-0000-4000-8000-000000000022";
@@ -30,22 +34,24 @@ const THIRD_EVENT_ID = "00000000-0000-4000-8000-000000000023";
 
 const mocks = vi.hoisted(() => ({
   useHistory: vi.fn(),
-  useHistoryEvent: vi.fn(),
   fetchNextPage: vi.fn(),
 }));
 
 vi.mock("../history/useHistory.js", () => ({
   useHistory: mocks.useHistory,
-  useHistoryEvent: mocks.useHistoryEvent,
 }));
 
-const { RecordHistorySheet } = await import("./record-history-sheet.js");
+const { LatestHistory, RecordHistorySheet } = await import("./record-history-sheet.js");
 
 function event(overrides: Partial<HistoryItem> = {}): HistoryItem {
+  const occurredAt = overrides.occurredAt ?? "2026-07-29T14:05:00.000Z";
   return {
     eventId: "00000000-0000-4000-8000-000000000021",
     eventType: "activity.closed",
-    occurredAt: "2026-07-29T14:05:00.000Z",
+    occurredAt,
+    happenedOn: localDayKey(occurredAt),
+    happenedAt: occurredAt,
+    recordedOn: null,
     actor: {
       principalId: "00000000-0000-4000-8000-000000000002",
       displayName: "Amadou Bello",
@@ -59,28 +65,27 @@ function event(overrides: Partial<HistoryItem> = {}): HistoryItem {
       clientOccurredAt: null,
     },
     changedFields: ["status", "rowVersion"],
-    // A fixture that names its own changed fields names its shown ones too.
-    shownFields: overrides.changedFields === undefined ? ["status"] : [],
+    shownFields: ["status"],
+    kind: "TRIPS",
+    origin: "HUMAN_UI",
+    subject: { entityType: "activity", id: ENTITY_ID, number: null },
+    amountMinor: null,
+    currency: null,
+    params: {},
     note: null,
     noteCode: null,
+    changes: [],
+    files: [],
     ...overrides,
   };
 }
 
-/** A role change that ended up moving nothing but the version counter. */
-function bookkeepingOnlyEvent(): HistoryItem {
-  return event({
-    eventType: "member.role-updated",
-    changedFields: ["rowVersion", "updatedAt"],
-  });
-}
-
 function stubHistory(
   items: HistoryItem[],
-  { hasNextPage = false }: { hasNextPage?: boolean } = {},
+  { hasNextPage = false, people = [] }: { hasNextPage?: boolean; people?: HistoryPerson[] } = {},
 ) {
   mocks.useHistory.mockReturnValue({
-    data: { pages: [{ items, nextCursor: hasNextPage ? "page-2" : null }] },
+    data: { pages: [{ items, nextCursor: hasNextPage ? "page-2" : null, people }] },
     isPending: false,
     isError: false,
     hasNextPage,
@@ -90,7 +95,7 @@ function stubHistory(
   });
 }
 
-function renderSheet() {
+function renderSheet(props: Partial<RecordHistorySheetProps> = {}) {
   return render(
     createElement(
       QueryClientProvider,
@@ -98,6 +103,7 @@ function renderSheet() {
       createElement(RecordHistorySheet, {
         entityType: "activity",
         entityId: ENTITY_ID,
+        ...props,
       }),
     ),
   );
@@ -108,12 +114,6 @@ async function openSheet() {
   await userEvent.click(screen.getByRole("button", { name: "History" }));
 }
 
-/** Whether the trail was asked for: a closed sheet does not even mount the read. */
-function lastEnabled(): boolean {
-  const call = mocks.useHistory.mock.calls.at(-1);
-  return call === undefined ? false : (call[2] as { enabled: boolean }).enabled;
-}
-
 beforeAll(async () => {
   await i18n.changeLanguage("en");
 });
@@ -122,65 +122,67 @@ afterAll(async () => {
   await i18n.changeLanguage("fr-CM");
 });
 
-function stubDiff(
-  changes: HistoryDiffChange[],
-  { currency = "XAF" }: { currency?: string } = {},
-) {
-  mocks.useHistoryEvent.mockReturnValue({
-    data: { eventId: event().eventId, currency, changes },
-    isPending: false,
-    isError: false,
-    refetch: vi.fn(),
-  });
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   stubHistory([event()]);
-  stubDiff([]);
 });
 
 afterEach(() => {
   cleanup();
 });
 
+const lines = () => screen.getAllByTestId("history-line");
+const flat = (text: string | null | undefined) => (text ?? "").replace(/\s/g, " ");
+
 describe("record history sheet", () => {
   it("asks for nothing until it is opened", async () => {
     renderSheet();
-    expect(lastEnabled()).toBe(false);
+    expect(mocks.useHistory).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "History" }));
-    expect(lastEnabled()).toBe(true);
+    expect(mocks.useHistory).toHaveBeenCalled();
   });
 
-  it("labels a known event and words the rest as Other change (#308)", async () => {
-    stubHistory([
-      event(),
-      event({
-        eventId: SECOND_EVENT_ID,
-        eventType: "widget.frobnicated",
-      }),
-    ]);
+  it("asks for the linked records of a repair, a problem and a trip, and of nothing else", async () => {
     await openSheet();
+    expect(mocks.useHistory).toHaveBeenLastCalledWith("activity", ENTITY_ID, { story: true });
 
-    expect(screen.getByText("Activity closed")).toBeTruthy();
-    // The event vocabulary is open: an unlabelled code reads "Other change"
-    // and never shows itself raw.
-    expect(screen.getByText("Other change")).toBeTruthy();
-    expect(screen.queryByText("widget.frobnicated")).toBeNull();
+    cleanup();
+    renderSheet({ entityType: "supplier" });
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(mocks.useHistory).toHaveBeenLastCalledWith("supplier", ENTITY_ID, { story: false });
   });
 
-  it("names ROUTIQ as the actor on a platform event", async () => {
+  it("opens from a row's menu without a button of its own, and tells its host when it closes", async () => {
+    const onClose = vi.fn();
+    renderSheet({ onClose });
+    expect(screen.queryByRole("button", { name: "History" })).toBeNull();
+    expect(lines()).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says who did what and when in one sentence", async () => {
+    await openSheet();
+    const line = lines()[0]!;
+    expect(line.textContent).toContain("Amadou Bello closed the activity");
+    expect(line.querySelector("time")?.getAttribute("dateTime")).toBe("2026-07-29T14:05:00.000Z");
+  });
+
+  it("tells an event it does not know honestly, never by its code (#308)", async () => {
+    stubHistory([event({ eventType: "widget.frobnicated" })]);
+    await openSheet();
+    expect(lines()[0]!.textContent).toContain("Amadou Bello made another change");
+    expect(document.body.textContent).not.toContain("frobnicated");
+  });
+
+  it("names ROUTIQ as the author of a platform event", async () => {
     stubHistory([
-      event({
-        eventType: "module.enabled",
-        actor: { principalId: null, displayName: null, scope: "PLATFORM" },
-      }),
+      event({ eventType: "module.enabled", actor: { principalId: null, displayName: null, scope: "PLATFORM" } }),
     ]);
     await openSheet();
-
-    const actor = screen.getByText("ROUTIQ");
-    expect(actor.className).toContain("text-primary");
+    expect(lines()[0]!.textContent).toContain("ROUTIQ turned the module on");
   });
 
   it("stamps the origin only when it is not the plain web app", async () => {
@@ -188,233 +190,168 @@ describe("record history sheet", () => {
     expect(screen.queryByText("Offline")).toBeNull();
 
     cleanup();
-    stubHistory([
-      event({
-        command: { ...event().command, origin: "OFFLINE_SYNC" },
-      }),
-    ]);
+    stubHistory([event({ origin: "OFFLINE_SYNC" })]);
     await openSheet();
     expect(screen.getByText("Offline")).toBeTruthy();
   });
 
-  it("shows the note a reopen or correction carried", async () => {
+  it("shows the person's own words for a reason they typed, and words for a listed one (#426)", async () => {
     stubHistory([
-      event({
-        eventType: "activity.reopened",
-        note: "Kilométrage saisi à l'envers",
-      }),
+      event({ eventType: "activity.reopened", note: "Kilométrage saisi à l'envers" }),
+      event({ eventId: SECOND_EVENT_ID, eventType: "financial_entry.reversed", noteCode: "WRONG_DETAILS" }),
+      event({ eventId: THIRD_EVENT_ID, eventType: "financial_entry.reversed", note: "Carte remboursée", noteCode: "OTHER" }),
     ]);
     await openSheet();
-
-    expect(screen.getByText("Kilométrage saisi à l'envers")).toBeTruthy();
+    const [typed, listed, other] = lines();
+    expect(typed!.textContent).toContain("Kilométrage saisi à l'envers");
+    expect(listed!.textContent).toContain("Wrong details, to record again");
+    expect(listed!.textContent).not.toContain("WRONG_DETAILS");
+    expect(other!.textContent).toContain("Carte remboursée");
+    expect(other!.textContent).not.toContain("Other");
   });
 
-  it("words a listed cancellation reason instead of showing its code (#426)", async () => {
-    stubHistory([event({ eventType: "financial_entry.reversed", note: null, noteCode: "WRONG_DETAILS" })]);
-    await openSheet();
-
-    const line = screen.getByText("Entry cancelled").closest("li");
-    expect(line?.textContent).toContain("Wrong details, to record again");
-    expect(line?.textContent).not.toContain("WRONG_DETAILS");
-  });
-
-  it("shows the person's own words for Other", async () => {
-    stubHistory([event({ eventType: "financial_entry.reversed", note: "Carte remboursée", noteCode: "OTHER" })]);
-    await openSheet();
-
-    const line = screen.getByText("Entry cancelled").closest("li");
-    expect(line?.textContent).toContain("Carte remboursée");
-    expect(line?.textContent).not.toContain("Other");
-  });
-
-  it("reads as one event: who, what, and the motif under the act", async () => {
-    stubHistory([event({ note: "Fin de mission" })]);
-    await openSheet();
-
-    const line = screen.getByText("Activity closed").closest("li");
-    expect(line?.textContent).toContain("Amadou Bello");
-    expect(line?.textContent).toContain("Fin de mission");
-  });
-
-  it("chips the fields that changed and drops the bookkeeping ones", async () => {
+  it("names a linked record once, and never the record the history belongs to", async () => {
+    const entry = { entityType: "financial_entry" as const, id: SECOND_EVENT_ID, number: "DLA-2026-00010" };
     stubHistory([
-      event({
-        changedFields: [
-          "status",
-          "rowVersion",
-          "createdAt",
-          "updatedAt",
-          "createdByCommandId",
-        ],
-        // A financial entry's change list does show createdAt.
-        shownFields: ["status", "createdAt"],
-      }),
+      event({ subject: { entityType: "activity", id: ENTITY_ID, number: "DLA-2026-00004" } }),
+      event({ eventId: SECOND_EVENT_ID, eventType: "financial_entry.posted", subject: entry }),
+      event({ eventId: THIRD_EVENT_ID, eventType: "financial_entry.submitted", subject: entry }),
     ]);
     await openSheet();
-
-    expect(screen.getByText("status")).toBeTruthy();
-    expect(screen.queryByText("rowVersion")).toBeNull();
-    expect(screen.queryByText("createdByCommandId")).toBeNull();
-    // Labelled bookkeeping is still bookkeeping.
-    expect(screen.queryByText("created")).toBeNull();
-    expect(screen.queryByText("updated")).toBeNull();
+    expect(screen.getAllByText("DLA-2026-00010")).toHaveLength(1);
+    expect(screen.queryByText("DLA-2026-00004")).toBeNull();
   });
 
-  it("names no columns when a PIN was reset, but keeps the event", async () => {
-    stubHistory([
-      event({
-        eventType: "member.pin-reset",
-        changedFields: ["pinHash", "failedAttempts", "lockedUntil"],
-        shownFields: [],
-      }),
-    ]);
+  it("walks the keyset with load more, and offers none on the last page", async () => {
     await openSheet();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 
-    // A reset is news; which credential columns it touched is not.
-    expect(screen.getByText("Other change")).toBeTruthy();
-    expect(screen.queryByText("pinHash")).toBeNull();
-    expect(screen.queryByText("failedAttempts")).toBeNull();
-    expect(screen.queryByText("lockedUntil")).toBeNull();
-  });
-
-  it("still chips lockedAt, which is when a period was locked", async () => {
-    stubHistory([
-      event({
-        eventType: "posting_period.locked",
-        changedFields: ["lockedAt", "status", "lockedByCommandId"],
-        shownFields: ["status", "lockedAt"],
-      }),
-    ]);
-    await openSheet();
-
-    expect(screen.getByText("locked")).toBeTruthy();
-    expect(screen.getByText("status")).toBeTruthy();
-  });
-
-  it("chips only the fields its change list shows (#465)", async () => {
-    // A trip's creation records every column; most were empty and stayed so,
-    // and its custom fields are never listed. The server says which fields the
-    // change list shows, and the chips follow it.
-    stubHistory([
-      event({
-        eventType: "activity.created",
-        changedFields: ["status", "customValues", "plannedEndAt", "crew", "rowVersion"],
-        shownFields: ["status"],
-      }),
-    ]);
-    await openSheet();
-
-    expect(screen.getByText("status")).toBeTruthy();
-    expect(screen.queryByText("custom fields")).toBeNull();
-    expect(screen.queryByText("planned end")).toBeNull();
-    expect(screen.queryByText("crew")).toBeNull();
-  });
-
-  it("walks the keyset with load more", async () => {
+    cleanup();
     stubHistory([event()], { hasNextPage: true });
     await openSheet();
-
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(mocks.fetchNextPage).toHaveBeenCalledTimes(1);
   });
 
-  it("offers no load more on the last page", async () => {
+  it("says a record without a history has none", async () => {
+    stubHistory([]);
     await openSheet();
-
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.getByText("No history")).toBeTruthy();
   });
 });
 
-describe("record history, changes only", () => {
-  it("hides an event that moved nothing but bookkeeping", async () => {
-    stubHistory([bookkeepingOnlyEvent()]);
-    await openSheet();
+describe("record history filters", () => {
+  const people = [{ principalId: "00000000-0000-4000-8000-000000000002", displayName: "Amadou Bello" }];
+  const many = Array.from({ length: 11 }, (_, index) =>
+    event({ eventId: `00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}` }),
+  );
 
-    expect(screen.queryByText("Other change")).toBeNull();
+  it("stay away from a history short enough to read whole", async () => {
+    stubHistory([event()], { people });
+    await openSheet();
+    expect(screen.queryByRole("combobox", { name: "Person" })).toBeNull();
   });
 
-  it("says so rather than looking empty when the filter hid everything", async () => {
-    stubHistory([bookkeepingOnlyEvent()]);
+  it("narrow a long one by person, and say so when nothing matches", async () => {
+    stubHistory(many, { people });
     await openSheet();
+    stubHistory([], { people });
+    await openSelect(userEvent.setup(), screen.getByRole("combobox", { name: "Person" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Amadou Bello" }));
 
-    expect(
-      screen.getByText(
-        "No data changes on this record. Show all to see every event.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByText("No history")).toBeNull();
-    expect(screen.getByRole("button", { name: "Show all" })).toBeTruthy();
+    expect(mocks.useHistory).toHaveBeenLastCalledWith(
+      "activity",
+      ENTITY_ID,
+      expect.objectContaining({ person: people[0]!.principalId }),
+    );
+    expect(screen.getByText("Nothing matches these filters.")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Person" })).toBeTruthy();
   });
+});
 
-  it("brings the hidden event back when show all is pressed", async () => {
-    stubHistory([bookkeepingOnlyEvent()]);
-    await openSheet();
+describe("the latest lines on a record's page", () => {
+  it("asks for three and leads to the whole history", async () => {
+    const onShowAll = vi.fn();
+    render(createElement(LatestHistory, { entityType: "activity", entityId: ENTITY_ID, onShowAll }));
+    expect(mocks.useHistory).toHaveBeenLastCalledWith("activity", ENTITY_ID, { story: true, limit: 3 });
+    expect(screen.queryByRole("heading", { level: 3, name: /2026/ })).toBeNull();
 
-    const toggle = screen.getByRole("button", { name: "Show all" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
-
-    await userEvent.click(toggle);
-    expect(screen.getByText("Other change")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Show all" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "All history" }));
+    expect(onShowAll).toHaveBeenCalledTimes(1);
   });
+});
 
-  it("keeps a lifecycle event whose fields are all bookkeeping", async () => {
-    stubHistory([event({ changedFields: ["rowVersion"] })]);
-    await openSheet();
+describe("money in a record's history", () => {
+  const paid = (params: HistoryItem["params"], overrides: Partial<HistoryItem> = {}) =>
+    event({
+      eventType: "payment.recorded",
+      kind: "MONEY",
+      subject: { entityType: "payment", id: SECOND_EVENT_ID, number: null },
+      currency: "XAF",
+      params: { paymentDirection: "OUT", paidBy: "PERSON", partyName: "Hervé", ...params },
+      ...overrides,
+    });
 
-    expect(screen.getByText("Activity closed")).toBeTruthy();
-  });
-
-  it("keeps an event type it has never seen before", async () => {
+  it("tells each payment with who, how much and what is left after it", async () => {
     stubHistory([
-      event({ eventType: "widget.frobnicated", changedFields: ["rowVersion"] }),
+      paid({ leftMinor: 0 }, { amountMinor: 15_000 }),
+      paid({ leftMinor: 15_000 }, { eventId: SECOND_EVENT_ID, amountMinor: 20_000 }),
+      paid({ paymentDirection: "IN", leftMinor: 0 }, { eventId: THIRD_EVENT_ID, amountMinor: 5_000 }),
     ]);
     await openSheet();
-
-    expect(screen.getByText("Other change")).toBeTruthy();
+    expect(lines().map((line) => flat(line.textContent))).toEqual([
+      expect.stringContaining("Amadou Bello gave Hervé 15 000 FCFA, nothing left"),
+      expect.stringContaining("Amadou Bello gave Hervé 20 000 FCFA, 15 000 FCFA left"),
+      expect.stringContaining("Amadou Bello received 5 000 FCFA from Hervé, nothing left"),
+    ]);
   });
 
-  it("forgets show all once the sheet is closed and opened again", async () => {
-    stubHistory([bookkeepingOnlyEvent()]);
+  it.each([
+    ["the person themselves", { paidBy: "PERSON", payerName: "Amadou Bello" }, ", paid with their own money"],
+    ["somebody else", { paidBy: "PERSON", payerName: "Hervé" }, ", paid by Hervé"],
+    ["the cash desk", { paidBy: "CASH_DESK", payerName: null }, ", paid by the cash desk"],
+    ["nobody yet", { paidBy: "NOT_PAID", payerName: "Garage Akwa" }, ", to pay to Garage Akwa"],
+  ])("says who paid an expense: %s", async (_, payer, words) => {
+    stubHistory([
+      event({
+        eventType: "financial_entry.posted",
+        subject: { entityType: "financial_entry", id: ENTITY_ID, number: null },
+        amountMinor: 35_000,
+        currency: "XAF",
+        params: { direction: "EXPENSE", categoryLabelFr: "Réparations", categoryLabelEn: "Repairs", ...payer },
+      }),
+    ]);
     await openSheet();
-    await userEvent.click(screen.getByRole("button", { name: "Show all" }));
-    expect(screen.getByText("Other change")).toBeTruthy();
+    expect(flat(lines()[0]!.textContent)).toContain(`Amadou Bello recorded an expense of 35 000 FCFA for repairs${words}`);
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Show all" })).toBeNull(),
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    expect(screen.queryByText("Other change")).toBeNull();
+  it("says what a request still waits for, and only while it does", async () => {
+    const asked = (status: string, eventId: string) =>
+      event({
+        eventId,
+        eventType: "financial_entry.submitted",
+        subject: { entityType: "financial_entry", id: eventId, number: null },
+        amountMinor: 450_000,
+        currency: "XAF",
+        params: { direction: "EXPENSE", status },
+      });
+    stubHistory([asked("SUBMITTED", SECOND_EVENT_ID), asked("REJECTED", THIRD_EVENT_ID)]);
+    await openSheet();
+    expect(lines().map((line) => /to approve/.test(line.textContent ?? ""))).toEqual([true, false]);
   });
 });
 
 describe("record history days", () => {
-  it("puts each calendar day under its own heading", async () => {
+  const days = () => within(screen.getByRole("dialog")).getAllByRole("heading", { level: 3 }).map((day) => day.textContent);
+
+  it("puts each calendar day under its own heading, one for a run of the same day", async () => {
     stubHistory([
       event({ occurredAt: new Date().toISOString() }),
       event({ eventId: SECOND_EVENT_ID, occurredAt: "2026-01-15T12:00:00.000Z" }),
+      event({ eventId: THIRD_EVENT_ID, occurredAt: "2026-01-15T10:00:00.000Z" }),
     ]);
     await openSheet();
-
-    const headings = screen.getAllByRole("heading", { level: 3 });
-    expect(headings).toHaveLength(2);
-    expect(headings[0]?.textContent).toBe("Today");
-    expect(headings[1]?.textContent).toMatch(/^1[45] January 2026$/);
-  });
-
-  it("keeps a run of same-day events under a single heading", async () => {
-    stubHistory([
-      event({ occurredAt: "2026-07-29T14:05:00.000Z" }),
-      event({ eventId: SECOND_EVENT_ID, occurredAt: "2026-07-29T18:00:00.000Z" }),
-      event({ eventId: THIRD_EVENT_ID, occurredAt: "2026-07-28T18:00:00.000Z" }),
-    ]);
-    await openSheet();
-
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(days()).toEqual(["Today", expect.stringMatching(/^15 January 2026$/)]);
   });
 
   it("names yesterday rather than dating it", async () => {
@@ -422,174 +359,78 @@ describe("record history days", () => {
     yesterday.setDate(yesterday.getDate() - 1);
     stubHistory([event({ occurredAt: yesterday.toISOString() })]);
     await openSheet();
-
-    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Yesterday");
+    expect(days()).toEqual(["Yesterday"]);
   });
 });
 
-describe("record history diff", () => {
-  async function expandRow() {
+describe("what a line changed", () => {
+  async function changed(changes: HistoryDiffChange[], currency: string | null = "XAF"): Promise<string[]> {
+    stubHistory([event({ changes, currency })]);
     await openSheet();
-    await userEvent.click(screen.getByRole("button", { name: "Show changes" }));
+    return within(lines()[0]!).getAllByRole("listitem").map((item) => flat(item.textContent));
   }
 
-  it("asks for a diff only once its row is expanded", async () => {
-    await openSheet();
-    expect(mocks.useHistoryEvent).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Show changes" }));
-    expect(mocks.useHistoryEvent).toHaveBeenCalledWith(
-      "activity",
-      ENTITY_ID,
-      event().eventId,
-      { enabled: true },
-    );
+  it("strikes the old value through, then gives the new one", async () => {
+    await changed([{ field: "description", kind: "VALUE", before: "Vidange", after: "Vidange et filtres" }]);
+    const change = within(lines()[0]!).getByRole("listitem");
+    expect(change.querySelector("del")?.textContent).toBe("Vidange");
+    // A screen reader hears the old value as words, since it skips the strike.
+    expect(change.textContent).toContain("before: Vidange");
+    expect(change.lastElementChild?.textContent).toBe("Vidange et filtres");
   });
 
-  it("shows each changed field as before then after", async () => {
-    // No chips on this row: the same label would otherwise appear twice.
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([
-      { field: "description", kind: "VALUE", before: "Vidange", after: "Vidange et filtres" },
-    ]);
-    await expandRow();
+  it("strikes nothing when a fact was first given", async () => {
+    await changed([{ field: "customerName", kind: "VALUE", before: null, after: "Brasseries" }]);
+    expect(document.querySelector("del")).toBeNull();
+    expect(lines()[0]!.textContent).toContain("customer: Brasseries");
+  });
 
-    const row = screen.getByText("description").closest("div");
-    expect(row?.textContent).toContain("Vidange");
-    expect(row?.textContent).toContain("Vidange et filtres");
+  it("says a value was emptied rather than showing nothing", async () => {
+    expect(await changed([{ field: "customerName", kind: "VALUE", before: "Brasseries", after: null }])).toEqual([
+      expect.stringMatching(/none$/),
+    ]);
   });
 
   it("words a status with the badge's label, never the code (#110)", async () => {
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([
+    const [status] = await changed([
       { field: "status", kind: "CODE", codeSet: "workOrderStatus", before: "APPROVED", after: "COMPLETED" },
-      { field: "costOutcome", kind: "CODE", codeSet: "costOutcome", before: null, after: "INVOICE_PENDING" },
     ]);
-    await expandRow();
-
-    const status = screen.getByText("status").closest("div");
-    expect(status?.textContent).toContain(i18n.t("maintenance.workOrders.status.APPROVED"));
-    expect(status?.textContent).toContain(i18n.t("maintenance.workOrders.status.COMPLETED"));
-    expect(screen.getByText("Invoice not received yet")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/APPROVED|COMPLETED|INVOICE_PENDING/);
+    expect(status).toContain(i18n.t("maintenance.workOrders.status.APPROVED"));
+    expect(status).toContain(i18n.t("maintenance.workOrders.status.COMPLETED"));
+    expect(status).not.toMatch(/APPROVED|COMPLETED/);
   });
 
-  it("shows a category and a branch by name and the lines as a count and total (#119)", async () => {
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([
+  it("shows names, and an entry's lines as a count with their total (#119)", async () => {
+    const shown = await changed([
       { field: "categoryId", kind: "NAME", before: null, after: { fr: "Carburant", en: "Fuel" } },
-      { field: "branchId", kind: "NAME", before: null, after: { fr: "Douala", en: "Douala" } },
       { field: "postings", kind: "LINES", before: { count: 1, totalMinor: 30_000 }, after: { count: 2, totalMinor: 45_000 } },
     ]);
-    await expandRow();
-
-    expect(screen.getByText("Fuel")).toBeTruthy();
-    expect(screen.getByText("Douala")).toBeTruthy();
-    expect(screen.getByText("1 line, 30 000 FCFA")).toBeTruthy();
-    expect(screen.getByText("2 lines, 45 000 FCFA")).toBeTruthy();
-  });
-
-  it("says a change it cannot show is not available, rather than hiding it or inventing a value", async () => {
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([
-      { field: "crew", kind: "UNAVAILABLE" },
-      { field: "description", kind: "VALUE", before: null, after: "Vidange" },
-    ]);
-    await expandRow();
-
-    const crew = screen.getByText("crew").closest("div");
-    expect(crew?.textContent).toContain("Not available");
-    expect(crew?.textContent).not.toContain("→");
-    expect(document.querySelectorAll("dd")).toHaveLength(2);
-  });
-
-  it("words the placeholder in French too", async () => {
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([{ field: "categoryId", kind: "UNAVAILABLE" }]);
-    await expandRow();
-    try {
-      await act(() => i18n.changeLanguage("fr-CM"));
-      expect(await screen.findByText("Non disponible")).toBeTruthy();
-    } finally {
-      await act(() => i18n.changeLanguage("en"));
-    }
+    expect(shown[0]).toContain("Fuel");
+    expect(shown[1]).toContain("1 line, 30 000 FCFA");
+    expect(shown[1]).toContain("2 lines, 45 000 FCFA");
   });
 
   it("counts the lines without a total when the reader may not see money", async () => {
-    stubDiff([
-      { field: "postings", kind: "LINES", before: null, after: { count: 3, totalMinor: null } },
-    ]);
-    await expandRow();
-
-    expect(screen.getByText("3 lines")).toBeTruthy();
+    const [split] = await changed([{ field: "postings", kind: "LINES", before: null, after: { count: 3, totalMinor: null } }], null);
+    expect(split).toMatch(/3 lines$/);
   });
 
-  it("labels a known field and falls back to the raw code for the rest", async () => {
-    stubDiff([
-      { field: "customerName", kind: "VALUE", before: null, after: "Brasseries" },
+  it("prints money in whole francs and leaves other numbers alone", async () => {
+    const shown = await changed([
+      { field: "amountMinor", kind: "MONEY", before: null, after: 125_000 },
+      { field: "value", kind: "VALUE", before: null, after: 411_125 },
+    ]);
+    expect(shown[0]).toMatch(/125 000 FCFA$/);
+    expect(shown[1]).toMatch(/411125$/);
+  });
+
+  it("says a change it cannot show is not available, and names a field it does not know in words", async () => {
+    const shown = await changed([
+      { field: "crew", kind: "UNAVAILABLE" },
       { field: "sprocketTension", kind: "VALUE", before: 1, after: 2 },
     ]);
-    await expandRow();
-
-    expect(screen.getByText("customer")).toBeTruthy();
-    expect(screen.getByText("sprocketTension")).toBeTruthy();
-  });
-
-  it("renders money through the money formatter, minor units undivided", async () => {
-    stubDiff([
-      { field: "amountMinor", kind: "MONEY", before: null, after: 125_000 },
-    ]);
-    await expandRow();
-
-    // XAF has exponent 0 — 125 000 minor units is 125 000 francs.
-    expect(screen.getByText("125 000 FCFA")).toBeTruthy();
-  });
-
-  it("leaves a non-money number alone however large it looks", async () => {
-    stubDiff([
-      { field: "value", kind: "VALUE", before: 410_000, after: 411_125 },
-    ]);
-    await expandRow();
-
-    expect(screen.getByText("411125")).toBeTruthy();
-  });
-
-  it("marks an absent side rather than printing null", async () => {
-    stubDiff([
-      { field: "reason", kind: "VALUE", before: null, after: "Erreur de saisie" },
-    ]);
-    await expandRow();
-
-    expect(screen.getByText("Not recorded")).toBeTruthy();
-    expect(screen.queryByText("null")).toBeNull();
-  });
-
-  it("says nothing changed rather than showing an empty table", async () => {
-    stubDiff([]);
-    await expandRow();
-
-    expect(screen.getByText("No detailed changes")).toBeTruthy();
-  });
-
-  it("collapses again, and stops asking", async () => {
-    await expandRow();
-    await userEvent.click(screen.getByRole("button", { name: "Hide changes" }));
-
-    expect(screen.getByRole("button", { name: "Show changes" })).toBeTruthy();
-  });
-
-  it("offers a retry when the diff fails on its own", async () => {
-    const refetch = vi.fn();
-    mocks.useHistoryEvent.mockReturnValue({
-      data: undefined,
-      isPending: false,
-      isError: true,
-      refetch,
-    });
-    await expandRow();
-
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(shown[0]).toMatch(/Not available$/);
+    expect(shown[1]).toMatch(/^another detail:/);
   });
 });
 
@@ -606,7 +447,9 @@ describe("record history sheet shows no raw values", () => {
   const MISSING_KEY = /^[a-z][\w-]*(?:\.[\w-]+)+$/;
 
   function rawValues(): string[] {
-    return [...document.querySelectorAll("dd span")]
+    return [...document.querySelectorAll("[data-testid=history-line] li")].flatMap((change) => [
+      ...change.querySelectorAll("del, span.text-foreground"),
+    ])
       .map((span) => span.textContent ?? "")
       .filter(
         (text) =>
@@ -623,6 +466,7 @@ describe("record history sheet shows no raw values", () => {
     if (shape === "COUNT") return [{ field, kind: "COUNT", before: 1, after: 2 }];
     if (shape === "LINES") return [{ field, kind: "LINES", before: null, after: { count: 2, totalMinor: 45_000 } }];
     if (shape === "CREW" || shape === "SEGMENT_ASSETS") return [{ field, kind: "NAMES", before: [], after: [name] }];
+    if (shape === "BRANCH_SCOPE") return [{ field, kind: "NAMES", before: null, after: [name] }];
     if (shape === "INLINE_NAMES") return [{ field, kind: "NAMES", before: null, after: [name] }];
     if ("name" in shape) return [{ field, kind: "NAME", before: null, after: name }];
     const codeSet: HistoryCodeSet = "code" in shape ? shape.code : shape.codes;
@@ -637,13 +481,10 @@ describe("record history sheet shows no raw values", () => {
     async (entityType) => {
       const shapes: Record<string, HistoryFieldShape> = HISTORY_FIELD_SHAPES[entityType];
       const changes = Object.entries(shapes).flatMap(([field, shape]) => sample(field, shape, entityType));
-      stubHistory([event({ changedFields: [] })]);
-      stubDiff(changes);
-      renderSheet();
-      await userEvent.click(screen.getByRole("button", { name: "History" }));
-      await userEvent.click(screen.getByRole("button", { name: "Show changes" }));
+      stubHistory([event({ changes })]);
+      await openSheet();
 
-      expect(document.querySelectorAll("dd").length).toBe(changes.length);
+      expect(document.querySelectorAll("[data-testid=history-line] li").length).toBe(changes.length);
       expect(rawValues()).toEqual([]);
     },
   );
@@ -651,17 +492,14 @@ describe("record history sheet shows no raw values", () => {
   it("catches the raw values the sheet used to print", async () => {
     // What develop rendered for #110 and #119, fed straight in: proves the
     // detector above is not blind.
-    stubHistory([event({ changedFields: [] })]);
-    stubDiff([
+    stubHistory([event({ changes: [
       { field: "status", kind: "VALUE", before: null, after: "INVOICE_PENDING" },
       { field: "direction", kind: "VALUE", before: null, after: "EXPENSE" },
       { field: "categoryId", kind: "VALUE", before: null, after: "99a0d46a-708a-4c8a-b41c-c5248619cfc0" },
       { field: "postings", kind: "VALUE", before: null, after: '[{"lineNo":1}]' },
       { field: "kind", kind: "CODE", codeSet: "costOutcome", before: null, after: "NOT_A_CODE" },
-    ]);
-    renderSheet();
-    await userEvent.click(screen.getByRole("button", { name: "History" }));
-    await userEvent.click(screen.getByRole("button", { name: "Show changes" }));
+    ] })]);
+    await openSheet();
 
     expect(rawValues()).toHaveLength(5);
   });

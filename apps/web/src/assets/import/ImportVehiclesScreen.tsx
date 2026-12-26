@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Download, FileUp, Truck } from "lucide-react";
+import { Download, FileUp, Loader2, Truck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useActiveSession } from "@/auth/store.js";
@@ -20,7 +20,7 @@ import { useAssetRegistrationReference } from "@/reference/asset-registration.js
 import { ImportStatusBadge } from "../ImportStatusBadge.js";
 import { canManageAssets } from "../permissions.js";
 import { toCsv } from "./csv.js";
-import { choiceLabels, headerLabels } from "./labels.js";
+import { choiceLabels, headerLabels, loadLabelLanguages } from "./labels.js";
 import {
   fieldLabelKey,
   importFields,
@@ -34,8 +34,10 @@ import {
 import { sendImport, type SendResult } from "./send.js";
 import { useExistingAssets } from "./useExistingAssets.js";
 
+type ChooseError = FileError | { code: "NOT_CSV" | "READ_FAILED" | "LABELS_NOT_LOADED" };
+
 type Step =
-  | { kind: "choose"; error?: FileError | { code: "NOT_CSV" } | { code: "READ_FAILED" } }
+  | { kind: "choose"; error?: ChooseError }
   | { kind: "preview"; fileName: string; verdicts: RowVerdict[] }
   | { kind: "sending"; fileName: string; total: number; done: number }
   | { kind: "done"; fileName: string; results: SendResult[]; skipped: number };
@@ -54,6 +56,12 @@ export function ImportVehiclesScreen() {
   const existing = useExistingAssets();
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>({ kind: "choose" });
+  const [reading, setReading] = useState(false);
+
+  // Ahead of the file; `onFile` waits for it, and says so if it fails.
+  useEffect(() => {
+    loadLabelLanguages(i18n).catch(() => undefined);
+  }, [i18n]);
 
   const enabledPresets = me?.enabledPresets;
   const fields = useMemo(() => (enabledPresets === undefined ? [] : importFields(enabledPresets)), [enabledPresets]);
@@ -112,6 +120,15 @@ export function ImportVehiclesScreen() {
       setStep({ kind: "choose", error: { code: "READ_FAILED" } });
       return;
     }
+    setReading(true);
+    try {
+      await loadLabelLanguages(i18n);
+    } catch {
+      setStep({ kind: "choose", error: { code: "LABELS_NOT_LOADED" } });
+      return;
+    } finally {
+      setReading(false);
+    }
     const parsed = parseImportFile(text, headerLabels(i18n));
     if (!parsed.ok) {
       setStep({ kind: "choose", error: parsed.error });
@@ -147,8 +164,8 @@ export function ImportVehiclesScreen() {
         aria-label={t("assets.import.file.choose")}
         onChange={(event) => void onFile(event)}
       />
-      <Button type="button" variant={step.kind === "choose" ? "default" : "outline"} onClick={() => input.current?.click()}>
-        <FileUp aria-hidden />
+      <Button type="button" variant={step.kind === "choose" ? "default" : "outline"} disabled={reading} onClick={() => input.current?.click()}>
+        {reading ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden /> : <FileUp aria-hidden />}
         {step.kind === "choose" ? t("assets.import.file.choose") : t("assets.import.file.another")}
       </Button>
     </>
@@ -156,15 +173,7 @@ export function ImportVehiclesScreen() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={t("assets.import.title")}
-        description={t("assets.import.description")}
-        actions={
-          <Link to="/assets" className={buttonVariants({ variant: "outline" })}>
-            {t("assets.import.back")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("assets.import.title")} className="mb-6" />
 
       {step.kind === "choose" && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -172,7 +181,6 @@ export function ImportVehiclesScreen() {
             <CardHeader>
               <CardTitle>{t("assets.import.template.title")}</CardTitle>
               <CardDescription>{t("assets.import.template.hint")}</CardDescription>
-              <CardDescription>{t("assets.import.template.dateHint")}</CardDescription>
             </CardHeader>
             <CardContent>
               <Button type="button" variant="outline" onClick={downloadTemplate}>
@@ -220,6 +228,10 @@ export function ImportVehiclesScreen() {
     </PageContainer>
   );
 }
+
+/** A phone list cuts its second line; here it says how to correct the file, so it wraps. */
+const LIST_CONTENT =
+  "flex flex-col gap-4 [&_[data-slot=data-table-row-meta]]:whitespace-normal [&_[data-slot=data-table-row-meta]_*]:whitespace-normal";
 
 function Preview({
   fileName,
@@ -272,12 +284,13 @@ function Preview({
           {t("assets.import.preview.summary", { ready: readyCount, errors: verdicts.length - readyCount })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={LIST_CONTENT}>
         <DataTable
           columns={columns}
           data={verdicts}
           getRowId={(verdict) => String(verdict.line)}
           pagination={{ defaultPageSize: 50 }}
+          exportAs="not-a-list"
         />
         <div className="flex flex-wrap justify-end gap-2">
           {chooseFile}
@@ -353,16 +366,17 @@ function Results({
           })}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={LIST_CONTENT}>
         <DataTable
           columns={columns}
           data={results}
           getRowId={(result) => String(result.line)}
           pagination={{ defaultPageSize: 50 }}
+          exportAs="not-a-list"
         />
         <div className="flex flex-wrap justify-end gap-2">
           {chooseFile}
-          <Link to="/assets" className={buttonVariants()}>
+          <Link to="/assets/list" className={buttonVariants()}>
             {t("assets.import.back")}
           </Link>
         </div>
@@ -399,7 +413,7 @@ function fieldName(t: TFunction, field: ImportField): string {
   return t(fieldLabelKey(field));
 }
 
-function fileErrorMessage(t: TFunction, error: FileError | { code: "NOT_CSV" } | { code: "READ_FAILED" }): string {
+function fileErrorMessage(t: TFunction, error: ChooseError): string {
   switch (error.code) {
     case "UNKNOWN_HEADER":
       return error.header === ""
@@ -411,6 +425,8 @@ function fileErrorMessage(t: TFunction, error: FileError | { code: "NOT_CSV" } |
       return t("assets.import.fileErrors.MISSING_HEADER", { header: fieldName(t, error.field) });
     case "TOO_MANY_ROWS":
       return t("assets.import.fileErrors.TOO_MANY_ROWS", { count: error.count, max: error.max });
+    case "LABELS_NOT_LOADED":
+      return t("errors.READ_FAILED");
     case "UNCLOSED_QUOTE":
       return t("assets.import.fileErrors.UNCLOSED_QUOTE", { line: error.line });
     default:

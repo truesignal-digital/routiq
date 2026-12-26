@@ -2,8 +2,8 @@ import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
  * Administrators change the company settings too (#711, ADR-0013). Opens
- * Company settings from the sidebar, checks the page says who may change it,
- * moves the "Posts directly up to" threshold, checks the company's band moved
+ * Company settings from the sidebar, checks the page says the rule in words,
+ * moves the "Counts at once up to" threshold, checks the company's band moved
  * (GET /v1/approval-thresholds) and the last change names the caller, then
  * puts 100 000 back. Writes two update-approval-threshold commands.
  * Run as the Administrator scoped to Yaoundé, so the change is shown to be the
@@ -31,29 +31,24 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
 
   await (await openSidebar(page)).getByRole("link", { name: t("Paramètres de l'entreprise", "Company settings"), exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/more/company");
+  await page.getByRole("tab", { name: t("Approbations", "Approvals"), exact: true }).click();
   const approvals = page.getByRole("region", { name: t("Approbations", "Approvals"), exact: true });
   await approvals.waitFor();
-  const who = page.getByText(
-    t(
-      "Des règles qui s'appliquent à toute l'entreprise. Seuls la Direction et les Administrateurs peuvent les modifier.",
-      "Rules that apply to everyone in the company. Only the Director and Administrators can change them.",
-    ),
-    { exact: true },
-  );
-  await who.waitFor();
+  const rule = approvals.getByRole("list", { name: t("Dépenses et recettes", "Expenses and revenue"), exact: true });
+  await rule.waitFor();
   await quiet();
   await shot("company-settings", {
-    caption: `${account.displayName}, an Administrator for one branch, opens Company settings: the Director and Administrators can change these rules`,
-    highlight: who,
+    caption: `${account.displayName}, an Administrator for one branch, opens Company settings: who approves what, in words`,
+    highlight: rule,
   });
 
   const setRecording = async (amount: string) => {
-    const title = t("Modifier les seuils d'approbation", "Change approval thresholds");
+    const title = t("Modifier les montants d'approbation", "Change approval amounts");
     await approvals.getByRole("button", { name: title, exact: true }).click();
     // By name: the saved toast is a dialog too.
     const sheet = page.getByRole("dialog", { name: title });
     await sheet.waitFor();
-    const field = sheet.getByLabel(t("Enregistré directement jusqu'à", "Posts directly up to"));
+    const field = sheet.getByLabel(t("Comptée tout de suite jusqu'à", "Counts at once up to"));
     await field.fill(amount);
     return sheet;
   };
@@ -64,7 +59,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     caption: "Posts directly up to 150,000 for the whole company; the sheet shows the new chain and who will be told",
     highlight: sheet,
   });
-  await sheet.getByRole("button", { name: t("Enregistrer les seuils", "Save thresholds"), exact: true }).click();
+  await sheet.getByRole("button", { name: t("Enregistrer les montants", "Save amounts"), exact: true }).click();
   await sheet.waitFor({ state: "detached" });
   const changedBy = approvals.getByText(new RegExp(account.displayName));
   await changedBy.waitFor();
@@ -81,7 +76,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   if (after.overrides.length !== before.overrides.length) throw new Error("a branch exception appeared: the change was not the company's");
 
   const back = await setRecording(String(before.recordingThresholdMinor ?? 100_000));
-  await back.getByRole("button", { name: t("Enregistrer les seuils", "Save thresholds"), exact: true }).click();
+  await back.getByRole("button", { name: t("Enregistrer les montants", "Save amounts"), exact: true }).click();
   await back.waitFor({ state: "detached" });
   await quiet();
   const restored = await thresholds();
@@ -90,7 +85,7 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
   }
   await shot("thresholds-restored", {
     caption: "Put back to the company's earlier threshold",
-    highlight: approvals.getByRole("heading", { name: t("Approbations", "Approvals"), exact: true }),
+    highlight: approvals,
   });
   log(`api: restored → recording ${restored.recordingThresholdMinor}`);
 };

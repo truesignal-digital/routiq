@@ -41,7 +41,12 @@ describe("starter packs", () => {
       "EXPENSE_CATEGORY:REPAIRS",
       "EXPENSE_CATEGORY:STOCK_ADJUSTMENT",
       "EXPENSE_CATEGORY:STOCK_PURCHASE",
+      "EXPENSE_CATEGORY:STOCK_RECEIVED_NOT_INVOICED",
+      "EXPENSE_CATEGORY:STOCK_TRANSFER",
       "EXPENSE_CATEGORY:TOLLS",
+      "FUEL_TYPE:DIESEL",
+      "FUEL_TYPE:OTHER",
+      "FUEL_TYPE:PETROL",
       "ISSUE_TYPE:BODYWORK",
       "ISSUE_TYPE:BRAKES",
       "ISSUE_TYPE:ENGINE",
@@ -51,6 +56,10 @@ describe("starter packs", () => {
       "ISSUE_TYPE:TYRES",
       "REVENUE_CATEGORY:FREIGHT_REVENUE",
       "REVENUE_CATEGORY:TICKET_REVENUE",
+      "SUPPLIER_TYPE:FUEL_STATION",
+      "SUPPLIER_TYPE:GARAGE",
+      "SUPPLIER_TYPE:OTHER",
+      "SUPPLIER_TYPE:PARTS_SELLER",
     ]);
     expect(
       packCategories.map((category) => ({ ...category, workspaceId })),

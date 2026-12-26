@@ -37,8 +37,10 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/to-do", trail: [{ labelKey: "dashboard.tabs.todo" }] },
   { pattern: "/profit-by-vehicle", trail: [{ labelKey: "dashboard.tabs.vehicles" }] },
   { pattern: "/profit-by-branch", trail: [{ labelKey: "dashboard.tabs.branches" }] },
+  { pattern: "/dashboards", trail: [{ labelKey: "dashboard.saved.title" }] },
   { pattern: "/assets/new", trail: [{ labelKey: "commands.register-asset.label" }] },
   { pattern: "/assets/import", trail: [{ labelKey: "assets.import.title" }] },
+  { pattern: "/assets/codes", trail: [{ labelKey: "assets.codes.title" }] },
   // The module pages' tabs (#665): Overview is the section itself, the others
   // name their tab under it. Before the record patterns, or "list" reads as a
   // vehicle or a trip.
@@ -51,6 +53,22 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   { pattern: "/stock/parts", trail: [{ labelKey: "stock.page.tabs.parts" }] },
   { pattern: "/stock/counts", trail: [{ labelKey: "stock.page.tabs.counts" }] },
   { pattern: "/stock/movements", trail: [{ labelKey: "stock.page.tabs.movements" }] },
+  { pattern: "/stock/orders", trail: [{ labelKey: "stock.page.tabs.orders" }] },
+  {
+    pattern: "/stock/orders/$orderId",
+    trail: [
+      { labelKey: "stock.page.tabs.orders", to: "/stock/orders" },
+      { labelKey: "stock.orders.columns.number", record: true },
+    ],
+  },
+  { pattern: "/stock/transfers", trail: [{ labelKey: "stock.page.tabs.transfers" }] },
+  {
+    pattern: "/stock/transfers/$transferId",
+    trail: [
+      { labelKey: "stock.page.tabs.transfers", to: "/stock/transfers" },
+      { labelKey: "stock.transfers.columns.number", record: true },
+    ],
+  },
   // The vehicle workspace: its sections are tabs on one record, so every
   // section shares the record's crumb and the tabs say where you are.
   ...["", "/maintenance", "/money", "/trips", "/documents", "/history", "/details"].map((section) => ({
@@ -64,11 +82,12 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
     trail: [{ labelKey: "activities.detail.breadcrumb", record: true }],
   },
   { pattern: "/finance/record", trail: [{ labelKey: "finance.navigation.record" }] },
-  // The page title keys, so the Money and Accounting months rows name these pages once.
+  // The page title keys, so the Money row names these pages once.
   // The Money page's tabs (#664): Overview is the section itself, the others
   // name their tab under it so a phone gets a step back up.
   { pattern: "/finance/entries", trail: [{ labelKey: "finance.page.tabs.entries" }] },
   { pattern: "/finance/approve", trail: [{ labelKey: "finance.page.tabs.approve" }] },
+  { pattern: "/finance/owed", trail: [{ labelKey: "finance.page.tabs.owed" }] },
   { pattern: "/finance/suppliers", trail: [{ labelKey: "finance.page.tabs.suppliers" }] },
   {
     pattern: "/finance/entries/$entryId",
@@ -80,11 +99,22 @@ export const PAGE_TRAILS: readonly PageTrail[] = [
   },
   // Redirects to the To approve tab; named the same in case a frame renders first.
   { pattern: "/finance/approvals", trail: [{ labelKey: "finance.page.tabs.approve" }] },
-  { pattern: "/finance/periods", trail: [{ labelKey: "finance.periods.title" }] },
+  { pattern: "/finance/periods", trail: [{ labelKey: "finance.page.tabs.months" }] },
+  {
+    pattern: "/finance/periods/$periodCode",
+    trail: [
+      { labelKey: "finance.page.tabs.months", to: "/finance/periods" },
+      { labelKey: "finance.periods.columns.period", record: true },
+    ],
+  },
+  { pattern: "/forms", trail: [{ labelKey: "forms.title" }] },
+  { pattern: "/forms/$form", trail: [{ labelKey: "forms.columns.document", record: true }] },
   { pattern: "/my-settings", trail: [{ labelKey: "mySettings.title" }] },
-  { pattern: "/more/persons", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people/staff", trail: [{ labelKey: "persons.title" }] },
+  { pattern: "/more/people/access", trail: [{ labelKey: "persons.title" }] },
   { pattern: "/more/suppliers", trail: [{ labelKey: "suppliers.title" }] },
-  { pattern: "/more/users", trail: [{ labelKey: "users.title" }] },
+  // Redirects to its tab of Company settings; named in case a frame renders first.
   { pattern: "/more/branches", trail: [{ labelKey: "branches.title" }] },
   { pattern: "/more/company", trail: [{ labelKey: "settings.title" }] },
 ];
@@ -109,6 +139,7 @@ function reachable(sections: readonly ShellSection[], to: string | undefined): b
 /**
  * `Accueil / <section> / <page>` for the current location. The last crumb is
  * always the page you are on and carries no `to`; everything before it links.
+ * A viewer whose first page is a section has no Home to start from.
  * `recordLabel` names the record on a detail route; until the screen has
  * loaded it the crumb says what kind of record it is. With `enabledModules`,
  * a page whose module is off is named by that module's row (#617).
@@ -119,7 +150,7 @@ export function breadcrumbTrail(
   recordLabel?: string,
   enabledModules?: readonly ModuleCode[],
 ): Crumb[] {
-  const crumbs: Crumb[] = [{ labelKey: "home.title", to: "/" }];
+  const crumbs: Crumb[] = sections.some(({ key }) => key === "home") ? [{ labelKey: "home.title", to: "/" }] : [];
   const owner = pageOwner(pathname);
   if (owner !== undefined && enabledModules !== undefined && !enabledModules.includes(owner.code)) {
     // ModulePageGate shows the module's not-included page in place of this
@@ -139,7 +170,7 @@ export function breadcrumbTrail(
     crumbs.push(
       ...page.trail.filter(
         (crumb) =>
-          // A page that is itself a sidebar row (Users, Branches) is already named by its section crumb.
+          // A page that is itself a sidebar row (People, Branches) is already named by its section crumb.
           crumb.labelKey !== section?.labelKey &&
           // A link into a place the viewer does not have would open a page they cannot use.
           reachable(sections, crumb.to),

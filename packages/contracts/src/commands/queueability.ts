@@ -11,6 +11,7 @@ export const COMMAND_QUEUEABILITY = {
   // Facts — safe to hold in the outbox and replay.
   "register-asset": true,
   "add-or-renew-document": true,
+  "record-warranty": true,
   "assign-asset": true,
   "register-person": true,
   "create-activity": true,
@@ -73,6 +74,17 @@ export const COMMAND_QUEUEABILITY = {
   "issue-stock": true,
   "return-stock": true,
   /*
+   * A delivery against a purchase order: a fact with client ids for the
+   * receipt, its movements and its entry. The order is read when it replays:
+   * what it no longer expects is kept as not accepted, never refused.
+   */
+  "receive-purchase-order": true,
+  /*
+   * Stock that got off a truck: a fact with client ids. The server moves at
+   * most what is in transit and keeps the rest on the record with a warning.
+   */
+  "confirm-transfer-arrival": true,
+  /*
    * A count of a part on the shelf (#759): a fact with a client id. The
    * server stores the system quantity when the count arrives; a difference
    * waits for an Administrateur, so a replay never moves the balance by itself.
@@ -105,11 +117,21 @@ export const COMMAND_QUEUEABILITY = {
   "approve-entry": false,
   "reject-entry": false,
   "reverse-entry": false,
+  /*
+   * Both are checked against what is owed at that moment (ADR-0019). Held on a
+   * phone, two people could each hand over the same money before either is told.
+   */
+  "record-payment": false,
+  "reverse-payment": false,
   "lock-period": false,
   "reopen-period": false,
   "update-approval-threshold": false,
   // A company setting, Direction's decision like the approval bands.
   "set-summary-schedule": false,
+  "update-company-details": false,
+  "set-company-logo": false,
+  "remove-company-logo": false,
+  "set-company-theme": false,
   "create-category": false,
   "relabel-category": false,
   "deactivate-category": false,
@@ -134,6 +156,7 @@ export const COMMAND_QUEUEABILITY = {
    * admin against state the device never saw.
    */
   "add-member": false,
+  "update-person": false,
   "update-member-role": false,
   "deactivate-member": false,
   "reactivate-member": false,
@@ -145,6 +168,7 @@ export const COMMAND_QUEUEABILITY = {
   "change-my-pin": false,
   /* A person's own dashboards are a view, not a fact: saved with the server, like a setting. */
   "save-my-dashboard": false,
+  "arrange-my-dashboard": false,
   "remove-my-dashboard": false,
   "link-person-login": false,
   "unlink-person-login": false,
@@ -170,6 +194,26 @@ export const COMMAND_QUEUEABILITY = {
    */
   "approve-stock-count": false,
   "reject-stock-count": false,
+  /*
+   * A purchase order draws its number and waits for a decision that others act
+   * on, and every step after it checks the version on screen: all need the
+   * server.
+   */
+  "submit-purchase-order": false,
+  "approve-purchase-order": false,
+  "reject-purchase-order": false,
+  "self-approve-purchase-order": false,
+  "cancel-purchase-order": false,
+  "submit-transfer-order": false,
+  "approve-transfer-order": false,
+  "reject-transfer-order": false,
+  "cancel-transfer-order": false,
+  /*
+   * A dispatch above what the books say the store holds is refused, so the
+   * storekeeper has to hear it while the goods can still come off the truck.
+   */
+  "dispatch-transfer": false,
+  "settle-transfer-discrepancy": false,
   /*
    * Edits of a planned trip against the version on screen, for the same
    * reason: a late replay would overwrite someone else's change or fail on the
@@ -204,6 +248,14 @@ export const COMMAND_QUEUEABILITY = {
    * instead, which is a fact and queues.
    */
   "change-issue-severity": false,
+  // Says who is on a problem now; an hour later somebody else may be.
+  "take-issue": false,
+  /*
+   * A fact from the road, like report-issue: the driver found the same fault
+   * where the phone had no signal. Asked again of a repair already sent back,
+   * the replay is refused and says so.
+   */
+  "report-repair-not-fixed": true,
   /*
    * Not a fact about the road but an edit to a record someone else is about to
    * judge. It is valid only while the entry is still pending, and an approver
@@ -224,6 +276,11 @@ export const COMMAND_QUEUEABILITY = {
    * acknowledge online.
    */
   "acknowledge-note": false,
+  /*
+   * Ends the version on screen. Replayed later it could end one that was
+   * corrected in between, with nobody there to read the conflict.
+   */
+  "end-warranty": false,
 } as const satisfies Record<string, boolean>;
 
 export type QueueableCommandName = keyof typeof COMMAND_QUEUEABILITY;

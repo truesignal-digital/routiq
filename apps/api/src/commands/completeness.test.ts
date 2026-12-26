@@ -99,7 +99,7 @@ describe("evaluateCompleteness", () => {
       ]);
     });
 
-    it("records that a dangling segment had to be auto-closed", () => {
+    it("does not call a vehicle still running a gap: the close ends it with the trip", () => {
       const result = evaluateCompleteness(
         input({
           segments: [
@@ -107,7 +107,7 @@ describe("evaluateCompleteness", () => {
           ],
         }),
       );
-      expect(result).toHaveProperty("codes", ["ACTIVITY_OPEN_SEGMENT_AUTOCLOSED"]);
+      expect(result).toEqual({ closeable: true, completeness: "COMPLETE", codes: [] });
     });
 
     it("ignores readings on trailers — only carriers are metered", () => {

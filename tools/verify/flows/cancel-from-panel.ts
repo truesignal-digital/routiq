@@ -1,7 +1,9 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { leaveConfirmation } from "../report-problem.js";
+import { listRow, openListRow, recordPanel } from "../list-row.js";
 
 /**
- * Cancel entry from the record panel (#525): Money → a posted entry's number →
+ * Cancel entry from the record panel (#525): Money → a posted entry's row →
  * the panel shows the trip it belongs to ("Trip DLA-…" with its space, #455) and
  * Cancel entry in its footer → the same dialog as the full page → reason
  * "Entered twice" → the entry reads back as REVERSED with that reason. Then a
@@ -24,9 +26,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await page.getByRole("navigation", { name: t("Sections de l’argent", "Money sections") }).getByRole("tab", { name: /^(Écritures|Entries)/ }).click();
   await quiet();
 
-  await page.getByRole("button", { name: entry.entryNumber, exact: true }).click();
-  // The toast region is a dialog too, so the panel is the one titled by the entry.
-  const panel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: entry.entryNumber }) });
+  await openListRow(page, entry.entryNumber);
+  const panel = recordPanel(page, entry.entryNumber);
   await panel.waitFor();
   await quiet();
   const tripLink = panel.getByRole("link", { name: new RegExp(`^${t("Trajet", "Trip")} ${tripNumber}$`) });
@@ -36,7 +37,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await cancelButton.waitFor();
   await shot("entry-panel", {
     caption: `The record panel for ${entry.entryNumber} links its trip and offers Cancel entry`,
-    highlight: panel.locator("[data-slot='drawer-footer']"),
+    highlight: cancelButton,
   });
 
   await cancelButton.click();
@@ -51,7 +52,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("cancelled", {
     caption: `${entry.entryNumber} is cancelled without leaving the list`,
-    highlight: page.getByRole("row").filter({ hasText: entry.entryNumber }).first(),
+    highlight: listRow(page, entry.entryNumber),
   });
 
   const original = await apiGet(`/v1/finance/entries/${entry.id}`);
@@ -68,8 +69,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   if (second === undefined) throw new Error("no second posted expense to cancel (reseed?)");
   const before = new Set(((await apiGet("/v1/finance/entries")).body as { entries?: Row[] }).entries?.map((e) => e.entryNumber));
   log(`cancelling ${second.entryNumber} for wrong details`);
-  await page.getByRole("button", { name: second.entryNumber, exact: true }).click();
-  const secondPanel = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: second.entryNumber }) });
+  await openListRow(page, second.entryNumber);
+  const secondPanel = recordPanel(page, second.entryNumber);
   await secondPanel.getByRole("button", { name: cancel, exact: true }).click();
   await dialog.waitFor();
   await dialog.getByRole("radio", { name: t("Mauvais détails, à ressaisir", "Wrong details, to record again") }).click();
@@ -77,23 +78,25 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const recordAgain = dialog.getByRole("button", { name: t("Enregistrer à nouveau", "Record again"), exact: true });
   await recordAgain.waitFor({ timeout: 15_000 });
   await recordAgain.click();
-  const form = page.getByRole("dialog", { name: t("Enregistrer une dépense", "Record expense") });
+  const form = page.getByRole("dialog", { name: t("Saisir une dépense", "Record expense") });
   await form.waitFor();
   await page.waitForTimeout(300);
   await shot("record-again-form", { caption: `Wrong details: Record again opens pre-filled from ${second.entryNumber}`, highlight: form });
   await form.getByRole("button", { name: t("Enregistrer la dépense", "Record the expense"), exact: true }).click();
+  // A large copy waits for an approval, and the form stays open to say whose.
+  await leaveConfirmation({ page, t }, /^((Écriture|Dépense) (envoyée|enregistrée)|(Entry|Expense) (sent|recorded))/);
   await form.waitFor({ state: "hidden", timeout: 15_000 });
 
   const after = ((await apiGet("/v1/finance/entries")).body as { entries?: Row[] }).entries ?? [];
   const recorded = after.find((e) => !before.has(e.entryNumber) && e.reversesEntryId === null);
   if (recorded === undefined) throw new Error("the API lists no new entry after Record again");
   // No reload: the list itself has to pick the new entry up.
-  const newRow = page.getByRole("button", { name: recorded.entryNumber, exact: true });
+  const newRow = listRow(page, recorded.entryNumber);
   await newRow.waitFor({ timeout: 10_000 });
   await quiet();
   await shot("recorded-again", {
     caption: `${recorded.entryNumber}, recorded again, is in the list without a reload`,
-    highlight: page.getByRole("row").filter({ has: newRow }).first(),
+    highlight: newRow,
   });
   log(`api cross-check: recorded again as ${recorded.entryNumber}; the list shows it without a reload`);
 };

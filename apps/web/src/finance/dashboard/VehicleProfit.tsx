@@ -1,56 +1,71 @@
+import { useState } from "react";
 import { Truck } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import type { FinanceOverviewResponse, OverviewVehicleRow } from "@routiq/contracts";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { EmptyState } from "@/components/page";
 import { NotRecorded } from "@/components/not-recorded.js";
-import { formatCount, formatMoney, profitOrLoss } from "@/lib/format.js";
+import { MoneyTrace } from "@/finance/money-trace/MoneyTrace.js";
+import { formatCount } from "@/lib/format.js";
 import { cn } from "@/lib/utils.js";
+import { NoEntries } from "./NoEntries.js";
 import { companyLines, type DashboardMode } from "./money-view.js";
+import { useAmounts } from "./useAmounts.js";
 
 const PRIMARY = { columnId: "vehicle" } as const;
 
 /**
  * One row per vehicle: trips, km, revenue, expenses and its profit, losses
  * first as the read orders them (dashboards.html, TruckProfitTable). An
- * internal fleet sees what each vehicle cost, the costliest first. The vehicle
- * opens its Money tab.
+ * internal fleet sees what each vehicle cost, the costliest first. A vehicle
+ * opens the sum behind its figure.
  */
 export function VehicleProfitTable({
   overview,
   rows,
   mode,
-  limit,
 }: {
   overview: FinanceOverviewResponse;
   rows: readonly OverviewVehicleRow[];
   mode: DashboardMode;
-  /** The Overview's card shows the first rows; the tab shows every one. */
-  limit?: number;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const [traced, setTraced] = useState<OverviewVehicleRow>();
   const columns = useVehicleColumns(overview, mode);
-  const shown = limit === undefined ? [...rows] : rows.slice(0, limit);
   return (
-    <DataTable
-      columns={columns}
-      data={shown}
-      getRowId={(row) => row.assetId}
-      primaryColumn={PRIMARY}
-      onRowClick={(row) => void navigate({ to: `/assets/${row.assetId}/money` })}
-      showRowCount={false}
-      {...(limit === undefined ? { pagination: { defaultPageSize: 25 } } : {})}
-      emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={[...rows]}
+        getRowId={(row) => row.assetId}
+        primaryColumn={PRIMARY}
+        onRowClick={setTraced}
+        pagination={{ defaultPageSize: 25 }}
+        exportAs={{
+          fileName: `${t(mode === "profit" ? "dataTable.fileNames.vehicleProfit" : "dataTable.fileNames.vehicleCosts")}-${overview.period.from}-${overview.period.to}`,
+        }}
+        emptyState={<EmptyState icon={<Truck className="size-7" aria-hidden />} message={t("dashboard.vehicles.empty")} />}
+      />
+      {traced !== undefined && (
+        <MoneyTrace
+          name={traced.assetCode}
+          figure={{
+            of: mode === "profit" ? "PROFIT" : "EXPENSE",
+            assetId: traced.assetId,
+            from: overview.period.from,
+            to: overview.period.to,
+          }}
+          onClose={() => setTraced(undefined)}
+        />
+      )}
+    </>
   );
 }
 
 function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMode): DataTableColumn<OverviewVehicleRow>[] {
   const { t } = useTranslation();
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
+  const { money, result, underProfit } = useAmounts(overview);
+  const expenses = (row: OverviewVehicleRow) => (row.hasEntries ? money(row.expenseMinor) : t("finance.overview.change.nothingPosted"));
   const branchName = new Map((overview.branches ?? []).map((branch) => [branch.branchId, branch.name]));
   const tripsKnown = overview.vehicles?.some((row) => row.tripsClosed !== null) ?? false;
   const label = (key: string) => t(`dashboard.vehicles.columns.${key}`);
@@ -59,7 +74,15 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
     {
       id: "vehicle",
       header: label("vehicle"),
-      meta: { phone: "title", label: label("vehicle"), phoneText: (row) => row.assetCode },
+      meta: {
+        phone: "title",
+        label: label("vehicle"),
+        phoneText: (row) => row.assetCode,
+        exportValue: [
+          { label: label("vehicle"), value: (row) => row.assetCode },
+          { label: t("assets.columns.registration"), value: (row) => row.registrationNumber },
+        ],
+      },
       cell: ({ row }) => (
         <span className="flex min-w-0 flex-col">
           <span className="truncate tabular-nums">{row.original.assetCode}</span>
@@ -72,7 +95,12 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
     {
       id: "branch",
       header: label("branch"),
-      meta: { phone: "meta", label: label("branch"), phoneText: (row) => branchName.get(row.branchId) ?? null },
+      meta: {
+        phone: "meta",
+        label: label("branch"),
+        phoneText: (row) => branchName.get(row.branchId) ?? null,
+        exportValue: (row) => branchName.get(row.branchId) ?? null,
+      },
       cell: ({ row }) => branchName.get(row.original.branchId) ?? <NotRecorded />,
     },
   ];
@@ -80,20 +108,27 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
     columns.push(
       {
         id: "trips",
-        header: () => <span className="block text-right">{label("trips")}</span>,
+        header: label("trips"),
         meta: {
           phone: "meta",
+          align: "right",
           label: label("trips"),
           phoneText: (row) => t("dashboard.vehicles.tripsCount", { count: row.tripsClosed ?? 0 }),
+          exportValue: (row) => row.tripsClosed ?? 0,
         },
-        cell: ({ row }) => <span className="block text-right tabular-nums">{row.original.tripsClosed ?? 0}</span>,
+        cell: ({ row }) => <span className="tabular-nums">{row.original.tripsClosed ?? 0}</span>,
       },
       {
         id: "km",
-        header: () => <span className="block text-right">{label("km")}</span>,
+        header: label("km"),
         meta: {
           phone: "hidden",
+          align: "right",
           label: label("km"),
+          exportValue: [
+            { label: label("km"), value: recordedKm },
+            { label: label("tripsWithoutKm"), value: (row) => row.tripsWithoutKm ?? 0 },
+          ],
         },
         cell: ({ row }) => <KmCell row={row.original} />,
       },
@@ -102,58 +137,67 @@ function useVehicleColumns(overview: FinanceOverviewResponse, mode: DashboardMod
   if (mode === "profit") {
     columns.push({
       id: "revenue",
-      header: () => <span className="block text-right">{label("revenue")}</span>,
-      meta: { phone: "hidden", label: label("revenue") },
-      cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.revenueMinor)}</span>,
+      header: label("revenue"),
+      meta: { phone: "hidden", align: "right", label: label("revenue"), exportValue: (row) => (row.hasEntries ? row.revenueMinor : null) },
+      cell: ({ row }) => <span className="tabular-nums">{row.original.hasEntries && money(row.original.revenueMinor)}</span>,
     });
   }
   columns.push({
     id: "expenses",
-    header: () => <span className="block text-right">{label("expenses")}</span>,
-    meta: mode === "profit" ? { phone: "hidden", label: label("expenses") } : { phone: "value", label: label("expenses"), phoneText: (row) => money(row.expenseMinor) },
-    cell: ({ row }) => <span className="block text-right tabular-nums">{money(row.original.expenseMinor)}</span>,
+    header: label("expenses"),
+    meta: {
+      align: "right",
+      label: label("expenses"),
+      exportValue: (row) => (row.hasEntries ? row.expenseMinor : null),
+      ...(mode === "profit" ? { phone: "hidden" } : { phone: "value", phoneText: expenses }),
+    },
+    cell: ({ row }) =>
+      mode === "costs" && !row.original.hasEntries ? (
+        <NoEntries />
+      ) : (
+        <span className="tabular-nums">{row.original.hasEntries && money(row.original.expenseMinor)}</span>
+      ),
   });
   if (mode === "profit") {
     columns.push({
       id: "profit",
-      header: () => <span className="block text-right">{label("profit")}</span>,
+      header: label("profit"),
       meta: {
         phone: "value",
+        align: "right",
         label: label("profit"),
-        phoneText: (row) => profitOrLoss(row.profitMinor, { currency }).text,
+        phoneText: (row) => (row.hasEntries ? result(row.profitMinor) : t("finance.overview.change.nothingPosted")),
+        exportValue: (row) => (row.hasEntries ? row.profitMinor : null),
       },
-      cell: ({ row }) => {
-        const result = profitOrLoss(row.original.profitMinor, { currency });
-        return (
+      cell: ({ row }) =>
+        row.original.hasEntries ? (
           <span
             data-slot="vehicle-profit"
-            data-kind={result.kind}
-            className="block text-right font-semibold tabular-nums"
+            data-kind={row.original.profitMinor < 0 ? "loss" : "profit"}
+            className="font-semibold tabular-nums"
           >
-            {result.kind === "loss" ? result.text : result.amount}
+            {underProfit(row.original.profitMinor)}
           </span>
-        );
-      },
+        ) : (
+          <NoEntries />
+        ),
     });
   }
   return columns;
 }
 
+/** Null when trips closed with no km on their legs: unrecorded, not zero. */
+function recordedKm({ distanceKm, tripsClosed }: OverviewVehicleRow): number | null {
+  return distanceKm ?? (tripsClosed !== null && tripsClosed > 0 ? null : 0);
+}
+
 function KmCell({ row }: { row: OverviewVehicleRow }) {
   const { t } = useTranslation();
-  if (row.distanceKm === null) {
-    // Trips closed with no km on their legs: unrecorded, not zero.
-    return row.tripsClosed !== null && row.tripsClosed > 0 ? (
-      <span className="block text-right">
-        <NotRecorded />
-      </span>
-    ) : (
-      <span className="block text-right tabular-nums">0</span>
-    );
-  }
+  const km = recordedKm(row);
+  if (km === null) return <NotRecorded />;
   return (
     <span className="flex flex-col items-end">
-      <span className="tabular-nums">{formatCount(row.distanceKm)}</span>
+      <span className="tabular-nums">{formatCount(km)}</span>
       {row.tripsWithoutKm !== null && row.tripsWithoutKm > 0 && (
         <span className="text-xs text-muted-foreground">
           {t("dashboard.vehicles.tripsWithoutKm", { count: row.tripsWithoutKm })}
@@ -166,7 +210,9 @@ function KmCell({ row }: { row: OverviewVehicleRow }) {
 /**
  * Under the vehicle table: all vehicles, company costs, company profit, from
  * the server's parts so the lines add up (dashboards.html, "Company profit =
- * profit of all trucks − company costs"). An internal fleet adds its costs.
+ * profit of all trucks − company costs"). Parts from the store are in the
+ * vehicles' costs already, so their line gives them back and a part used
+ * twice is never counted twice. An internal fleet adds its costs.
  */
 export function CompanyLinesList({
   overview,
@@ -182,10 +228,10 @@ export function CompanyLinesList({
   const { t } = useTranslation();
   const lines = companyLines(overview, rows);
   if (lines === undefined) return null;
-  const currency = overview.currency;
-  const money = (minor: number) => formatMoney(minor, { currency });
-  const pl = (minor: number) => profitOrLoss(minor, { currency }).text;
-  const minus = (minor: number) => formatMoney(-minor, { currency, sign: { context: "net" } });
+  const { money, signed, result } = useAmounts(overview);
+  const ofShown = (value: string) => (rows.some((row) => row.hasEntries) ? value : t("finance.overview.change.nothingPosted"));
+  const partsFromStore = (minor: number) =>
+    minor === 0 ? [] : [{ key: "partsFromStore", label: t("dashboard.vehicles.lines.partsFromStore"), value: signed(minor) }];
 
   const items: { key: string; label: string; value: string; total?: boolean }[] =
     mode === "profit"
@@ -195,25 +241,26 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicles" : "dashboard.vehicles.lines.allVehicles", {
               count: lines.shownVehicleCount,
             }),
-            value: pl(lines.shownVehicleProfitMinor),
+            value: ofShown(result(lines.shownVehicleProfitMinor)),
           },
           ...(lines.otherVehicleProfitMinor !== 0
-            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: pl(lines.otherVehicleProfitMinor) }]
+            ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicles"), value: result(lines.otherVehicleProfitMinor) }]
             : []),
           ...(lines.revenueWithoutVehicleMinor !== 0
             ? [
                 {
                   key: "revenueWithoutVehicle",
                   label: t("dashboard.vehicles.lines.revenueWithoutVehicle"),
-                  value: formatMoney(lines.revenueWithoutVehicleMinor, { currency, sign: { context: "net" } }),
+                  value: signed(lines.revenueWithoutVehicleMinor),
                 },
               ]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: minus(lines.companyCostsMinor) },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCosts"), value: signed(-lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(lines.partsFromStoreMinor),
           {
             key: "companyProfit",
             label: t(lines.companyProfitMinor < 0 ? "dashboard.vehicles.lines.companyLoss" : "dashboard.vehicles.lines.companyProfit"),
-            value: profitOrLoss(lines.companyProfitMinor, { currency }).amount,
+            value: money(Math.abs(lines.companyProfitMinor)),
             total: true,
           },
         ]
@@ -223,13 +270,19 @@ export function CompanyLinesList({
             label: t(branchChosen ? "dashboard.vehicles.lines.branchVehicleCosts" : "dashboard.vehicles.lines.allVehicleCosts", {
               count: lines.shownVehicleCount,
             }),
-            value: money(lines.shownVehicleExpenseMinor),
+            value: ofShown(money(lines.shownVehicleExpenseMinor)),
           },
           ...(lines.otherVehicleExpenseMinor !== 0
             ? [{ key: "other", label: t("dashboard.vehicles.lines.otherVehicleCosts"), value: money(lines.otherVehicleExpenseMinor) }]
             : []),
-          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.companyCostsMinor) },
-          { key: "expenses", label: t("dashboard.vehicles.lines.allExpenses"), value: money(lines.expenseMinor), total: true },
+          { key: "companyCosts", label: t("dashboard.vehicles.lines.companyCostsPlus"), value: money(lines.ordinaryCompanyCostsMinor) },
+          ...partsFromStore(-lines.partsFromStoreMinor),
+          {
+            key: "expenses",
+            label: t("dashboard.vehicles.lines.allExpenses"),
+            value: money(lines.expenseMinor),
+            total: true,
+          },
         ];
 
   return (
@@ -251,47 +304,3 @@ export function CompanyLinesList({
     </dl>
   );
 }
-
-/** The phone's "Vehicles at a loss": the worst three, with what they did. */
-export function VehiclesAtALoss({
-  rows,
-  currency,
-}: {
-  rows: readonly OverviewVehicleRow[];
-  currency: string;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  if (rows.length === 0) {
-    return <p className="py-2 text-sm text-muted-foreground">{t("dashboard.vehicles.noneAtALoss")}</p>;
-  }
-  return (
-    <ul data-slot="vehicles-at-a-loss" className="flex flex-col">
-      {rows.map((row) => (
-        <li key={row.assetId} className="border-b last:border-b-0">
-          <button
-            type="button"
-            onClick={() => void navigate({ to: `/assets/${row.assetId}/money` })}
-            className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="font-semibold tabular-nums">{row.assetCode}</span>
-              <span className="text-xs text-muted-foreground">
-                {row.tripsClosed === null
-                  ? t("dashboard.vehicles.expensesOnly", { amount: formatMoney(row.expenseMinor, { currency }) })
-                  : t("dashboard.vehicles.lossDetail", {
-                      count: row.tripsClosed,
-                      amount: formatMoney(row.expenseMinor, { currency }),
-                    })}
-              </span>
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">
-              {profitOrLoss(row.profitMinor, { currency }).text}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-

@@ -226,7 +226,8 @@ describe("list overview summaries", () => {
       const summary = await workshopSummary(admin.token);
       expect(summary).toMatchObject({
         openIssues: 2,
-        openSafetyCritical: 1,
+        unplannedIssues: 1,
+        unplannedSafetyCritical: 0,
         approvedWorkOrders: 1,
         repairsCounted: 1,
         repairWindowDays: 90,
@@ -241,6 +242,8 @@ describe("list overview summaries", () => {
       const issues = await api.get(admin.token, "/v1/issues?status=OPEN");
       const orders = await api.get(admin.token, "/v1/work-orders?status=APPROVED");
       expect(issueListResponse.parse(issues.body).items).toHaveLength(summary.openIssues);
+      const unplanned = await api.get(admin.token, "/v1/issues?unplanned=true");
+      expect(issueListResponse.parse(unplanned.body).items).toHaveLength(summary.unplannedIssues);
       expect(workOrderListResponse.parse(orders.body).items).toHaveLength(
         summary.approvedWorkOrders,
       );

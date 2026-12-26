@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
  */
 export function changesBehaviour(files: readonly string[]): boolean {
   return files.some((path) => {
-    if (!/^apps\/(web|api)\/src\//.test(path)) return false;
+    if (!/^apps\/(web|console|api)\/src\//.test(path)) return false;
     if (/\.(json|md|snap)$/.test(path)) return false;
     if (/snapshots?(__)?\//.test(path) || /(^|\/)fixtures\//.test(path)) return false;
     if (/\.test\.tsx?$/.test(path) || /(^|\/)test-setup\.ts$/.test(path)) return false;

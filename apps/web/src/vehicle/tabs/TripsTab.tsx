@@ -4,14 +4,14 @@ import { Route } from "lucide-react";
 import type { ActivityListItem } from "@routiq/contracts";
 import { TripStatusBadge, tripIconTone } from "@/activities/TripStatusBadge.js";
 import { useActivities } from "@/activities/useActivities.js";
-import { EmptyState, ErrorState, LoadingState } from "@/components/page";
+import { ErrorState, LoadingState } from "@/components/page";
 import { deniedCode, PermissionDenied } from "@/components/permission-denied.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDateTime, localizedLabel, notRecorded } from "@/lib/format.js";
 import { ALL_BRANCHES } from "@/shell/branch-context.js";
 import { useVehicle } from "../context.js";
-import { RecordRow, RowIcon, RowMenu, Sep, TabAction, TabHeader } from "../parts.js";
+import { RecordRow, RowIcon, RowMenu, Sep, TabAction, TabEmpty, TabHeader } from "../parts.js";
 
 type TripFacts = Pick<ActivityListItem, "originName" | "destinationName">;
 
@@ -44,18 +44,12 @@ function TripsSection() {
   const locale = i18n.language;
 
   const trips = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const totalKm = trips.reduce((sum, trip) => sum + (trip.distanceKm ?? 0), 0);
 
   return (
     <section>
       <TabHeader
         title={t("vehicle.trips.title")}
-        description={
-          trips.length > 0
-            ? t("vehicle.trips.descriptionWithKm", { km: totalKm })
-            : t("vehicle.trips.description")
-        }
-        action={<TabAction actionKey="start-trip" />}
+        action={trips.length > 0 ? <TabAction actionKey="start-trip" /> : undefined}
       />
       {query.isPending ? (
         <LoadingState label={t("vehicle.trips.loading")} />
@@ -66,7 +60,11 @@ function TripsSection() {
           onRetry={() => void query.refetch()}
         />
       ) : trips.length === 0 ? (
-        <EmptyState icon={<Route className="size-6" aria-hidden />} message={t("vehicle.trips.empty")} />
+        <TabEmpty
+          icon={<Route className="size-6" aria-hidden />}
+          message={t("vehicle.trips.empty")}
+          actionKey="start-trip"
+        />
       ) : (
         <>
           <Card className="gap-0 py-0">
@@ -74,7 +72,7 @@ function TripsSection() {
               {trips.map((trip) => (
                 <RecordRow
                   key={trip.id}
-                  icon={<RowIcon icon={Route} tone={tripIconTone(trip.status)} />}
+                  icon={<RowIcon icon={Route} tone={tripIconTone(trip)} />}
                   title={tripRoute(trip, t) ?? localizedLabel(trip.activityType, locale)}
                   detail={
                     <span className="flex flex-wrap items-center gap-x-1.5">

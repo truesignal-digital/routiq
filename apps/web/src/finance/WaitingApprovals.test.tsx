@@ -8,6 +8,7 @@ import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { canApproveEntries } from "../finance/permissions.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
 import { WaitingApprovals } from "./WaitingApprovals.js";
 
 const mocks = vi.hoisted(() => ({
@@ -63,6 +64,7 @@ const approvalEntries = [
     postingPeriodCode: null,
     isLatePosting: false,
     branchId: "00000000-0000-4000-8000-000000000020",
+    assetCodes: [],
     counterpartyName: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -84,6 +86,7 @@ const approvalEntries = [
     postingPeriodCode: null,
     isLatePosting: false,
     branchId: "00000000-0000-4000-8000-000000000020",
+    assetCodes: [],
     counterpartyName: null,
     paymentMethod: "CASH",
     estimateStatus: "ACTUAL",
@@ -205,7 +208,7 @@ describe("finance approval command routing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Entry approved",
+      title: "Entry approved. It is now counted.",
     });
 
     // Both rows are still in the queue: ADR-0001 leaves removal to the server's
@@ -238,9 +241,9 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(screen.queryByText("FIN-001")).toBeNull();
-    expect(screen.getByText("FIN-002")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Approve entry FIN-002",
+    ]);
     expect(screen.getAllByRole("button", { name: /^Reject entry FIN-/ })).toHaveLength(1);
   });
 
@@ -262,8 +265,9 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(screen.queryByText("FIN-001")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Approve entry FIN-/ }).map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Approve entry FIN-002",
+    ]);
   });
 
   it("says on the row what is missing, so the approver need not open it", () => {
@@ -283,8 +287,39 @@ describe("finance approval command routing", () => {
 
     renderScreen(createElement(WaitingApprovals));
 
-    expect(within(screen.getByRole("row", { name: /FIN-001/ })).getByText(/no receipt/)).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /FIN-002/ })).queryByText(/no receipt/)).toBeNull();
+    const row = (number: string) =>
+      within(screen.getByRole("button", { name: `Approve entry ${number}` }).closest("tr")!);
+    expect(row("FIN-001").getByText("No receipt").closest("[data-slot='missing-receipt']")).toBeTruthy();
+    expect(row("FIN-001").getByText("Recorded by Sali")).toBeTruthy();
+    expect(row("FIN-002").queryByText("No receipt")).toBeNull();
+    expect(row("FIN-002").getByText("Receipt attached")).toBeTruthy();
+  });
+
+  it("asks before approving money without a receipt, and names the entry in the question", async () => {
+    const row = { ...approvalEntries[0]!, evidence: { state: "NOT_SUPPLIED", artifactCount: 0 }, reversesEntryId: null };
+    mocks.useApprovals.mockReturnValue({
+      data: { pages: [{ entries: [row], nextCursor: null, total: 1 }] },
+      isPending: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    });
+    const submissionOrder: string[] = [];
+    successfulIntentRecorder(submissionOrder);
+    const user = userEvent.setup();
+    renderScreen(createElement(WaitingApprovals));
+
+    await chooseRowAction(user, 0, "Approve entry");
+    const question = screen.getByRole("dialog", { name: /^Approve 1.000.FCFA without a receipt\?$/ });
+    expect(question.textContent).toContain("Recorded by Sali");
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(submissionOrder).toEqual([]);
+
+    await chooseRowAction(user, 0, "Approve entry");
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve entry" }));
+    await waitFor(() => expect(submissionOrder).toEqual(["approve-entry"]));
   });
 
   it("sends the chosen order to the queue read", async () => {
@@ -334,16 +369,38 @@ describe("finance approval command routing", () => {
     const dialog = screen.getByRole("dialog", { name: "Reject entry" });
     const submit = within(dialog).getByRole("button", { name: "Reject entry" });
     expect(within(submit.parentElement!).getAllByRole("button").map((button) => button.textContent))
-      .toEqual(["Keep entry", "Reject entry"]);
+      .toEqual(["Cancel", "Reject entry"]);
     // The queue row has no description: its category names the entry (#515).
     const described = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
-    expect(described?.textContent).toMatch(/^FIN-001 · Fuel · .*Your reason is shown to Sali\./);
+    expect(described?.textContent).toMatch(/^FIN-001 · Fuel · .*Your reason is shown to Sali, who can record it again\./);
 
-    await user.click(screen.getByRole("button", { name: "Keep entry" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).toBeNull(),
     );
     expect(mocks.createCommandIntent).not.toHaveBeenCalled();
+  });
+
+  it("exports only what the viewer may decide, from every page, with words for ids", async () => {
+    const [fuel, tolls] = approvalEntries;
+    const own = { ...tolls, id: "00000000-0000-4000-8000-000000000012", submittedByPrincipalId: approver.principalId, amountMinor: 777 };
+    const aboveBand = { ...tolls, id: "00000000-0000-4000-8000-000000000013", directionDecides: true, amountMinor: 9_000_000 };
+    const first = { entries: [fuel, own], nextCursor: "next", total: 4 };
+    const second = { entries: [aboveBand, tolls], nextCursor: null, total: 4 };
+    mocks.useApprovals.mockReturnValue({
+      data: { pages: [first] },
+      isPending: false,
+      isError: false,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: () => Promise.resolve({ data: { pages: [first, second] }, hasNextPage: false, isError: false }),
+      refetch: vi.fn(),
+    });
+    renderScreen(createElement(WaitingApprovals));
+    const { headings, rows } = await exportedFile(userEvent.setup());
+    expect(rows.map((row) => row[headings.indexOf("Amount")])).toEqual([1000, 500]);
+    expect(rows[0]).toContain("Fuel");
+    expect(rows.flat().filter((cell) => /^[0-9a-f]{8}-/.test(String(cell)))).toEqual([]);
   });
 });

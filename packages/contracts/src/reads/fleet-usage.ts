@@ -20,7 +20,7 @@ import { OVERVIEW_RANGES } from "./finance-overview.js";
  * before its start (or the first one inside it when there is none before).
  * Superseded readings never count. A reading lower than the one before it
  * makes the period's km not known. With fewer than two readings, the km of
- * the trips closed in the period that it carried, by TRIP_KM_RULE; a trip
+ * the closed trips that ended in the period and that it carried, by TRIP_KM_RULE; a trip
  * without km then makes them not known. The two are never added. A vehicle
  * with neither drove 0 known km.
  */
@@ -32,25 +32,31 @@ export const VEHICLE_KM_SOURCES = ["READINGS", "TRIPS"] as const;
 export const TRIP_KM_RULE = "LEGS_THEN_ODOMETER" as const;
 
 /**
- * A vehicle's day, judged in the workspace's time zone, the most serious fact
- * first:
+ * A vehicle's day, judged in the workspace's time zone, the first fact that
+ * holds:
  * - GROUNDED: under an availability interval (a safety problem grounded it).
- * - WORKSHOP: under a work order that was approved (APPROVED,
- *   COMPLETION_SUBMITTED or COMPLETED), from its creation until its
- *   completion was recorded. Orders still waiting approval, rejected or
- *   cancelled hold no day.
  * - ON_TRIP: it carried a started trip (PRIMARY or SUBSTITUTE segment).
+ * - WORKSHOP: a repair in progress: under a work order that was approved
+ *   (APPROVED, COMPLETION_SUBMITTED or COMPLETED), from its creation until its
+ *   completion was recorded. Orders still waiting approval, rejected or
+ *   cancelled hold no day. It never says where the vehicle was, so a trip on
+ *   the same day wins.
  * - AVAILABLE: none of these, on a day ROUTIQ could have recorded a trip.
  * - NOT_RECORDED: nothing can tell. Before the vehicle was commissioned (or,
  *   with no commissioning date on file, added), every day of one never
  *   commissioned, and every day without a fact while Trips is off.
- * The Maintenance facts count only while Maintenance is on.
+ * The Maintenance facts count only while Maintenance is on. The last board day
+ * is today and says what is true now: an interval or a work order already
+ * ended today no longer counts in it.
  */
-export const DAILY_STATUSES = ["GROUNDED", "WORKSHOP", "ON_TRIP", "AVAILABLE", "NOT_RECORDED"] as const;
+export const DAILY_STATUSES = ["GROUNDED", "ON_TRIP", "WORKSHOP", "AVAILABLE", "NOT_RECORDED"] as const;
 export type DailyStatus = (typeof DAILY_STATUSES)[number];
 
 /** Days the fleet board draws, today last; "on the road %" compares them with the same number before. */
 export const FLEET_BOARD_DAYS = 30;
+
+/** A trip still open after this many days with no arrival is one nobody ended, not a truck on the road. */
+export const FORGOTTEN_TRIP_DAYS = 30;
 
 /** Months of days off the road, the current (partial) month last. */
 export const OFF_ROAD_MONTHS = 12;
@@ -112,6 +118,13 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
     fuelPerKmMinor: moneyMinor.nullable(),
     /** Whole percent above the fleet median fuel per km; null when not above it or not known. */
     fuelAboveMedianPercent: z.number().int().positive().nullable(),
+    /**
+     * Litres per 100 km in the period, to one decimal (#766). Null, "Not
+     * known", unless the vehicle's km are known, every fuel expense counted in
+     * `fuelExpenseMinor` says its litres and names this vehicle alone, and no
+     * other fuel expense of the period waits for approval.
+     */
+    litresPer100Km: z.number().nonnegative().nullable(),
   });
 
   const onTheRoad = z.object({
@@ -119,7 +132,7 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
     tripDays: count,
     /** Vehicle-days with a status other than NOT_RECORDED: the share's base. */
     recordedDays: count,
-    /** Vehicle-days NOT_RECORDED, left out of the share. */
+    /** Vehicle-days NOT_RECORDED or on a forgotten trip (FORGOTTEN_TRIP_DAYS), left out of the share. */
     notRecordedDays: count,
   });
 
@@ -176,15 +189,29 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
       km: z.object({ period: fleetKm, comparison: fleetKm }).nullable(),
       /** The board's days and the same number of days before them. */
       onTheRoad: z.object({ last: onTheRoad, previous: onTheRoad }),
+      /** Open trips past FORGOTTEN_TRIP_DAYS that a listed vehicle carries; `first` is the oldest. */
+      forgottenTrips: z.object({
+        count,
+        first: z
+          .object({
+            /** Null when the caller may not read this trip. */
+            activityId: z.uuid().nullable(),
+            assetCode: z.string(),
+            since: z.iso.date(),
+          })
+          .nullable(),
+      }),
       /**
-       * Vehicle-days GROUNDED or WORKSHOP per month, oldest first, the current
-       * month (partial) last. Null when Maintenance is off.
+       * Vehicle-days GROUNDED per month, oldest first, the current month
+       * (partial) last. Null when Maintenance is off.
        */
       offRoadByMonth: z
         .array(
           z.object({
             periodCode: monthCode,
             days: count,
+            /** Whose days they are, most days first; each is one of `vehicles`. */
+            vehicles: z.array(z.object({ assetId: z.uuid(), days: count })),
             /** The current month, counted to today. */
             partial: z.boolean(),
           }),
@@ -220,7 +247,8 @@ export const fleetUsageResponse = /* @__PURE__ */ (() => {
         })
         .nullable(),
       /**
-       * Trips closed in the period that the caller may read. Null when Trips
+       * Closed trips that ended in the period (the arrival recorded, else the
+       * day they were closed) that the caller may read. Null when Trips
        * is off.
        */
       trips: z

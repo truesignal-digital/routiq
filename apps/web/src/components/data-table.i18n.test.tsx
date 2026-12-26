@@ -38,21 +38,13 @@ describe("DataTable localization", () => {
   it("pluralizes the footer counts in fr-CM", () => {
     renderTable(data);
 
-    expect(screen.getByText("2 lignes chargées")).toBeTruthy();
     expect(screen.getByText("0 ligne sélectionnée")).toBeTruthy();
-  });
-
-  it("uses the singular form for a single row", () => {
-    renderTable([data[0]!]);
-
-    expect(screen.getByText("1 ligne chargée")).toBeTruthy();
   });
 
   it("switches to en", async () => {
     await i18n.changeLanguage("en");
     renderTable(data);
 
-    expect(screen.getByText("2 rows loaded")).toBeTruthy();
     expect(screen.getByText("0 rows selected")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Select all" })).toBeTruthy();
   });
@@ -78,8 +70,8 @@ describe("DataTable localization", () => {
     const original = window.matchMedia;
     window.matchMedia = (query: string) => ({ ...original(query), matches: false });
     const filters = [
-      { columnId: "q", type: "search" as const, placeholder: "Rechercher" },
-      { columnId: "s", type: "search" as const, placeholder: "Statut" },
+      { columnId: "q", type: "select" as const, placeholder: "Équipe", options: [] },
+      { columnId: "s", type: "select" as const, placeholder: "Statut", options: [{ value: "b", label: "Actif" }] },
     ];
     const renderFiltered = (values: Record<string, string>) =>
       render(
@@ -94,6 +86,7 @@ describe("DataTable localization", () => {
       cleanup();
       renderFiltered({ q: "a", s: "b" });
       expect(screen.getByRole("button", { name: "Filtres (2)" })).toBeTruthy();
+      expect(screen.getByText(/^Statut\s: Actif$/)).toBeTruthy();
 
       cleanup();
       await i18n.changeLanguage("en");

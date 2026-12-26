@@ -2,12 +2,27 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { useTranslation } from "react-i18next"
 
+import { useBackButton } from "@/lib/back-button"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({
+  open,
+  onOpenChange,
+  ...props
+}: Omit<DialogPrimitive.Root.Props, "onOpenChange"> & {
+  onOpenChange?: ((open: boolean) => void) | undefined
+}) {
+  useBackButton(open === true, () => onOpenChange?.(false))
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      open={open}
+      onOpenChange={(next) => onOpenChange?.(next)}
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

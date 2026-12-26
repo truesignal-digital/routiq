@@ -30,12 +30,12 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Entry approved",
+      title: "Entry approved. It is now counted.",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "error",
       priority: "high",
-      title: "This month is locked. It must first be reopened in Accounting months (Director).",
+      title: "This month is closed. The Director must first open it again in Accounting months.",
     });
   });
 
@@ -45,7 +45,7 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Asset commissioned",
+      title: "Asset put into service",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "success",
@@ -58,14 +58,14 @@ describe("command notifications", () => {
       "LATE_POSTING",
       "LATE_POSTING",
       "EVIDENCE_MISSING",
-    ]);
+    ], { values: { direction: "EXPENSE" } });
 
     expect(mocks.add).toHaveBeenCalledOnce();
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Entry recorded and posted",
+      title: "Expense recorded and counted",
       description:
-        "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.\n" +
+        "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Attach the receipt when you have it.",
     });
   });
@@ -88,8 +88,8 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Asset returned to service",
-      description: "Vehicle released, but the problem that grounded it is still open.",
+      title: "Asset back on the road",
+      description: "The vehicle is back on the road, but the problem that stopped it is still open.",
     });
   });
 
@@ -104,12 +104,12 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenNthCalledWith(1, {
       type: "success",
-      title: "Sheet recorded",
+      title: "Activity recorded",
       description: "This vehicle is already booked on another activity at the same time.",
     });
     expect(mocks.add).toHaveBeenNthCalledWith(2, {
       type: "success",
-      title: "Sheet recorded",
+      title: "Trip recorded",
       description: "This truck is already booked on another trip at the same time.",
     });
   });
@@ -119,13 +119,14 @@ describe("command notifications", () => {
 
     expect(mocks.add).toHaveBeenCalledWith({
       type: "success",
-      title: "Period locked",
+      title: "Month closed",
     });
   });
 
   it("lets a caller add a line of its own and offer one follow-up", () => {
     const onClick = vi.fn();
     notifyCommandSuccess("finance", "posted", ["LATE_POSTING"], {
+      values: { direction: "EXPENSE" },
       extraLines: ["Saved in Yaoundé"],
       action: { label: "View", onClick },
     });
@@ -134,9 +135,9 @@ describe("command notifications", () => {
       type: "success",
       // The domain still names the outcome: where a record landed does not
       // cancel what happened to it, so the caller's line joins the warnings.
-      title: "Entry recorded and posted",
+      title: "Expense recorded and counted",
       description:
-        "The month of this date is locked, so the entry was posted in the current month. It keeps its own date.\n" +
+        "The month of this date is closed, so the entry counts in the current month. It keeps its own date.\n" +
         "Saved in Yaoundé",
       actionProps: { children: "View", onClick },
     });

@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { PoweredByRoutiq, useCompanyLogo } from "@/components/brand/routiq-logo";
 import {
   Sidebar,
   SidebarContent,
@@ -28,7 +27,6 @@ export function AppSidebar() {
   const { t } = useTranslation();
   const me = useMeContext();
   const { isMobile, setOpenMobile } = useSidebar();
-  const companyLogo = useCompanyLogo();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const groups = visibleSectionGroups(me?.role, me?.enabledModules);
   const counts = useNavCounts();
@@ -97,9 +95,6 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem className="px-2 group-data-[collapsible=icon]:hidden">
-            <PoweredByRoutiq companyLogo={companyLogo} />
-          </SidebarMenuItem>
           <NameMenu />
         </SidebarMenu>
       </SidebarFooter>

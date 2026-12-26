@@ -6,6 +6,7 @@ import { createElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
+import { makeSettlement } from "../test/settlements.js";
 import { filledButtons, recordHeader } from "../test/record.js";
 import { FinanceEntryDetailScreen } from "./FinanceEntryDetailScreen.js";
 
@@ -80,12 +81,15 @@ function entry(overrides: Partial<FinancialEntryDetail> = {}): FinancialEntryDet
     reversesEntryId: null,
     recordedBy: { principalId: AUTHOR_ID, displayName: "Amina", scope: "WORKSPACE" },
     evidence: { state: "NOT_SUPPLIED", artifactCount: 0 },
+    litres: null,
+    litresAboveTank: null,
     assetShareMinor: null,
     assetLinks: null,
     description: null,
     paymentReference: null,
     sourceReference: null,
     rejectedReason: null,
+    rejection: null,
     reversedByEntryId: null,
     postings: [
       {
@@ -145,29 +149,54 @@ describe("an entry above the viewer's approval band", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ amountMinor: 1_450_000, directionDecides: true, approver: "DIRECTION_APPROVES" }));
     expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull();
-    expect(screen.getByText("Above your approval band: the Director decides.")).toBeTruthy();
+    expect(screen.getByText("This is above the amount you can approve: the Director decides.")).toBeTruthy();
   });
 
   it("says nothing of the kind inside the band", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ directionDecides: false, approver: "FINANCE_APPROVES" }));
     expect(screen.getByRole("button", { name: /^Approve/ })).toBeTruthy();
-    expect(screen.queryByText("Above your approval band: the Director decides.")).toBeNull();
+    expect(screen.queryByText("This is above the amount you can approve: the Director decides.")).toBeNull();
+  });
+});
+
+describe("the litres of a fuel expense (#766)", () => {
+  const fuel = { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", layer: "DIRECT" as const };
+  const facts = () => document.body.textContent;
+
+  it("shows the litres recorded", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, litres: 350 }));
+    expect(facts()).toMatch(/Litres\s*350\sL/);
+  });
+
+  it("says an old fuel entry has none recorded, and never mentions litres on another cost", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, status: "POSTED" }));
+    expect(facts()).toContain("LitresNot recorded");
+    cleanup();
+    showing(entry({ category: { ...fuel, code: "REPAIRS", labelFr: "Réparations", labelEn: "Repairs" } }));
+    expect(facts()).not.toMatch(/Litres/i);
+  });
+
+  it("tells whoever decides that the litres are more than the tank holds", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ category: fuel, litres: 450, litresAboveTank: 400, approver: "FINANCE_APPROVES" }));
+    expect(statusBlock()!.textContent).toMatch(/450\sL is more than the tank holds \(400\sL\)\./);
   });
 });
 
 describe("Edit on the finance entry detail", () => {
-  it("is offered to the author while the entry waits, and opens the pre-filled form on the side panel", async () => {
+  it("is offered to the author while the entry waits, and opens the pre-filled form in a dialog", async () => {
     signedIn(AUTHOR_ID);
     showing(entry());
 
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00012" });
-    // Editing a fact opens the panel, never a centred dialog: the form is
-    // taller than a laptop window (#470).
-    expect(dialog.dataset.slot).toBe("sheet-content");
-    expect((dialog.querySelector("input[name='amountInput']") as HTMLInputElement).value).toMatch(
+    // A form opens in a dialog; the side panel is for reading (ADR-0018).
+    expect(dialog.dataset.side).toBe("center");
+    expect((within(dialog).getByLabelText("Amount") as HTMLInputElement).value).toMatch(
       /^145\s?000$/,
     );
   });
@@ -252,16 +281,73 @@ function statusBlock(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-slot="status-block"]');
 }
 
+describe("a refused entry", () => {
+  const refused = (overrides: Partial<FinancialEntryDetail> = {}) =>
+    entry({
+      status: "REJECTED",
+      rejectedReason: "No truck on the receipt",
+      rejection: {
+        by: { principalId: OTHER_ID, displayName: "Nadège", scope: "WORKSPACE" },
+        at: "2026-09-13T09:00:00.000Z",
+        recordedAgain: null,
+      },
+      ...overrides,
+    });
+
+  it("tells its author who refused it and why, and opens the same expense filled in", async () => {
+    signedIn(AUTHOR_ID);
+    showing(refused());
+
+    const block = statusBlock() as HTMLElement;
+    expect(block.textContent).toContain("Rejected by Nadège");
+    expect(block.textContent).toContain("Reason: “No truck on the receipt”. It is not counted.");
+    expect(block.textContent).toContain("If the money was really spent, record it again with what was missing.");
+
+    await userEvent.click(within(block).getByRole("button", { name: "Record again" }));
+    const form = await screen.findByRole("dialog");
+    expect((within(form).getByLabelText("Amount") as HTMLInputElement).value).toMatch(/^145\s?000$/);
+  });
+
+  it.each(["FINANCE", "ADMIN"] as const)("leaves recording it again to its author (%s)", (role) => {
+    signedIn(OTHER_ID, role);
+    showing(refused());
+    expect(statusBlock()?.textContent).toContain("Rejected by Nadège");
+    expect(statusBlock()?.textContent).not.toContain("record it again");
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+
+  it("points to the new entry once it was recorded again, and asks for nothing more", () => {
+    signedIn(AUTHOR_ID);
+    const base = refused().rejection!;
+    showing(
+      refused({
+        rejection: {
+          ...base,
+          recordedAgain: { entryId: "00000000-0000-4000-8000-000000000061", entryNumber: "DLA-2026-00013" },
+        },
+      }),
+    );
+    expect(statusBlock()?.textContent).toContain("The same amount was recorded again: DLA-2026-00013");
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+
+  it("offers a driver no revenue entry to record again", () => {
+    signedIn(AUTHOR_ID);
+    showing(refused({ direction: "REVENUE" }));
+    expect(screen.queryByRole("button", { name: "Record again" })).toBeNull();
+  });
+});
+
 describe("the money entry as a record page (#662)", () => {
-  it("titles the page with the entry number, its status beside it, and one facts line", () => {
+  it("titles the page with what the money was for, its status beside it, and one facts line with the number", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ postings: [{ ...entry().postings[0]!, assetId: "00000000-0000-4000-8000-0000000000a1", assetCode: "VH003" }] }));
 
     const header = recordHeader();
-    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("DLA-2026-00012");
-    expect(within(header).getByText("Awaiting review")).toBeTruthy();
+    expect(within(header).getByRole("heading", { level: 1 }).textContent).toBe("Fuel");
+    expect(within(header).getByText("To approve")).toBeTruthy();
     const facts = header.querySelector('[data-slot="record-facts"]')?.textContent ?? "";
-    expect(facts).toBe("Expense·Fuel·VH003·Recorded by Amina");
+    expect(facts).toBe("DLA-2026-00012·Expense·VH003·Recorded by Amina");
   });
 
   it("moves Approve and Reject into the status block, which says who decides", () => {
@@ -269,7 +355,7 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry({ approver: "FINANCE_APPROVES" }));
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Waiting for your approval");
+    expect(block.textContent).toContain("For you to approve");
     expect(block.textContent).toContain("Finance decides.");
     expect(within(block).getByRole("button", { name: "Approve entry" })).toBeTruthy();
     expect(within(block).getByRole("button", { name: "Reject entry" })).toBeTruthy();
@@ -283,7 +369,7 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry({ approver: "DIRECTION_APPROVES" }));
 
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("Waiting for approval");
+    expect(block.textContent).toContain("To approve");
     expect(block.textContent).toContain("The Director decides.");
     expect(within(block).queryByRole("button")).toBeNull();
   });
@@ -291,15 +377,16 @@ describe("the money entry as a record page (#662)", () => {
   it("says why a rejected entry was rejected", () => {
     signedIn(AUTHOR_ID);
     showing(entry({ status: "REJECTED", rejectedReason: "doublon" }));
-    expect(statusBlock()?.textContent).toContain("Rejected Reason: “doublon”.");
+    expect(statusBlock()?.textContent).toContain("Rejected. Reason: “doublon”.");
   });
 
   it("asks for the missing receipt on a posted entry, with Attach receipt in the block", async () => {
     signedIn(AUTHOR_ID);
     showing(entry({ status: "POSTED", postingPeriodCode: "2026-09", postedAt: "2026-09-12T10:00:00.000Z" }));
 
+    expect(screen.getByText("September 2026")).toBeTruthy();
     const block = statusBlock() as HTMLElement;
-    expect(block.textContent).toContain("No receipt yet Waiting on Amina to attach the receipt.");
+    expect(block.textContent).toContain("No receipt yet. Waiting on Amina to attach the receipt.");
     await userEvent.click(within(block).getByRole("button", { name: "Attach receipt" }));
     expect(await screen.findByRole("dialog", { name: /Attach receipt/ })).toBeTruthy();
     expect(within(recordHeader()).queryByRole("button", { name: "Attach receipt" })).toBeNull();
@@ -309,6 +396,22 @@ describe("the money entry as a record page (#662)", () => {
     signedIn(OTHER_ID, "FINANCE");
     showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 } }));
     expect(statusBlock()).toBeNull();
+  });
+
+  it("takes a receipt found later on an entry that expects none, without asking for it", async () => {
+    signedIn(OTHER_ID, "FINANCE");
+    mocks.search.current = { tab: "receipt" };
+    showing(entry({ status: "POSTED", evidence: { state: "NOT_EXPECTED", artifactCount: 0 } }));
+
+    expect(statusBlock()).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Attach receipt" }));
+    expect(await screen.findByRole("dialog", { name: /Attach receipt/ })).toBeTruthy();
+    cleanup();
+
+    // A driver adds one to their own entries only.
+    signedIn(OTHER_ID);
+    showing(entry({ status: "POSTED", evidence: { state: "NOT_EXPECTED", artifactCount: 0 } }));
+    expect(screen.queryByRole("button", { name: "Attach receipt" })).toBeNull();
   });
 
   it("has the tabs Overview, Receipt and History, and keeps the open one in the address", async () => {
@@ -338,9 +441,9 @@ describe("the money entry as a record page (#662)", () => {
     showing(entry());
 
     const titles = [...document.querySelectorAll("[data-slot='card-title']")].map((node) => node.textContent);
-    expect(titles).toEqual(["What", "Who and how much", "Proof"]);
+    expect(titles).toEqual(["What", "Who and how much", "Receipt"]);
     expect(screen.getByText("Description").nextElementSibling?.textContent).toBe("Not recordedAdd");
-    expect(screen.getByText("Counterparty").nextElementSibling?.textContent).toBe("Not recordedAdd");
+    expect(screen.getByText("Paid to / from").nextElementSibling?.textContent).toBe("Not recordedAdd");
     await userEvent.click(within(screen.getByText("Description").nextElementSibling as HTMLElement).getByRole("button", { name: "Add" }));
     expect(await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00012" })).toBeTruthy();
   });
@@ -395,5 +498,22 @@ describe("an entry the viewer may not open", () => {
     failing("ENTRY_500");
     expect(screen.queryByText("This entry does not exist or is outside your branches.")).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("an expense that is still owed", () => {
+  it("makes the payment the one main action for whoever may pay it", async () => {
+    signedIn(OTHER_ID, "CASHIER");
+    showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 }, settlement: makeSettlement() }));
+    expect(filledButtons(document.body).map((button) => button.textContent)).toEqual([expect.stringMatching(/^Give 35\s000\sFCFA$/)]);
+    expect(screen.getAllByRole("button", { name: /^Give 35.000.FCFA$/ })).toHaveLength(1);
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Give 35.000.FCFA$/ }));
+    expect(await screen.findByRole("button", { name: "Cash given" })).toBeTruthy();
+  });
+
+  it("offers no payment to a reader who may not make it", () => {
+    signedIn(OTHER_ID, "FINANCE");
+    showing(entry({ status: "POSTED", evidence: { state: "SUPPLIED", artifactCount: 1 }, settlement: makeSettlement({ canPay: false }) }));
+    expect(screen.queryByRole("button", { name: /^Give/ })).toBeNull();
   });
 });

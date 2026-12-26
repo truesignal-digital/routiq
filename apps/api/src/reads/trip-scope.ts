@@ -1,5 +1,5 @@
 import { readsOwnTripsOnly } from "@routiq/contracts";
-import { and, eq, inArray, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { AuthContext } from "../auth/types.js";
 import { ownTripSql } from "../commands/own-records.js";
 import { activities } from "../db/schema.js";
@@ -21,6 +21,13 @@ export function readableTripSql(auth: AuthContext): SQL {
   if (readsOwnTripsOnly(auth.role)) conditions.push(ownTripSql(auth));
   return and(...conditions)!;
 }
+
+/**
+ * When a closed trip ended: the arrival recorded on it, else the moment it was
+ * closed. Every figure that counts a period's closed trips dates them by this,
+ * so a July trip closed in December stays July's.
+ */
+export const tripEndedAtSql: SQL = sql`coalesce(${activities.endedAt}, ${activities.closedAt})`;
 
 /** Whether the caller may read this one trip: `readableTripSql` for a single id. */
 export async function canReadTrip(tx: TenantTx, auth: AuthContext, tripId: string): Promise<boolean> {

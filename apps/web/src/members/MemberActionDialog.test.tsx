@@ -7,7 +7,6 @@ import type { CommandSubmission, MemberListItem } from "@routiq/contracts";
 import "../i18n/index.js";
 import { sessionStore } from "../auth/store.js";
 import type { CommandClient, SubmitResult } from "../commands/client.js";
-import { openSelect } from "../test-select.js";
 import type { MemberActor } from "./permissions.js";
 import {
   memberActions,
@@ -30,11 +29,6 @@ function expectOneSuccessToast(title: string, description?: string) {
 }
 
 const sessionIdentity = { username: "amina", workspaceSlug: "sotrafret" };
-
-const branches = [
-  { id: "branch-dla", name: "Douala" },
-  { id: "branch-yde", name: "Yaoundé" },
-];
 
 const director: MemberActor = {
   principalId: "99999999-9999-4999-8999-999999999999",
@@ -83,10 +77,9 @@ function fakeClient(
 }
 
 function renderDialog(
-  action: MemberActionKey,
+  action: Exclude<MemberActionKey, "edit">,
   client: CommandClient,
   target: MemberListItem = member,
-  actor: MemberActor = director,
 ) {
   const onDismiss = vi.fn();
   render(
@@ -94,8 +87,6 @@ function renderDialog(
       <MemberActionDialog
         member={target}
         action={action}
-        branches={branches}
-        actor={actor}
         client={client}
         onDismiss={onDismiss}
       />
@@ -133,7 +124,7 @@ describe("memberActions", () => {
 
   it("lets the Director act on every role but Direction", () => {
     for (const role of ["ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const) {
-      expect(memberActions({ ...member, role }, director)).toEqual(["role", "pin", "deactivate"]);
+      expect(memberActions({ ...member, role }, director)).toEqual(["edit", "pin", "deactivate"]);
     }
     // Direction is appointed by the vendor, never managed from Users (ADR-0009).
     expect(memberActions({ ...member, role: "DIRECTOR" }, director)).toEqual([]);
@@ -143,7 +134,7 @@ describe("memberActions", () => {
   it("lets an Administrateur act only on field roles in their own branches", () => {
     const inDouala = { ...member, branchScope: ["branch-dla"] };
     for (const role of ["DRIVER", "TECHNICIAN", "CASHIER"] as const) {
-      expect(memberActions({ ...inDouala, role }, doualaAdmin)).toEqual(["role", "pin", "deactivate"]);
+      expect(memberActions({ ...inDouala, role }, doualaAdmin)).toEqual(["edit", "pin", "deactivate"]);
     }
     for (const role of ["DIRECTOR", "ADMIN", "FINANCE"] as const) {
       expect(memberActions({ ...inDouala, role }, doualaAdmin)).toEqual([]);
@@ -168,89 +159,7 @@ describe("memberActions", () => {
   });
 });
 
-describe("the role picker, per actor", () => {
-  async function pickerOptions(actor: MemberActor, target: MemberListItem = member) {
-    renderDialog("role", fakeClient(committed), target, actor);
-    await openSelect(userEvent.setup(), screen.getByRole("combobox", { name: "Rôle" }));
-    return (await screen.findAllByRole("option")).map((option) => option.textContent);
-  }
-
-  it("shows the Director every role but Direction", async () => {
-    expect(await pickerOptions(director)).toEqual([
-      "Administrateur",
-      "Finance",
-      "Caissier / Caissière",
-      "Technicien",
-      "Chauffeur",
-    ]);
-  });
-
-  it("shows an Administrateur the three field roles", async () => {
-    expect(
-      await pickerOptions(doualaAdmin, { ...member, branchScope: ["branch-dla"] }),
-    ).toEqual(["Chauffeur", "Technicien", "Caissier / Caissière"]);
-  });
-
-  it("offers an Administrateur only their own branches, never all of them", () => {
-    renderDialog("role", fakeClient(committed), { ...member, branchScope: ["branch-dla"] }, doualaAdmin);
-    expect(screen.queryByRole("checkbox", { name: "Toutes les agences" })).toBeNull();
-    expect(screen.getByRole("checkbox", { name: "Douala" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox", { name: "Yaoundé" })).toBeNull();
-  });
-});
-
 describe("MemberActionDialog", () => {
-  it("names both things the role dialog changes: the role and the branches", async () => {
-    renderDialog("role", fakeClient(committed), { ...member, branchScope: ["branch-dla"] });
-
-    expect(await screen.findByRole("dialog", { name: "Modifier le rôle et les agences" })).toBeTruthy();
-  });
-
-  it("unticking the only branch never widens to every branch (#722)", async () => {
-    const client = fakeClient(committed);
-    renderDialog("role", client, { ...member, branchScope: ["branch-dla"] });
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("checkbox", { name: "Douala" }));
-
-    expect(screen.getByRole("checkbox", { name: "Toutes les agences" }).getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByRole("checkbox", { name: "Douala" }).getAttribute("aria-checked")).toBe("false");
-    expect(await screen.findByText("Choisissez au moins une agence.")).toBeTruthy();
-    const save = screen.getByRole("button", { name: "Enregistrer le rôle" });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
-
-    await user.click(screen.getByRole("checkbox", { name: "Yaoundé" }));
-    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
-    await user.click(save);
-    await waitFor(() => expect(client.seen).toHaveLength(1));
-    expect(client.seen[0]!.payload).toEqual({
-      principalId: member.principalId,
-      branchScope: ["branch-yde"],
-    });
-  });
-
-  it("sends only what changed, at the version the row was rendered", async () => {
-    const client = fakeClient(committed);
-    const { onDismiss } = renderDialog("role", client);
-
-    const user = userEvent.setup();
-    await openSelect(user, screen.getByRole("combobox", { name: "Rôle" }));
-    await user.click(await screen.findByRole("option", { name: "Technicien" }));
-    await user.click(screen.getByRole("button", { name: "Enregistrer le rôle" }));
-
-    await waitFor(() => expect(client.seen).toHaveLength(1));
-    const submission = client.seen[0]!;
-    expect(submission.name).toBe("update-member-role");
-    expect(submission.version).toBe(2);
-    expect(submission.payload).toEqual({
-      principalId: member.principalId,
-      role: "TECHNICIAN",
-    });
-    expect(submission.envelope.expectedVersion).toBe(7);
-    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
-    expectOneSuccessToast("Rôle mis à jour : Estelle Ngo");
-  });
-
   it("names the person before revoking them, then commits on confirm", async () => {
     const client = fakeClient(committed);
     const { onDismiss } = renderDialog("deactivate", client);
@@ -291,7 +200,7 @@ describe("MemberActionDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Désactiver l'utilisateur" }));
 
     expect(
-      await screen.findByText("Votre espace doit garder au moins un membre actif de la Direction."),
+      await screen.findByText("Votre entreprise doit garder au moins un membre actif de la Direction."),
     ).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(toast.add).not.toHaveBeenCalled();
@@ -345,19 +254,6 @@ describe("MemberActionDialog", () => {
     expect(screen.getByText("Les deux codes ne correspondent pas.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Réinitialiser le code" }));
     expect(client.seen).toHaveLength(0);
-  });
-
-  it("sends the admin back to a reloaded list when the row moved underneath", async () => {
-    const client = fakeClient({ ok: false, code: "VERSION_CONFLICT" });
-    const { onDismiss } = renderDialog("role", client);
-
-    const user = userEvent.setup();
-    await openSelect(user, screen.getByRole("combobox", { name: "Rôle" }));
-    await user.click(await screen.findByRole("option", { name: "Technicien" }));
-    await user.click(screen.getByRole("button", { name: "Enregistrer le rôle" }));
-
-    await user.click(await screen.findByRole("button", { name: "Recharger" }));
-    await waitFor(() => expect(onDismiss).toHaveBeenCalled());
   });
 });
 

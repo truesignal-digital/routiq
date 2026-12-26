@@ -16,14 +16,15 @@ export async function fetchAssetDocuments(
   return (await response.json()) as AssetDocumentsReadResponse;
 }
 
-export function useAssetDocuments(assetId: string) {
+/** One vehicle's documents; without a vehicle there is nothing to ask yet. */
+export function useAssetDocuments(assetId: string | undefined) {
   const session = useActiveSession();
   return useQuery({
     queryKey: ["ws", session?.workspaceSlug, "asset", assetId, "documents"],
-    enabled: session !== undefined,
+    enabled: session !== undefined && assetId !== undefined,
     queryFn: ({ signal }) => {
       const token = sessionStore.getToken();
-      if (token === undefined) throw new Error("AUTH_REQUIRED");
+      if (token === undefined || assetId === undefined) throw new Error("AUTH_REQUIRED");
       return fetchAssetDocuments(assetId, token, signal);
     },
   });

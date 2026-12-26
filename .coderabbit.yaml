@@ -64,7 +64,7 @@ reviews:
         Reads: TanStack Query hooks in feature folders, structural guards (is* functions), no Zod parsing.
         Writes: commandClient + createCommandIntent, render server truth + pending state.
         i18n: fr-CM default, en switchable; no sentence concatenation; keys must match in fr.json and en.json.
-        Reference apps/web/AGENTS.md for paved paths: DataTable, date pickers, toast notifications, tabs.
+        Reference apps/web/CLAUDE.md for paved paths: DataTable, date pickers, toast notifications, tabs.
 
     - path: "tools/sentry-intake/**"
       instructions: |
@@ -84,8 +84,8 @@ knowledge_base:
   code_guidelines:
     enabled: true
     filePatterns:
-      - AGENTS.md
-      - apps/web/AGENTS.md
+      - CLAUDE.md
+      - apps/web/CLAUDE.md
       - ARCHITECTURE.md
       - CONTEXT.md
       - "docs/adr/**"

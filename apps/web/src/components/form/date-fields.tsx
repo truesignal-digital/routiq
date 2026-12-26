@@ -10,6 +10,8 @@ export interface DateFieldProps extends KitFieldProps {
   min?: string | undefined
   /** Latest value allowed, in the field's own format. */
   max?: string | undefined
+  /** False for a day still to come, where Today and Yesterday are no answer. */
+  quickDays?: boolean | undefined
 }
 
 const pad = (value: number) => String(value).padStart(2, "0")
@@ -58,7 +60,17 @@ function DayChips({
   )
 }
 
-function DateKitField({ kind, name, label, help, placeholder, disabled, min, max }: DateFieldProps & { kind: "date" | "datetime" }) {
+function DateKitField({
+  kind,
+  name,
+  label,
+  help,
+  placeholder,
+  disabled,
+  min,
+  max,
+  quickDays = true,
+}: DateFieldProps & { kind: "date" | "datetime" }) {
   const { field, frame, describedBy, error } = useKitField(name, help)
   const value = typeof field.value === "string" && field.value !== "" ? field.value : undefined
   const Picker = kind === "date" ? DatePicker : DateTimePicker
@@ -78,11 +90,13 @@ function DateKitField({ kind, name, label, help, placeholder, disabled, min, max
         {...(max === undefined ? {} : { max })}
         {...(describedBy === undefined ? {} : { "aria-describedby": describedBy })}
       />
-      <DayChips
-        value={value}
-        disabled={disabled}
-        onPick={(day) => field.onChange(kind === "date" ? day : `${day}T${value?.slice(11, 16) || nowTime()}`)}
-      />
+      {quickDays && (
+        <DayChips
+          value={value}
+          disabled={disabled}
+          onPick={(day) => field.onChange(kind === "date" ? day : `${day}T${value?.slice(11, 16) || nowTime()}`)}
+        />
+      )}
     </FieldFrame>
   )
 }

@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
+  // Every address is a page here; auth/after-sign-in.test.ts asks the real route tree.
+  useRouter: () => ({ getMatchedRoutes: () => ({ foundRoute: {}, matchedRoutes: [{ id: "/app" }] }) }),
   useSearch: () => mocks.search,
 }));
 
@@ -63,7 +65,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() =>
@@ -81,7 +83,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     const pin = screen.getByLabelText("PIN code");
     await user.type(pin, "1234");
@@ -89,7 +91,7 @@ describe("login form", () => {
 
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain(
-      "Incorrect workspace, username, or PIN.",
+      "Incorrect company code, username or PIN.",
     );
     expect((pin as HTMLInputElement).value).toBe("");
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -111,13 +113,13 @@ describe("login form", () => {
     client.setQueryData(["ws", "sotrafret", "me"], { role: "ADMIN" });
     renderLogin(client);
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() =>
-      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+      expect(mocks.navigate).toHaveBeenCalledWith({ href: "/" }),
     );
     expect(client.getQueryData(["ws", "sotrafret", "me"])).toBeUndefined();
     expect(mocks.login).toHaveBeenCalledWith({
@@ -151,7 +153,7 @@ describe("login form", () => {
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: landing }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ href: landing }));
     sessionStore.logout({ username, workspaceSlug: "sotrafret" });
   });
 
@@ -164,7 +166,7 @@ describe("login form", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "1234");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -187,6 +189,21 @@ describe("login form", () => {
     clearSessionEndedNotice();
   });
 
+  it("shows the PIN on request and hides it again", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const pin = screen.getByLabelText<HTMLInputElement>("PIN code");
+    await user.type(pin, "1234");
+    expect(pin.type).toBe("password");
+
+    await user.click(screen.getByRole("button", { name: "Show the PIN" }));
+    expect(pin.type).toBe("text");
+    expect(pin.value).toBe("1234");
+
+    await user.click(screen.getByRole("button", { name: "Hide the PIN" }));
+    expect(pin.type).toBe("password");
+  });
+
   it("shows no session notice on an ordinary visit", () => {
     renderLogin();
     expect(screen.queryByText("Your session has ended. Sign in again.")).toBeNull();
@@ -195,7 +212,8 @@ describe("login form", () => {
 
 // Last: it leaves amina as the remembered identity, which prefills the form.
 describe("first sign-in", () => {
-  it("sends a member whose PIN someone else set to choose their own, whatever page was kept", async () => {
+  it("sends a member whose PIN someone else set to choose their own, taking the kept page along", async () => {
+    const nobody = vi.spyOn(sessionStore, "getLastIdentity").mockReturnValue(undefined);
     mocks.search.redirect = "/finance/entries";
     mocks.login.mockResolvedValue({
       ok: true,
@@ -204,12 +222,13 @@ describe("first sign-in", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.type(screen.getByLabelText("Workspace"), "sotrafret");
+    await user.type(screen.getByLabelText("Company code"), "sotrafret");
     await user.type(screen.getByLabelText("Username"), "amina");
     await user.type(screen.getByLabelText("PIN code"), "4821");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/choose-pin" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/choose-pin", search: { redirect: "/finance/entries" } }));
     expect(sessionStore.getActive()?.pinChangeRequired).toBe(true);
+    nobody.mockRestore();
   });
 });

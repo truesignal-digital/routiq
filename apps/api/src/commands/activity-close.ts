@@ -88,6 +88,7 @@ const closeActivity: CommandDefinition<CloseActivityPayload> = {
       .select({
         id: activityAssetSegments.id,
         role: activityAssetSegments.role,
+        startedAt: activityAssetSegments.startedAt,
         endedAt: activityAssetSegments.endedAt,
         startReadingId: activityAssetSegments.startReadingId,
         endReadingId: activityAssetSegments.endReadingId,
@@ -148,6 +149,15 @@ const closeActivity: CommandDefinition<CloseActivityPayload> = {
 
     if (!verdict.closeable) {
       throw new CommandError(422, "ACTIVITY_CLOSE_BLOCKED", { blockedBy: verdict.blockedBy });
+    }
+
+    // A trip lasts: the CHECK on the segments refuses this too, but as a crash.
+    if (
+      endedAt !== null &&
+      ((activity.startedAt !== null && endedAt <= activity.startedAt) ||
+        segments.some((segment) => segment.endedAt === null && endedAt <= segment.startedAt))
+    ) {
+      throw new CommandError(422, "VALIDATION_FAILED", { reason: "the trip ends before it starts" });
     }
 
     // Dangling carrier segments are stamped rather than left open — an open

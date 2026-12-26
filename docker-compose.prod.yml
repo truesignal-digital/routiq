@@ -11,6 +11,9 @@
 # - The web container is published on loopback 8081 (the demo has 8080). Public
 #   TLS is the box's existing reverse proxy, which reaches `routiq-prod-web`
 #   over the proxy network the deploy attaches it to.
+# - The two console-* services are our own Console (ADR-0020). They exist only
+#   with the profile `console`, which the deploy turns on when prod.env has a
+#   CONSOLE_URL, and they read /srv/routiq/console.env instead of prod.env.
 #
 # Service names postgres, storage and api, and the API's S3_* variables, are
 # read by ops/backup/routiq-backup. Keep them.
@@ -32,7 +35,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [internal]
+    networks: [internal, console-db]
 
   # Same pinned RustFS image as docker-compose.yml. Not published: the browser
   # reaches it through the web container (apps/web/nginx.conf), so presigned
@@ -58,6 +61,7 @@ services:
     networks: [internal]
 
   api:
+    image: routiq-prod-api
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -92,6 +96,42 @@ services:
         condition: service_started
     networks: [internal]
 
+  # The api image with another command. Its env file must stay separate: the
+  # Console refuses to start when it can see the owner's password or URL.
+  console-api:
+    profiles: [console]
+    image: routiq-prod-api
+    pull_policy: never
+    command: ["pnpm", "exec", "tsx", "src/console/boot.ts"]
+    env_file:
+      - ${ROUTIQ_CONSOLE_ENV_FILE:-/srv/routiq/console.env}
+    environment:
+      PORT: "3002"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [console, console-db]
+
+  console-web:
+    profiles: [console]
+    build:
+      context: .
+      dockerfile: apps/console/Dockerfile
+    container_name: routiq-prod-console-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      console-api:
+        condition: service_started
+    networks: [console]
+
 volumes:
   pgdata:
     name: routiq_prod_pgdata
@@ -101,3 +141,9 @@ volumes:
 networks:
   internal:
     name: routiq-prod-internal
+  # Two networks, so the Console's server reaches the database and nothing else
+  # of the company app, and only console-web reaches the Console's server.
+  console:
+    name: routiq-prod-console
+  console-db:
+    name: routiq-prod-console-db

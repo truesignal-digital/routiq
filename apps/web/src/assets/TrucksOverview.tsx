@@ -6,14 +6,14 @@ import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { MetricStrip, metricTiles, type MetricTile } from "@/components/metric-strip.js";
 import { FleetBoard } from "@/components/overview/fleet-board.js";
-import { OverviewSummary } from "@/components/overview/overview-summary.js";
+import { InfoButton } from "@/components/info-button.js";
 import { ProfitBars } from "@/components/overview/profit-bars.js";
 import { ToDoList, type ToDoItem } from "@/components/overview/to-do-list.js";
 import { ErrorState } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatDateRange, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
+import { TraceLink } from "@/finance/money-trace/TraceLink.js";
+import { formatDate, formatDateRange, formatMoney, formatPercent, localizedLabel, profitOrLoss } from "@/lib/format.js";
 import { contributes } from "@/modules/manifest.js";
 import {
   FLEET_DOCUMENT_WINDOW_DAYS,
@@ -30,11 +30,6 @@ import { useAssetOverview } from "./useAssetOverview.js";
 import { useAssetSummary } from "./useAssetSummary.js";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
-
-/** Whole days from an instant to now; the server judged the tile, this only words its example. */
-function daysSince(iso: string, now = Date.now()): number {
-  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
-}
 
 /**
  * role-config: profit by truck for the roles that read profit. The Money
@@ -68,7 +63,6 @@ export function TrucksOverview() {
   const usageQuery = useFleetUsage(PAGE_USAGE_RANGE);
   const groundingCounted = contributes("fields", "assets.attentionGrounding", me?.enabledModules);
   const vehicles = moneyQuery.data?.vehicles ?? null;
-  const overview = overviewQuery.data;
   const documentRows = fleetDocumentRows(todoQuery.data, comingUpQuery.data);
 
   const tiles = metricTiles(
@@ -93,39 +87,20 @@ export function TrucksOverview() {
           onRetry={() => void overviewQuery.refetch()}
         />
       )}
-      <OverviewSummary
-        page="trucks"
-        notice={overview?.notice}
-        sentence={
-          overview === undefined
-            ? undefined
-            : t("assets.overview.summary.sentence", { canDrive: overview.canDrive, total: overview.total })
-        }
-        details={overview === undefined ? undefined : truckSummaryDetails(overview, t, i18n.resolvedLanguage)}
-        badge={
-          overview?.grounded == null ? undefined : (
-            <StatusBadge tone={overview.grounded.count > 0 ? "warning" : "success"} icon={null}>
-              {t("assets.overview.summary.badge", { count: overview.grounded.count })}
-            </StatusBadge>
-          )
-        }
-        counted={
-          overview === undefined ? null : (
-            <span data-slot="trucks-counted">
-              {t(groundingCounted ? "assets.overview.tiles.canDriveInfo" : "assets.overview.tiles.canDriveInfoNoGrounding")}
-            </span>
-          )
-        }
-      >
-        {tiles !== undefined && (
-          <MetricStrip
-            tiles={tiles}
-            isPending={overviewQuery.isPending || summaryQuery.isPending}
-            isError={overviewQuery.isError || summaryQuery.isError}
-          />
-        )}
-        {usageQuery.data !== undefined && <KmCoverage usage={usageQuery.data} />}
-      </OverviewSummary>
+      {tiles !== undefined && (
+        <MetricStrip
+          tiles={tiles}
+          isPending={overviewQuery.isPending || summaryQuery.isPending}
+          isError={overviewQuery.isError || summaryQuery.isError}
+        />
+      )}
+      {usageQuery.data !== undefined && (
+        <div className="-mt-2 flex flex-col gap-1 empty:hidden">
+          <ForgottenTrips usage={usageQuery.data} />
+          <CostPerKm usage={usageQuery.data} />
+          <KmCoverage usage={usageQuery.data} />
+        </div>
+      )}
 
       <FleetBoardCard usage={usageQuery.data} isPending={usageQuery.isPending} isError={usageQuery.isError} onRetry={() => void usageQuery.refetch()} />
 
@@ -135,8 +110,12 @@ export function TrucksOverview() {
             // On a phone people act first: what is due comes before the chart.
             <Card className="order-first lg:order-last">
               <CardHeader>
-                <CardTitle>{t("assets.overview.due.title")}</CardTitle>
-                <CardDescription>{t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS })}</CardDescription>
+                <CardTitle className="flex items-center gap-1">
+                  {t("assets.overview.due.title")}
+                  <InfoButton className="ms-0">
+                    <DueInfo comingUp={comingUpQuery.data} />
+                  </InfoButton>
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {comingUpQuery.isPending || todoQuery.isPending ? (
@@ -150,7 +129,6 @@ export function TrucksOverview() {
                   />
                 )}
                 <DueFootnote
-                  comingUp={comingUpQuery.data}
                   truncated={fleetDocumentsTruncated(todoQuery.data, comingUpQuery.data)}
                   rows={documentRows.length}
                 />
@@ -164,19 +142,6 @@ export function TrucksOverview() {
       )}
     </div>
   );
-}
-
-/**
- * The vehicle grounded longest, when one is: the Trucks summary's second
- * sentence, left out when the notice already names that grounding as a change.
- */
-export function truckSummaryDetails(overview: AssetOverview, t: Translate, language: string | undefined): string[] {
-  const first = overview.grounded?.first;
-  if (first == null) return [];
-  // A read from before #667 carries no notice.
-  const changes: AssetOverview["notice"]["changes"] = (overview as Partial<AssetOverview>).notice?.changes ?? [];
-  if (changes.some((change) => change.kind === "VEHICLE_GROUNDED" && change.assetId === first.assetId)) return [];
-  return [t("assets.overview.summary.longest", { code: first.assetCode, date: formatDate(first.since, language) })];
 }
 
 export function overviewTiles({
@@ -205,12 +170,15 @@ export function overviewTiles({
     to: "/assets/list",
     search: { availability },
   });
+  // Neither able to drive nor off the road: registered, not in service yet or any more.
+  const notInService =
+    overview === undefined ? 0 : Math.max(0, overview.total - overview.canDrive - (overview.grounded?.count ?? 0));
   const tiles: MetricTile[] = [
     {
       id: "can-drive",
       label: t("assets.overview.tiles.canDrive"),
       value: overview === undefined ? null : String(overview.canDrive),
-      ...(overview === undefined ? {} : { hint: t("assets.overview.tiles.canDriveOf", { total: overview.total }) }),
+      ...(overview === undefined ? {} : { hint: t("assets.overview.tiles.canDriveOf", { total: overview.total, notInService }) }),
       info: t(groundingCounted ? "assets.overview.tiles.canDriveInfo" : "assets.overview.tiles.canDriveInfoNoGrounding"),
       link: list("CAN_DRIVE"),
     },
@@ -231,7 +199,7 @@ export function overviewTiles({
                 ? t("assets.overview.tiles.groundedNone")
                 : t("assets.overview.tiles.groundedFirst", {
                     code: grounded.first.assetCode,
-                    days: daysSince(grounded.first.since),
+                    date: formatDate(grounded.first.since, language),
                   }),
           }),
       link: list("GROUNDED"),
@@ -244,7 +212,8 @@ export function overviewTiles({
     const first = documents?.[0];
     tiles.push({
       id: "documents-due",
-      label: t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
+      label: t("assets.overview.tiles.papersToRenew"),
+      info: t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS }),
       value: documents === undefined ? null : String(documents.length),
       ...(documents === undefined
         ? {}
@@ -276,7 +245,7 @@ export function overviewTiles({
                   ? t("assets.overview.tiles.idleNever", { code: idle.first.assetCode })
                   : t("assets.overview.tiles.idleFirst", {
                       code: idle.first.assetCode,
-                      days: daysSince(idle.first.lastTripAt),
+                      date: formatDate(idle.first.lastTripAt, language),
                     }),
           }),
       link: list("IDLE"),
@@ -298,8 +267,8 @@ export function overviewTiles({
 
 /**
  * Days on a trip ÷ days recorded over the board's 30 days, against the 30
- * before, in points. Days nobody could record are left out of both and said
- * in the hint; with none recorded the share is not recorded, never 0 %.
+ * before. Days nobody could record are left out of both, and the (i) says how
+ * many; with none recorded the share is not recorded, never 0 %.
  */
 function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, language: string | undefined): MetricTile {
   const days = FLEET_BOARD_DAYS;
@@ -307,25 +276,20 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
     id: "on-the-road",
     label: t("assets.overview.tiles.onTheRoad", { days }),
     value: null,
-    info: t("assets.overview.tiles.onTheRoadInfo", { days }),
+    info: t("assets.overview.tiles.onTheRoadInfo", { days, missing: usage?.onTheRoad.last.notRecordedDays ?? 0 }),
   };
   if (usage === undefined) return tile;
   const { last, previous } = usage.onTheRoad;
   const share = onTheRoadShare(last);
   const change = pointsChange(share, onTheRoadShare(previous));
-  const changeText =
+  const hint =
     change === null
       ? undefined
       : change.kind === "same"
         ? t("assets.overview.tiles.onTheRoadSame", { days })
-        : t("assets.overview.tiles.onTheRoadChange", { arrow: change.arrow, points: change.points, days });
-  const missing = last.notRecordedDays;
-  const hint =
-    missing === 0
-      ? changeText
-      : changeText === undefined
-        ? t("assets.overview.tiles.onTheRoadNotRecorded", { count: missing })
-        : t("assets.overview.tiles.onTheRoadChangeNotRecorded", { change: changeText, count: missing });
+        : change.arrow === "▲"
+          ? t("assets.overview.tiles.onTheRoadMore", { days })
+          : t("assets.overview.tiles.onTheRoadLess", { days });
   return {
     ...tile,
     value: share === null ? null : formatPercent(share, language),
@@ -333,7 +297,51 @@ function onTheRoadTile(usage: FleetUsageResponse | undefined, t: Translate, lang
   };
 }
 
-/** Whose km are known this month, and why some are not: every per-km figure leaves the unknown out. */
+/** A trip nobody ended would count as days on the road for ever: say which one, and offer to finish it. */
+function ForgottenTrips({ usage }: { usage: FleetUsageResponse }) {
+  const { t, i18n } = useTranslation();
+  const { count, first } = usage.forgottenTrips;
+  if (first === null) return null;
+  return (
+    <p data-slot="forgotten-trips" className="text-sm">
+      {t("assets.overview.forgotten.text", {
+        code: first.assetCode,
+        date: formatDate(first.since, i18n.resolvedLanguage),
+        others: count - 1,
+      })}{" "}
+      {first.activityId !== null && (
+        <Link
+          to="/activities/$activityId"
+          params={{ activityId: first.activityId }}
+          className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 md:min-h-0"
+        >
+          {t("assets.overview.forgotten.open")}
+        </Link>
+      )}
+    </p>
+  );
+}
+
+/** The server sends money only to the roles that read it, and no figure until a truck has both km and expenses. */
+function CostPerKm({ usage }: { usage: FleetUsageResponse }) {
+  const { t } = useTranslation();
+  if (usage.money === null || usage.money.period.costPerKmMinor === null) return null;
+  const { currency, period } = usage.money;
+  return (
+    <p data-slot="cost-per-km" className="flex items-center text-sm tabular-nums">
+      {t("assets.overview.km.cost", {
+        amount: formatMoney(period.costPerKmMinor ?? 0, { currency }),
+        spent: formatMoney(period.expenseMinor, { currency }),
+        km: period.km,
+      })}
+      <InfoButton className="ms-0">
+        {t("assets.overview.km.costInfo", { count: period.vehicles })}
+      </InfoButton>
+    </p>
+  );
+}
+
+/** Said only when some km are unknown: every per-km figure leaves those out. */
 function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const { t } = useTranslation();
   if (usage.km === null) return null;
@@ -342,14 +350,14 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   const tripsWithoutKm = usage.vehicles.reduce((sum, vehicle) => sum + (vehicle.period?.tripsWithoutKm ?? 0), 0);
   // A reading below the one before it leaves the vehicle's km unknown (#755): say so, never count it.
   const decreased = usage.vehicles.filter((vehicle) => vehicle.period?.readingDecreased === true).length;
+  if (knownVehicles === vehicles && decreased === 0) return null;
   return (
-    <p data-slot="km-coverage" className="-mt-2 text-xs text-muted-foreground">
-      {knownVehicles === vehicles
-        ? t("assets.overview.km.all", { count: vehicles })
-        : usage.trips === null
+    <p data-slot="km-coverage" className="text-xs text-muted-foreground">
+      {knownVehicles < vehicles &&
+        (usage.trips === null
           ? // Trips off: only readings can give km (#755), so no trip is "missing".
             t("overview.usage.kmKnown", { known: knownVehicles, total: vehicles })
-          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm })}
+          : t("assets.overview.km.some", { known: knownVehicles, total: vehicles, missing: tripsWithoutKm }))}
       {/* Its own line: a reading went down, so those km are not counted (#755). */}
       {decreased > 0 && (
         <span className="block">{t("finance.overview.fuel.notCounted.kmUnknown", { count: decreased })}</span>
@@ -358,7 +366,7 @@ function KmCoverage({ usage }: { usage: FleetUsageResponse }) {
   );
 }
 
-/** The basis line names what the statuses come from, and what an off module leaves unrecorded. */
+/** The board's explanation names what the statuses come from, and what an off module leaves unrecorded. */
 function boardBasis(usage: FleetUsageResponse): string {
   const trips = usage.trips !== null;
   const maintenance = usage.offRoadByMonth !== null;
@@ -383,8 +391,11 @@ function FleetBoardCard({
   return (
     <Card data-slot="fleet-board-card">
       <CardHeader>
-        <CardTitle>{t("assets.overview.board.title")}</CardTitle>
-        <CardDescription>{t("assets.overview.board.question", { days: FLEET_BOARD_DAYS })}</CardDescription>
+        <CardTitle className="flex items-center gap-1">
+          {t("assets.overview.board.title")}
+          {usage !== undefined && <InfoButton className="ms-0">{t(boardBasis(usage))}</InfoButton>}
+        </CardTitle>
+        <CardDescription>{t("assets.overview.lastDays", { days: FLEET_BOARD_DAYS })}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isError ? (
@@ -404,12 +415,6 @@ function FleetBoardCard({
             }))}
           />
         )}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          {usage !== undefined && <span>{t(boardBasis(usage))}</span>}
-          <Link to="/assets/list" className="ms-auto text-sm font-medium text-foreground underline-offset-4 hover:underline">
-            {t("assets.overview.board.open")}
-          </Link>
-        </div>
       </CardContent>
     </Card>
   );
@@ -440,21 +445,23 @@ function documentItem(row: FleetDocumentRow, t: Translate, language: string | un
   };
 }
 
-/** What the list could not count, said in words, and the way to every row. */
-function DueFootnote({
-  comingUp,
-  truncated,
-  rows,
-}: {
-  comingUp: ComingUpResponse | undefined;
-  truncated: boolean;
-  rows: number;
-}) {
+/** Which papers the card counts, and what it cannot count yet. */
+function DueInfo({ comingUp }: { comingUp: ComingUpResponse | undefined }) {
   const { t } = useTranslation();
   const serviceNotCounted = comingUp?.notCounted.includes("SERVICE_DUE_BY_KM") ?? false;
   return (
-    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <div className="flex flex-col gap-2">
+      <p>{t("assets.overview.due.window", { days: FLEET_DOCUMENT_WINDOW_DAYS })}</p>
       {serviceNotCounted && <p data-slot="service-not-counted">{t("assets.overview.due.serviceNotCounted")}</p>}
+    </div>
+  );
+}
+
+/** Says when the list is cut short, and opens every row. */
+function DueFootnote({ truncated, rows }: { truncated: boolean; rows: number }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-1 text-xs text-muted-foreground">
       {truncated && <p>{t("assets.overview.due.truncated")}</p>}
       {rows > 0 && (
         <Link to="/assets/documents" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">
@@ -467,7 +474,10 @@ function DueFootnote({
 
 function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewResponse | undefined; isPending: boolean }) {
   const { t, i18n } = useTranslation();
-  const vehicles = overview?.vehicles ?? [];
+  // "Profit 0" for a trailer or a parked truck reads as a result, and beside losses as the best one.
+  const vehicles = (overview?.vehicles ?? []).filter(
+    (vehicle) => vehicle.revenueMinor !== 0 || vehicle.expenseMinor !== 0 || (vehicle.tripsClosed ?? 0) > 0,
+  );
   const currency = overview?.currency ?? "XAF";
   const period =
     overview === undefined
@@ -476,10 +486,11 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
   return (
     <Card data-slot="profit-by-truck">
       <CardHeader>
-        <CardTitle>{t("assets.overview.profit.title")}</CardTitle>
-        <CardDescription>
-          {period === undefined ? t("assets.overview.profit.question") : t("assets.overview.profit.questionPeriod", { period })}
-        </CardDescription>
+        <CardTitle className="flex items-center gap-1">
+          {t("assets.overview.profit.title")}
+          <InfoButton className="ms-0">{t("assets.overview.profit.basis")}</InfoButton>
+        </CardTitle>
+        {period !== undefined && <CardDescription>{period}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isPending ? (
@@ -492,26 +503,35 @@ function ProfitByTruckCard({ overview, isPending }: { overview: FinanceOverviewR
               key: vehicle.assetId,
               label: vehicle.assetCode,
               value: vehicle.profitMinor,
-              to: `/assets/${vehicle.assetId}`,
               ...(vehicle.tripsClosed === null
                 ? {}
                 : {
                     detail:
                       vehicle.distanceKm === null
                         ? t("assets.overview.profit.trips", { count: vehicle.tripsClosed })
-                        : t("assets.overview.profit.tripsKm", { count: vehicle.tripsClosed, km: vehicle.distanceKm }),
+                        : vehicle.tripsClosed === 0
+                          ? t("assets.overview.profit.kmFromReadings", { km: vehicle.distanceKm })
+                          : t("assets.overview.profit.tripsKm", { count: vehicle.tripsClosed, km: vehicle.distanceKm }),
                   }),
             }))}
             format={(value) => profitOrLoss(value, { currency }).text}
             moreLabel={(count) => t("assets.overview.profit.more", { count })}
+            openRow={
+              overview &&
+              ((row, line) => (
+                <TraceLink
+                  name={row.label}
+                  figure={{ of: "PROFIT", assetId: row.key, from: overview.period.from, to: overview.period.to }}
+                >
+                  {line}
+                </TraceLink>
+              ))
+            }
           />
         )}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t("assets.overview.profit.basis")}</span>
-          <Link to="/finance" className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
-            {t("assets.overview.profit.openMoney")}
-          </Link>
-        </div>
+        <Link to="/profit-by-vehicle" className="self-end text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          {t("assets.overview.profit.seeAll")}
+        </Link>
       </CardContent>
     </Card>
   );

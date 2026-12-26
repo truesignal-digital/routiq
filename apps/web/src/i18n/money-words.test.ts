@@ -35,9 +35,9 @@ describe("money words", () => {
     });
   }
 
-  it("titles the Money Overview tiles with the same words in both languages", () => {
-    expect(fr.finance.overview.tiles).toMatchObject({ expenses: "Dépenses", revenue: "Recettes" });
-    expect(en.finance.overview.tiles).toMatchObject({ expenses: "Expenses", revenue: "Revenue" });
+  it("adds the result up with the same words in both languages", () => {
+    expect(fr.dashboard.result.profitParts).toBe("Recettes {revenue} − Dépenses {expenses}");
+    expect(en.dashboard.result.profitParts).toBe("Revenue {revenue} − Expenses {expenses}");
   });
 
   it("names a balance Profit or Loss", () => {

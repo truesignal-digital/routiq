@@ -11,11 +11,24 @@ type UploadState =
   | { kind: "complete" }
   | { kind: "error"; code: string };
 
-interface UploadFile {
+/** A file ROUTIQ already holds, shown as chosen and removable like the others. */
+export interface StoredFile {
   artifactId: string;
-  file: File;
+  name: string;
+  sizeBytes: number;
+  mimeType: string;
+}
+
+interface UploadFile extends StoredFile {
+  /** Absent on a stored file: there is nothing left to send. */
+  file?: File;
   previewUrl?: string;
   state: UploadState;
+}
+
+/** A refusal lands seconds after the choice, when the form may have scrolled on. */
+function showOnce(refusal: HTMLElement | null) {
+  refusal?.scrollIntoView?.({ block: "nearest" });
 }
 
 export interface FileUploadProps {
@@ -23,20 +36,29 @@ export interface FileUploadProps {
   onChange: (artifactIds: string[]) => void;
   /** Lets an owning form prevent submission until every active upload settles. */
   onUploadingChange?: (uploading: boolean) => void;
+  /** Lets an owning form say that a chosen file is not on the record. */
+  onFailedChange?: (failed: boolean) => void;
   /** Passed directly to the native picker, including `image/*` for mobile capture. */
   accept?: string | undefined;
   /** Camera first: the main button opens a phone's camera, with choosing a file under it. */
   camera?: boolean | undefined;
   className?: string;
+  /** Files already stored, read once when the field opens. */
+  initialFiles?: readonly StoredFile[] | undefined;
   uploadImpl?: typeof uploadArtifact;
 }
+
+/** The refusals another try can get past; the rest need another file. */
+const RETRYABLE: ReadonlySet<string> = new Set(["NETWORK_ERROR", "STORAGE_FAILED"]);
 
 export function FileUpload({
   onChange,
   onUploadingChange,
+  onFailedChange,
   accept,
   camera = false,
   className,
+  initialFiles = [],
   uploadImpl = uploadArtifact,
 }: FileUploadProps) {
   const { t, i18n } = useTranslation();
@@ -45,11 +67,15 @@ export function FileUpload({
   const previewUrlsRef = useRef(new Set<string>());
   const onChangeRef = useRef(onChange);
   const onUploadingChangeRef = useRef(onUploadingChange);
-  const [files, setFiles] = useState<UploadFile[]>([]);
+  const onFailedChangeRef = useRef(onFailedChange);
+  const [files, setFiles] = useState<UploadFile[]>(() =>
+    initialFiles.map((stored) => ({ ...stored, state: { kind: "complete" } })),
+  );
   const [dragging, setDragging] = useState(false);
 
   onChangeRef.current = onChange;
   onUploadingChangeRef.current = onUploadingChange;
+  onFailedChangeRef.current = onFailedChange;
 
   useEffect(() => {
     onChangeRef.current(
@@ -60,6 +86,7 @@ export function FileUpload({
     onUploadingChangeRef.current?.(
       files.some((item) => item.state.kind === "uploading"),
     );
+    onFailedChangeRef.current?.(files.some((item) => item.state.kind === "error"));
   }, [files]);
 
   useEffect(
@@ -77,6 +104,8 @@ export function FileUpload({
   }
 
   async function startUpload(item: UploadFile) {
+    const { file } = item;
+    if (file === undefined) return;
     const token = sessionStore.getToken();
     if (token === undefined) {
       updateState(item.artifactId, { kind: "error", code: "AUTH_REQUIRED" });
@@ -84,16 +113,16 @@ export function FileUpload({
     }
 
     try {
-      let blob: Blob = item.file;
+      let blob: Blob = file;
       try {
-        blob = await downscaleImage(item.file);
+        blob = await downscaleImage(file);
       } catch {
         // Image optimization is best-effort; the original remains uploadable.
       }
       const result = await uploadImpl(
         item.artifactId,
         blob,
-        item.file.name,
+        item.name,
         token,
       );
       updateState(
@@ -116,6 +145,9 @@ export function FileUpload({
       }
       return {
         artifactId: crypto.randomUUID(),
+        name: file.name,
+        sizeBytes: file.size,
+        mimeType: file.type,
         file,
         ...(previewUrl === undefined ? {} : { previewUrl }),
         state: { kind: "uploading" },
@@ -124,6 +156,11 @@ export function FileUpload({
 
     setFiles((current) => [...current, ...additions]);
     for (const item of additions) void startUpload(item);
+  }
+
+  function retry(item: UploadFile) {
+    updateState(item.artifactId, { kind: "uploading" });
+    void startUpload(item);
   }
 
   function removeFile(item: UploadFile) {
@@ -234,16 +271,16 @@ export function FileUpload({
                   alt=""
                   className="size-full object-cover"
                 />
-              ) : item.file.type.startsWith("image/") ? (
+              ) : item.mimeType.startsWith("image/") ? (
                 <ImageIcon className="size-5" aria-hidden />
               ) : (
                 <FileText className="size-5" aria-hidden />
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{item.file.name}</p>
+              <p className="truncate text-sm font-medium">{item.name}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                <span>{formatFileSize(item.file.size)}</span>
+                <span>{formatFileSize(item.sizeBytes)}</span>
                 {item.state.kind === "uploading" && (
                   <>
                     <span aria-hidden> · </span>
@@ -257,7 +294,7 @@ export function FileUpload({
             )}
             <button
               type="button"
-              aria-label={t("fileUpload.removeFile", { name: item.file.name })}
+              aria-label={t("fileUpload.removeFile", { name: item.name })}
               className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               onClick={() => removeFile(item)}
             >
@@ -276,17 +313,30 @@ export function FileUpload({
           )}
 
           {item.state.kind === "error" && (
-            <p
-              role="alert"
-              aria-label={t("fileUpload.error", {
-                message: errorMessage(i18n, item.state.code),
-              })}
-              className="border-t border-destructive/20 bg-destructive/[0.06] px-3 py-2 text-xs text-destructive"
+            <div
+              ref={showOnce}
+              className="flex flex-wrap items-center justify-between gap-x-3 border-t border-destructive/20 bg-destructive/[0.06] px-3 py-2 text-xs text-destructive"
             >
-              {t("fileUpload.error", {
-                message: errorMessage(i18n, item.state.code),
-              })}
-            </p>
+              <p
+                role="alert"
+                aria-label={t("fileUpload.error", {
+                  message: errorMessage(i18n, item.state.code),
+                })}
+              >
+                {t("fileUpload.error", {
+                  message: errorMessage(i18n, item.state.code),
+                })}
+              </p>
+              {RETRYABLE.has(item.state.code) && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-medium underline underline-offset-4"
+                  onClick={() => retry(item)}
+                >
+                  {t("fileUpload.retry")}
+                </button>
+              )}
+            </div>
           )}
         </div>
       ))}

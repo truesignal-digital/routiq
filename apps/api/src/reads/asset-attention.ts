@@ -16,6 +16,7 @@ import { z } from "zod";
 import type { RequireAuth } from "../auth/plugin.js";
 import type { AuthContext } from "../auth/types.js";
 import {
+  completionStands,
   ISSUE_CLOSURE_EVENTS,
   WORK_ORDER_COMPLETION_EVENTS,
 } from "../commands/work-order-lookup.js";
@@ -132,6 +133,8 @@ export async function maintenanceItems(
       reportedAt: operationalIssues.reportedAt,
       resolvedAt: operationalIssues.resolvedAt,
       dismissedAt: operationalIssues.dismissedAt,
+      sentBackAt: operationalIssues.sentBackAt,
+      sentBackReason: operationalIssues.sentBackReason,
       rowVersion: operationalIssues.rowVersion,
       categoryLabelFr: issueType.labelFr,
       categoryLabelEn: issueType.labelEn,
@@ -210,7 +213,9 @@ export async function maintenanceItems(
     .filter((row) => row.status === "OPEN")
     .map((issue) => {
       const own = orders.filter((order) => order.issueId === issue.id);
-      const hasCompletedWorkOrder = own.some((order) => order.status === "COMPLETED");
+      const hasCompletedWorkOrder = own.some(
+        (order) => order.status === "COMPLETED" && completionStands(order, issue),
+      );
       return {
         issue,
         planned: own.some((order) => ACTIVE.has(order.status)),
@@ -228,9 +233,12 @@ export async function maintenanceItems(
   );
 
   for (const { issue, hasCompletedWorkOrder, stillOpenAfterRelease } of unplanned) {
+    const sentBack = issue.sentBackAt !== null && !hasCompletedWorkOrder;
     const since = stillOpenAfterRelease
       ? (releasedAt.get(issue.id) ?? issue.reportedAt)
-      : issue.reportedAt;
+      : sentBack
+        ? issue.sentBackAt!
+        : issue.reportedAt;
     items.push({
       code: stillOpenAfterRelease ? "ISSUE_OPEN_WHILE_AVAILABLE" : "ISSUE_UNPLANNED",
       severity: stillOpenAfterRelease ? "INFO" : issue.safetyCritical ? "CRITICAL" : "WARNING",
@@ -243,6 +251,9 @@ export async function maintenanceItems(
         description: clip(issue.description),
         safetyCritical: issue.safetyCritical,
         hasCompletedWorkOrder,
+        ...(sentBack && issue.sentBackReason !== null
+          ? { sentBackReason: clip(issue.sentBackReason) }
+          : {}),
         ...(issue.categoryLabelFr === null ? {} : { categoryLabelFr: issue.categoryLabelFr }),
         ...(issue.categoryLabelEn === null ? {} : { categoryLabelEn: issue.categoryLabelEn }),
       },
@@ -344,7 +355,10 @@ export async function maintenanceItems(
   const groundingIssue = grounding ? issues.find((issue) => issue.id === grounding.issueId) : undefined;
   if (interval && groundingIssue) {
     const completed = orders.filter(
-      (order) => order.issueId === groundingIssue.id && order.status === "COMPLETED",
+      (order) =>
+        order.issueId === groundingIssue.id &&
+        order.status === "COMPLETED" &&
+        completionStands(order, groundingIssue),
     );
     const issueClosed = groundingIssue.status !== "OPEN";
     // The release refuses while any other safety-critical signalement is

@@ -29,15 +29,34 @@ export interface DocumentGroup {
   superseded: AssetDocument[];
 }
 
-/** Form fields copied into a renewal before the clerk updates them. */
+/** Form fields copied into a renewal before the clerk updates them; what is not on file is left out. */
 export function renewalDefaults(document: AssetDocument | undefined) {
+  if (document === undefined) return {};
+  const { title, documentNumber, issuedAt, expiresAt } = document;
   return {
-    typeCode: document?.type.code ?? "",
-    title: document?.title ?? "",
-    documentNumber: document?.documentNumber ?? "",
-    issuedAt: document?.issuedAt ?? "",
-    expiresAt: document?.expiresAt ?? "",
+    documentTypeCode: document.type.code,
+    ...(title === null ? {} : { title }),
+    ...(documentNumber === null ? {} : { documentNumber }),
+    ...(issuedAt === null ? {} : { issuedAt }),
+    ...(expiresAt === null ? {} : { expiresAt }),
   };
+}
+
+/**
+ * The document a new one of the same type takes over from: still current, and
+ * the first to expire. "Other" papers have nothing in common but the type.
+ */
+export function documentToReplace(
+  documents: readonly AssetDocument[],
+  typeCode: string | undefined,
+): (AssetDocument & { expiresAt: string }) | undefined {
+  if (typeCode === undefined || typeCode === "OTHER") return undefined;
+  return documents
+    .filter(
+      (document): document is AssetDocument & { expiresAt: string } =>
+        document.type.code === typeCode && document.supersededByDocumentId === null && document.expiresAt !== null,
+    )
+    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
 }
 
 /** Group by type; a document is current iff nothing supersedes it. */

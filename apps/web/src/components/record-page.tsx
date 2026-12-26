@@ -1,10 +1,11 @@
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, useRef, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { RecordNumber } from "@/components/record-number.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSelectedTabInView } from "@/lib/useSelectedTabInView.js";
 import { cn } from "@/lib/utils";
 import { usePanelOpen } from "@/shell/panel-open.js";
 import { useRecordCrumb } from "@/shell/record-crumb.js";
@@ -18,11 +19,11 @@ import { useRecordCrumb } from "@/shell/record-crumb.js";
 
 export interface RecordHeaderProps {
   /**
-   * The record's own name: its number or code. It is the title and the
-   * breadcrumb's last item, so the trail never ends on "Detail".
+   * The record's number or code. It is the breadcrumb's last item, so the
+   * trail never ends on "Detail", and the title when nothing says it better.
    */
   name: string;
-  /** A longer title that starts with the name (a truck's code then its make and model). */
+  /** What the record is, in words, instead of its number: a truck's make and model, what money was for, a trip's route. */
   title?: ReactNode;
   icon?: ReactNode;
   /** The status badge, beside the title. */
@@ -56,16 +57,20 @@ export function RecordHeader({ name, title, icon, status, facts = [], actions, c
               {status !== undefined && <div className="flex flex-wrap items-center gap-2">{status}</div>}
             </div>
             {shown.length > 0 && (
-              <p data-slot="record-facts" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+              <p
+                data-slot="record-facts"
+                // Each dot hangs left of its fact, so the one that would start or end a wrapped line is clipped away.
+                className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-0.5 text-sm text-muted-foreground [clip-path:inset(-4px)]"
+              >
                 {shown.map((fact, index) => (
-                  <Fragment key={index}>
+                  <span key={index} className="relative min-w-0">
                     {index > 0 && (
-                      <span aria-hidden className="text-muted-foreground/50">
+                      <span aria-hidden className="absolute -left-3 text-muted-foreground/50">
                         ·
                       </span>
                     )}
-                    <span className="min-w-0">{fact}</span>
-                  </Fragment>
+                    {fact}
+                  </span>
                 ))}
               </p>
             )}
@@ -129,8 +134,11 @@ export function RecordTabs<K extends string>({
   className,
 }: RecordTabsProps<K>) {
   const tabs = recordTabOrder(overview, work, history);
+  const bar = useRef<HTMLElement>(null);
+  useSelectedTabInView(bar, `${active}:${tabs.length}`);
   return (
     <nav
+      ref={bar}
       aria-label={label}
       data-slot="record-tabs"
       className={cn(
@@ -139,6 +147,7 @@ export function RecordTabs<K extends string>({
       )}
     >
       <Tabs
+        className="w-max"
         value={active}
         onValueChange={(value) => {
           const tab = tabs.find((candidate) => candidate.key === value);

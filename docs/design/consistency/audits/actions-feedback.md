@@ -111,7 +111,7 @@ Other findings:
 - Pending labels use 5 different wordings: "Envoi…", "Envoi en cours…", "En cours…", "Enregistrement…", and the domain-specific ones.
 - No list or row shows a pending marker after a command (ADR-0001 says pending state should be rendered).
 
-**Rule:** Every committed command shows a toast through `notify.ts` (add `branches` and `users` namespaces). Errors appear inline at the top of the form. Conflicts use the one CommandForm state. Pending uses one `commandForm.submitting` label read from the command status store.
+**Rule:** Every committed command shows a toast through `notify.ts` (add `branches` and `users` namespaces). Errors appear inline at the top of the form. Conflicts use the one CommandForm state. Pending uses the command's own `commands.<name>.submitting` label (`commands/labels.ts`).
 
 ## 7. Label wording (fr / en)
 

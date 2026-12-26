@@ -22,8 +22,10 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
   ne,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -41,6 +43,7 @@ import {
   branches,
   categories,
   commands,
+  credentials,
   financialEntries,
   financialPostings,
   memberships,
@@ -48,6 +51,7 @@ import {
   movementLegs,
   persons,
   places,
+  principals,
 } from "../db/schema.js";
 import { addDays, currentBusinessDate, isoWeek } from "./business-date.js";
 import { cancelledBySql, toEntryCancellation } from "./entry-cancellation.js";
@@ -62,8 +66,9 @@ import {
   type KeysetColumn,
   type KeysetValue,
 } from "./cursor.js";
+import { likePattern } from "./like-pattern.js";
 import { serializeMinor } from "./serialize-minor.js";
-import { ANY_ROLE, defineRead, type ReadTx } from "./define-read.js";
+import { ADMINISTRATORS, ANY_ROLE, defineRead, type ReadTx } from "./define-read.js";
 import { readableEntrySql } from "./money-scope.js";
 import {
   cancellationOf,
@@ -103,10 +108,6 @@ function activitySortValue(
   return field === "startedAt" ? row.startedAtKey : row.activityNumber;
 }
 
-function likePattern(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
-}
-
 function serializeReadingValue(value: bigint): number {
   const serialized = Number(value);
   if (!Number.isSafeInteger(serialized)) {
@@ -115,9 +116,10 @@ function serializeReadingValue(value: bigint): number {
   return serialized;
 }
 
-function primaryAssetCodeSql(): SQL<string | null> {
+/** One column of the vehicle a trip left with. */
+function primaryAssetSql(column: typeof assets.id | typeof assets.assetCode): SQL<string | null> {
   return sql<string | null>`(
-    select ${assets.assetCode}
+    select ${column}
     from ${activityAssetSegments}
     inner join ${assets}
       on ${assets.workspaceId} = ${activityAssetSegments.workspaceId}
@@ -292,6 +294,7 @@ export function registerActivityReadRoutes(
           from,
           to,
           missing,
+          search,
           cursor,
           limit,
         } = parsedQuery.data;
@@ -320,6 +323,16 @@ export function registerActivityReadRoutes(
           }
           // CLOSED trips only; with another `status`, both apply and nothing lists.
           if (missing) conditions.push(missingSql(missing));
+          if (search) {
+            const pattern = likePattern(search);
+            conditions.push(
+              or(
+                ilike(activities.activityNumber, pattern),
+                ilike(activities.customerName, pattern),
+                sql`${primaryAssetSql(assets.assetCode)} ilike ${pattern}`,
+              )!,
+            );
+          }
           if (activityTypeCode) {
             conditions.push(eq(categories.code, activityTypeCode));
           }
@@ -380,7 +393,8 @@ export function registerActivityReadRoutes(
               customerName: activities.customerName,
               clientReference: activities.clientReference,
               branchId: activities.branchId,
-              primaryAssetCode: primaryAssetCodeSql(),
+              primaryAssetId: primaryAssetSql(assets.id),
+              primaryAssetCode: primaryAssetSql(assets.assetCode),
               legCount: legCountSql(),
               crewCount: crewCountSql(),
               originName: legEndSql("origin"),
@@ -428,6 +442,7 @@ export function registerActivityReadRoutes(
           customerName: row.customerName,
           clientReference: row.clientReference,
           branchId: row.branchId,
+          primaryAssetId: row.primaryAssetId,
           primaryAssetCode: row.primaryAssetCode,
           legCount: row.legCount,
           crewCount: row.crewCount,
@@ -521,7 +536,7 @@ export function registerActivityReadRoutes(
               id: activities.id,
               activityNumber: activities.activityNumber,
               startedAt: activities.startedAt,
-              assetCode: primaryAssetCodeSql(),
+              assetCode: primaryAssetSql(assets.assetCode),
             })
             .from(activities)
             .innerJoin(categories, activityTypeJoin())
@@ -840,9 +855,7 @@ export function registerActivityReadRoutes(
           readingRows,
           financialRows,
         } = result;
-        const primaryAssetCode =
-          segmentRows.find((segment) => segment.role === "PRIMARY")?.assetCode ??
-          null;
+        const primary = segmentRows.find((segment) => segment.role === "PRIMARY");
 
         return activityDetail.parse({
           id: header.id,
@@ -871,7 +884,8 @@ export function registerActivityReadRoutes(
           recordedByPrincipalId: header.recordedByPrincipalId,
           branchId: header.branchId,
           branchCode: header.branchCode,
-          primaryAssetCode,
+          primaryAssetId: primary?.assetId ?? null,
+          primaryAssetCode: primary?.assetCode ?? null,
           legCount: legRows.length,
           crewCount: crewRows.length,
           originName: header.originName,
@@ -935,7 +949,8 @@ export function registerActivityReadRoutes(
         if (!parsedQuery.success) {
           return reply.status(400).send({ error: { code: "VALIDATION_FAILED" } });
         }
-        const { branchId, active, search } = parsedQuery.data;
+        const { branchId, active, defaultRole, hasLogin, search } = parsedQuery.data;
+        const administers = ADMINISTRATORS.includes(auth.role);
 
         const conditions: SQL[] = [
           eq(persons.workspaceId, auth.workspaceId),
@@ -945,8 +960,13 @@ export function registerActivityReadRoutes(
         }
         if (branchId) conditions.push(eq(persons.branchId, branchId));
         if (active !== undefined) conditions.push(eq(persons.active, active));
+        if (defaultRole) conditions.push(eq(persons.defaultRole, defaultRole));
+        if (hasLogin !== undefined) {
+          conditions.push(hasLogin ? isNotNull(persons.membershipId) : isNull(persons.membershipId));
+        }
         if (search) {
-          conditions.push(ilike(persons.displayName, likePattern(search)));
+          const pattern = likePattern(search);
+          conditions.push(or(ilike(persons.displayName, pattern), ilike(persons.personCode, pattern))!);
         }
 
         const rows = await read((tx) =>
@@ -955,10 +975,20 @@ export function registerActivityReadRoutes(
               id: persons.id,
               displayName: persons.displayName,
               personCode: persons.personCode,
+              phone: persons.phone,
               defaultRole: persons.defaultRole,
               branchId: persons.branchId,
               active: persons.active,
               loginPrincipalId: memberships.principalId,
+              loginName: principals.displayName,
+              loginUsername: credentials.username,
+              login: {
+                role: memberships.role,
+                allBranches: memberships.allBranches,
+                branchIds: memberships.branchIds,
+                deactivatedAt: memberships.deactivatedAt,
+                rowVersion: memberships.rowVersion,
+              },
               rowVersion: persons.rowVersion,
             })
             .from(persons)
@@ -969,11 +999,43 @@ export function registerActivityReadRoutes(
                 eq(memberships.id, persons.membershipId),
               ),
             )
+            .leftJoin(principals, eq(principals.id, memberships.principalId))
+            .leftJoin(
+              credentials,
+              and(
+                eq(credentials.workspaceId, memberships.workspaceId),
+                eq(credentials.principalId, memberships.principalId),
+              ),
+            )
             .where(and(...conditions))
             .orderBy(asc(persons.displayName), asc(persons.id)),
         );
 
-        return personListResponse.parse({ items: rows });
+        // The login is named to those who may manage it, as /v1/members does.
+        const { branchScope } = auth;
+        const reaches = ({ allBranches, branchIds }: { allBranches: boolean; branchIds: string[] }) =>
+          branchScope === "ALL" || (!allBranches && branchIds.every((id) => branchScope.includes(id)));
+        return personListResponse.parse({
+          items: rows.map(({ phone, loginName, loginUsername, login, ...row }) => ({
+            ...row,
+            ...(administers
+              ? {
+                  phone,
+                  login:
+                    login === null || loginName === null || !reaches(login)
+                      ? null
+                      : {
+                          displayName: loginName,
+                          username: loginUsername,
+                          role: login.role,
+                          branchScope: login.allBranches ? ("ALL" as const) : login.branchIds,
+                          active: login.deactivatedAt === null,
+                          rowVersion: login.rowVersion,
+                        },
+                }
+              : {}),
+          })),
+        });
       } catch (error) {
         req.log.error({ err: error }, "persons list read failed");
         return reply.status(500).send({ error: { code: "READ_FAILED" } });

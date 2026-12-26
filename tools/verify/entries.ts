@@ -13,8 +13,8 @@ export interface ListedEntry {
   cancelledBy: { entryNumber: string; postingPeriodCode: string } | null;
 }
 
-// A row's first entry number is its own; a later one is the entry it cancels or is cancelled by.
-const ENTRY_NUMBER = /[A-Z]{3}-\d{4}-\d{5}/;
+// A row's last entry number is its own; one before it is the entry it cancels or is cancelled by.
+const ENTRY_NUMBER = /[A-Z]{3}-\d{4}-\d{5}/g;
 
 /** Every entry number the list shows, across its pages and "Load more". */
 export async function listedEntryNumbers(page: Page, t: (fr: string, en: string) => string): Promise<string[]> {
@@ -22,8 +22,8 @@ export async function listedEntryNumbers(page: Page, t: (fr: string, en: string)
   await table.waitFor();
   const seen = new Set<string>();
   for (let guard = 0; guard < 50; guard += 1) {
-    for (const text of await table.locator("tbody tr").allTextContents()) {
-      const own = text.match(ENTRY_NUMBER)?.[0];
+    for (const text of await table.locator("tbody tr, [data-slot='data-table-row']").allTextContents()) {
+      const own = text.match(ENTRY_NUMBER)?.at(-1);
       if (own !== undefined) seen.add(own);
     }
     const more = page.getByRole("button", { name: t("Charger plus", "Load more") });

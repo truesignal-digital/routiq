@@ -16,8 +16,15 @@ export const COMMAND_INTENTS = {
   "add-or-renew-document": ["renew"],
   "set-branch-status": ["deactivate", "reactivate"],
   "record-journey-sheet": ["close"],
+  "close-activity": ["arrive"],
   "change-issue-severity": ["lower"],
   "link-person-login": ["relink"],
+  "create-work-order": ["plan"],
+  "add-member": ["person"],
+  "set-company-logo": ["replace"],
+  "take-issue": ["over", "letGo"],
+  "record-payment": ["give", "takeBack", "pay"],
+  "record-warranty": ["correct"],
 } as const satisfies Partial<Record<CommandName, readonly string[]>>;
 
 type Intents = typeof COMMAND_INTENTS;

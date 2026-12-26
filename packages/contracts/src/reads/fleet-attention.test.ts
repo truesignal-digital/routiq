@@ -7,6 +7,7 @@ import {
   comingUpResponse,
   comingUpWaitsOn,
   TODO_CODES,
+  todoQuery,
   TODO_READER_ROLES,
   todoResponse,
   todoWaitsOn,
@@ -47,6 +48,31 @@ describe("fleet To do and Coming up", () => {
     expect(parsed.rows[0]?.params).toEqual(row.params);
     const zero = { ...row, params: { ...row.params, percentAbove: 0 } };
     expect(todoResponse.safeParse({ businessDate: "2026-10-10", scope, rows: [zero], totalCount: 1 }).success).toBe(false);
+  });
+
+  it("send work already agreed to the workshop and the store, and missing units to who settles them", () => {
+    for (const code of [
+      "REPAIRS_TO_FINISH",
+      "DELIVERIES_TO_RECEIVE",
+      "TRANSFERS_TO_RECEIVE",
+      "TRANSFERS_TO_SEND",
+      "ORDERS_TO_CORRECT",
+    ] as const) {
+      expect(ROLES.filter((role) => todoWaitsOn(code, role)), code).toEqual(["ADMIN", "TECHNICIAN"]);
+    }
+    // A count is made again by rejecting it, so it goes to who decides counts.
+    for (const code of ["TRANSFERS_TO_SETTLE", "COUNTS_TO_REDO"] as const) {
+      expect(ROLES.filter((role) => todoWaitsOn(code, role)), code).toEqual(["DIRECTOR", "ADMIN"]);
+    }
+    // A refused entry opens its page only for a role that may read it; the technician's opens the repair.
+    expect(ROLES.filter((role) => todoWaitsOn("COSTS_REFUSED", role))).toEqual(["TECHNICIAN"]);
+    expect(ROLES.filter((role) => todoWaitsOn("ENTRIES_REFUSED", role))).toEqual(["ADMIN", "FINANCE"]);
+  });
+
+  it("ask for every row, or for the repairs", () => {
+    expect(todoQuery.parse({})).toEqual({ oneRowPerVehicle: false });
+    expect(todoQuery.parse({ oneRowPerVehicle: "true", about: "repairs" })).toEqual({ oneRowPerVehicle: true, about: "repairs" });
+    expect(todoQuery.safeParse({ about: "money" }).success).toBe(false);
   });
 
   it("say the Ambient Branch was ignored, and nothing else", () => {

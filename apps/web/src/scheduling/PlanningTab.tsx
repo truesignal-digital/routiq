@@ -6,17 +6,18 @@ import { useActivityColumns, type ActivityColumnId } from "@/activities/activity
 import { canReadPlanning } from "@/activities/tripsTabs.js";
 import { useActivities } from "@/activities/useActivities.js";
 import { DataTable } from "@/components/data-table";
+import { everyPage } from "@/components/table-export";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
 import { BranchScopeLine } from "@/shell/BranchScopeNotices.js";
 
 /** Module-level so the column memo holds across renders. */
 const PLANNED_COLUMNS: readonly ActivityColumnId[] = [
-  "activityNumber",
-  "status",
   "activityType",
+  "status",
   "primaryAssetCode",
   "customerName",
+  "activityNumber",
   "legCount",
 ];
 
@@ -63,7 +64,8 @@ function PlannedTrips() {
           columns={columns}
           data={trips}
           getRowId={(trip) => trip.id}
-          primaryColumn={{ columnId: "activityNumber" }}
+          exportAs={{ fileName: t("dataTable.fileNames.plannedTrips"), loadAll: () => everyPage(query) }}
+          primaryColumn={{ columnId: "activityType" }}
           rowActions={(trip) => [
             { key: "open", label: t("activities.viewer.open"), icon: Maximize2, onSelect: () => open(trip.id) },
           ]}

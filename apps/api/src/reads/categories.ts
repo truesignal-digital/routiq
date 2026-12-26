@@ -13,6 +13,8 @@ const CATEGORY_KINDS = [
   "DOCUMENT_TYPE",
   "ISSUE_TYPE",
   "PART_CATEGORY",
+  "SUPPLIER_TYPE",
+  "FUEL_TYPE",
 ] as const;
 
 type CategoryKind = (typeof CATEGORY_KINDS)[number];

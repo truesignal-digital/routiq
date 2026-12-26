@@ -6,12 +6,14 @@ import type {
   HistoryActor,
   WorkOrderStatus,
 } from "@routiq/contracts";
-import { canManageDocuments } from "../documents/permissions.js";
+import { canManageDocuments, canViewDocuments } from "../documents/permissions.js";
 import {
   canAddWorkOrderCost,
   canApproveEntries,
   canAttachEvidence,
   canEditPendingEntry,
+  canReadFinance,
+  canReadFinanceEntries,
   canReverseEntry,
 } from "../finance/permissions.js";
 import {
@@ -22,9 +24,16 @@ import {
   canRaiseIssueSeverity,
   canReleaseAssets,
   canResolveIssues,
+  canSayNotRepaired,
+  canSeeWorkOrderCosts,
+  canSeeWorkOrderEstimate,
+  canTakeIssues,
+  canViewMaintenance,
 } from "../maintenance/permissions.js";
 import { isActiveWorkOrder } from "../maintenance/status.js";
 import type { NumberedRecord } from "../lib/record-number.js";
+import { contributes } from "../modules/manifest.js";
+import type { VehicleGates } from "./context.js";
 import {
   type Lock,
   type OfferedStep,
@@ -45,6 +54,19 @@ export type Grounded = Extract<AssetAvailability, { state: "GROUNDED" }>;
 
 export { isActiveWorkOrder };
 
+/** What of a vehicle's records this person may see, in the company's modules. */
+export function vehicleGates({ role, enabledModules: modules }: Pick<Viewer, "role" | "enabledModules">): VehicleGates {
+  return {
+    maintenance: canViewMaintenance(modules),
+    money: canReadFinance(role, modules),
+    entries: canReadFinanceEntries(role, modules),
+    workOrderEstimate: canSeeWorkOrderEstimate(role),
+    workOrderCosts: canSeeWorkOrderCosts(role, modules),
+    trips: contributes("vehicleTabs", "trips", modules),
+    documents: canViewDocuments(role, modules),
+  };
+}
+
 const DISPOSED = ["SOLD", "RETIRED", "WRITTEN_OFF"] as const;
 type DisposedStatus = (typeof DISPOSED)[number];
 
@@ -58,6 +80,8 @@ export interface GroundingFacts {
   workOrder: AvailabilityWorkOrder | undefined;
   /** With nothing in progress or done, the newest refusal, so the sentence can say so. */
   refused: AvailabilityWorkOrder | undefined;
+  /** With nothing in progress or standing, the finished repair somebody said did not hold. */
+  sentBack: AvailabilityWorkOrder | undefined;
 }
 
 export function groundingFacts(asset: Pick<AssetDetail, "availability">): GroundingFacts | undefined {
@@ -65,13 +89,14 @@ export function groundingFacts(asset: Pick<AssetDetail, "availability">): Ground
   if (availability.state !== "GROUNDED") return undefined;
   // Newest first on the read, so the first match is the current one.
   const active = availability.workOrders.find((wo) => isActiveWorkOrder(wo.status));
-  const completed = availability.workOrders.find((wo) => wo.status === "COMPLETED");
+  const completed = availability.workOrders.find((wo) => wo.status === "COMPLETED" && !wo.sentBack);
   const workOrder = active ?? completed;
+  const sentBack = workOrder === undefined ? availability.workOrders.find((wo) => wo.sentBack) : undefined;
   const refused =
-    workOrder === undefined
+    workOrder === undefined && sentBack === undefined
       ? availability.workOrders.find((wo) => wo.status === "REJECTED")
       : undefined;
-  return { grounded: availability, workOrder, refused };
+  return { grounded: availability, workOrder, refused, sentBack };
 }
 
 /**
@@ -113,6 +138,8 @@ const may = {
   dismissIssues: (v: Viewer) => canDismissIssues(v.role, v.enabledModules),
   raiseSeverity: (v: Viewer) => canRaiseIssueSeverity(v.role, v.enabledModules),
   lowerSeverity: (v: Viewer) => canLowerIssueSeverity(v.role, v.enabledModules),
+  takeIssues: (v: Viewer) => canTakeIssues(v.role, v.enabledModules),
+  sayNotRepaired: (v: Viewer) => canSayNotRepaired(v.role, v.enabledModules, v.drivesIt === true),
   addCost: (v: Viewer) => canAddWorkOrderCost(v.role, v.enabledModules),
   approveEntries: (v: Viewer) => canApproveEntries(v.role, v.enabledModules),
   attachEvidence: (v: Viewer) => canAttachEvidence(v.role, v.enabledModules),
@@ -177,7 +204,12 @@ export interface WorkOrderFacts {
   status: WorkOrderStatus;
   createdBy: HistoryActor;
   completedBy: HistoryActor | null;
+  /** Somebody already said it did not hold. */
+  sentBack?: { open: boolean } | boolean | null | undefined;
 }
+
+const isSentBack = ({ sentBack }: WorkOrderFacts): boolean =>
+  typeof sentBack === "object" && sentBack !== null ? sentBack.open : sentBack === true;
 
 export interface RecordSteps {
   /** This role's own next step, or the prerequisite it waits for. */
@@ -230,7 +262,8 @@ export function workOrderSteps(
           lock: { key: "needsAll", ref: workOrderRef(wo) },
         };
       }
-      if (managing) offer("cancel-work-order");
+      // Whoever can reject it has no use for a second way to refuse; its maker can still withdraw it.
+      if (managing && !(approving && makerLock === undefined)) offer("cancel-work-order");
       break;
     }
     case "APPROVED": {
@@ -273,7 +306,9 @@ export function workOrderSteps(
           lock: { key: "needsSignOff", ref: workOrderRef(wo) },
         };
       }
-      if (managing) offer("cancel-work-order");
+      // A manager refuses here; the driver has only this to say about it.
+      if (!approving && may.sayNotRepaired(viewer)) offer("report-not-repaired");
+      if (managing && !(approving && completerLock === undefined)) offer("cancel-work-order");
       break;
     }
     case "COMPLETED": {
@@ -286,6 +321,7 @@ export function workOrderSteps(
       }
       // The invoice that arrives after the close; it always waits for review (#82).
       if (may.addCost(viewer)) offer("add-cost");
+      if (!isSentBack(wo) && may.sayNotRepaired(viewer)) offer("report-not-repaired");
       break;
     }
     case "REJECTED":
@@ -330,6 +366,8 @@ export interface IssueFacts {
   safetyCritical: boolean;
   /** A work order still in the flow answers it, so it is not "unplanned". */
   planned: boolean;
+  /** Who is on it; null when nobody is. */
+  takenBy: HistoryActor | null;
 }
 
 export function issueSteps(
@@ -343,13 +381,23 @@ export function issueSteps(
   const isGroundingIssue = grounding?.grounded.issue.id === issue.id;
 
   if (issue.status === "OPEN") {
-    if (!issue.planned && may.manageWorkOrders(viewer)) {
-      const step: Step = { key: "create-work-order", record };
-      offered.push({ step });
-      primary = { kind: "go", step };
+    const mine = same(issue.takenBy, viewer);
+    const plan: Step = { key: "create-work-order", record };
+    const mayPlan = !issue.planned && may.manageWorkOrders(viewer);
+    if (may.takeIssues(viewer)) {
+      const step: Step = {
+        key: issue.takenBy === null ? "take-issue" : mine ? "let-go-issue" : "take-over-issue",
+        record,
+      };
+      // The workshop says who is on it first; a manager plans, which takes it too.
+      if (issue.takenBy === null && viewer.role === "TECHNICIAN") primary = { kind: "go", step };
+      if (issue.takenBy === null) offered.push({ step });
+      if (mayPlan) offered.push({ step: plan });
+      if (issue.takenBy !== null && !mine) offered.push({ step });
+      if (mayPlan && primary.kind === "none" && (issue.takenBy === null || mine)) primary = { kind: "go", step: plan };
     }
     if (may.resolveIssues(viewer)) offered.push({ step: { key: "resolve-issue", record } });
-    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
+    if (mine && may.takeIssues(viewer)) offered.push({ step: { key: "let-go-issue", record } });
     // The mark can be added by whoever reports, taken off by the managers (#96).
     if (!issue.safetyCritical && may.raiseSeverity(viewer)) {
       offered.push({ step: { key: "raise-severity", record } });
@@ -357,6 +405,7 @@ export function issueSteps(
     if (issue.safetyCritical && may.lowerSeverity(viewer)) {
       offered.push({ step: { key: "lower-severity", record } });
     }
+    if (may.dismissIssues(viewer)) offered.push({ step: { key: "dismiss-issue", record } });
   } else if (
     isGroundingIssue &&
     grounding !== undefined &&
@@ -391,6 +440,16 @@ export function missingReceipt(entry: EntryFacts): boolean {
     entry.reversesEntryId === null &&
     entry.status !== "REJECTED" &&
     entry.status !== "REVERSED"
+  );
+}
+
+/** A receipt found later may join any entry that stands, expected or not (server: `attach-evidence`). */
+export function mayAddReceipt(entry: EntryFacts, viewer: Viewer): boolean {
+  return (
+    entry.reversesEntryId === null &&
+    entry.status !== "REJECTED" &&
+    entry.status !== "REVERSED" &&
+    mayAttachTo(entry.recordedBy, viewer)
   );
 }
 
@@ -457,7 +516,7 @@ export function groundingStep(
   const issue = facts.grounded.issue;
   return {
     step: issueSteps(
-      { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned: false },
+      { id: issue.id, status: issue.status, safetyCritical: issue.safetyCritical, planned: false, takenBy: issue.takenBy },
       viewer,
       facts,
     ).primary,
@@ -471,6 +530,7 @@ export function groundingStep(
 export type GroundedPhase =
   | "noWorkOrder"
   | "repairRefused"
+  | "repairDidNotHold"
   | "awaitingAuthorization"
   | "inProgress"
   | "completionSentBack"
@@ -557,6 +617,7 @@ function groundedPhase(
   const wo = facts.workOrder;
   if (wo === undefined) {
     if (facts.grounded.issue.status !== "OPEN") return "issueClosedAwaitingRelease";
+    if (facts.sentBack !== undefined) return "repairDidNotHold";
     return facts.refused === undefined ? "noWorkOrder" : "repairRefused";
   }
   switch (wo.status) {
@@ -612,19 +673,18 @@ export function situationOf(
           (item) => item.code === "ASSET_AWAITING_RELEASE" && item.subject.id === facts.grounded.intervalId,
         ),
       issueId: facts.grounded.issue.id,
-      workOrderId: (facts.workOrder ?? facts.refused)?.id,
+      workOrderId: (facts.workOrder ?? facts.sentBack ?? facts.refused)?.id,
       ...(blocked !== undefined &&
         first !== undefined && { blockedBy: { id: first.id, description: first.description, count: others.length } }),
     };
   }
   if (asset.lifecycleStatus === "REGISTERED") return { kind: "registered" };
   if (asset.availability.state === "NOT_ASSESSED") return { kind: "notAssessed" };
-  const last = asset.recentActivities[0];
-  return {
-    kind: "available",
-    commissionedAt: asset.commissionedAt,
-    lastTripAt: last === undefined ? null : (last.endedAt ?? last.startedAt),
-  };
+  // Newest first; a trip can carry a date still to come.
+  const lastTripAt = asset.recentActivities
+    .map((trip) => (trip.endedAt !== null && Date.parse(trip.endedAt) <= now.getTime() ? trip.endedAt : trip.startedAt))
+    .find((at) => at !== null && Date.parse(at) <= now.getTime());
+  return { kind: "available", commissionedAt: asset.commissionedAt, lastTripAt: lastTripAt ?? null };
 }
 
 // ---------------------------------------------------------------------------
@@ -787,6 +847,24 @@ export function buildTodos(
       step: attentionStep(item, viewer, asset),
       who: waitingOn(item),
     }));
+}
+
+export interface TodoGroup {
+  /** The first of its kind: the one the button acts on. */
+  todo: Todo;
+  count: number;
+}
+
+/**
+ * The to-dos with the missing receipts told as one ("3 receipts missing"), at
+ * the place of the first: it is the same small job each time, and one by one
+ * they push everything else off the first view.
+ */
+export function groupTodos(todos: readonly Todo[]): TodoGroup[] {
+  const receipts = todos.filter((todo) => todo.item.code === "ENTRY_EVIDENCE_MISSING");
+  return todos
+    .filter((todo) => todo.item.code !== "ENTRY_EVIDENCE_MISSING" || todo === receipts[0])
+    .map((todo) => ({ todo, count: todo === receipts[0] ? receipts.length : 1 }));
 }
 
 /** The numbers the tab strip carries: the to-dos that are the viewer's, and a maintenance flag. */

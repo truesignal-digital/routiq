@@ -9,7 +9,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const sidebar = await openSidebar(page);
   await sidebar.getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.getByRole("heading", { name: t("Camions", "Trucks"), level: 1 }).waitFor();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await quiet();
   await shot("trucks-list", { caption: "Trucks list" });
 
@@ -20,7 +20,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   if (assetId === undefined) throw new Error(`no asset id in ${page.url()}`);
 
-  const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+  const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
   await sections.getByRole("tab").first().waitFor();
   const tabs: Array<[fr: string, en: string, path: string]> = [
     ["Maintenance", "Maintenance", "/maintenance"],

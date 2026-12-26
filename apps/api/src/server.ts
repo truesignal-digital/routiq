@@ -7,16 +7,19 @@ import { makeRequireAuth, registerAuthRoutes } from "./auth/plugin.js";
 import type { IdentityProvider } from "./auth/types.js";
 import "./commands/register-asset.js";
 import "./commands/add-or-renew-document.js";
+import "./commands/warranties.js";
 import "./commands/module-toggle.js";
 import "./commands/update-approval-threshold.js";
-import "./commands/update-approval-threshold-v2.js";
+import "./commands/update-approval-bands.js";
 import "./commands/set-summary-schedule.js";
+import "./commands/company-settings.js";
 import "./commands/asset-lifecycle.js";
 import "./commands/record-financial-entry.js";
 import "./commands/entry-decisions.js";
 import "./commands/period-commands.js";
 import "./commands/reverse-entry.js";
 import "./commands/register-person.js";
+import "./commands/update-person.js";
 import "./commands/create-branch.js";
 import "./commands/branch-admin.js";
 import "./commands/create-activity.js";
@@ -32,10 +35,13 @@ import "./commands/set-template-preset.js";
 import "./commands/members.js";
 import "./commands/change-my-pin.js";
 import "./commands/my-dashboards.js";
+import "./commands/dashboard-layout.js";
 import "./commands/person-login.js";
 import "./commands/report-issue.js";
 import "./commands/issue-decisions.js";
 import "./commands/change-issue-severity.js";
+import "./commands/take-issue.js";
+import "./commands/report-repair-not-fixed.js";
 import "./commands/work-orders.js";
 import "./commands/work-order-decisions.js";
 import "./commands/release-asset-to-service.js";
@@ -51,37 +57,53 @@ import "./commands/stock-receipts.js";
 import "./commands/opening-stock.js";
 import "./commands/stock-issues.js";
 import "./commands/stock-counts.js";
+import "./commands/payments.js";
+import "./commands/purchase-orders.js";
+import "./commands/purchase-receipts.js";
+import "./commands/transfer-orders.js";
 import { registerArtifactRoutes } from "./artifacts/routes.js";
 import { listCommands } from "./commands/dispatcher.js";
 import { commandPayloadHmacKey } from "./commands/payload-fingerprint.js";
 import { registerCommandRoutes } from "./commands/routes.js";
 import type { Db } from "./db/client.js";
-import { principals, workspaces } from "./db/schema.js";
+import { branches, principals, workspaces } from "./db/schema.js";
 import { enabledPresets } from "./templates/registry.js";
 import type { ObjectStorage } from "./storage/types.js";
 import { registerActivityReadRoutes } from "./reads/activities.js";
 import { registerPlanningReadRoutes } from "./reads/planning.js";
 import { registerAssetReadRoutes } from "./reads/assets.js";
+import { registerAssetCodeReadRoutes } from "./reads/asset-codes.js";
+import { registerAssetLookupReadRoutes } from "./reads/asset-lookup.js";
+import { registerWarrantyReadRoutes } from "./reads/warranties.js";
 import { registerDashboardReadRoutes } from "./reads/dashboard.js";
 import { registerNavCountsReadRoutes } from "./reads/nav-counts.js";
 import { registerFleetAttentionReadRoutes } from "./reads/fleet-attention.js";
 import { registerFleetUsageReadRoutes } from "./reads/fleet-usage.js";
 import { registerFinanceReadRoutes } from "./reads/finance.js";
 import { registerFinanceOverviewReadRoutes } from "./reads/finance-overview.js";
+import { registerFinancePeriodReadRoutes } from "./reads/finance-period.js";
 import { registerFinanceSummaryReadRoutes } from "./reads/finance-summary.js";
+import { registerFinanceTraceReadRoutes } from "./reads/finance-trace.js";
 import { registerEntriesExportReadRoutes } from "./reads/entries-export/route.js";
 import { registerMemberReadRoutes } from "./reads/members.js";
 import { registerBranchReadRoutes } from "./reads/branches.js";
 import { registerHistoryReadRoutes } from "./reads/history.js";
+import { registerMaintenanceInboxReadRoutes } from "./reads/maintenance-inbox.js";
 import { registerMaintenanceReadRoutes } from "./reads/maintenance.js";
 import { registerApprovalChainReadRoutes } from "./reads/approval-chain.js";
+import { registerNextStepReadRoutes } from "./reads/next-step.js";
 import { registerApprovalThresholdsReadRoutes } from "./reads/approval-thresholds.js";
-import { registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { loadCompanyLogo, loadCompanyTheme, registerCompanySettingsReadRoutes } from "./reads/company-settings.js";
+import { registerDashboardLayoutReadRoutes } from "./reads/dashboard-layout.js";
 import { registerMyDashboardsReadRoutes } from "./reads/my-dashboards.js";
 import { registerInventoryReadRoutes } from "./reads/inventory-items.js";
 import { registerStockIssueReadRoutes, registerStockMovementReadRoutes } from "./reads/stock-movements.js";
 import { registerStockCountReadRoutes } from "./reads/stock-counts.js";
+import { registerStockOpenWorkReadRoutes } from "./reads/stock-open-work.js";
 import { registerStockOverviewReadRoutes } from "./reads/stock-overview.js";
+import { registerOwedReadRoutes } from "./reads/owed.js";
+import { registerPurchaseOrderReadRoutes } from "./reads/purchase-orders.js";
+import { registerTransferOrderReadRoutes } from "./reads/transfer-orders.js";
 import { registerSupplierReadRoutes } from "./reads/suppliers.js";
 import { ANY_ROLE, defineRead, requireReadGates } from "./reads/define-read.js";
 import { enabledModuleSet } from "./reads/read-gate.js";
@@ -94,6 +116,8 @@ export interface ServerDeps {
   identity?: IdentityProvider;
   storage?: ObjectStorage;
   logger?: boolean | object;
+  /** The address people open the app at, as `publicOrigin` reads it. Absent, no code can be printed. */
+  publicOrigin?: string | undefined;
   /** Above this many rows the entries export refuses; tests lower it. */
   entryExportRowLimit?: number;
 }
@@ -104,6 +128,7 @@ export function buildServer({
   identity = new LocalSessionProvider(authDb),
   storage,
   logger = true,
+  publicOrigin,
   entryExportRowLimit,
 }: ServerDeps) {
   // Auto request-logging is off because Fastify's completion line binds reply.log
@@ -162,11 +187,16 @@ export function buildServer({
   registerTelemetryRoutes(app, db, authDb, identity);
   registerCommandRoutes(app, db, requireAuth);
   registerAssetReadRoutes(app, db, requireAuth);
+  registerAssetCodeReadRoutes(app, db, requireAuth, publicOrigin);
+  registerAssetLookupReadRoutes(app, db, requireAuth);
+  registerWarrantyReadRoutes(app, db, requireAuth);
   registerFinanceReadRoutes(app, db, requireAuth);
   registerSupplierReadRoutes(app, db, requireAuth);
   registerFinanceSummaryReadRoutes(app, db, requireAuth);
   registerEntriesExportReadRoutes(app, db, requireAuth, entryExportRowLimit);
   registerFinanceOverviewReadRoutes(app, db, requireAuth);
+  registerFinancePeriodReadRoutes(app, db, requireAuth);
+  registerFinanceTraceReadRoutes(app, db, requireAuth);
   registerDashboardReadRoutes(app, db, requireAuth);
   registerNavCountsReadRoutes(app, db, requireAuth);
   registerFleetAttentionReadRoutes(app, db, requireAuth);
@@ -177,19 +207,26 @@ export function buildServer({
   registerBranchReadRoutes(app, db, requireAuth);
   registerHistoryReadRoutes(app, db, requireAuth);
   registerMaintenanceReadRoutes(app, db, requireAuth);
+  registerMaintenanceInboxReadRoutes(app, db, requireAuth);
   registerApprovalChainReadRoutes(app, db, requireAuth);
+  registerNextStepReadRoutes(app, db, requireAuth);
   registerApprovalThresholdsReadRoutes(app, db, requireAuth);
   registerCompanySettingsReadRoutes(app, db, requireAuth);
   registerMyDashboardsReadRoutes(app, db, requireAuth);
+  registerDashboardLayoutReadRoutes(app, db, requireAuth);
   registerInventoryReadRoutes(app, db, requireAuth);
   registerStockMovementReadRoutes(app, db, requireAuth);
   registerStockIssueReadRoutes(app, db, requireAuth);
   registerStockCountReadRoutes(app, db, requireAuth);
   registerStockOverviewReadRoutes(app, db, requireAuth);
+  registerStockOpenWorkReadRoutes(app, db, requireAuth);
+  registerOwedReadRoutes(app, db, requireAuth);
+  registerPurchaseOrderReadRoutes(app, db, requireAuth);
+  registerTransferOrderReadRoutes(app, db, requireAuth);
   if (storage) registerArtifactRoutes(app, db, storage, requireAuth);
   const readDeps = { db, requireAuth };
   defineRead(app, readDeps, { path: "/v1/me", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async ({ auth, read }) => {
-    const { modules, presets, principal, workspace, timezone } = await read(async (tx) => ({
+    const { modules, presets, principal, workspace, timezone, logo, theme, companyBranches } = await read(async (tx) => ({
       // The read gate's rule, so the menu and the per-command check agree on
       // modules that are off until the vendor turns them on.
       modules: await enabledModuleSet(tx, auth.workspaceId),
@@ -205,6 +242,13 @@ export function buildServer({
         .from(workspaces)
         .where(eq(workspaces.id, auth.workspaceId)),
       timezone: await workspaceTimezone(tx, auth.workspaceId),
+      logo: await loadCompanyLogo(tx, auth.workspaceId),
+      theme: await loadCompanyTheme(tx, auth.workspaceId),
+      companyBranches: await tx
+        .select({ id: branches.id })
+        .from(branches)
+        .where(eq(branches.workspaceId, auth.workspaceId))
+        .limit(2),
     }));
     const displayName = principal[0]?.displayName;
     const workspaceName = workspace[0]?.name;
@@ -218,9 +262,12 @@ export function buildServer({
       ...member,
       displayName,
       workspaceName,
+      ...(logo === null ? {} : { companyLogo: logo }),
+      ...(theme === null ? {} : { companyTheme: theme }),
       timezone,
       enabledModules: MODULE_CODES.filter((code) => modules.has(code)),
       enabledPresets: presets,
+      ...(companyBranches.length === 1 ? { oneBranch: true as const } : {}),
     } satisfies MeResponse;
   });
   defineRead(app, readDeps, { path: "/v1/commands", module: "CORE", roles: ANY_ROLE, branchScope: "workspace" }, async () => ({

@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openItem } from "../stock-items.js";
 
 type Movement = {
   id: string;
@@ -15,23 +16,19 @@ type Part = { id: string; name: string; onHand: Array<{ branchCode: string; quan
 
 /**
  * Take parts out of the store to a work order and to a vehicle, and return
- * some (#758). Preconditions after `pnpm verify up --reseed`: Stock on for
- * transports-ngwa (`pnpm --filter @routiq/api entitlement --workspace
- * transports-ngwa --enable-module INVENTORY` against the slot's database), a
- * part "Filtre à huile" (`create-inventory-item`) with parts in Douala's
- * store (`receive-stock`, e.g. 10 at 5 500), both through `pnpm verify api`.
+ * some (#758). Precondition: `pnpm verify up --reseed`, the seeded store.
  *
  * Every role that may (Technicien, Administrateur, Direction): VH003's
- * approved brake repair → Parts from the store → Take parts out → "fil" picks
- * Filtre à huile, the form shows the store's balance → 2 → the line is on the
+ * approved brake repair → Parts from the store → Take parts out → "oil" picks
+ * Oil filter, the form shows the store's balance → 2 → the line is on the
  * work order and Douala's balance dropped by 2, the issue names the work
  * order and VH003 (`GET /v1/inventory-items/:id`, `…/movements?group=ISSUES`).
  * Then, except for the Technicien (who has no Money): VH003 → All actions →
  * Take parts out, 5 more than the store holds → the form warns, saves, and
  * the issue is flagged NEGATIVE_BALANCE; VH003's Money lists "Parts from the
- * store · Filtre à huile × n" for each, at the store's average price, once
+ * store · Oil filter × n" for each, at the store's average price, once
  * (`GET /v1/finance/entries?assetId=`), and the company's Money list does not
- * (`GET /v1/finance/entries`); the part's Taken out history shows both
+ * (`GET /v1/finance/entries`); the item's history shows both
  * issues with their vehicle and work order; Return parts 1 from the work
  * order's line → a return row, the balance up by 1.
  * Desktop or `--viewport 390x844`, fr or en. Mutates the slot.
@@ -47,9 +44,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
     (candidate) => candidate.status === "APPROVED",
   );
   if (order === undefined) throw new Error(`GET /v1/work-orders → ${orders.status}, VH003 has no approved work order`);
-  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("filtre a huile")}`);
-  const found = ((items.body as { items?: Array<{ id: string; name: string }> }).items ?? []).find((c) => c.name === "Filtre à huile");
-  if (found === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Filtre à huile (see the preconditions)`);
+  const items = await apiGet(`/v1/inventory-items?q=${encodeURIComponent("oil filter")}`);
+  const found = ((items.body as { items?: Array<{ id: string; name: string }> }).items ?? []).find((c) => c.name === "Oil filter");
+  if (found === undefined) throw new Error(`GET /v1/inventory-items → ${items.status}, no Oil filter (see the preconditions)`);
   const balance = async () => {
     const part = (await apiGet(`/v1/inventory-items/${found.id}`)).body as Part;
     return part.onHand.filter((store) => store.branchCode === "DLA").reduce((sum, store) => sum + store.quantity, 0);
@@ -74,23 +71,23 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await parts.getByRole("button", { name: t("Sortir des articles", "Take items out"), exact: true }).click();
   const picker = panel.getByLabel(t("Article", "Item"), { exact: false }).first();
   await picker.click();
-  await picker.pressSequentially("fil", { delay: 120 });
-  const option = page.getByRole("option", { name: /Filtre à huile/ }).first();
+  await picker.pressSequentially("oil", { delay: 120 });
+  const option = page.getByRole("option", { name: /Oil filter/ }).first();
   await option.waitFor();
   await option.click();
   const help = panel.getByText(new RegExp(`${t("En magasin", "In store")}\\s?: ${before} `));
   await help.waitFor();
   await panel.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill("2");
   await shot("issue-to-work-order", {
-    caption: `Take items out on the work order: Filtre à huile, ${before} in Douala's store, 2 out`,
+    caption: `Take items out on the work order: Oil filter, ${before} in Douala's store, 2 out`,
     highlight: panel,
   });
   await panel.getByRole("button", { name: t("Sortir les articles", "Take the items out"), exact: true }).click();
-  const line = parts.locator("li").filter({ hasText: "Filtre à huile" }).first();
+  const line = parts.locator("li").filter({ hasText: "Oil filter" }).first();
   await line.waitFor();
   await quiet();
   await parts.scrollIntoViewIfNeeded();
-  await shot("on-work-order", { caption: "The work order lists Filtre à huile, 2 out of the store", highlight: parts });
+  await shot("on-work-order", { caption: "The work order lists Oil filter, 2 out of the store", highlight: parts });
 
   const afterWorkOrder = await balance();
   if (afterWorkOrder !== before - 2) throw new Error(`Douala's balance went from ${before} to ${afterWorkOrder}, not down by 2`);
@@ -117,8 +114,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   await form.waitFor();
   const vehiclePicker = form.getByLabel(t("Article", "Item"), { exact: false }).first();
   await vehiclePicker.click();
-  await vehiclePicker.pressSequentially("fil", { delay: 120 });
-  await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
+  await vehiclePicker.pressSequentially("oil", { delay: 120 });
+  await page.getByRole("option", { name: /Oil filter/ }).first().click();
   const over = Math.max(afterWorkOrder, 0) + 5;
   await form.getByLabel(t("Quantité", "Quantity"), { exact: true }).fill(String(over));
   const warning = form.locator("[data-slot='issue-below-balance']");
@@ -138,11 +135,11 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
 
   // 3. The vehicle's Money shows each once; the company list does not.
   await nav(`/assets/${vehicle.id}/money`);
-  const storeRows = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Filtre à huile × (2|${over})`));
+  const storeRows = page.getByText(new RegExp(`${t("Articles du magasin", "Items from the store")} · Oil filter × (2|${over})`));
   await storeRows.first().waitFor();
   await quiet();
   await shot("vehicle-money", {
-    caption: "VH003's Money: Items from the store · Filtre à huile × 2 and × the rest, each at the store's average price",
+    caption: "VH003's Money: Items from the store · Oil filter × 2 and × the rest, each at the store's average price",
     highlight: storeRows.first(),
   });
   type Entry = { id: string; entryNumber: string; assetShareMinor: number | null; stockMovement?: { id: string } };
@@ -163,16 +160,14 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, accou
   // 4. The part's history, and a return from the work order.
   await (await openSidebar(page)).getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Stock" }).waitFor();
-  const find = page.getByLabel(t("Trouver un article", "Find an item"));
-  await find.click();
-  await find.pressSequentially("fil", { delay: 120 });
-  await page.getByRole("option", { name: /Filtre à huile/ }).first().click();
-  const history = page.locator("[data-slot='part-issues']");
+  await page.getByRole("tab", { name: t("Articles", "Items"), exact: true }).click();
+  await openItem(page, t, "oil", "Oil filter");
+  const history = page.locator("[data-slot='item-history']");
   await history.waitFor();
   await history.getByText("VH003").first().waitFor();
   await quiet();
-  await shot("part-history", {
-    caption: "The item's Taken out history: each issue with its date, VH003, the work order or Straight to the vehicle, and the flag",
+  await shot("item-history", {
+    caption: "The item's history: each issue with its date, VH003, the work order, and the flag",
     highlight: history,
   });
 

@@ -1,3 +1,4 @@
+import { approveRow } from "../approve-row.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
@@ -72,13 +73,11 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
 
   if ((counts.maintenanceNew ?? 0) > 0) {
     await (await openSidebar(page)).locator("[data-nav-count='maintenanceNew']").click();
-    await page.waitForURL(/\/maintenance\?.*tab=issues/, { timeout: 10_000 });
+    await page.waitForURL((url) => url.pathname === "/maintenance/problems", { timeout: 10_000 });
     await quiet();
-    check(page.url().includes("issueStatus=OPEN"), `Maintenance count opens ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
-    // The URL is this PR's half; the screen reading it is #513's. Logged, not failed, until #513 lands.
-    const problemsTab = page.getByRole("tab", { name: t("Problèmes", "Problems") });
-    const selected = (await problemsTab.count()) > 0 && (await problemsTab.first().getAttribute("aria-selected")) === "true";
-    log(`${selected ? "PASS" : "PENDING #513"} Problems tab ${selected ? "is" : "is not"} selected after the count click`);
+    check(new URL(page.url()).searchParams.get("status") === "OPEN", `Maintenance count opens ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
+    const selected = await page.getByRole("tab", { name: t("Problèmes", "Problems") }).first().getAttribute("aria-selected");
+    check(selected === "true", "the Problems tab is selected after the count click");
     await shot("maintenance-count-opens-problems", {
       caption: `The Maintenance count opens the Problems tab on the open ones: ${counts.maintenanceNew} new`,
     });
@@ -99,12 +98,9 @@ const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet })
     const entry = (queue.entries ?? []).find(
       (item) => !item.directionDecides && item.submittedByPrincipalId !== me.principalId,
     );
-    // The waiting view approves from the row's own button, one tap (#314).
+    // The waiting view approves from the row's own button (#314).
     if (entry !== undefined && !phone) {
-      await page
-        .getByRole("button", { name: `${t("Approuver l'écriture", "Approve entry")} ${entry.entryNumber}`, exact: true })
-        .click();
-      await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+      await approveRow(page, t, entry.entryNumber);
       await quiet();
       const after = await serverCounts();
       const before = counts.moneyWaiting ?? 0;

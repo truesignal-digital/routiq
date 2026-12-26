@@ -5,7 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "../i18n/index.js";
 import { THEME_STORAGE_KEY, initTheme } from "../lib/theme.js";
-import { ThemeToggle, ThemeToggleMenu } from "./theme-toggle.js";
+import { ThemeToggle } from "./theme-toggle.js";
 
 /** jsdom evaluates no media queries; the OS preference is driven explicitly. */
 function stubSystemPreference(prefersDark: boolean) {
@@ -44,35 +44,31 @@ describe("ThemeToggle", () => {
   it("offers the three modes and marks the active one", () => {
     renderToggle(<ThemeToggle />);
 
-    const options = screen.getAllByRole("button");
-    expect(options.map((option) => option.textContent)).toEqual([
+    const options = screen.getAllByRole("radio");
+    expect(options.map((option) => option.closest("label")?.textContent)).toEqual([
       "Light",
       "Dark",
-      "Same as phone",
+      "Same as this device",
     ]);
-    expect(screen.getByRole("button", { name: "Same as phone" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByRole("radio", { name: "Same as this device" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("darkens the document and remembers the choice", async () => {
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
 
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.style.colorScheme).toBe("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
+    expect((screen.getByRole("radio", { name: "Dark" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("goes back to light", async () => {
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
-    await userEvent.click(screen.getByRole("button", { name: "Light" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
 
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
@@ -82,10 +78,10 @@ describe("ThemeToggle", () => {
     stubSystemPreference(true);
     renderToggle(<ThemeToggle />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Light" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Light" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    await userEvent.click(screen.getByRole("button", { name: "Same as phone" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Same as this device" }));
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -93,30 +89,11 @@ describe("ThemeToggle", () => {
     await i18n.changeLanguage("fr-CM");
     renderToggle(<ThemeToggle />);
 
-    expect(screen.getAllByRole("button").map((option) => option.textContent)).toEqual([
+    expect(screen.getAllByRole("radio").map((option) => option.closest("label")?.textContent)).toEqual([
       "Clair",
       "Sombre",
-      "Comme le téléphone",
+      "Comme cet appareil",
     ]);
     expect(screen.getByRole("group").getAttribute("aria-label")).toBe("Apparence");
-  });
-});
-
-describe("ThemeToggleMenu", () => {
-  it("labels its icon trigger and keeps a 44px touch target", () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    const trigger = screen.getByRole("button", { name: "Appearance" });
-    expect(trigger.className).toContain("size-11");
-  });
-
-  it("picks a mode from the menu", async () => {
-    renderToggle(<ThemeToggleMenu />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
-
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   });
 });

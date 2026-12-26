@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { CANCELLATION_REASON_CODES } from "@routiq/contracts";
+import { CANCELLATION_REASON_CODES, FUEL_CATEGORY_CODE } from "@routiq/contracts";
 // Money parsing is shared with every form that takes an amount, so it lives in lib.
 export { parseMoneyXaf } from "../lib/format.js";
 import type {
+  FinancialEntryDetail,
   recordExpensePayload,
   recordRevenuePayload,
   updatePendingEntryPayload,
@@ -15,6 +16,21 @@ type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
 type RecordRevenuePayload = z.infer<typeof recordRevenuePayload>;
 type UpdatePendingEntryPayload = z.infer<typeof updatePendingEntryPayload>;
 
+/** The trucks the entry's lines are booked on, each once, in line order. */
+export function entryAssets(entry: Pick<FinancialEntryDetail, "postings">): { id: string; code: string }[] {
+  const seen = new Set<string>();
+  return entry.postings.flatMap((posting) => {
+    if (posting.assetId === null || posting.assetCode === null || seen.has(posting.assetId)) return [];
+    seen.add(posting.assetId);
+    return [{ id: posting.assetId, code: posting.assetCode }];
+  });
+}
+
+/** The person who refused the entry, as the "Rejected by" sentence takes it. */
+export function rejectedBy(entry: Pick<FinancialEntryDetail, "rejection">): { named: "yes" | "no"; name: string } {
+  const name = entry.rejection?.by.displayName ?? null;
+  return { named: name === null ? "no" : "yes", name: name ?? "" };
+}
 
 /** A record's direction in words, where its own amount is shown unsigned. */
 export function amountKind(entry: {
@@ -35,6 +51,8 @@ export interface FinanceFormState {
   /** The supplier picked from the list (record-expense v2, ADR-0016); the server writes its name. */
   supplierId?: string;
   description?: string;
+  /** The litres of a fuel expense (#766); the server refuses them on anything else. */
+  litres?: number;
   paymentReference?: string;
   assetId?: string;
   /** The trip the amount was spent on: a dimension on the line, never a second entry. */
@@ -55,7 +73,7 @@ function singlePosting(form: FinanceFormState) {
 }
 
 /**
- * Map form state to a record-expense.v2 payload. Single posting equal to entry
+ * Map form state to a record-expense.v4 payload. Single posting equal to entry
  * amount, optional assetId with DIRECT attribution. A picked supplier goes as
  * `supplierId` alone: the server writes its current name into the payee, so
  * no typed text rides along with it.
@@ -76,6 +94,7 @@ export function toRecordExpensePayload(
       ? { counterpartyName: form.counterpartyName }
       : { supplierId: form.supplierId }),
     description: form.description,
+    litres: form.litres,
     estimateStatus: "ACTUAL",
     postings: [singlePosting(form)],
   };
@@ -119,6 +138,7 @@ export function toUpdatePendingEntryPayload(
     paymentReference: form.paymentReference,
     counterpartyName: form.counterpartyName,
     description: form.description,
+    litres: form.litres,
     estimateStatus: "ACTUAL",
     postings: [singlePosting(form)],
   };
@@ -212,4 +232,9 @@ export function cancellationReasonWords(
 
 function isCancellationReasonCode(code: string): code is CancellationReasonCode {
   return (CANCELLATION_REASON_CODES as readonly string[]).includes(code);
+}
+
+/** A fuel purchase, the only entry that has litres (#766); a cancellation of one has none of its own. */
+export function isFuelEntry(entry: Pick<FinancialEntryDetail, "category" | "direction" | "reversesEntryId">): boolean {
+  return entry.direction === "EXPENSE" && entry.category.code === FUEL_CATEGORY_CODE && entry.reversesEntryId === null;
 }

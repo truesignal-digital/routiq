@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { listRow } from "../list-row.js";
 
 /**
  * A driver's Trips list holds their own trips only (#545): recorded by them,
@@ -21,7 +22,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, account })
 
   const shown = [];
   for (const item of items) {
-    const row = page.getByRole("button", { name: item.activityNumber, exact: true }).first();
+    const row = listRow(page, item.activityNumber);
     if ((await row.count()) === 0) throw new Error(`${item.activityNumber} is listed by the API but not on screen`);
     shown.push(item.activityNumber);
   }

@@ -6,12 +6,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useOnline } from "@/lib/online";
 import { cn } from "@/lib/utils";
 
-/** Going back is the SiteHeader breadcrumb's job; screens carry no back link. */
+/**
+ * Going back is the SiteHeader breadcrumb's job; screens carry no back link.
+ * No sentence under the title: the title, the main button and the tabs say what the page is for.
+ */
 export interface PageHeaderProps {
   title: ReactNode;
   actions?: ReactNode;
-  /** One sentence under the title, kept to a readable measure inside the page frame. */
-  description?: ReactNode;
   className?: string;
   titleClassName?: string;
 }
@@ -19,7 +20,6 @@ export interface PageHeaderProps {
 export function PageHeader({
   title,
   actions,
-  description,
   className,
   titleClassName,
 }: PageHeaderProps) {
@@ -27,11 +27,10 @@ export function PageHeader({
     <header className={cn("flex flex-col", className)}>
       {/* On a phone the actions sit under the title; they wrap rather than
           push the page wider than the screen (#183). */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:min-h-11 sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
         <h1 className={cn("min-w-0 text-2xl font-semibold break-words", titleClassName)}>{title}</h1>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {description && <p className="mt-2 max-w-lg text-sm text-muted-foreground">{description}</p>}
     </header>
   );
 }

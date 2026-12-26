@@ -16,12 +16,22 @@ import type { CommandClient, SubmitResult } from "../../commands/client.js";
 import { i18n } from "../../i18n/index.js";
 import { describeCommandForm } from "../../test/form-harness.js";
 import { LogFuelForm } from "./LogFuelForm.js";
+import { SUPPLIER_TYPES, supplierRow } from "../../test/supplier.js";
 
-const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
+const mocks = vi.hoisted(() => ({ toastAdd: vi.fn(), useAssets: vi.fn() }));
 
 vi.mock("@/components/ui/toast.js", () => ({ toast: { add: mocks.toastAdd } }));
+vi.mock("../../assets/useAssets.js", () => ({ useAssets: mocks.useAssets }));
 
 const ASSET_ID = "00000000-0000-4000-8000-000000000004";
+const LISTED_ASSET = {
+  id: ASSET_ID,
+  assetCode: "DLA-T-001",
+  registrationNumber: "LT 123 AB",
+  manufacturer: "Mercedes",
+  model: "Actros",
+  branch: { code: "DLA", name: "Douala" },
+};
 const sessionIdentity = { username: "moussa", workspaceSlug: "sotrafret" };
 
 type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number } };
@@ -79,6 +89,7 @@ function renderForm(
   client: CommandClient,
   handlers = { onDone: vi.fn(), onDismiss: vi.fn() },
   role: Role = "DRIVER",
+  tankLitres?: number,
 ) {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -91,6 +102,7 @@ function renderForm(
               assetLabel="DLA-T-001 · Mercedes Actros"
               branchCode="DLA"
               lastReading={{ readingType: "ODOMETER", value: 412_000 }}
+              tankLitres={tankLitres}
               back={{ label: "DLA-T-001", onBack: vi.fn() }}
               client={client}
               {...handlers}
@@ -127,6 +139,12 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.useAssets.mockReturnValue({
+    data: { pages: [{ items: [LISTED_ASSET], nextCursor: null }] },
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+  });
   sessionStore.save({
     ...sessionIdentity,
     token: "token",
@@ -141,12 +159,12 @@ afterEach(() => {
 
 describeCommandForm("LogFuelForm", {
   command: { command: "record-expense", intent: "fuel" },
-  // v2 names the station by its supplier id (ADR-0016).
-  version: 2,
+  // v3 carries the litres (#766).
+  version: 4,
   render: ({ client, onDismiss }) => (
     <MeCtx.Provider value={membership("DRIVER")}>
       <LogFuelForm
-        surface="sheet"
+        surface="dialog"
         assetId={ASSET_ID}
         assetLabel="DLA-T-001 · Mercedes Actros"
         branchCode="DLA"
@@ -160,11 +178,43 @@ describeCommandForm("LogFuelForm", {
     expect(screen.getByText("DLA-T-001 · Mercedes Actros")).toBeTruthy();
     expect((screen.getByLabelText("Amount paid") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Date and time") as HTMLInputElement).value).not.toBe("");
-    expect(screen.getByText("Last reading: 412,000 km")).toBeTruthy();
+    expect(screen.getByText("Last reading: 412 000 km")).toBeTruthy();
   },
   fill: (user) => fill({ amount: "45000" }, user),
   payload: {
     entryId: expect.any(String),
+    branchCode: "DLA",
+    economicDate: "2026-09-25",
+    categoryCode: "FUEL",
+    amountMinor: 45_000,
+    currency: "XAF",
+    paymentMethod: "CASH",
+    estimateStatus: "ACTUAL",
+    postings: [{ assetId: ASSET_ID, amountMinor: 45_000, assetAttribution: "DIRECT" }],
+  },
+  refusal: "PERIOD_LOCKED",
+});
+
+describeCommandForm("LogFuelForm with no vehicle given", {
+  command: { command: "record-expense", intent: "fuel" },
+  version: 4,
+  render: ({ client, onDismiss }) => (
+    <MeCtx.Provider value={membership("DRIVER")}>
+      <LogFuelForm surface="dialog" client={client} onDismiss={onDismiss} />
+    </MeCtx.Provider>
+  ),
+  opened: () => {
+    const [first] = document.querySelectorAll('[data-slot="kit-label"]');
+    expect(first?.textContent).toBe("Vehicle");
+  },
+  fill: async (user) => {
+    await user.click(screen.getByRole("combobox", { name: "Vehicle" }));
+    await user.click(await screen.findByRole("option", { name: /^DLA-T-001/ }));
+    await fill({ amount: "45000" }, user);
+  },
+  payload: {
+    entryId: expect.any(String),
+    // The picked vehicle's own branch, from the list it was picked in.
     branchCode: "DLA",
     economicDate: "2026-09-25",
     categoryCode: "FUEL",
@@ -192,7 +242,7 @@ describe("LogFuelForm", () => {
 
     const panel = screen.getByRole("dialog", { name: "Log fuel" });
     expect(within(panel).getByText("DLA-T-001 · Mercedes Actros")).toBeTruthy();
-    expect(within(panel).getByText("Last reading: 412,000 km")).toBeTruthy();
+    expect(within(panel).getByText("Last reading: 412 000 km")).toBeTruthy();
 
     await fill({ amount: "45000", odometer: "412850" });
     await userEvent.click(screen.getByRole("button", { name: "Save fuel" }));
@@ -224,8 +274,8 @@ describe("LogFuelForm", () => {
     expect(mocks.toastAdd).toHaveBeenCalledOnce();
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
-      description: "Odometer reading saved",
+      title: "Expense recorded and counted",
+      description: "Km reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -262,7 +312,7 @@ describe("LogFuelForm", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "The fuel expense is recorded. The odometer reading was not saved.",
+          "The fuel expense is recorded. The km reading was not saved.",
         ),
       ).toBeTruthy(),
     );
@@ -293,8 +343,8 @@ describe("LogFuelForm", () => {
     );
     expect(mocks.toastAdd).toHaveBeenCalledWith({
       type: "success",
-      title: "Expense recorded",
-      description: "The reading is lower than the previous one\nOdometer reading saved",
+      title: "Expense recorded and counted",
+      description: "The reading is lower than the previous one\nKm reading saved",
     });
     expect(onDone).toHaveBeenCalledOnce();
   });
@@ -309,7 +359,7 @@ describe("LogFuelForm", () => {
     await fill({ amount: "45000", odometer: "412850" });
     await userEvent.click(screen.getByRole("button", { name: "Save fuel" }));
     await screen.findByText(
-      "The fuel expense is recorded. The odometer reading was not saved.",
+      "The fuel expense is recorded. The km reading was not saved.",
     );
 
     const close = screen
@@ -328,7 +378,6 @@ describe("LogFuelForm", () => {
 
     await screen.findByLabelText("Amount paid");
     expect(screen.queryByLabelText("Reading")).toBeNull();
-    expect(screen.getByText("Records the fuel expense.")).toBeTruthy();
     expect(screen.queryByText(/odometer/i)).toBeNull();
 
     await fill({ amount: "45000" });
@@ -344,14 +393,14 @@ describe("LogFuelForm", () => {
     expect(screen.queryByLabelText("Reading")).toBeNull();
   });
 
-  it("shows the receipt photo without opening the optional details, last before the buttons", async () => {
+  it("shows the receipt photo before the optional details, without opening them", async () => {
     renderForm(scriptedClient({}));
 
     const receipt = await screen.findByText("Receipt photo");
     expect(receipt.closest("[hidden]")).toBeNull();
     const optional = document.querySelector('[data-slot="form-optional"]')!;
     expect(optional.contains(receipt)).toBe(false);
-    expect(optional.compareDocumentPosition(receipt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(optional.compareDocumentPosition(receipt) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("sends no reading when the expense itself is refused", async () => {
@@ -383,9 +432,10 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (url.startsWith("/v1/categories")) return Response.json({ categories: SUPPLIER_TYPES });
         asked.push(url);
         const items = url.includes("q=Tot") || !url.includes("q=")
-          ? [{ id: STATION_ID, displayName: "Total Bonabéri", kind: "FUEL_STATION", phone: null, active: true, rowVersion: 1 }]
+          ? [supplierRow({ id: STATION_ID, displayName: "Total Bonabéri", kind: "FUEL_STATION" })]
           : [];
         return new Response(JSON.stringify({ items, nextCursor: null }), { status: 200 });
       }),
@@ -415,7 +465,7 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     await user.click(screen.getByRole("button", { name: "Save fuel" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
     const sent = client.seen[0] as Seen & { version?: number; payload: Record<string, unknown> };
-    expect(sent).toMatchObject({ name: "record-expense", version: 2 });
+    expect(sent).toMatchObject({ name: "record-expense", version: 4 });
     expect(sent.payload["supplierId"]).toBe(STATION_ID);
     expect("counterpartyName" in sent.payload).toBe(false);
   });
@@ -434,7 +484,7 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     await user.click(await screen.findByRole("button", { name: "Create supplier “Tradex Bépanda”" }));
     // The name typed is kept, and the fuel form starts it as a fuel station.
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Tradex Bépanda");
-    expect(screen.getByRole("radio", { name: "Fuel station" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect((screen.getByLabelText("Type") as HTMLInputElement).value).toBe("Fuel station"));
     await user.click(screen.getByRole("button", { name: "Add supplier" }));
 
     await waitFor(() =>
@@ -443,12 +493,123 @@ describe("LogFuelForm: the station from the supplier list (#754)", () => {
     const created = client.seen[0] as Seen & { payload: { supplierId: string } };
     expect(created).toMatchObject({
       name: "register-supplier",
-      payload: { displayName: "Tradex Bépanda", kind: "FUEL_STATION" },
+      payload: { displayName: "Tradex Bépanda", type: { code: "FUEL_STATION" } },
     });
     expect(onDismiss).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Save fuel" }));
     await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
     expect((client.seen[1]?.payload as Record<string, unknown>)["supplierId"]).toBe(created.payload.supplierId);
+  });
+});
+
+describe("LogFuelForm: who acts next", () => {
+  const asked: string[] = [];
+
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  beforeEach(() => {
+    asked.length = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.startsWith("/v1/next-step?")) return new Response("{}", { status: 404 });
+      asked.push(url);
+      return Response.json({
+        steps: [{ kind: "DECIDE_ENTRY", people: [{ name: "Boris T.", role: "ADMIN", isYou: false }], others: 0 }],
+      });
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("asks who checks a fill-up above the tank, whatever the amount", async () => {
+    renderForm(scriptedClient({}), undefined, "DRIVER", 400);
+    const user = userEvent.setup();
+    await fill({ amount: "50000" }, user);
+    await waitFor(() => expect(asked.at(-1)).toContain("amountMinor=50000"));
+    expect(asked.at(-1)).not.toContain("waiting");
+    await user.type(screen.getByLabelText("Litres"), "450");
+    await waitFor(() => expect(asked.at(-1)).toContain("waiting=true"));
+    expect(asked.at(-1)).toContain("makerId=22222222-2222-4222-8222-222222222222");
+  });
+
+  it("names who approves this amount, and says it again once the fuel is saved", async () => {
+    const { onDone, onDismiss } = renderForm(scriptedClient({ "record-expense": [committed("SUBMITTED")] }));
+    const user = userEvent.setup();
+    await fill({ amount: "250000" }, user);
+    expect(await screen.findByText(/Boris T\./)).toBeTruthy();
+    expect(asked.at(-1)).toContain("after=record-expense");
+    expect(asked.at(-1)).toContain("amountMinor=250000");
+
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    expect(await screen.findByText("What happens next")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save fuel" })).toBeNull();
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe("LogFuelForm: the litres (#766)", () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  const litres = () => screen.getByLabelText("Litres") as HTMLInputElement;
+  const sent = (client: { seen: Seen[] }) => client.seen[0]?.payload as Record<string, unknown>;
+
+  it("sends the litres typed, with one decimal", async () => {
+    const client = scriptedClient({ "record-expense": [committed("POSTED")] });
+    const { onDismiss } = renderForm(client, undefined, "DRIVER", 400);
+    const user = userEvent.setup();
+    await fill({ amount: "45000" }, user);
+    await user.type(litres(), "350,5");
+    expect(screen.queryByText(/More than the tank holds/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
+    expect(sent(client)["litres"]).toBe(350.5);
+  });
+
+  it("warns above the tank and still saves", async () => {
+    const client = scriptedClient({ "record-expense": [committed("SUBMITTED", ["LITRES_ABOVE_TANK"])] });
+    const { onDone } = renderForm(client, undefined, "DRIVER", 400);
+    const user = userEvent.setup();
+    await fill({ amount: "45000" }, user);
+    await user.type(litres(), "450");
+    expect(screen.getByText(/More than the tank holds \(400\sL\)/)).toBeTruthy();
+    expect(litres().getAttribute("aria-invalid")).not.toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(sent(client)["litres"]).toBe(450);
+  });
+
+  it("saves without litres, and says nothing about a tank nobody recorded", async () => {
+    const client = scriptedClient({ "record-expense": [committed("POSTED"), committed("POSTED")] });
+    const { onDismiss } = renderForm(client);
+    const user = userEvent.setup();
+    await fill({ amount: "45000" }, user);
+    await user.type(litres(), "4500");
+    expect(screen.queryByText(/More than the tank holds/)).toBeNull();
+    await user.clear(litres());
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledOnce());
+    expect("litres" in JSON.parse(JSON.stringify(sent(client)))).toBe(false);
+  });
+
+  it.each([
+    ["0", "Must be more than 0."],
+    ["45.53", "One decimal at most, for example 45.5."],
+    // 45.5 as a pump prints it, 45 500 as an amount is written: never guessed.
+    ["45.500", "One decimal at most, for example 45.5."],
+  ])("refuses %s litres on the field itself and says why", async (typed, sentence) => {
+    const client = scriptedClient({});
+    renderForm(client);
+    const user = userEvent.setup();
+    await fill({ amount: "45000" }, user);
+    await user.type(litres(), typed);
+    await user.click(screen.getByRole("button", { name: "Save fuel" }));
+    await waitFor(() => expect(litres().getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByText(sentence)).toBeTruthy();
+    expect(client.seen).toEqual([]);
   });
 });

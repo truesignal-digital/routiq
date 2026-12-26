@@ -162,7 +162,7 @@ describe("StatusBlock", () => {
   it("says what waits and who acts, with the decision beside the sentence", () => {
     render(block);
     const status = screen.getByRole("status");
-    expect(status.textContent).toContain("Waiting for your approval Finance decides.");
+    expect(status.textContent).toContain("Waiting for your approval. Finance decides.");
     expect(within(status).getByRole("button", { name: "Approve entry" })).toBeTruthy();
   });
 
@@ -177,9 +177,9 @@ describe("StatusBlock", () => {
   it("keeps the decision in the block when the page's bar holds other actions", () => {
     phone();
     render(
-      <StatusBlock tone="critical" icon={Hourglass} lead="Grounded" action={<Button>Release</Button>} phoneAction="inline" />,
+      <StatusBlock tone="critical" icon={Hourglass} lead="Off the road" action={<Button>Back on the road</Button>} phoneAction="inline" />,
     );
     expect(screen.queryByRole("toolbar")).toBeNull();
-    expect(within(screen.getByRole("status")).getByRole("button", { name: "Release" })).toBeTruthy();
+    expect(within(screen.getByRole("status")).getByRole("button", { name: "Back on the road" })).toBeTruthy();
   });
 });

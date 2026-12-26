@@ -12,6 +12,11 @@ export interface Who {
   roleLine: string;
 }
 
+/** The letter in a person's round badge. */
+export function initialOf(name: string): string {
+  return Array.from(name.trim())[0]?.toLocaleUpperCase() ?? "?";
+}
+
 export function useWho(): Who | undefined {
   const { t } = useTranslation();
   const me = useMeContext();
@@ -34,7 +39,7 @@ export function useWho(): Who | undefined {
 
   return {
     name: me.displayName,
-    initial: Array.from(me.displayName.trim())[0]?.toLocaleUpperCase() ?? "?",
+    initial: initialOf(me.displayName),
     workspaceName: me.workspaceName,
     roleLine: branch === undefined ? role : t("nameMenu.roleLine", { role, branch }),
   };

@@ -5,15 +5,14 @@ import { Plus } from "lucide-react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import type {
-  cancelWorkOrderPayload,
-  ChangeIssueSeverityPayload,
-  CompleteWorkOrderInput,
-  createWorkOrderPayload,
-  IssueListItem,
-  releaseAssetToServicePayload,
-  reportIssuePayload,
-  WorkOrderStatus,
+import {
+  recordMeterReadingPayload,
+  type cancelWorkOrderPayload,
+  type ChangeIssueSeverityPayload,
+  type CompleteWorkOrderInput,
+  type IssueListItem,
+  type releaseAssetToServicePayload,
+  type WorkOrderStatus,
 } from "@routiq/contracts";
 import {
   CommandForm,
@@ -22,8 +21,9 @@ import {
   type CommandFormBack,
   type CommandSurface,
 } from "@/components/command-form.js";
+import { ChoiceField, ReadingField } from "@/components/form/fields.js";
+import { FormOptional } from "@/components/form/form-layout.js";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FileUpload } from "@/components/ui/file-upload";
 import {
   Form,
@@ -48,23 +48,30 @@ import { useMeContext } from "../auth/me.js";
 import { useWorkspaceToday } from "../auth/workspace-day.js";
 import { useActiveSession } from "../auth/store.js";
 import { useMoneyRefresh } from "../lib/useMoneyRefresh.js";
-import { PinnedAssetField } from "../assets/PinnedAssetField.js";
 import { manualCategories } from "../categories/manual.js";
-import { useOdometerReading, type OdometerReading } from "../assets/OdometerReading.js";
 import { useCategories } from "../categories/useCategories.js";
 import { canAddWorkOrderCost } from "../finance/permissions.js";
+import { aboutText } from "../finance/payments/PaymentForm.js";
+import { leftWithYou, toSettlement, type WhoPaidDraft } from "../finance/payments/who-paid.js";
+import { WhoPaidQuestion } from "../finance/payments/WhoPaidQuestion.js";
+import { contributes } from "../modules/manifest.js";
+import { IssuePartsForm } from "../stock/IssuePartsForm.js";
+import { canIssueStock } from "../stock/permissions.js";
 import { formatDate, formatMoney, localizedLabel } from "../lib/format.js";
 import { cn } from "../lib/utils.js";
-import { useAssetOptions } from "../assets/useAssetOptions.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { useCommandLabel, type CommandName } from "../commands/labels.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
-import { parseMoneyXaf } from "../lib/format.js";
-import { notifyCommandError, notifyCommandSuccess } from "../lib/notify.js";
-import { ALL_BRANCHES } from "../shell/branch-context.js";
+import { notifyCommandSuccess } from "../lib/notify.js";
+import { NextStepLine } from "../next-step/NextStepLine.js";
+import { Note } from "../vehicle/parts.js";
+import { useAssetAttention } from "../vehicle/useVehicle.js";
+import { useAnnounce } from "../next-step/useAnnounce.js";
+import type { NextStepAsk } from "../next-step/useNextStep.js";
 import { recordNumberText } from "@/lib/record-number.js";
 import {
   defaultCostChoice,
+  lineAmount,
   newCostLine,
   recordedCost,
   REPAIR_CATEGORY_CODE,
@@ -72,10 +79,15 @@ import {
   type CostChoice,
   type CostLineDraft,
 } from "./close-cost.js";
-import { maintenanceQueryKey, useIssues, useWorkOrder } from "./useMaintenance.js";
+import { CreateWorkOrderForm } from "./CreateWorkOrderForm.js";
+import { NotRepairedForm } from "./NotRepairedForm.js";
+import { OpenOrdersNote } from "./OpenOrdersNote.js";
+import { ReportIssueForm } from "./ReportProblemForm.js";
+import { maintenanceQueryKey, useWorkOrder } from "./useMaintenance.js";
+import { useWorkshopVehicle } from "./useWorkshopVehicle.js";
 
-type ReportIssuePayload = z.infer<typeof reportIssuePayload>;
-type CreateWorkOrderPayload = z.infer<typeof createWorkOrderPayload>;
+export { CreateWorkOrderForm };
+
 type CancelWorkOrderPayload = z.infer<typeof cancelWorkOrderPayload>;
 type ReleaseAssetPayload = z.infer<typeof releaseAssetToServicePayload>;
 type DecisionPayload = Readonly<Record<string, string>>;
@@ -101,11 +113,10 @@ export interface WorkOrderRef {
 /** What a decision on a signalement needs: the row, its version, what it says. */
 export type IssueRef = Pick<IssueListItem, "id" | "rowVersion" | "description">;
 
-export type WorkOrderDecision =
-  | "approve"
-  | "reject"
-  | "approve-completion"
-  | "reject-completion";
+export type WorkOrderDecision = "approve" | "reject" | "approve-completion" | "reject-completion";
+
+/** Refusing a finished repair asks for more than a sentence: `NotRepairedForm`. */
+type PlainWorkOrderDecision = Exclude<WorkOrderDecision, "reject-completion">;
 
 export type IssueDecision = "resolve" | "dismiss";
 
@@ -116,8 +127,9 @@ export type MaintenanceDialog =
   | { kind: "create-work-order"; issue?: IssueListItem }
   | { kind: "decide-work-order"; decision: WorkOrderDecision; workOrder: WorkOrderRef }
   | { kind: "complete"; workOrder: WorkOrderRef }
+  | { kind: "not-repaired"; workOrder: WorkOrderRef }
   | { kind: "cancel"; workOrder: WorkOrderRef }
-  | { kind: "release"; workOrder: WorkOrderRef }
+  | { kind: "release"; subject: ReleaseSubject }
   | { kind: "decide-issue"; decision: IssueDecision; issue: IssueListItem }
   | { kind: "issue-severity"; raise: boolean; issue: IssueListItem };
 
@@ -152,8 +164,8 @@ function useMaintenanceCommit() {
     ]);
 
   return {
-    commit: async (successKey: string, warnings: readonly string[], extraLines: readonly string[] = []) => {
-      notifyCommandSuccess("maintenance", successKey, warnings, extraLines.length > 0 ? { extraLines: [...extraLines] } : {});
+    commit: async (successKey: string, warnings: readonly string[]) => {
+      notifyCommandSuccess("maintenance", successKey, warnings);
       await invalidate();
     },
     invalidate,
@@ -167,6 +179,7 @@ function useMaintenanceChrome(host: MaintenanceFormHost) {
 
   return {
     commit,
+    invalidate,
     finish: () => {
       host.onDone?.();
       host.onDismiss();
@@ -183,383 +196,11 @@ function useMaintenanceChrome(host: MaintenanceFormHost) {
   };
 }
 
-/**
- * After the form's own command committed, the odometer typed with it (#755):
- * its warnings join the form's, and a refused reading is said under the
- * success, never undoing what was recorded.
- */
-async function sendOdometer(
-  odometer: OdometerReading,
-  source: "MANUAL" | "WORK_ORDER",
-  t: (key: string) => string,
-): Promise<{ warnings: readonly string[]; extraLines: readonly string[]; refused?: string }> {
-  const reading = await odometer.send(source);
-  if (reading === undefined) return { warnings: [], extraLines: [] };
-  if (!reading.ok) return { warnings: [], extraLines: [], refused: reading.code };
-  return { warnings: reading.outcome.warnings, extraLines: [t("vehicle.forms.fuel.readingSaved")] };
-}
-
-function AssetField({
-  id,
-  value,
-  onChange,
-  disabled = false,
-}: {
-  id: string;
-  value: string;
-  onChange: (assetId: string) => void;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation();
-  // The whole fleet: the ambient branch narrows collections, never what a
-  // command may reference (`branch-scope.ts`).
-  const options = useAssetOptions(ALL_BRANCHES);
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{t("maintenance.fields.asset")}</Label>
-      <Select
-        value={value || null}
-        disabled={disabled}
-        onValueChange={(next) => onChange((next as string | null) ?? "")}
-      >
-        <SelectTrigger
-          id={id}
-          className="w-full"
-          aria-label={t("maintenance.fields.asset")}
-        >
-          <SelectValue placeholder={t("maintenance.fields.choose")} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-export function ReportIssueForm({
-  pinnedAssetId,
-  pinnedAssetLabel,
-  ...host
-}: MaintenanceFormHost & {
-  /** Opened from a vehicle, the signalement is filed against it alone. */
-  pinnedAssetId?: string | undefined;
-  pinnedAssetLabel?: string | undefined;
-}) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
-  const submission = useCommandSubmission();
-  const client = host.client ?? commandClient;
-  // Minted once per opening: a retry replays the same signalement rather than
-  // filing a second one beside it (§6, offline capture).
-  const issueId = useRef(crypto.randomUUID());
-  const [chosenAssetId, setAssetId] = useState("");
-  const [description, setDescription] = useState("");
-  const [safetyCritical, setSafetyCritical] = useState(false);
-  const [category, setCategory] = useState("");
-  const issueTypes = useCategories("ISSUE_TYPE");
-  const [artifactIds, setArtifactIds] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const intent = useRef<CommandIntent<ReportIssuePayload> | undefined>(undefined);
-
-  const assetId = pinnedAssetId ?? chosenAssetId;
-  const odometer = useOdometerReading(assetId, { id: "issue-odometer", client });
-  const trimmedDescription = description.trim();
-  const ready = !uploading && assetId !== "" && trimmedDescription !== "" && odometer.usable;
-
-  async function submit() {
-    if (!ready) return;
-    const result = await submission.run(() => {
-      intent.current ??= createCommandIntent<ReportIssuePayload>(client, "report-issue", 1);
-      return intent.current.submit(
-        {
-          issueId: issueId.current,
-          assetId,
-          description: trimmedDescription,
-          safetyCritical,
-          // The category's stable code, like every other category reference.
-          ...(category === "" ? {} : { category }),
-        },
-        artifactIds.length > 0 ? { sourceArtifactIds: artifactIds } : {},
-      );
-    });
-    if (!result.ok) return;
-    const reading = await sendOdometer(odometer, "MANUAL", t);
-    await commit("issueReported", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
-    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
-    finish();
-  }
-
-  return (
-    <CommandForm
-      {...chrome}
-      title={label("report-issue")}
-      description={t("maintenance.issues.newHint")}
-      error={submission.error}
-      command="report-issue"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-    >
-      {pinnedAssetId === undefined ? (
-        <AssetField id="issue-asset" value={chosenAssetId} onChange={setAssetId} />
-      ) : (
-        <PinnedAssetField assetId={pinnedAssetId} label={pinnedAssetLabel} />
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="issue-description">{t("maintenance.fields.description")}</Label>
-        <Textarea
-          id="issue-description"
-          maxLength={500}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
-
-      {odometer.field}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="issue-category">{t("maintenance.fields.category")}</Label>
-        <Select
-          value={category || null}
-          onValueChange={(next) => {
-            const code = (next as string | null) ?? "";
-            setCategory(code);
-            // A kind of fault that is usually dangerous pre-checks the box; the
-            // reporter can still untick it.
-            const picked = issueTypes.data?.find((type) => type.code === code);
-            if (picked !== undefined) setSafetyCritical(picked.defaultSafetyCritical === true);
-          }}
-        >
-          <SelectTrigger
-            id="issue-category"
-            className="w-full"
-            aria-label={t("maintenance.fields.category")}
-          >
-            <SelectValue placeholder={t("maintenance.fields.choose")} />
-          </SelectTrigger>
-          <SelectContent>
-            {(issueTypes.data ?? []).map((type) => (
-              <SelectItem key={type.code} value={type.code}>
-                {localizedLabel(type)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Safety-critical grounds the truck the moment it is filed — the caption
-          says so, because the checkbox is not reversible from this screen. */}
-      <div className="flex items-start gap-2">
-        <Checkbox
-          id="issue-safety"
-          checked={safetyCritical}
-          aria-label={t("maintenance.fields.safetyCritical")}
-          onCheckedChange={(checked) => setSafetyCritical(checked === true)}
-        />
-        <Label htmlFor="issue-safety" className="flex flex-col items-start gap-0.5">
-          <span>{t("maintenance.fields.safetyCritical")}</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            {t("maintenance.fields.safetyCriticalHint")}
-          </span>
-        </Label>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("maintenance.fields.photos")}</span>
-        <FileUpload
-          accept="image/*"
-          onChange={setArtifactIds}
-          onUploadingChange={setUploading}
-        />
-      </div>
-    </CommandForm>
-  );
-}
-
-interface CreateWorkOrderProps extends MaintenanceFormHost {
-  /** Prefilled when the form was opened from a signalement row. */
-  issue?: IssueListItem | undefined;
-  /**
-   * Signalements the host already loaded, offered for the chosen asset. A
-   * form pinned to one vehicle loads that vehicle's open ones itself.
-   */
-  issues?: readonly IssueListItem[] | undefined;
-  pinnedAssetId?: string | undefined;
-  pinnedAssetLabel?: string | undefined;
-}
-
-export function CreateWorkOrderForm(props: CreateWorkOrderProps) {
-  if (props.issues === undefined && props.pinnedAssetId !== undefined) {
-    return <CreateWorkOrderWithOpenIssues {...props} assetId={props.pinnedAssetId} />;
-  }
-  return <CreateWorkOrderFields {...props} issues={props.issues ?? []} />;
-}
-
-function CreateWorkOrderWithOpenIssues(props: CreateWorkOrderProps & { assetId: string }) {
-  const issuesQuery = useIssues({
-    assetId: props.assetId,
-    status: "OPEN",
-    branchId: ALL_BRANCHES,
-  });
-  const issues = issuesQuery.data?.pages.flatMap((page) => page.items) ?? [];
-  return <CreateWorkOrderFields {...props} issues={issues} />;
-}
-
-function CreateWorkOrderFields({
-  issue,
-  issues,
-  pinnedAssetId,
-  pinnedAssetLabel,
-  ...host
-}: CreateWorkOrderProps & { issues: readonly IssueListItem[] }) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
-  const submission = useCommandSubmission();
-  const client = host.client ?? commandClient;
-  const workOrderId = useRef(crypto.randomUUID());
-  const [chosenAssetId, setAssetId] = useState(issue?.asset.id ?? "");
-  const [issueId, setIssueId] = useState(issue?.id ?? "");
-  const [description, setDescription] = useState("");
-  const [expectedCost, setExpectedCost] = useState("");
-  const intent = useRef<CommandIntent<CreateWorkOrderPayload> | undefined>(undefined);
-
-  const assetId = pinnedAssetId ?? chosenAssetId;
-  const odometer = useOdometerReading(assetId, { id: "work-order-odometer", client });
-  const trimmedDescription = description.trim();
-  // Required: the approval threshold is read against it; 0 means no spend foreseen.
-  const expectedCostMinor = parseMoneyXaf(expectedCost);
-  const ready = assetId !== "" && trimmedDescription !== "" && expectedCostMinor !== null && odometer.usable;
-
-  // A work order references at most one signalement, and it has to be one filed
-  // against the same truck — the server rejects the pairing otherwise. A
-  // resolved or dismissed signalement has nothing left for a repair to answer.
-  const linkable = issues.filter(
-    (candidate) => candidate.asset.id === assetId && candidate.status === "OPEN",
-  );
-
-  async function submit() {
-    if (!ready || expectedCostMinor === null) return;
-    const result = await submission.run(() => {
-      intent.current ??= createCommandIntent<CreateWorkOrderPayload>(
-        client,
-        "create-work-order",
-        1,
-      );
-      return intent.current.submit({
-        workOrderId: workOrderId.current,
-        assetId,
-        description: trimmedDescription,
-        currency: "XAF",
-        ...(issueId === "" ? {} : { issueId }),
-        expectedCostMinor,
-      });
-    });
-    if (!result.ok) return;
-    const reading = await sendOdometer(odometer, "WORK_ORDER", t);
-    await commit("workOrderCreated", [...result.outcome.warnings, ...reading.warnings], reading.extraLines);
-    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
-    finish();
-  }
-
-  return (
-    <CommandForm
-      {...chrome}
-      title={label("create-work-order")}
-      description={t("maintenance.workOrders.newHint")}
-      error={submission.error}
-      command="create-work-order"
-      ready={ready}
-      submitting={submission.submitting}
-      onSubmit={() => void submit()}
-    >
-      {pinnedAssetId === undefined ? (
-        <AssetField
-          id="work-order-asset"
-          value={chosenAssetId}
-          disabled={issue !== undefined}
-          onChange={(next) => {
-            setAssetId(next);
-            // The signalement belongs to the old truck; keeping it would send an
-            // ISSUE_ASSET_MISMATCH the operator never chose.
-            setIssueId("");
-          }}
-        />
-      ) : (
-        <PinnedAssetField assetId={pinnedAssetId} label={pinnedAssetLabel} />
-      )}
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="work-order-issue">{t("maintenance.fields.issue")}</Label>
-        <Select
-          value={issueId || null}
-          disabled={issue !== undefined}
-          onValueChange={(next) => setIssueId((next as string | null) ?? "")}
-        >
-          <SelectTrigger
-            id="work-order-issue"
-            className="w-full"
-            aria-label={t("maintenance.fields.issue")}
-          >
-            <SelectValue placeholder={t("maintenance.fields.preventive")} />
-          </SelectTrigger>
-          <SelectContent>
-            {(issue !== undefined && !linkable.some((c) => c.id === issue.id)
-              ? [issue, ...linkable]
-              : linkable
-            ).map((candidate) => (
-              <SelectItem key={candidate.id} value={candidate.id}>
-                {candidate.description}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          {t("maintenance.fields.issueHint")}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="work-order-description">
-          {t("maintenance.fields.description")}
-        </Label>
-        <Textarea
-          id="work-order-description"
-          maxLength={500}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="work-order-expected-cost">
-          {t("maintenance.fields.expectedCost")}
-        </Label>
-        <MoneyInput
-          id="work-order-expected-cost"
-          aria-label={t("maintenance.fields.expectedCost")}
-          value={expectedCost}
-          onValueChange={setExpectedCost}
-        />
-      </div>
-
-      {odometer.field}
-    </CommandForm>
-  );
-}
-
 interface CloseFormValues {
   summary: string;
-  resolveLinkedIssue: boolean;
+  problemFixed: "YES" | "NO" | undefined;
   lines: CostLineDraft[];
+  odometer?: number | undefined;
 }
 
 /**
@@ -576,7 +217,8 @@ export function CompleteWorkOrderForm({
   const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const locale = i18n.language;
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
+  const { invalidate, chrome } = useMaintenanceChrome(host);
+  const { done, announce } = useAnnounce();
   const submission = useCommandSubmission();
   const client = host.client ?? commandClient;
   const me = useMeContext();
@@ -593,19 +235,25 @@ export function CompleteWorkOrderForm({
   const [economicDate] = useState(today);
   const intent = useRef<CommandIntent<CompleteWorkOrderInput> | undefined>(undefined);
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
-  const odometer = useOdometerReading(workOrder.assetId, { id: "work-order-close-odometer", client });
+  const vehicle = useWorkshopVehicle(workOrder.assetId, client);
 
   const recorded = detail === undefined ? { totalMinor: 0, count: 0 } : recordedCost(detail);
   const hasRecorded = recorded.totalMinor !== 0;
   const [choice, setChoice] = useState<CostChoice | null | undefined>(undefined);
+  const [whoPaid, setWhoPaid] = useState<WhoPaidDraft>({});
+  const [takingParts, setTakingParts] = useState(false);
+  // role-config: the store's own way to take parts, for those who may use it.
+  const mayTakeParts = contributes("fields", "workOrder.stockParts", me?.enabledModules) && canIssueStock(me?.role);
   const effectiveChoice =
     choice === undefined ? defaultCostChoice(recorded, canRecordCost) : choice;
 
+  const hasIssue = workOrder.issueId !== null;
   const formSchema = useMemo(
     () =>
       z.object({
         summary: z.string().max(500),
-        resolveLinkedIssue: z.boolean(),
+        // Never answered in advance: whether the truck is safe is the closer's word.
+        problemFixed: hasIssue ? z.enum(["YES", "NO"]) : z.enum(["YES", "NO"]).optional(),
         lines: z.array(
           z.object({
             entryId: z.string(),
@@ -615,14 +263,18 @@ export function CompleteWorkOrderForm({
             artifactIds: z.array(z.string()),
           }),
         ),
+        odometer: recordMeterReadingPayload.shape.value.optional(),
       }),
-    [],
+    [hasIssue],
   );
   const form = useForm<CloseFormValues>({
-    resolver: zodResolver(formSchema),
+    // An unfinished cost holds the button; the rest is said under its field.
+    resolver: zodResolver(formSchema, {
+      error: (issue) => t(issue.input === undefined ? "form.errors.required" : "form.errors.invalid"),
+    }),
     defaultValues: {
       summary: "",
-      resolveLinkedIssue: true,
+      problemFixed: undefined,
       lines: [newCostLine(askCategory ? "" : REPAIR_CATEGORY_CODE)],
     },
   });
@@ -634,10 +286,42 @@ export function CompleteWorkOrderForm({
     }
   }, [askCategory, form]);
   const values = form.watch();
-  const hasIssue = workOrder.issueId !== null;
   const cost = toCompletionCost(effectiveChoice, values.lines, economicDate);
   const anyUploading = Object.values(uploading).some(Boolean);
-  const ready = detail !== undefined && cost !== null && !anyUploading && odometer.usable;
+  const costMinor = values.lines.reduce((sum, line) => sum + (lineAmount(line) ?? 0), 0);
+  const settlement = toSettlement(whoPaid);
+  const ready =
+    detail !== undefined && cost !== null && !anyUploading && (cost.costLines.length === 0 || settlement !== null);
+  const costLines = cost?.costLines ?? [];
+  // The first thing that keeps the button off, in words.
+  const missing =
+    detail === undefined
+      ? undefined
+      : anyUploading
+        ? "upload"
+        : effectiveChoice === null
+          ? "answer"
+          : values.lines.some((line) => effectiveChoice === "AMOUNT" && lineAmount(line) === null)
+            ? "amount"
+            : cost === null
+              ? "category"
+              : costLines.length === 0 || settlement !== null
+                ? undefined
+                : whoPaid.answer === undefined
+                  ? "whoPaid"
+                  : "cashGiven";
+  // A stopped vehicle whose problem remains is not ready to go back.
+  const goesBack = vehicle.offRoad && (!hasIssue || values.problemFixed === "YES");
+  const next: NextStepAsk | undefined =
+    detail === undefined || cost === null
+      ? undefined
+      : {
+          after: "complete-work-order",
+          assetId: workOrder.assetId,
+          amountMinor: Math.max(0, costLines.reduce((sum, line) => sum + line.amountMinor, recorded.totalMinor)),
+          ...(costLines.length === 0 ? {} : { costLineMinor: Math.max(...costLines.map((line) => line.amountMinor)) }),
+          ...(goesBack ? { vehicleStops: true } : {}),
+        };
 
   const money = (minor: number) => formatMoney(minor, { currency: "XAF", locale });
   const categoryLabel = (code: string) => {
@@ -653,7 +337,7 @@ export function CompleteWorkOrderForm({
       intent.current ??= createCommandIntent<CompleteWorkOrderInput>(
         client,
         "complete-work-order",
-        2,
+        4,
       );
       return intent.current.submit(
         {
@@ -661,8 +345,13 @@ export function CompleteWorkOrderForm({
           currency: "XAF",
           costOutcome: completion.costOutcome,
           costLines: completion.costLines,
+          ...(completion.costLines.length === 0 || settlement === null ? {} : { settlement }),
+          // A garage still owed is named in the settlement itself.
+          ...(completion.costLines.length === 0 || settlement?.paidBy === "NOT_PAID" || whoPaid.supplier === undefined
+            ? {}
+            : { supplierId: whoPaid.supplier.id }),
           ...(summary === "" ? {} : { summary }),
-          ...(hasIssue ? { resolveLinkedIssue: formValues.resolveLinkedIssue } : {}),
+          ...(hasIssue ? { resolveLinkedIssue: formValues.problemFixed === "YES" } : {}),
         },
         {
           expectedVersion: workOrder.rowVersion,
@@ -673,19 +362,29 @@ export function CompleteWorkOrderForm({
       );
     });
     if (!result.ok) return;
-    // Say who has it next only when something went to review; no approval
-    // vocabulary otherwise.
-    const sentOn =
-      result.outcome.recordStatus === "COMPLETION_SUBMITTED" ||
-      (result.outcome.children ?? []).some((child) => child.status === "SUBMITTED");
-    const reading = await sendOdometer(odometer, "WORK_ORDER", t);
-    await commit(
-      sentOn ? "workOrderClosedSentOn" : "workOrderClosed",
-      [...result.outcome.warnings, ...reading.warnings],
-      reading.extraLines,
-    );
-    if (reading.refused !== undefined) notifyCommandError("maintenance", reading.refused);
-    finish();
+    const reading = await vehicle.sendReading(workOrder.assetId, formValues.odometer);
+    const costWaits = (result.outcome.children ?? []).some((child) => child.status === "SUBMITTED");
+    const waits = costWaits || result.outcome.recordStatus === "COMPLETION_SUBMITTED";
+    // Nothing is owed until the cost is accepted, and the message already says it waits.
+    const left = waits || completion.costLines.length === 0 ? null : leftWithYou(whoPaid, costMinor);
+    const stays = await announce({
+      namespace: "maintenance",
+      message:
+        result.outcome.recordStatus === "COMPLETION_SUBMITTED"
+          ? "workOrderClosedToApprove"
+          : costWaits
+            ? "workOrderClosedCostToApprove"
+            : "workOrderClosed",
+      outcome: { ...result.outcome, warnings: [...result.outcome.warnings, ...reading.warnings] },
+      extraLines: [
+        ...(left === null ? [] : [t(`finance.owed.toYou.${left.kind}`, { amount: money(left.amountMinor) })]),
+        ...reading.extraLines,
+      ],
+      next,
+    });
+    await invalidate();
+    host.onDone?.();
+    if (!stays) host.onDismiss();
   }
 
   const choose = (next: CostChoice) => setChoice(next);
@@ -808,6 +507,7 @@ export function CompleteWorkOrderForm({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t("maintenance.close.receipt")}</span>
               <FileUpload
+                camera
                 accept="image/*"
                 onChange={(ids) =>
                   form.setValue(`lines.${index}.artifactIds`, ids, { shouldDirty: true })
@@ -842,6 +542,14 @@ export function CompleteWorkOrderForm({
         <Plus aria-hidden />
         {t("maintenance.close.addLine")}
       </Button>
+      <WhoPaidQuestion
+        value={whoPaid}
+        onChange={setWhoPaid}
+        costMinor={costMinor}
+        asksPaidGarage
+        onStore={mayTakeParts && detail !== undefined ? () => setTakingParts(true) : undefined}
+        client={client}
+      />
     </div>
   );
 
@@ -850,26 +558,38 @@ export function CompleteWorkOrderForm({
       <CommandForm
         {...chrome}
         title={label("complete-work-order")}
-        description={t("maintenance.close.hint")}
+        description={detail === undefined ? undefined : aboutText({ asset: detail.asset, workOrder: detail })}
         width="line-items"
+        next={
+          missing === undefined ? (
+            <NextStepLine ask={next} />
+          ) : (
+            <p role="status" className="shrink-0 border-t bg-muted/50 px-4 py-2.5 text-[13px]">
+              {t(`maintenance.close.missing.${missing}`)}
+            </p>
+          )
+        }
+        done={done}
         error={submission.error}
         command="complete-work-order"
+        changed={choice !== undefined || whoPaid.answer !== undefined || Object.keys(form.formState.dirtyFields).length > 0}
         ready={ready}
         submitting={submission.submitting}
         onSubmit={() => void form.handleSubmit(onValid)()}
       >
-        <FormField
-          control={form.control}
-          name="summary"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
-              <FormControl>
-                <Textarea maxLength={500} {...field} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+        {hasIssue && (
+          <ChoiceField
+            name="problemFixed"
+            label={t("maintenance.close.problemFixed")}
+            options={[
+              { value: "YES", label: t("maintenance.report.yes") },
+              { value: "NO", label: t("maintenance.report.no") },
+            ]}
+          />
+        )}
+        {goesBack && (
+          <OpenOrdersNote assetId={workOrder.assetId} except={workOrder.id} message="maintenance.close.stillOpen" />
+        )}
 
         {detail === undefined ? (
           <p className="text-sm text-muted-foreground" role="status">
@@ -929,34 +649,54 @@ export function CompleteWorkOrderForm({
           </section>
         )}
 
-        {odometer.field}
-
-        {hasIssue && (
+        {/* A dialog puts the cursor in its first field: not in an optional one while the cost still loads. */}
+        {detail !== undefined && (
           <FormField
             control={form.control}
-            name="resolveLinkedIssue"
+            name="summary"
             render={({ field }) => (
-              <div className="flex items-start gap-2">
-                <Checkbox
-                  id="work-order-resolve-issue"
-                  checked={field.value}
-                  aria-label={t("maintenance.fields.resolveLinkedIssue")}
-                  onCheckedChange={(checked) => field.onChange(checked === true)}
-                />
-                <Label
-                  htmlFor="work-order-resolve-issue"
-                  className="flex flex-col items-start gap-0.5"
-                >
-                  <span>{t("maintenance.fields.resolveLinkedIssue")}</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {t("maintenance.fields.resolveLinkedIssueHint")}
-                  </span>
-                </Label>
-              </div>
+              <FormItem>
+                <FormLabel>{t("maintenance.fields.summary")}</FormLabel>
+                <FormControl>
+                  <Textarea maxLength={500} {...field} />
+                </FormControl>
+                {field.value.trim() === "" && <FormDescription>{t("maintenance.close.summaryHint")}</FormDescription>}
+              </FormItem>
             )}
           />
         )}
+
+        {detail !== undefined && vehicle.withReading && (
+          <FormOptional>
+            <ReadingField
+              name="odometer"
+              label={t("form.group.odometer")}
+              readingType="ODOMETER"
+              last={vehicle.lastOdometer}
+            />
+          </FormOptional>
+        )}
       </CommandForm>
+      {takingParts && detail !== undefined && (
+        <IssuePartsForm
+          surface="dialog"
+          target={{
+            kind: "work-order",
+            workOrderId: workOrder.id,
+            label: t("stock.issue.workOrderTarget", {
+              number: recordNumberText(t, "work_order", workOrder.number),
+              vehicle: detail.asset.assetCode,
+            }),
+            branchCode: detail.branch.code,
+          }}
+          client={host.client}
+          onDone={() => {
+            setChoice(undefined);
+            void invalidate();
+          }}
+          onDismiss={() => setTakingParts(false)}
+        />
+      )}
     </Form>
   );
 }
@@ -1035,6 +775,7 @@ function DecisionForm({
   subject,
   expectedVersion,
   context,
+  next,
   ...host
 }: MaintenanceFormHost & {
   spec: DecisionSpec;
@@ -1042,10 +783,13 @@ function DecisionForm({
   expectedVersion: number;
   /** What the decision is about, when the form was not opened from its record. */
   context?: string | undefined;
+  /** Who works on it once it is decided; without one the decision ends the matter. */
+  next?: NextStepAsk | undefined;
 }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
-  const { commit, finish, chrome } = useMaintenanceChrome(host);
+  const { invalidate, chrome } = useMaintenanceChrome(host);
+  const { done, announce } = useAnnounce();
   const submission = useCommandSubmission();
   const client = host.client ?? commandClient;
   const [value, setValue] = useState("");
@@ -1064,8 +808,15 @@ function DecisionForm({
       );
     });
     if (!result.ok) return;
-    await commit(spec.successKey, result.outcome.warnings);
-    finish();
+    const stays = await announce({
+      namespace: "maintenance",
+      message: spec.successKey,
+      outcome: result.outcome,
+      next,
+    });
+    await invalidate();
+    host.onDone?.();
+    if (!stays) host.onDismiss();
   }
 
   return (
@@ -1073,6 +824,8 @@ function DecisionForm({
       {...chrome}
       title={label(spec.command)}
       description={t(spec.hint)}
+      done={done}
+      next={<NextStepLine ask={next} />}
       error={submission.error}
       command={spec.command}
       // A reason is asked only of the refusals: they are the destructive ones.
@@ -1112,7 +865,7 @@ function DecisionForm({
  * audit trail keeps authorizing the spend apart from accepting what it cost,
  * and each refusal apart from its approval.
  */
-const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
+const WORK_ORDER_DECISIONS: Record<PlainWorkOrderDecision, DecisionSpec> = {
   approve: {
     command: "approve-work-order",
     text: "note",
@@ -1130,12 +883,6 @@ const WORK_ORDER_DECISIONS: Record<WorkOrderDecision, DecisionSpec> = {
     text: "note",
     successKey: "completionApproved",
     hint: "maintenance.actions.approveCompletionHint",
-  },
-  "reject-completion": {
-    command: "reject-work-order-completion",
-    text: "reason",
-    successKey: "completionRejected",
-    hint: "maintenance.actions.rejectCompletionHint",
   },
 };
 
@@ -1155,16 +902,53 @@ const ISSUE_DECISIONS: Record<IssueDecision, DecisionSpec> = {
 };
 
 export function WorkOrderDecisionForm({
+  decision,
+  ...props
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+  return decision === "reject-completion" ? (
+    <NotRepairedForm refusal {...props} />
+  ) : (
+    <PlainWorkOrderDecisionForm decision={decision} {...props} />
+  );
+}
+
+function PlainWorkOrderDecisionForm({
   workOrder,
   decision,
   ...host
-}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision }) {
+}: MaintenanceFormHost & { workOrder: WorkOrderRef; decision: PlainWorkOrderDecision }) {
+  const { t, i18n } = useTranslation();
+  const vehicle = useWorkshopVehicle(workOrder.assetId, host.client ?? commandClient);
+  const order = useWorkOrder(workOrder.id).data;
+  const repairedBy = order?.completedBy?.principalId ?? undefined;
+  const cost = decision === "approve" ? order?.expectedCostMinor : order?.actualCostMinor;
+  // The amount being agreed to is read where the button is, not remembered from the record behind.
+  const context =
+    order === undefined || cost == null
+      ? undefined
+      : t(decision === "approve" ? "maintenance.actions.expectedCostOf" : "maintenance.actions.actualCostOf", {
+          vehicle: order.asset.assetCode,
+          repair: order.description,
+          cost: formatMoney(cost, { currency: order.currency, locale: i18n.language }),
+        });
+  const next: Record<PlainWorkOrderDecision, NextStepAsk | undefined> = {
+    approve: { after: "approve-work-order", assetId: workOrder.assetId },
+    reject: undefined,
+    "approve-completion": {
+      after: "approve-work-order-closure",
+      assetId: workOrder.assetId,
+      vehicleStops: vehicle.offRoad,
+      makerId: repairedBy,
+    },
+  };
   return (
     <DecisionForm
       {...host}
       spec={WORK_ORDER_DECISIONS[decision]}
       subject={{ workOrderId: workOrder.id }}
       expectedVersion={workOrder.rowVersion}
+      context={decision === "approve" || decision === "approve-completion" ? context : undefined}
+      next={next[decision]}
     />
   );
 }
@@ -1261,6 +1045,26 @@ export type ReleaseSubject =
   | { kind: "work-order"; workOrder: WorkOrderRef }
   | { kind: "override"; assetId: string; issue: IssueRef };
 
+/** Said before the vehicle leaves, never a reason to block it. */
+function ExpiredPapers({ assetId }: { assetId: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
+  const items = useAssetAttention(assetId).data?.items ?? [];
+  return items.map(({ code, subject, params }) =>
+    code !== "DOCUMENT_EXPIRED" || params.expiresAt === undefined ? null : (
+      <Note key={subject.id} tone="warning">
+        {t("maintenance.actions.releaseExpired", {
+          document: localizedLabel(
+            { labelFr: params.documentTypeLabelFr ?? null, labelEn: params.documentTypeLabelEn ?? null },
+            locale,
+          ),
+          date: formatDate(params.expiresAt, locale),
+        })}
+      </Note>
+    ),
+  );
+}
+
 export function ReleaseForm({
   subject,
   ...host
@@ -1324,6 +1128,7 @@ export function ReleaseForm({
             })
           : subject.issue.description}
       </p>
+      <ExpiredPapers assetId={subject.kind === "work-order" ? subject.workOrder.assetId : subject.assetId} />
 
       {subject.kind === "override" && (
         <div className="flex flex-col gap-2">
@@ -1355,30 +1160,21 @@ export function ReleaseForm({
   );
 }
 
-// The /maintenance screen opens the forms that record a fact in the side
-// panel, as the vehicle does, and keeps the dialog for decisions.
-
 interface DialogHost {
   client?: CommandClient;
   onDismiss: () => void;
 }
 
 export function ReportIssueDialog(props: DialogHost) {
-  return <ReportIssueForm surface="sheet" {...props} />;
+  return <ReportIssueForm surface="dialog" {...props} />;
 }
 
-export function CreateWorkOrderDialog({
-  issues,
-  ...props
-}: DialogHost & {
-  issue?: IssueListItem | undefined;
-  issues: readonly IssueListItem[];
-}) {
-  return <CreateWorkOrderForm surface="sheet" issues={issues} {...props} />;
+export function CreateWorkOrderDialog(props: DialogHost & { issue?: IssueListItem | undefined }) {
+  return <CreateWorkOrderForm surface="dialog" {...props} />;
 }
 
 export function CompleteWorkOrderDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
-  return <CompleteWorkOrderForm surface="sheet" {...props} />;
+  return <CompleteWorkOrderForm surface="dialog" {...props} />;
 }
 
 export function CancelWorkOrderDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
@@ -1389,6 +1185,10 @@ export function WorkOrderDecisionDialog(
   props: DialogHost & { workOrder: WorkOrderRef; decision: WorkOrderDecision },
 ) {
   return <WorkOrderDecisionForm surface="dialog" {...props} />;
+}
+
+export function NotRepairedDialog(props: DialogHost & { workOrder: WorkOrderRef }) {
+  return <NotRepairedForm surface="dialog" refusal={false} {...props} />;
 }
 
 export function IssueDecisionDialog(
@@ -1403,11 +1203,6 @@ export function IssueSeverityDialog(
   return <IssueSeverityForm surface="dialog" {...props} />;
 }
 
-export function ReleaseAssetDialog({
-  workOrder,
-  ...props
-}: DialogHost & { workOrder: WorkOrderRef }) {
-  return (
-    <ReleaseForm surface="dialog" subject={{ kind: "work-order", workOrder }} {...props} />
-  );
+export function ReleaseAssetDialog(props: DialogHost & { subject: ReleaseSubject }) {
+  return <ReleaseForm surface="dialog" {...props} />;
 }

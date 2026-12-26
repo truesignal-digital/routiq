@@ -78,11 +78,11 @@ function addSuccessToast(
   title: string,
   lines: readonly (string | undefined)[],
   action: NotifySuccessOptions["action"],
-): void {
+): string {
   const description = lines
     .filter((line): line is string => line !== undefined && line !== "")
     .join("\n");
-  toast.add({
+  return toast.add({
     type: "success",
     title,
     ...(description === "" ? {} : { description }),
@@ -92,21 +92,62 @@ function addSuccessToast(
   });
 }
 
+/** The words of the success toast, for a form that says them itself before it closes. */
+export function commandSuccessText(
+  namespace: NotifyNamespace,
+  messageKey: string,
+  warnings: readonly string[] = [],
+  extraLines: readonly string[] = [],
+  values?: NotifyValues,
+): { title: string; lines: string[] } {
+  return {
+    title: localizedNotifyMessage(namespace, "success", messageKey, values),
+    lines: [...(warningLines(namespace, warnings)?.split("\n") ?? []), ...extraLines],
+  };
+}
+
 /**
  * The single success surface for a committed command. Warnings ride in the same
  * toast rather than stacking their own, so one action produces one notification.
+ * Returns its id, for `closeToast` once a later one makes it out of date.
  */
 export function notifyCommandSuccess(
   namespace: NotifyNamespace,
   messageKey: string,
   warnings: readonly string[] = [],
   options: NotifySuccessOptions = {},
-): void {
-  addSuccessToast(
+): string {
+  return addSuccessToast(
     localizedNotifyMessage(namespace, "success", messageKey, options.values),
     [warningLines(namespace, warnings), ...(options.extraLines ?? [])],
     options.action,
   );
+}
+
+/** What became of the file a list was exported to (#884). */
+export function notifyExport(outcome: { fileName: string } | "tooLarge" | "failed"): void {
+  if (typeof outcome === "object") {
+    toast.add({ type: "success", title: i18n.t("dataTable.exported", outcome) });
+    return;
+  }
+  toast.add({
+    type: "error",
+    title: i18n.t(outcome === "tooLarge" ? "dataTable.exportTooLarge" : "dataTable.exportFailed"),
+  });
+}
+
+/** The document never reached the browser's printing: its code or a list it needs did not load. */
+export function notifyPrintFailed(): void {
+  toast.add({ type: "error", title: i18n.t("common.printFailed") });
+}
+
+/** The other language did not download; the app stays in this one. Returns the toast's id: a new try makes it out of date. */
+export function notifyLanguageFailed(): string {
+  return toast.add({ type: "error", title: i18n.t("mySettings.languageFailed") });
+}
+
+export function closeToast(id: string): void {
+  toast.close(id);
 }
 
 export function notifyCommandError(

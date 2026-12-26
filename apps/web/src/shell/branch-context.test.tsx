@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { BranchBearing } from "./branch-scope.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
+import { MeCtx, type MeContext } from "../auth/me.js";
 import { i18n } from "../i18n/index.js";
 
 const mocks = vi.hoisted(() => ({ toastAdd: vi.fn() }));
@@ -45,7 +46,7 @@ const {
 } = await import("./branch-context.js");
 const { BranchSwitcher } = await import("./BranchSwitcher.js");
 const { useCreatedElsewhereNotice } = await import("./branch-scope.js");
-const { OtherBranchNotice } = await import("./BranchScopeNotices.js");
+const { BranchScopedEmptyState, OtherBranchNotice } = await import("./BranchScopeNotices.js");
 
 const DLA = { id: "branch-dla", code: "DLA", name: "Douala" };
 const YDE = { id: "branch-yde", code: "YDE", name: "Yaoundé" };
@@ -343,7 +344,44 @@ describe("OtherBranchNotice", () => {
   });
 });
 
+describe("BranchScopedEmptyState", () => {
+  const empty = <BranchScopedEmptyState icon={null} firstRun={{ message: "Aucun transfert." }} />;
+
+  it("offers the other branches to who has some", () => {
+    localStorage.setItem(KEY, DLA.id);
+    renderProvider(empty);
+
+    expect(screen.getByText("Rien à afficher pour Douala")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voir toutes mes agences" })).toBeTruthy();
+  });
+
+  it("speaks of no other branch to a member of one", () => {
+    withBranches(DLA);
+    renderProvider(empty);
+
+    expect(screen.getByText("Aucun transfert.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 describe("BranchSwitcher", () => {
+  const asDriver = (
+    <MeCtx.Provider value={{ role: "DRIVER" } as unknown as MeContext}>
+      <BranchSwitcher />
+    </MeCtx.Provider>
+  );
+
+  it("is left out for a driver, who only ever sees their own records", () => {
+    renderProvider(asDriver);
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("stays for a driver while a branch is in force, so it can be taken off", () => {
+    localStorage.setItem(KEY, YDE.id);
+    renderProvider(asDriver);
+    expect(screen.getByRole("combobox").textContent).toContain("Yaoundé");
+  });
+
   it("offers every branch in scope plus all my branches", async () => {
     renderProvider(<BranchSwitcher />);
 

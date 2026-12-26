@@ -6,8 +6,11 @@ import {
   ALL_MODULES,
   ASSET_ID,
   ENTRY_ID,
+  ISSUE_ID,
+  ME_ID,
   WORK_ORDER_ID,
   WORK_ORDER_NUMBER,
+  actor,
   asset,
   documentRow,
   entryDetail,
@@ -16,10 +19,14 @@ import {
   historyItem,
   issueRow,
   tripRow,
+  vehicleStory,
   workOrderDetail,
   workOrderRow,
 } from "./test/fixtures.js";
+import { openSelect } from "../test-select.js";
 import { closeVehicle, openVehicle, requested } from "./test/harness.js";
+import { testUsage } from "../overview/test-usage.js";
+import { i18n } from "../i18n/index.js";
 
 vi.mock("../commands/instance.js", async () => {
   const { createCommandClient } = await import("../commands/client.js");
@@ -100,7 +107,7 @@ describe("which sections a viewer gets", () => {
     await screen.findByText("Available.");
     expect(recorded.requests.some(({ url }) => url.pathname.startsWith("/v1/finance") || url.pathname.endsWith("/finance"))).toBe(false);
     // Nor through the history: money kinds are not offered.
-    expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`).every((url) => url.searchParams.get("kind") !== "MONEY")).toBe(true);
+    expect(requested(recorded, `/v1/assets/${ASSET_ID}/stories`).every((url) => url.searchParams.get("kind") !== "MONEY")).toBe(true);
   });
 
   it("denies the maintenance section when the module is off, without reading work orders", async () => {
@@ -128,7 +135,7 @@ describe("Details", () => {
     expect(await screen.findByRole("heading", { name: "Details" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Details", selected: true })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Right now" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Vehicle" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Truck" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Specifications" })).toBeTruthy();
     expect(screen.getByText("Chassis number")).toBeTruthy();
     expect(screen.getByText(/45 000 000/)).toBeTruthy();
@@ -183,9 +190,25 @@ describe("Money", () => {
     expect(await screen.findByText("Items from the store · Filtre à huile × 2")).toBeTruthy();
     expect(screen.queryByText(/of entry/)).toBeNull();
     expect(screen.queryByRole("button", { name: /DLA-2026-00006/ })).toBeNull();
+    // An allocation has no record of its own to open.
+    expect(screen.queryByRole("button", { name: /Items from the store/ })).toBeNull();
   });
 
-  it("reads the month from the URL and names each chip's basis in its query", async () => {
+  it("lists the entries on the shared table, with the export in its menu", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
+      role: "FINANCE",
+      entries: [entryRow({ status: "POSTED", postingPeriodCode: "2026-08" })],
+    });
+    const user = userEvent.setup();
+    const row = (await screen.findByText("DLA-2026-00006")).closest("tr")!;
+    const table = row.closest("table")!;
+    for (const name of ["Date", "Status", "Amount"]) expect(within(table).getByRole("columnheader", { name })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Export to Excel" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    expect(await screen.findByRole("menuitem", { name: "Export to Excel" })).toBeTruthy();
+  });
+
+  it("reads the month from the URL and names each filter's basis in its query", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
       entries: [entryRow({ status: "POSTED", postingPeriodCode: "2026-08" })],
@@ -198,7 +221,8 @@ describe("Money", () => {
     expect(posted?.searchParams.get("periodCode")).toBe("2026-08");
     expect(posted?.searchParams.get("assetId")).toBe(ASSET_ID);
 
-    await user.click(screen.getByRole("radio", { name: /Awaiting review/ }));
+    await openSelect(user, screen.getByRole("combobox", { name: "Entries" }));
+    await user.click(await screen.findByRole("option", { name: /^To approve/ }));
     await waitFor(() => expect(requested(recorded, "/v1/finance/entries").at(-1)?.searchParams.get("status")).toBe("SUBMITTED"));
     const review = requested(recorded, "/v1/finance/entries").at(-1);
     expect(review?.searchParams.get("economicMonth")).toBe("2026-08");
@@ -247,10 +271,11 @@ describe("Money", () => {
     });
 
     it.each([
-      // The pending line is one of the order's costs, marked as awaiting review (#612).
-      ["en", "Awaiting review", "Costs"],
-      ["fr-CM", "En attente d'examen", "Coûts"],
-    ] as const)("%s: Money, its entry badges and the work order's pending costs agree", async (locale, name, heading) => {
+      // The pending line is one of the order's costs, marked with the entry's status (#612).
+      ["en", "To approve", "Costs"],
+      ["fr-CM", "À approuver", "Coûts"],
+    ] as const)("%s: the work order's pending cost wears the entry's own badge, and Money says it waits", async (locale, name, heading) => {
+      const badge = i18n.t("finance.entries.status.SUBMITTED", { lng: locale });
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review&panel=work_order:${WORK_ORDER_ID}`, {
         role: "FINANCE",
         locale,
@@ -259,8 +284,8 @@ describe("Money", () => {
       });
       const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
       expect(await within(panel).findByRole("heading", { name: heading })).toBeTruthy();
-      expect(within(panel).getByText(name)).toBeTruthy();
-      expect(within(panel).queryByText(/Pending|En attente$|approval|approbation/)).toBeNull();
+      expect(within(panel).getByText(badge)).toBeTruthy();
+      expect(within(panel).queryByText(/Pending|En attente$/)).toBeNull();
       cleanup();
       await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09&entries=review`, {
         role: "FINANCE",
@@ -268,9 +293,9 @@ describe("Money", () => {
         entries: [entryRow({ status: "SUBMITTED" })],
       });
       await screen.findByText("DLA-2026-00006");
-      expect(screen.getByRole("radio", { name: new RegExp(name) })).toBeTruthy();
-      // The stat card, and the row's badge.
+      expect(screen.getByRole("combobox", { name: i18n.t("vehicle.money.entries", { lng: locale }) }).textContent).toContain(name);
       expect(screen.getAllByText(name).length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText(badge).length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText(/^Pending$|^En attente$/)).toBeNull();
     });
   });
@@ -314,12 +339,12 @@ describe("Money", () => {
       ],
     });
     const user = userEvent.setup();
-    const folded = (await screen.findByText("DLA-2026-00008")).closest("li")!;
-    const later = screen.getByText("DLA-2026-00010").closest("li")!;
-    const own = screen.getByText("DLA-2026-00012").closest("li")!;
+    const folded = (await screen.findByText("DLA-2026-00008")).closest("tr")!;
+    const later = screen.getByText("DLA-2026-00010").closest("tr")!;
+    const own = screen.getByText("DLA-2026-00012").closest("tr")!;
 
-    // The chip counts the lines it lists, not the rows in the books.
-    expect(screen.getByRole("radio", { name: /Posted/ }).textContent).toContain("3");
+    // The filter counts the lines it lists, not the rows in the books.
+    expect(screen.getByRole("combobox", { name: "Entries" }).textContent).toContain("3");
     expect(folded.querySelector(".line-through")).not.toBeNull();
     expect(later.querySelector(".line-through")).toBeNull();
     expect(within(later).getByText("Cancelled in September 2026")).toBeTruthy();
@@ -375,6 +400,51 @@ describe("Money", () => {
     });
   });
 
+  describe("how much the vehicle burns (#766)", () => {
+    const usage = (litresPer100Km: number | null) => {
+      const fleet = testUsage();
+      const [first] = fleet.vehicles;
+      const money = first!.money === null ? null : { ...first!.money, litresPer100Km };
+      return { ...fleet, vehicles: [{ ...first!, assetId: ASSET_ID, money }] };
+    };
+    const fuelUse = () => document.querySelector('[data-slot="fuel-use"]');
+
+    it("says the litres per 100 km under this month's fuel", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money`, { role: "FINANCE", usage: usage(34.5) });
+      await waitFor(() => expect(fuelUse()?.textContent).toBe("34.5\u00a0L per 100 km"));
+    });
+
+    it("says it is not known when a fill-up or the km is missing", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money`, { role: "FINANCE", usage: usage(null) });
+      await waitFor(() => expect(fuelUse()?.textContent).toBe("Litres per 100 km: not known"));
+    });
+
+    it("says nothing on another month, which the read does not cover", async () => {
+      await openVehicle(`/assets/${ASSET_ID}/money?period=2026-07`, { role: "FINANCE", usage: usage(34.5) });
+      await screen.findByText("Expenses by category");
+      expect(fuelUse()).toBeNull();
+    });
+  });
+
+  it("opens the pressed month in the whole tab, not only in the chart", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-09`, {
+      role: "FINANCE",
+      finance: (periodCode) =>
+        finance(periodCode ?? "2026-09", {
+          byCategory: [
+            { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel", layer: "DIRECT", expenseMinor: periodCode === "2026-07" ? 70_000 : 421_000 },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^July 2026: expenses/ }));
+    expect(await screen.findByText("6 months to July 2026")).toBeTruthy();
+    const card = (await screen.findByText("Expenses by category")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(card.textContent).toContain("70\u00a0000");
+    // The list keeps its own filter, on what counts.
+    expect(screen.getByRole("combobox", { name: "Entries" }).textContent).toContain("Entries: Counted");
+  });
+
   it("asks for the receipt of a posted entry, not of one whose cancellation has posted (#473)", async () => {
     await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
@@ -393,8 +463,8 @@ describe("Money", () => {
         }),
       ],
     });
-    const cancelled = (await screen.findByText("DLA-2026-00008")).closest("li")!;
-    const posted = screen.getByText("DLA-2026-00009").closest("li")!;
+    const cancelled = (await screen.findByText("DLA-2026-00008")).closest("tr")!;
+    const posted = screen.getByText("DLA-2026-00009").closest("tr")!;
     expect(within(posted).getByText("No receipt")).toBeTruthy();
     expect(within(cancelled).queryByText("No receipt")).toBeNull();
   });
@@ -406,10 +476,34 @@ describe("Money", () => {
     await user.click(screen.getByRole("button", { name: "Previous month" }));
     await screen.findByRole("heading", { name: "Money · July 2026" });
     expect(recorded.history.location.search).toContain("period=2026-07");
-    const lifetime = screen.getByText(/Lifetime, all posted entries since registration/).textContent;
+    const lifetime = screen.getByText(/Since it was registered/).textContent;
     expect(lifetime).toMatch(/2\s850\s000/);
     expect(lifetime).toMatch(/Profit 1\s505\s000\sFCFA/);
     expect(lifetime).not.toMatch(/\bnet\b/i);
+  });
+
+  it("keeps the figures' room while another month is read, so the entries under them do not jump", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, { role: "ADMIN" });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "6 months to August 2026" });
+    const answer = globalThis.fetch;
+    let release = () => {};
+    const july = new Promise<void>((resolve) => (release = resolve));
+    const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (String(input instanceof Request ? input.url : input).includes("/finance?periodCode=2026-07")) await july;
+      return answer(input, init);
+    });
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(420);
+    const room = () => document.querySelector<HTMLElement>("[data-slot='money-figures-room']");
+    try {
+      await user.click(screen.getByRole("button", { name: "Previous month" }));
+      await waitFor(() => expect(room()?.style.minHeight).toBe("420px"));
+      release();
+      await waitFor(() => expect(room()).toBeNull());
+    } finally {
+      height.mockRestore();
+      fetching.mockRestore();
+    }
   });
 });
 
@@ -432,9 +526,9 @@ describe("one sign rule for DLA-2026-00008 (E2.8)", () => {
   const flat = (text: string | null | undefined) => (text ?? "").replace(/\s/g, " ");
 
   it.each([
-    ["en", "−86 000 FCFA", "86 000 FCFA"],
-    ["fr-CM", "−86 000 FCFA", "86 000 FCFA"],
-  ] as const)("%s: minus on Money and History, unsigned on the entry's own panel", async (locale, signed, unsigned) => {
+    ["en", "−86 000 FCFA", "86 000 FCFA", "Sali recorded an expense of 86 000 FCFA for fuel"],
+    ["fr-CM", "−86 000 FCFA", "86 000 FCFA", "Sali a enregistré une dépense de 86 000 FCFA pour carburant"],
+  ] as const)("%s: minus on Money, a sentence on History, unsigned on the entry's own panel", async (locale, signed, unsigned, sentence) => {
     await openVehicle(`/assets/${ASSET_ID}/money?period=2026-08`, {
       role: "FINANCE",
       locale,
@@ -446,7 +540,9 @@ describe("one sign rule for DLA-2026-00008 (E2.8)", () => {
     await closeVehicle();
 
     await openVehicle(`/assets/${ASSET_ID}/history`, { role: "FINANCE", locale, history: [posted] });
-    expect(await screen.findByText((_, element) => flat(element?.textContent) === signed && element?.children.length === 0)).toBeTruthy();
+    const story = await screen.findByTestId("history-story");
+    expect(flat(story.textContent)).toContain(sentence);
+    expect(flat(story.textContent)).not.toContain(signed);
     cleanup();
     await closeVehicle();
 
@@ -480,21 +576,236 @@ describe("one sign rule for DLA-2026-00008 (E2.8)", () => {
 });
 
 describe("History", () => {
-  it("filters by kind through the URL and loads more with the cursor", async () => {
+  const PERSON = "00000000-0000-4000-8000-000000000003";
+  const reported = historyItem();
+  const issued = historyItem({
+    eventId: "00000000-0000-4000-8000-0000000000f4",
+    eventType: "stock_movement.issued",
+    kind: "STOCK",
+    occurredAt: "2026-09-23T08:00:00.000Z",
+    subject: { entityType: "stock_movement", id: "00000000-0000-4000-8000-0000000000f5", number: "DLA-2026-00031" },
+    params: { itemName: "Filtre à huile", quantity: 2, unit: "PIECE", branchName: "Douala" },
+    amountMinor: 9_200,
+    currency: "XAF",
+  });
+  const released = historyItem({
+    eventId: "00000000-0000-4000-8000-0000000000f1",
+    eventType: "work_order.asset_released",
+    occurredAt: "2026-09-23T09:00:00.000Z",
+    subject: { entityType: "work_order", id: WORK_ORDER_ID, number: null },
+    params: { description: "Brake pads", recordNumber: 3 },
+    note: "Tested on the Bonabéri road",
+  });
+  const repair = vehicleStory(released, {
+    id: `operational_issue:${ISSUE_ID}`,
+    root: { entityType: "operational_issue", id: ISSUE_ID },
+    params: { description: "Brake pressure warning", safetyCritical: true },
+    state: "BACK_ON_ROAD",
+    firstAt: reported.occurredAt,
+    startedOn: reported.happenedOn,
+    opening: reported,
+    handledBy: { ...reported.actor, principalId: PERSON, displayName: "Hervé" },
+    payers: [{ paidBy: "PERSON", name: "Hervé", settled: false }],
+    lineCount: 3,
+    spentMinor: 9_200,
+    currency: "XAF",
+  });
+  const told = { stories: [repair], history: [released, issued, reported] };
+  const plain = (element: Element | null | undefined) => (element?.textContent ?? "").replace(/\s/g, " ");
+
+  it("tells a repair as one closed block with where it stands, what it cost and how long it took", async () => {
+    const recorded = await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told });
+    const block = await screen.findByTestId("history-story");
+    const summary = within(block).getByRole("button");
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
+    expect(plain(summary)).toContain("Brake pressure warning");
+    expect(plain(summary)).toContain("Back on the road · Reported by Sali, repaired by Hervé · ");
+    expect(plain(summary)).toContain("3 steps · started 22 September 2026");
+    expect(plain(summary)).toContain("−9 200 FCFApaid by Hervé, to pay back");
+    expect(screen.queryAllByTestId("history-line")).toHaveLength(0);
+    // The steps are fetched only when somebody wants them.
+    expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`)).toHaveLength(0);
+  });
+
+  it("opens on its steps from the first to the last, each with who, what and when", async () => {
+    const recorded = await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told });
+    await userEvent.click(within(await screen.findByTestId("history-story")).getByRole("button"));
+    const lines = await screen.findAllByTestId("history-line");
+    expect(lines.map(plain)).toEqual([
+      expect.stringContaining("Sali reported a problem: not safe to drive"),
+      expect.stringContaining("Sali took 2 × Filtre à huile out of the Douala store"),
+      expect.stringContaining("Sali put the truck back on the road"),
+    ]);
+    expect(plain(lines[1])).toContain("9 200 FCFA");
+    expect(plain(lines[2])).toContain("Tested on the Bonabéri road");
+    expect(plain(lines[2])).toContain("Work order WO-0003");
+    expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`)[0]?.searchParams.get("story")).toBe(repair.id);
+  });
+
+  it.each([
+    ["posted only", { spentMinor: 9_200 }, "−9 200 FCFA", null],
+    ["part to approve", { spentMinor: 9_200, spentToApproveMinor: 310_000 }, "−319 200 FCFA", "of which 310 000 FCFA to approve"],
+    ["all to approve", { spentMinor: null, spentToApproveMinor: 310_000 }, "−310 000 FCFA", "To approve"],
+    ["rejected", { spentMinor: null }, null, null],
+    ["cancelled", { spentMinor: 0 }, null, null],
+  ])("says what a story cost and what of it waits: %s", async (_, money, total, waits) => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [{ ...repair, ...money }] });
+    const summary = plain(within(await screen.findByTestId("history-story")).getByRole("button"));
+    if (total === null) expect(summary).not.toMatch(/FCFA|paid by/);
+    else expect(summary).toContain(total + (waits ?? ""));
+    if (waits === null) expect(summary).not.toMatch(/to approve/i);
+  });
+
+  it("says once that a story waits when its state says it for all the money", async () => {
+    const waiting = { ...repair, state: "WAITS_APPROVAL" as const, spentToApproveMinor: 310_000 };
+    const summary = async () => plain(within(await screen.findByTestId("history-story")).getByRole("button"));
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [{ ...waiting, spentMinor: null }] });
+    expect((await summary()).match(/to approve/gi)).toEqual(["To approve"]);
+    cleanup();
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, stories: [waiting] });
+    expect(await summary()).toContain("of which 310 000 FCFA to approve");
+  });
+
+  it("shows a story without its money when the server sends none", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "TECHNICIAN",
+      stories: [{ ...repair, spentMinor: null, currency: null }],
+      history: [released, { ...issued, amountMinor: null, currency: null }, reported],
+    });
+    const block = await screen.findByTestId("history-story");
+    await userEvent.click(within(block).getByRole("button"));
+    expect(plain((await screen.findAllByTestId("history-line"))[1])).toContain("2 × Filtre à huile");
+    expect(plain(block)).not.toMatch(/FCFA/);
+  });
+
+  it("says so when a story has more steps than were loaded", async () => {
+    const recorded = await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", ...told, historyNextCursor: "older" });
+    await userEvent.click(within(await screen.findByTestId("history-story")).getByRole("button"));
+    await userEvent.click(await screen.findByRole("button", { name: "Show earlier steps" }));
+    await waitFor(() =>
+      expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`).some((url) => url.searchParams.get("cursor") === "older")).toBe(true),
+    );
+  });
+
+  it("files a story under the day it happened and says quietly when it was recorded", async () => {
+    const fuel = historyItem({
+      eventType: "financial_entry.posted",
+      kind: "MONEY",
+      occurredAt: "2026-12-25T20:00:00.000Z",
+      happenedOn: "2026-07-21",
+      happenedAt: null,
+      recordedOn: "2026-12-25",
+      subject: { entityType: "financial_entry", id: ENTRY_ID, number: "DLA-2026-00008" },
+      amountMinor: 1_180_000,
+      currency: "XAF",
+      params: { direction: "EXPENSE", categoryLabelFr: "Carburant", categoryLabelEn: "Fuel", status: "POSTED" },
+    });
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", history: [fuel] });
+    const block = await screen.findByTestId("history-story");
+    expect(screen.getByRole("heading", { name: "21 July 2026" })).toBeTruthy();
+    expect(plain(block)).toContain("Sali recorded an expense of 1 180 000 FCFA for fuel");
+    expect(plain(block)).toContain("recorded 25 December 2026");
+    expect(plain(block)).not.toMatch(/\d\d:\d\d/);
+    // Its number opens the entry, so it is a button and says so.
+    expect(within(block).getByRole("button", { name: "Open DLA-2026-00008" })).toBeTruthy();
+  });
+
+  it.each([
+    ["to approve", "WAITS_APPROVAL", null, "Sali asked for 450 000 FCFA for repairs · to approve"],
+    ["refused", "REFUSED", "Nadège", "Sali asked for 450 000 FCFA for repairsRejected by Nadège · "],
+  ] as const)("tells an expense %s in one sentence with its amount and where it stands", async (_, state, by, words) => {
+    const asked = historyItem({
+      eventType: "financial_entry.submitted",
+      kind: "MONEY",
+      subject: { entityType: "financial_entry", id: ENTRY_ID, number: "DLA-2026-00017" },
+      amountMinor: 450_000,
+      currency: "XAF",
+      params: { direction: "EXPENSE", categoryLabelFr: "Réparations", categoryLabelEn: "Repairs", status: "SUBMITTED" },
+    });
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      stories: [
+        vehicleStory(asked, {
+          state,
+          lineCount: by === null ? 1 : 2,
+          handledBy: by === null ? null : { ...asked.actor, displayName: by },
+          spentToApproveMinor: state === "WAITS_APPROVAL" ? 450_000 : null,
+        }),
+      ],
+    });
+    const summary = plain(await screen.findByTestId("history-story"));
+    expect(summary).toContain(words);
+    expect(summary.match(/450 000/g)).toHaveLength(1);
+    expect(summary.match(/to approve/gi) ?? []).toHaveLength(state === "WAITS_APPROVAL" ? 1 : 0);
+  });
+
+  it.each([
+    ["DRIVER", true],
+    ["TECHNICIAN", true],
+    ["CASHIER", false],
+    ["ADMIN", false],
+  ] as const)("tells %s that some expenses are not shown to them: %s", async (role, hidden) => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role, ...told });
+    await screen.findByTestId("history-story");
+    expect(screen.queryByText("Your role doesn't see all the expenses of this truck.") !== null).toBe(hidden);
+  });
+
+  it("shows a single event as its own line, with nothing to open", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, {
+      role: "ADMIN",
+      history: [historyItem({ eventType: "widget.frobnicated", kind: "LIFECYCLE", subject: { entityType: "asset", id: ASSET_ID, number: null }, params: {} })],
+    });
+    const block = await screen.findByTestId("history-story");
+    expect(plain(block)).toContain("Sali made another change");
+    expect(within(block).queryByRole("button")).toBeNull();
+  });
+
+  it("filters by kind and person through the URL and loads more with the cursor", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/history?kind=MAINTENANCE`, {
       role: "ADMIN",
-      history: [historyItem()],
-      historyNextCursor: "next-page",
+      ...told,
+      storiesNextCursor: "next-page",
+      historyPeople: [{ principalId: PERSON, displayName: "Sali" }],
     });
     const user = userEvent.setup();
-    expect(await screen.findByText("Problem reported")).toBeTruthy();
-    expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`).some((url) => url.searchParams.get("kind") === "MAINTENANCE")).toBe(true);
+    const asked = () => requested(recorded, `/v1/assets/${ASSET_ID}/stories`);
+    await screen.findByTestId("history-story");
+    expect(asked().some((url) => url.searchParams.get("kind") === "MAINTENANCE")).toBe(true);
     await user.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() =>
-      expect(requested(recorded, `/v1/assets/${ASSET_ID}/history`).some((url) => url.searchParams.get("cursor") === "next-page")).toBe(true),
-    );
-    await user.click(screen.getByRole("radio", { name: "Money" }));
+    await waitFor(() => expect(asked().some((url) => url.searchParams.get("cursor") === "next-page")).toBe(true));
+
+    await openSelect(user, screen.getByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Money" }));
     await waitFor(() => expect(recorded.history.location.search).toContain("kind=MONEY"));
+    await openSelect(user, screen.getByRole("combobox", { name: "Person" }));
+    await user.click(await screen.findByRole("option", { name: "Sali" }));
+    await waitFor(() => expect(asked().some((url) => url.searchParams.get("person") === PERSON)).toBe(true));
+    expect(recorded.history.location.search).toContain("kind=MONEY");
+  });
+
+  it.each([
+    ["DRIVER", { Money: true, "Parts from stock": false, Documents: true }],
+    ["TECHNICIAN", { Money: false, "Parts from stock": true, Documents: true }],
+    ["CASHIER", { Money: true, "Parts from stock": false, Documents: false }],
+    ["FINANCE", { Money: true, "Parts from stock": true, Documents: true }],
+  ] as const)("offers %s only the kinds it may read", async (role, expected) => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role, modules: [...ALL_MODULES, "INVENTORY"], ...told });
+    await screen.findByTestId("history-story");
+    await openSelect(userEvent.setup(), screen.getByRole("combobox", { name: "Type" }));
+    const kinds = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    expect(Object.fromEntries(Object.keys(expected).map((kind) => [kind, kinds.includes(kind)]))).toEqual(expected);
+  });
+
+  it("says a filter matched nothing, and keeps the filters to undo it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/history?kind=TRIPS`, { role: "ADMIN", stories: [] });
+    expect(await screen.findByText("Nothing matches these filters.")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Type" })).toBeTruthy();
+  });
+
+  it("offers no filters on a vehicle with no history yet", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/history`, { role: "ADMIN", stories: [] });
+    expect(await screen.findByText(i18n.t("vehicle.history.empty"))).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
   });
 
   // A phone wraps "Leg recorded on trip DLA-2026-" / "00003" at the hyphen
@@ -525,8 +836,8 @@ describe("History", () => {
         }),
       ],
     });
-    const list = (await screen.findByText(/DLA-2026-00003/)).closest("ol");
-    if (list === null) throw new Error("no history list");
+    const list = (await screen.findAllByTestId("history-story"))[0]?.closest("ol");
+    if (list === null || list === undefined) throw new Error("no history list");
     expect(recordNumbers(list)).toEqual(["DLA-2026-00003", "DLA-2026-00004"]);
   });
 
@@ -563,9 +874,9 @@ describe("Maintenance and Trips", () => {
   it("lists work in progress and unplanned problems, with the role's step marked", async () => {
     await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
       role: "TECHNICIAN",
-      workOrders: [workOrderRow("APPROVED")],
+      workOrders: [workOrderRow("APPROVED", { takenBy: actor(ME_ID, "Sali") })],
       issues: [
-        issueRow({ workOrders: [{ id: workOrderRow("APPROVED").id, number: WORK_ORDER_NUMBER, status: "APPROVED" }] }),
+        issueRow({ workOrders: [{ id: workOrderRow("APPROVED").id, number: WORK_ORDER_NUMBER, status: "APPROVED", sentBack: false, completedBy: null }] }),
         issueRow({ id: "00000000-0000-4000-8000-00000000c009", description: "Rear mudguard cracked", safetyCritical: false, category: "BODYWORK" }),
       ],
     });
@@ -580,6 +891,28 @@ describe("Maintenance and Trips", () => {
     expect(within(orderRow).getByText("WO-0007")).toBeTruthy();
     expect(orderRow.textContent).toContain("from problem PRB-0003");
     expect(within(screen.getByText("Rear mudguard cracked").closest("li")!).getByText("PRB-0003")).toBeTruthy();
+  });
+
+  it("names whoever is on a repair, as Maintenance does, not the first of the role", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [workOrderRow("APPROVED")],
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Paul E.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
+    expect(await within(row).findByText("Hervé is on the repair.")).toBeTruthy();
+    expect(within(row).queryByText(/Paul E\./)).toBeNull();
+  });
+
+  it("names who should repair to a manager who could also finish it, while nobody is on it", async () => {
+    await openVehicle(`/assets/${ASSET_ID}/maintenance`, {
+      role: "ADMIN",
+      workOrders: [workOrderRow("APPROVED", { issue: { ...workOrderRow("APPROVED").issue!, taken: false } })],
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const row = (await screen.findByText("Brake repair: replace pads and air valve")).closest("li")!;
+    expect(await within(row).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+    expect(within(row).queryByText("Next step is yours")).toBeNull();
   });
 
   it("lists a driver's work orders without an amount or a missing estimate (#390)", async () => {
@@ -704,20 +1037,20 @@ describe("Maintenance and Trips", () => {
     const closed = screen.getByText("Douala → Garoua").closest("li");
     if (!(open instanceof HTMLElement) || !(closed instanceof HTMLElement)) throw new Error("no trip rows");
 
-    expect(within(open).getByText("On the road")).toBeTruthy();
+    expect(within(open).getByText("In progress")).toBeTruthy();
     expect(within(open).getByText("Ended: Not recorded")).toBeTruthy();
     expect(within(open).queryByText(/still open/i)).toBeNull();
 
     expect(within(closed).getByText("Closed")).toBeTruthy();
     expect(within(closed).getByText(/^Ended: \d/)).toBeTruthy();
-    expect(within(closed).queryByText("On the road")).toBeNull();
+    expect(within(closed).queryByText("In progress")).toBeNull();
   });
 
   it("starts a trip on the sheet with this vehicle", async () => {
     const recorded = await openVehicle(`/assets/${ASSET_ID}/trips`, { role: "DRIVER", trips: [tripRow()] });
     const user = userEvent.setup();
     expect(await screen.findByText("Douala → Yaoundé")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Record a sheet" }));
+    await user.click(screen.getByRole("button", { name: "Record a trip" }));
     await waitFor(() => expect(recorded.history.location.pathname).toBe("/activities/record"));
     expect(recorded.history.location.search).toContain(`assetId=${ASSET_ID}`);
     await act(async () => {});
@@ -727,7 +1060,7 @@ describe("Maintenance and Trips", () => {
 
 // #662: the truck shares the record header of the money entry and the trip.
 describe("the truck's record header", () => {
-  it("titles the page with the code, puts the status badge beside it and the plate on the facts line", async () => {
+  it("titles the page with the code and the plate, and leaves the status to the sentence under it", async () => {
     await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN" });
     const header = await waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-slot="record-header"]');
@@ -735,7 +1068,8 @@ describe("the truck's record header", () => {
       return found as HTMLElement;
     });
     expect(within(header).getByRole("heading", { level: 1 }).textContent).toContain("VH003");
-    expect(within(header).getByText("Available")).toBeTruthy();
+    expect(within(header).queryByText("Available")).toBeNull();
+    expect(screen.getByText("Available.")).toBeTruthy();
     expect(header.querySelector('[data-slot="record-facts"]')?.textContent).toContain("LT 482 AB");
     const filled = within(header)
       .queryAllByRole("button")

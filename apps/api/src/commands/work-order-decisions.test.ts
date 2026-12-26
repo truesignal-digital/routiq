@@ -465,7 +465,8 @@ describe("work-order decision commands", () => {
       );
       expect(approved.statusCode).toBe(200);
       const [issue] = await readIssue(issueId);
-      expect(issue).toMatchObject({ status: "RESOLVED", rowVersion: 2 });
+      // Planning the repair took the problem, then resolving it moved it again.
+      expect(issue).toMatchObject({ status: "RESOLVED", rowVersion: 3 });
       expect(issue?.resolvedAt).toBeInstanceOf(Date);
     });
 
@@ -482,7 +483,7 @@ describe("work-order decision commands", () => {
         { expectedVersion: 3 },
       );
       expect(approved.statusCode).toBe(200);
-      expect((await readIssue(issueId))[0]).toMatchObject({ status: "OPEN", rowVersion: 1 });
+      expect((await readIssue(issueId))[0]).toMatchObject({ status: "OPEN", rowVersion: 2 });
     });
   });
 

@@ -2,7 +2,9 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NextStep } from "@routiq/contracts";
 import {
+  ALL_MODULES,
   ASSET_ID,
   ENTRY_ID,
   ISSUE_ID,
@@ -56,7 +58,7 @@ const scenario = {
   asset: asset({ availability: grounded([groundingWorkOrder("APPROVED")]) }),
   workOrders: [workOrderRow("APPROVED")],
   workOrderDetails: [workOrderDetail("APPROVED")],
-  issueDetails: [issueDetail({ workOrders: [{ id: WORK_ORDER_ID, number: WORK_ORDER_NUMBER, status: "APPROVED" }] })],
+  issueDetails: [issueDetail({ workOrders: [{ id: WORK_ORDER_ID, number: WORK_ORDER_NUMBER, status: "APPROVED", sentBack: false, completedBy: null }] })],
 };
 
 it("opens a record from the URL and keeps it across a reload", async () => {
@@ -95,7 +97,7 @@ it("says the number is pending for a record the server has not numbered yet (#60
   await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
     ...scenario,
     workOrderDetails: [
-      workOrderDetail("APPROVED", { number: null, issue: { id: ISSUE_ID, number: null, safetyCritical: true } }),
+      workOrderDetail("APPROVED", { number: null, issue: { id: ISSUE_ID, number: null, safetyCritical: true, offRoad: null, taken: true } }),
     ],
   });
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
@@ -120,29 +122,32 @@ it("follows a reference by pushing history, so Back returns to the record", asyn
   await screen.findByRole("dialog", { name: /Brake repair/ });
 });
 
-it("opens a step's form inside the panel, submits it pinned to the record, and closes on success", async () => {
+it("opens a step's form in a dialog over the record, submits it pinned to the record, and closes on success", async () => {
   const recorded = await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, scenario);
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   const detailReads = () => requested(recorded, `/v1/work-orders/${WORK_ORDER_ID}`).length;
   const before = detailReads();
 
-  await user.click(within(panel).getByRole("button", { name: "Complete work" }));
-  const form = await screen.findByRole("dialog", { name: "Complete work" });
-  // One overlay: the form replaced the record's page, it did not stack a second dialog.
+  await user.click(within(panel).getByRole("button", { name: "Finish the repair" }));
+  const form = await screen.findByRole("dialog", { name: "Finish the repair" });
+  // The record stays readable behind the form; only the form is there to act on.
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(document.body.textContent).toContain("Brake repair: replace pads and air valve");
   // The way back returns to the record, with nothing sent.
   await user.click(within(form).getByRole("button", { name: `Back to Work order ${WO_REF}` }));
   await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(recorded.commands).toEqual([]);
 
-  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Complete work" }));
-  const again = await screen.findByRole("dialog", { name: "Complete work" });
-  await user.type(within(again).getByLabelText("Work summary"), "Pads and air valve replaced");
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finish the repair" }));
+  const again = await screen.findByRole("dialog", { name: "Finish the repair" });
+  await user.type(within(again).getByLabelText("What was done"), "Pads and air valve replaced");
   // Closing says what the repair cost; with nothing typed and nothing picked it stays shut.
-  expect(within(again).getByRole("button", { name: "Complete work" }).hasAttribute("disabled")).toBe(true);
+  expect(within(again).getByRole("button", { name: "Finish the repair" }).hasAttribute("disabled")).toBe(true);
   await user.type(within(again).getByLabelText("How much did the repair cost?"), "50000");
-  await user.click(within(again).getByRole("button", { name: "Complete work" }));
+  await user.click(within(again).getByRole("radio", { name: /^Me/ }));
+  await user.click(within(again).getByRole("radio", { name: "Yes" }));
+  await user.click(within(again).getByRole("button", { name: "Finish the repair" }));
 
   await waitFor(() => expect(recorded.commands).toHaveLength(1));
   const [command] = recorded.commands;
@@ -152,6 +157,7 @@ it("opens a step's form inside the panel, submits it pinned to the record, and c
     summary: "Pads and air valve replaced",
     costOutcome: "LINES",
     costLines: [{ categoryCode: "REPAIRS", amountMinor: 50_000 }],
+    settlement: { paidBy: "PERSON" },
   });
   expect(command?.body.envelope["expectedVersion"]).toBe(3);
   // Back on the record, re-read from the server.
@@ -204,12 +210,14 @@ describe("the invoice that arrives after the close (#82)", () => {
     expect(
       within(form).getByText("This work is completed: the invoice goes to approval, whatever its amount."),
     ).toBeTruthy();
-    await openSelect(user, within(form).getByLabelText("Category"));
-    await user.click(await screen.findByRole("option", { name: "Repairs" }));
-    await user.type(within(form).getByLabelText("Amount (FCFA)"), "62000");
+    await user.click(within(form).getByRole("radio", { name: "Repairs" }));
+    await user.type(within(form).getByLabelText("Amount"), "62000");
+    await user.click(within(form).getByRole("radio", { name: /^Not paid yet/ }));
     const submit = within(form).getByRole("button", { name: "Record the expense" });
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
-    expect(submit.hasAttribute("disabled")).toBe(true);
+    await user.click(submit);
+    expect((await within(form).findAllByText("This field is required.")).length).toBeGreaterThan(0);
+    expect(recorded.commands).toHaveLength(0);
     await user.type(within(form).getByLabelText("Reason"), "Invoice received after the close");
     await user.click(submit);
 
@@ -220,6 +228,7 @@ describe("the invoice that arrives after the close (#82)", () => {
       categoryCode: "REPAIRS",
       description: "Invoice received after the close",
       postings: [{ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 62_000 }],
+      settlement: { paidBy: "NOT_PAID" },
     });
   });
 
@@ -270,7 +279,7 @@ it("gives a driver the work order without its money: no cost facts, no cost line
   expect(within(panel).queryByText("Actual cost")).toBeNull();
   expect(within(panel).queryByText("No estimate")).toBeNull();
   expect(within(panel).queryByText("Costs")).toBeNull();
-  expect(within(panel).queryByText("No costs posted against this work order.")).toBeNull();
+  expect(within(panel).queryByText("No costs on this repair.")).toBeNull();
 });
 
 it("says the grounding order still has work to do while it is open (#109)", async () => {
@@ -278,7 +287,7 @@ it("says the grounding order still has work to do while it is open (#109)", asyn
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "This work order keeps the vehicle grounded. Once it is completed, a manager releases it to service.",
+      "Truck off the road until the repair is finished.",
     ),
   ).toBeTruthy();
 });
@@ -293,10 +302,10 @@ it("says a completed grounding order waits for a manager's release, not its own 
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "The work is done, but the vehicle stays grounded until a manager releases it to service.",
+      "Repaired, but off the road: a manager must put it back.",
     ),
   ).toBeTruthy();
-  expect(within(panel).queryByText(/Once it is completed/)).toBeNull();
+  expect(within(panel).queryByText(/until the repair is finished/)).toBeNull();
 });
 
 it("names the other safety problem that blocks the release, not a manager (#588)", async () => {
@@ -315,14 +324,14 @@ it("names the other safety problem that blocks the release, not a manager (#588)
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
   expect(
     within(panel).getByText(
-      "The work is done, but the vehicle stays grounded: another safety-critical problem is still open: “Steering play on the left”.",
+      "Still off the road: “Steering play on the left” is not fixed yet.",
     ),
   ).toBeTruthy();
   expect(
-    within(panel).getByText("Waiting on another safety-critical problem to be closed: “Steering play on the left”."),
+    within(panel).getByText("Waiting on another problem to be closed: “Steering play on the left”."),
   ).toBeTruthy();
   expect(within(panel).queryByText(/until a manager releases it/)).toBeNull();
-  expect(within(panel).queryByText("Waiting on a manager to release the vehicle to service.")).toBeNull();
+  expect(within(panel).queryByText("A manager has to put it back on the road.")).toBeNull();
 });
 
 it("lists the lines awaiting review among the costs the actual cost counts (#612)", async () => {
@@ -354,9 +363,92 @@ it("lists the lines awaiting review among the costs the actual cost counts (#612
   const costs = within(panel).getByRole("heading", { name: "Costs" }).closest("section");
   expect(costs).not.toBeNull();
   const line = within(costs as HTMLElement).getByText("DLA-2026-00031").closest("li");
-  expect(within(line as HTMLElement).getByText("Awaiting review")).toBeTruthy();
-  expect(within(panel).queryByText("No costs posted against this work order.")).toBeNull();
+  expect(within(line as HTMLElement).getByText("To approve")).toBeTruthy();
+  expect(within(panel).queryByText("No costs on this repair.")).toBeNull();
   expect(within(panel).queryByText(/not counted in the posted costs/)).toBeNull();
+});
+
+it("says who refused a repair cost and why, and never counts it", async () => {
+  await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+    ...scenario,
+    workOrderDetails: [
+      workOrderDetail("APPROVED", {
+        costLines: [],
+        pendingCostLines: [],
+        refusedCostLines: [
+          {
+            postingId: "00000000-0000-4000-8000-0000000000e1",
+            entryId: "00000000-0000-4000-8000-0000000000e2",
+            entryNumber: "DLA-2026-00031",
+            description: "Garage labour",
+            amountMinor: 310_000,
+            currency: "XAF",
+            economicDate: "2026-09-30",
+            entryStatus: "REJECTED",
+            reason: "The bill is unreadable",
+            rejectedBy: actor("00000000-0000-4000-8000-0000000000a7", "Nadège Fotso"),
+            rejectedAt: "2026-09-30T12:00:00.000Z",
+          },
+        ],
+      }),
+    ],
+  });
+  const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+  const costs = within(panel).getByRole("heading", { name: "Costs" }).closest("section") as HTMLElement;
+  const line = within(costs).getByText("DLA-2026-00031").closest("li") as HTMLElement;
+  expect(line.textContent).toMatch(/Rejected by Nadège Fotso.*: The bill is unreadable/);
+  expect(within(line).getByText(/310.000/).className).toContain("line-through");
+});
+
+it("types a return of parts in a dialog and leaves the work order in the side panel (ADR-0018)", async () => {
+  const recorded = await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+    ...scenario,
+    modules: [...ALL_MODULES, "INVENTORY"],
+    storeParts: [
+      {
+        id: "00000000-0000-4000-8000-0000000000c1",
+        movementNumber: 12,
+        kind: "ISSUE",
+        opening: false,
+        economicDate: "2026-09-24",
+        quantity: -4,
+        unitPriceMinor: null,
+        valueMinor: null,
+        currency: "XAF",
+        supplierId: null,
+        supplierName: null,
+        warrantyEndDate: null,
+        flags: [],
+        reversesMovementId: null,
+        reversedByMovementId: null,
+        location: { id: "00000000-0000-4000-8000-0000000000c2", name: "Douala store", branchId: "00000000-0000-4000-8000-0000000000c4" },
+        asset: null,
+        workOrder: null,
+        returnedQuantity: 1,
+        purchaseOrder: null,
+        transferOrder: null,
+        item: { id: "00000000-0000-4000-8000-0000000000c3", name: "Brake pads", unit: "PIECE" },
+      },
+    ],
+  });
+  const user = userEvent.setup();
+  const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+  await user.click(await within(panel).findByRole("button", { name: "Return items" }));
+  const form = await screen.findByRole("dialog", { name: "Return items" });
+  expect(form).not.toBe(panel);
+  expect(panel.isConnected).toBe(true);
+  expect(panel.contains(form)).toBe(false);
+
+  await user.type(within(form).getByRole("textbox", { name: /Quantity/ }), "2");
+  await user.click(within(form).getByRole("button", { name: "Return the items" }));
+  await waitFor(() => expect(recorded.commands.map((command) => command.name)).toEqual(["return-stock"]));
+  expect(recorded.commands[0]?.body.payload).toMatchObject({
+    issueMovementId: "00000000-0000-4000-8000-0000000000c1",
+    quantity: 2,
+  });
+  // Sent: the form goes, the work order it came from is still open.
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Return items" })).toBeNull());
+  expect(screen.getByRole("dialog", { name: /Brake repair/ })).toBeTruthy();
 });
 
 it("adds one line for the cost recorded in other branches, so the list adds up (#643)", async () => {
@@ -379,7 +471,49 @@ it("adds one line for the cost recorded in other branches, so the list adds up (
   const costs = within(panel).getByRole("heading", { name: "Costs" }).closest("section");
   const line = within(costs as HTMLElement).getByText("Recorded in other branches").closest("li");
   expect((line?.textContent ?? "").replace(/[\s\u00a0\u202f,]/g, "")).toContain("12000");
-  expect(within(panel).queryByText("No costs posted against this work order.")).toBeNull();
+  expect(within(panel).queryByText("No costs on this repair.")).toBeNull();
+});
+
+describe("who a repair waits for, by name", () => {
+  const boris: NextStep = {
+    kind: "DECIDE_WORK_ORDER",
+    people: [{ name: "Boris T.", role: "ADMIN", isYou: false }],
+    others: 0,
+  };
+  const waiting = {
+    ...scenario,
+    role: "TECHNICIAN" as const,
+    asset: asset({ availability: grounded([groundingWorkOrder("SUBMITTED")]) }),
+    workOrders: [workOrderRow("SUBMITTED")],
+    workOrderDetails: [workOrderDetail("SUBMITTED")],
+  };
+
+  it("names the person on the truck page and on the work order", async () => {
+    await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, { ...waiting, nextSteps: [boris] });
+    const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+    expect(await within(panel).findByText("Boris T. (Administrator) has to approve it.")).toBeTruthy();
+    expect(document.body.textContent).toContain("is waiting for Boris T. (Administrator) to approve it.");
+  });
+
+  it("names the job while the person is not known", async () => {
+    await openVehicle(`/assets/${ASSET_ID}`, waiting);
+    await waitFor(() => expect(document.body.textContent).toContain("is waiting for a manager to approve it."));
+  });
+
+  it("tells whoever approves who repairs it next", async () => {
+    await openVehicle(`/assets/${ASSET_ID}?panel=work_order:${WORK_ORDER_ID}`, {
+      ...waiting,
+      role: "ADMIN",
+      nextSteps: [{ kind: "REPAIR", people: [{ name: "Hervé K.", role: "TECHNICIAN", isYou: false }], others: 0 }],
+    });
+    const user = userEvent.setup();
+    const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
+    await user.click(within(panel).getByRole("button", { name: "Approve the repair" }));
+    const form = await screen.findByRole("dialog", { name: "Approve the repair" });
+    expect(await within(form).findByText("Hervé K. (Technician) repairs it next.")).toBeTruthy();
+    // The amount being agreed to is said beside the button.
+    expect(within(form).getByText(/^VH003 · Brake repair: replace pads and air valve · expected cost [\d\s\u00a0\u202f]+FCFA$/)).toBeTruthy();
+  });
 });
 
 describe("the grounding note's tone agrees with the vehicle header (#500)", () => {
@@ -392,7 +526,7 @@ describe("the grounding note's tone agrees with the vehicle header (#500)", () =
   };
   const tones = async () => {
     const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-    const note = within(panel).getByText(/^The work is done, but the vehicle stays grounded/).closest("[data-tone]");
+    const note = within(panel).getByText(/^(Repaired, but|Still) off the road/).closest("[data-tone]");
     // The open panel hides the page from the accessibility tree; the header is still on screen.
     const header = screen.getAllByRole("status", { hidden: true }).find((el) => el.hasAttribute("data-tone"));
     return { note: note?.getAttribute("data-tone"), header: header?.getAttribute("data-tone") };
@@ -419,12 +553,13 @@ it("shows a refusal in place and keeps the form", async () => {
   });
   const user = userEvent.setup();
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  await user.click(within(panel).getByRole("button", { name: "Cancel work order" }));
-  const form = await screen.findByRole("dialog", { name: "Cancel work order" });
+  await user.click(within(panel).getByRole("button", { name: "More actions" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Cancel the repair" }));
+  const form = await screen.findByRole("dialog", { name: "Cancel the repair" });
   await user.type(within(form).getByRole("textbox", { name: "Reason" }), "Truck sold as is");
-  await user.click(within(form).getByRole("button", { name: "Cancel work order" }));
+  await user.click(within(form).getByRole("button", { name: "Cancel the repair" }));
   expect(await within(form).findByText("This action is not possible in the record's current state.")).toBeTruthy();
-  expect(screen.getByRole("dialog", { name: "Cancel work order" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Cancel the repair" })).toBeTruthy();
 });
 
 it("adds a note on the vehicle from the all-actions sheet", async () => {
@@ -445,24 +580,22 @@ it("adds a note on the vehicle from the all-actions sheet", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add note" })).toBeNull());
 });
 
-it("reports a problem with the category's code and its safety default", async () => {
+it("keeps the answer to 'can it drive safely' whatever kind of problem is picked after it", async () => {
   const recorded = await openVehicle(`/assets/${ASSET_ID}`, { role: "DRIVER" });
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Report a problem" }));
   const form = await screen.findByRole("dialog", { name: "Report a problem" });
-  await user.type(within(form).getByLabelText("Description"), "Brakes pull to the left");
-  await openSelect(user, within(form).getByLabelText("Category"));
-  await user.keyboard("{ArrowDown}{Enter}");
-  // Picking "Brakes" pre-ticked the box: the category's default is safety-critical.
-  await waitFor(() =>
-    expect(form.querySelector('[role="checkbox"][aria-label="Safety-critical"]')?.getAttribute("aria-checked")).toBe("true"),
-  );
+  await user.type(within(form).getByLabelText("What is wrong?"), "Brakes pull to the left");
+  await user.click(within(form).getByRole("radio", { name: "Yes" }));
+  await user.click(within(form).getByRole("button", { name: /More details/ }));
+  // "Brakes" is safety-critical by default in the settings; the person beside the truck answered.
+  await user.click(within(form).getByRole("radio", { name: "Brakes" }));
   await user.click(within(form).getByRole("button", { name: "Report the problem" }));
   await waitFor(() => expect(recorded.commands).toHaveLength(1));
   expect(recorded.commands[0]?.body.payload).toMatchObject({
     assetId: ASSET_ID,
     category: "BRAKES",
-    safetyCritical: true,
+    safetyCritical: false,
   });
 });
 
@@ -480,6 +613,26 @@ it("changes the assigned driver through the member picker, and can clear it", as
   await waitFor(() => expect(recorded.commands).toHaveLength(1));
   expect(recorded.commands[0]?.name).toBe("assign-asset");
   expect(recorded.commands[0]?.body.payload).toEqual({ assetId: ASSET_ID, custodianMembershipId: null });
+});
+
+it("never offers only \"Nobody\" while the people are loading or when they failed to load", async () => {
+  let release = () => {};
+  const candidatesHeld = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await openVehicle(`/assets/${ASSET_ID}`, { role: "ADMIN", candidatesHeld, candidatesStatus: 503 });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "More actions" }));
+  await user.click(within(await screen.findByRole("dialog", { name: "All actions" })).getByRole("button", { name: /Change assigned driver/ }));
+  const form = await screen.findByRole("dialog", { name: "Change assigned driver" });
+  const list = within(form).getByLabelText<HTMLButtonElement>("New assigned driver");
+  expect(list.textContent).toContain("Loading the people…");
+  expect(list.disabled).toBe(true);
+  release();
+  expect((await within(form).findByRole("alert")).textContent).toBe(
+    "We couldn't load the people. Close this form and open it again.",
+  );
+  expect(list.disabled).toBe(true);
 });
 
 it("opens a receipt through the entry's own route, never the generic artifact route", async () => {
@@ -516,11 +669,11 @@ it("opens a receipt through the entry's own route, never the generic artifact ro
 });
 
 it.each([
-  ["FINANCE_APPROVES", "Waiting on Finance to review it."],
-  ["FINANCE_PEER_APPROVES", "Waiting on another Finance member or the Director to review it."],
-  ["DIRECTION_APPROVES", "Waiting on the Director to review it."],
+  ["FINANCE_APPROVES", "To approve by Finance."],
+  ["FINANCE_PEER_APPROVES", "To approve by another Finance member or the Director."],
+  ["DIRECTION_APPROVES", "To approve by the Director."],
   // #645: no role on the chain decides it, so no role is named.
-  ["WAITS", "Waiting on an approver to review it."],
+  ["WAITS", "To approve by an approver."],
 ] as const)("says who reviews a waiting entry on its record (#542, %s)", async (approver, sentence) => {
   await openVehicle(`/assets/${ASSET_ID}/money?panel=entry:${ENTRY_ID}`, {
     role: "ADMIN",
@@ -571,7 +724,8 @@ describe("a problem reported before it was recorded (#396)", () => {
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
     const reportedAt = formatDateTime("2026-09-21T08:20:00.000Z", locale);
     const recordedAt = formatDateTime("2026-09-22T09:24:00.000Z", locale);
-    expect(within(panel).getByText(reported).nextElementSibling?.textContent).toContain(reportedAt);
+    const labels = within(panel).getAllByText(reported);
+    expect(labels.some((label) => label.nextElementSibling?.textContent?.includes(reportedAt))).toBe(true);
     const time = panel.querySelector('time[datetime="2026-09-22T09:24:00.000Z"]');
     expect(time?.textContent).toBe(`${recorded}${recordedAt}`);
   });
@@ -611,7 +765,7 @@ describe("the author's own pending entry (#85)", () => {
     await user.click(within(panel).getByRole("button", { name: "Edit entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Edit entry DLA-2026-00006" });
-    const amount = within(form).getByLabelText("Amount (FCFA)") as HTMLInputElement;
+    const amount = within(form).getByLabelText("Amount") as HTMLInputElement;
     expect(amount.value).toMatch(/^145\s?000$/);
     await user.clear(amount);
     await user.type(amount, "54000");
@@ -681,12 +835,12 @@ describe("the safety-critical mark on a problem (#96)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Remove the safety-critical mark" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Remove “not safe to drive”" })).toBeNull();
 
-    await user.click(within(panel).getByRole("button", { name: "Mark as safety-critical" }));
-    const form = await screen.findByRole("dialog", { name: "Mark as safety-critical" });
-    expect(within(form).getByText(/grounded as soon as you save/)).toBeTruthy();
-    await user.click(within(form).getByRole("button", { name: "Mark as safety-critical" }));
+    await user.click(within(panel).getByRole("button", { name: "Mark the truck as not safe to drive" }));
+    const form = await screen.findByRole("dialog", { name: "Mark the truck as not safe to drive" });
+    expect(within(form).getByText(/goes off the road at once/)).toBeTruthy();
+    await user.click(within(form).getByRole("button", { name: "Mark the truck as not safe to drive" }));
 
     await waitFor(() => expect(recorded.commands).toHaveLength(1));
     expect(recorded.commands[0]?.name).toBe("change-issue-severity");
@@ -701,7 +855,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [notCritical],
     });
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as safety-critical" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
   });
 
   it("lets the Administrateur take the mark off with a reason, and not the driver", async () => {
@@ -712,11 +866,16 @@ describe("the safety-critical mark on a problem (#96)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(panel).queryByRole("button", { name: "Mark as safety-critical" })).toBeNull();
-    await user.click(within(panel).getByRole("button", { name: "Remove the safety-critical mark" }));
+    expect(within(panel).queryByRole("button", { name: "Mark the truck as not safe to drive" })).toBeNull();
+    // Beside the next step stands one more; nothing that closes or undoes anything.
+    expect(within(panel).queryByRole("button", { name: "No repair needed" })).toBeNull();
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
+    const offered = (await screen.findAllByRole("menuitem")).map((entry) => entry.textContent);
+    expect(offered.at(-1)).toBe("No repair needed");
+    await user.click(screen.getByRole("menuitem", { name: "Remove “not safe to drive”" }));
 
-    const form = await screen.findByRole("dialog", { name: "Remove the safety-critical mark" });
-    expect(within(form).getByText(/stays grounded/)).toBeTruthy();
+    const form = await screen.findByRole("dialog", { name: "Remove “not safe to drive”" });
+    expect(within(form).getByText(/stays off the road/)).toBeTruthy();
     const submit = within(form).getByRole("button", { name: "Remove the mark" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     await user.type(within(form).getByRole("textbox"), "Seen at the garage: mirror only");
@@ -737,7 +896,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
       issueDetails: [critical],
     });
     const driverPanel = await screen.findByRole("dialog", { name: /Kekem/ });
-    expect(within(driverPanel).queryByRole("button", { name: "Remove the safety-critical mark" })).toBeNull();
+    expect(within(driverPanel).queryByRole("button", { name: "More actions" })).toBeNull();
   });
 });
 
@@ -757,7 +916,8 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "Cancel entry" }));
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });
     await user.click(within(form).getByRole("radio", { name: "Wrong details, to record again" }));
@@ -774,7 +934,7 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
 
     await user.click(await screen.findByRole("button", { name: "Record again" }));
     const again = await screen.findByRole("dialog", { name: "Record expense" });
-    const amount = within(again).getByLabelText("Amount (FCFA)") as HTMLInputElement;
+    const amount = within(again).getByLabelText("Amount") as HTMLInputElement;
     expect(amount.value).toMatch(/^310\s?000$/);
     await user.clear(amount);
     await user.type(amount, "300000");
@@ -795,7 +955,8 @@ describe("Cancel entry from the vehicle panel (#426)", () => {
     });
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: /Repairs/ });
-    await user.click(within(panel).getByRole("button", { name: "Cancel entry" }));
+    await user.click(within(panel).getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancel entry" }));
 
     const form = await screen.findByRole("dialog", { name: "Cancel entry" });
     await user.click(within(form).getByRole("radio", { name: "Wrong details, to record again" }));
@@ -840,7 +1001,7 @@ describe("a note from Direction on its record (#98)", () => {
     const user = userEvent.setup();
     const panel = await screen.findByRole("dialog", { name: "Note by Émilienne" });
     expect(within(panel).getByText("Note from the Director")).toBeTruthy();
-    expect(within(panel).getByText(/Nobody has marked it as seen yet/)).toBeTruthy();
+    expect(within(panel).getByText(/Not seen yet/)).toBeTruthy();
     await user.click(within(panel).getByRole("button", { name: "Mark as seen" }));
     const form = await screen.findByRole("dialog", { name: "Mark as seen" });
     await user.click(within(form).getByRole("button", { name: "Mark as seen" }));

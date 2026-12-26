@@ -20,117 +20,183 @@
       }
     },
     "title": "Camions",
-    "subtitle": "Suivez chaque camion, de son enregistrement à sa mise hors service.",
-    "searchLabel": "Rechercher dans les camions",
-    "filterLabel": "Filtrer les camions",
-    "emptyTitle": "Enregistrez votre premier camion",
-    "emptyHint": "Ajoutez un camion ou une remorque. Son historique fiable se construira dès le premier jour.",
+    "emptyTitle": "Vos camions seront listés ici.",
     "loading": "Chargement des camions…",
     "noResultsTitle": "Aucun camion trouvé",
     "branchEmptyHint": "Aucun camion n'est rattaché à cette agence.",
     "detail": {
       "breadcrumb": "Fiche du camion",
       "money": {
-        "nothingPosted": "Aucun montant comptabilisé pour ce camion."
+        "nothingPosted": "Rien de compté pour ce camion."
       },
       "activities": {
         "title": "Trajets récents",
         "empty": "Aucun trajet pour ce camion."
-      }
+      },
+      "loading": "Chargement du camion…",
+      "loadFailed": "Impossible de charger ce camion."
     },
     "form": {
-      "assetCode": "Code du camion"
+      "assetCode": "Code du camion",
+      "sections": {
+        "vehicle": "Le camion"
+      }
     },
     "actions": {
       "commissionHint": "Met le camion en service. Son historique d'exploitation démarre ici.",
-      "assignHint": "Rattache le camion à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies."
+      "assignHint": "Rattache le camion à une autre agence. Les écritures déjà passées restent à l'agence qui les a saisies.",
+      "custodianHint": "Désigne la personne qui conduit habituellement le camion.",
+      "conflictBody": "Quelqu'un d'autre a modifié ce camion. Actualisez, vérifiez, puis recommencez.",
+      "open": "Ouvrir la fiche du camion"
     },
     "columns": {
       "asset": "Camion"
     },
     "overview": {
       "profit": {
-        "title": "Bénéfice par camion"
+        "title": "Bénéfice par camion",
+        "trips": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}}",
+        "tripsKm": "{count, plural, one {# trajet clôturé} other {# trajets clôturés}} · {km, number} km",
+        "empty": "Aucun camion n'a d'argent enregistré ce mois-ci.",
+        "more": "{count, plural, one {# autre camion} other {# autres camions}}",
+        "basis": "Recettes moins dépenses enregistrées sur le camion. Un camion sans rien d'enregistré ce mois-ci n'est pas dans la liste.",
+        "seeAll": "Voir tous les camions"
       },
       "tiles": {
         "idle": "Sans trajet depuis {days} jours ou plus",
-        "onTheRoadInfo": "Jours-camion en trajet ÷ jours-camion renseignés, {days} derniers jours. Les jours que personne ne pouvait renseigner sont exclus."
+        "onTheRoadInfo": "Sur tous les jours renseignés pour vos camions ces {days} derniers jours, la part passée en trajet.{missing, plural, =0 {} one { # jour n'est pas renseigné et n'est pas compté.} other { # jours ne sont pas renseignés et ne sont pas comptés.}}",
+        "idleFirst": "{code} · dernier trajet {date}"
       },
       "km": {
-        "all": "Ce mois-ci, les km sont connus pour chaque camion ({count, number}).",
-        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont aucun trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}."
+        "some": "Ce mois-ci, les km sont connus pour {known, plural, one {# camion} other {# camions}} sur {total, number} : {missing, plural, =0 {les autres n’ont ni relevé de km ni trajet terminé} one {# trajet n’a pas de km} other {# trajets n’ont pas de km}}.",
+        "costInfo": "L’argent dépensé pour les camions divisé par leurs km. Le calcul compte {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus. Les km viennent des relevés de compteur, ou des trajets quand il n’y en a pas."
       },
       "board": {
-        "question": "Qu'a fait chaque camion, jour par jour ? {days} derniers jours.",
         "basis": {
-          "all": "Statut tiré des trajets, des ordres de travail et des immobilisations.",
-          "noMaintenance": "Statut tiré des trajets. Les ordres de travail et les immobilisations ne sont pas comptés : la Maintenance est désactivée."
+          "all": "Statut tiré des trajets, des réparations et des problèmes.",
+          "noMaintenance": "Statut tiré des trajets seulement : la Maintenance est désactivée."
         },
         "empty": "Aucun camion à afficher."
       },
-      "summary": {
-        "sentence": "{total, plural, =0 {Aucun camion dans la flotte pour l’instant.} other {En état de rouler aujourd’hui : {canDrive, plural, one {# camion} other {# camions}} sur #.}}"
+      "due": {
+        "serviceNotCounted": "Les entretiens au kilométrage ne sont pas comptés : aucun intervalle d'entretien n'est encore enregistré par camion."
+      },
+      "forgotten": {
+        "text": "{code} a un trajet ouvert depuis le {date} : est-il terminé ? Ces jours ne comptent pas comme des jours sur la route.{others, plural, =0 {} one { # autre trajet est dans le même cas.} other { # autres trajets sont dans le même cas.}}",
+        "open": "Ouvrir le trajet"
       }
     },
     "filters": {
       "availabilityOptions": {
         "IDLE": "Sans trajet depuis 5 jours ou plus"
       }
+    },
+    "import": {
+      "title": "Importer des camions",
+      "template": {
+        "hint": "Remplissez une ligne par camion. Écrivez les dates comme 29/07/2026.",
+        "fileName": "modele-camions.csv"
+      },
+      "confirm": "{count, plural, =0 {Aucune ligne à importer} one {Importer # camion} other {Importer # camions}}"
+    },
+    "documents": {
+      "columns": {
+        "asset": "Camion"
+      }
+    },
+    "lookup": {
+      "label": "Ouvrir un camion par son code ou sa plaque",
+      "several": "Plusieurs camions portent « {number} ». Lequel voulez-vous ouvrir ?",
+      "notFound": "Aucun camion « {number} » dans vos agences. Tapez le code ou la plaque en entier."
+    },
+    "codes": {
+      "title": "Codes QR des camions",
+      "hint": "{count, plural, one {# code} other {# codes}} sur {pages, plural, one {# feuille A4} other {# feuilles A4}}. Découpez, collez chaque code dans son camion, puis couvrez-le de ruban adhésif transparent.",
+      "image": "Code QR du camion {code}",
+      "empty": "Aucun camion n’a de code QR à imprimer.",
+      "one": {
+        "hint": "Collez ce code dans le camion. Scannez-le avec un téléphone pour ouvrir sa page ; il faut se connecter."
+      }
+    },
+    "warranties": {
+      "kmPassed": "Le compteur a dépassé {km, number} km : cette garantie ne couvre plus le camion."
     }
   },
   "documents": {
     "title": "Documents du camion",
-    "empty": "Aucun document pour ce camion."
+    "empty": "Aucun document pour ce camion.",
+    "loadFailed": "Impossible de charger les documents de ce camion."
   },
   "finance": {
     "record": {
-      "assetLabel": "Camion (optionnel)"
+      "assetLabel": "Camion",
+      "noAssetHint": "Sans camion, ce coût compte pour l'entreprise et pas pour un camion.",
+      "tripLabel": "Quel trajet l'a rapporté ?",
+      "chooseTrip": "Choisir un trajet…",
+      "noListedTrip": "Un autre trajet, ou aucun"
     },
     "entries": {
       "detail": {
         "asset": "Camion",
         "tripLink": "Trajet {number}",
-        "truck": "Camion"
+        "truck": "Camion",
+        "noTruck": "Aucun camion"
       },
       "filters": {
-        "asset": "Camion"
+        "noVehicle": "Aucun camion"
       }
     },
     "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trajet est encore ouvert} other {# trajets sont encore ouverts}} : leur argent peut encore arriver."
-      },
       "fuel": {
-        "title": "Carburant par km et par camion",
-        "question": "Un camion dépense-t-il plus de carburant qu'il ne devrait ? {period}, {currency} par km. Ligne = médiane de la flotte.",
-        "questionShort": "Un camion dépense-t-il plus de carburant qu'il ne devrait ?",
-        "more": "{count, plural, one {# camion de plus} other {# camions de plus}}",
         "notCounted": {
-          "kmUnknown": "Non comptés : {count, plural, one {# camion dont les km ne sont pas connus} other {# camions dont les km ne sont pas connus}}.",
-          "noKm": "Non comptés : {count, plural, one {# camion sans km sur la période} other {# camions sans km sur la période}}.",
-          "noFuel": "Non comptés : {count, plural, one {# camion sans carburant enregistré} other {# camions sans carburant enregistré}}."
-        },
-        "empty": "Aucun camion n'a à la fois des km et du carburant enregistrés sur la période.",
-        "open": "Voir tous les camions"
+          "kmUnknown": "Non comptés : {count, plural, one {# camion dont les km ne sont pas connus} other {# camions dont les km ne sont pas connus}}."
+        }
+      }
+    },
+    "owed": {
+      "search": "Personne, garage, camion…",
+      "columns": {
+        "vehicle": "Camion"
+      }
+    }
+  },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Feuille de trajet",
+        "when": "Accompagne le chauffeur sur la route : le camion, l'itinéraire, le chargement et l'argent.",
+        "search": "Numéro, client ou camion…"
+      },
+      "problem-report": {
+        "when": "Un chauffeur sans l'application note ce qui ne va pas sur le camion."
+      },
+      "work-order": {
+        "search": "Réparation, camion ou numéro…"
+      },
+      "payment": {
+        "search": "Personne, garage, camion…"
+      },
+      "vehicle-codes": {
+        "name": "Codes QR des camions",
+        "when": "À coller dans le camion : le scanner ouvre la page du camion."
       }
     }
   },
   "activities": {
     "title": "Trajets",
+    "sheetTitle": "Feuille de trajet",
     "loading": "Chargement des trajets…",
-    "emptyHint": "Aucun trajet pour l'instant. Les feuilles de route saisies apparaîtront ici.",
+    "emptyHint": "Aucun trajet pour l'instant. Ceux que vous saisissez apparaîtront ici.",
     "branchEmptyHint": "Aucun trajet pour cette agence.",
     "completeness": {
-      "exceptionsHint": "Le trajet est clôturé, mais il manque les éléments suivants :",
       "COMPLETE": "Complet",
       "COMPLETE_WITH_EXCEPTIONS": "Clôturé avec réserves"
     },
     "columns": {
       "activityNumber": "N° de trajet",
-      "primaryAsset": "Camion principal"
+      "primaryAsset": "Camion"
     },
     "filters": {
-      "activityType": "Type de trajet",
       "asset": "Camion"
     },
     "viewer": {
@@ -139,9 +205,6 @@
     "detail": {
       "breadcrumb": "Trajet",
       "loading": "Chargement du trajet…",
-      "readings": {
-        "allSuperseded": "Tous les relevés de ce trajet ont été corrigés."
-      },
       "moneySummary": {
         "ownOnly": "Seules les écritures que vous avez saisies sur ce trajet.",
         "branchOnly": "Seules les écritures de vos agences sur ce trajet."
@@ -159,30 +222,59 @@
     "actions": {
       "reasonPlaceholder": "Pourquoi rouvrir ce trajet ?",
       "addLegHint": "Étape n° {legNo} de ce trajet.",
-      "addExpenseHint": "La dépense est rattachée à ce trajet et au camion choisi."
+      "substituteHint": "Le premier camion s'arrête à l'heure du relais ; le remplaçant prend la suite.",
+      "outgoing": "Camion à remplacer",
+      "incoming": "Camion de remplacement",
+      "outgoingReading": "Compteur du camion sortant (facultatif)",
+      "legSegment": "Camion de l'étape (facultatif)",
+      "readingAsset": "Camion",
+      "closeWithoutKm": "Sans les km, la distance de ce trajet n'est pas comptée.",
+      "incomingReading": "Compteur du camion de remplacement (facultatif)"
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Fiche enregistrée et trajet clôturé",
+        "sheetRecordedAndClosed": "Trajet enregistré et clôturé",
         "closed": "Trajet clôturé",
-        "reopened": "Trajet rouvert"
+        "reopened": "Trajet rouvert",
+        "sheetRecorded": "Trajet enregistré",
+        "substituted": "Camion remplacé",
+        "started": "Trajet commencé",
+        "startedOffRoad": "Trajet commencé, mais le camion est à l'arrêt"
+      },
+      "warnings": {
+        "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le camion est l'heure d'arrivée"
       }
     },
     "record": {
       "activityTypeLabel": "Type de trajet",
-      "primaryAssetLabel": "Camion principal",
+      "primaryAssetLabel": "Camion",
       "chooseAsset": "Choisir un camion",
       "entries": {
-        "attributeLabel": "Imputer à ce trajet",
-        "rowAttribute": "Imputer la ligne {position} à ce trajet",
-        "attributeHint": "Décochez si la somme revient à l'engin et non au trajet : une réparation reste hors de la fiche."
+        "attributeLabel": "Compter dans ce trajet",
+        "rowAttribute": "Compter la ligne {position} dans ce trajet",
+        "attributeHint": "Décochez si la somme revient au camion et non au trajet : une réparation ne compte pas dans le trajet.",
+        "assetLabel": "Camion ou remorque (facultatif)",
+        "chooseAsset": "Aucun",
+        "rowAsset": "Camion de la ligne {position}"
       },
       "activityTypesFailed": "Impossible de charger les types de trajet.",
       "soFar": {
         "asset": "Camion"
+      },
+      "sections": {
+        "vehicle": "Camion, chauffeur et horaires"
+      },
+      "segments": {
+        "add": "Ajouter une remorque ou un deuxième camion",
+        "assetLabel": "Camion ou remorque",
+        "chooseAsset": "Choisir un camion ou une remorque",
+        "remove": "Retirer le camion ou la remorque {position}",
+        "rowAsset": "Camion ou remorque ajouté {position}",
+        "rowRole": "Rôle du camion ou de la remorque {position}",
+        "rowStartedAt": "Attelage du camion ou de la remorque {position}",
+        "rowEndedAt": "Dételage du camion ou de la remorque {position}"
       }
     },
-    "subtitle": "Chaque trajet de vos camions, du départ à la clôture.",
     "status": {
       "PLANNED": "Planifié",
       "CLOSED": "Clôturé",
@@ -190,96 +282,141 @@
     },
     "state": {
       "closed": "Clôturé",
-      "closedWithGaps": "{count, plural, one {Clôturé, # manque} other {Clôturé, # manques}}"
+      "closedWithGaps": "{count, plural, one {Clôturé, il manque # élément} other {Clôturé, il manque # éléments}}"
     },
     "loadFailed": "Impossible de charger les trajets. Veuillez réessayer.",
     "overview": {
       "weeks": {
-        "title": "Trajets par semaine"
+        "title": "Trajets par semaine",
+        "none": "Aucun trajet n'a démarré ces {count, plural, one {# dernière semaine} other {# dernières semaines}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# trajet clôturé n'a} other {# trajets clôturés n'ont}} aucune étape, donc aucun itinéraire."
-      },
-      "summary": {
-        "sentence": "{started, plural, =0 {Aucun trajet n’a encore commencé cette semaine.} one {# trajet a commencé cette semaine ; {closed, plural, one {# clôturé} other {# clôturés}}.} other {# trajets ont commencé cette semaine ; {closed, plural, one {# clôturé} other {# clôturés}}.}}",
-        "open": "{open, plural, =0 {Rien n’est encore ouvert.} one {# trajet est encore ouvert.} other {# trajets sont encore ouverts.}}",
-        "counted": "{fuelCounted, select, yes {Trajets clôturés incomplets : {fuel, number} sans carburant et {km, number} sans km.} other {Trajets clôturés incomplets : {km, number} sans km. Le carburant n’est pas compté : Finances est désactivé.}}"
       }
     }
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Ouvrez un ordre de travail sur un camion, avec ou sans problème à l'origine.",
       "columns": {
         "asset": "Camion"
+      },
+      "filters": {
+        "search": "Réparation, camion, numéro…"
       }
     },
     "issues": {
-      "newHint": "Décrivez le défaut constaté sur le camion. Un problème critique pour la sécurité immobilise le camion immédiatement.",
       "columns": {
         "asset": "Camion"
+      },
+      "unavailable": "Camion à l'arrêt",
+      "filters": {
+        "search": "Problème, camion, numéro…"
       }
     },
     "fields": {
       "asset": "Camion",
-      "safetyCriticalHint": "Le camion est immobilisé dès l'enregistrement et jusqu'à sa remise en service."
+      "overrideReason": "Pourquoi le camion repart sans réparation"
     },
     "actions": {
-      "releaseHint": "Le camion redevient disponible. Cette décision demande une autre personne que celle qui a déclaré les travaux terminés ou clos le problème."
+      "releaseHint": "Le camion redevient disponible.",
+      "raiseSeverityHint": "Le camion est mis à l'arrêt tout de suite.",
+      "lowerSeverityHint": "Le camion reste à l'arrêt : un responsable le remet en route.",
+      "releaseExpired": "{document} : expiré depuis le {date}. À renouveler avant le départ du camion."
     },
     "detail": {
-      "unavailableTitle": "Camion immobilisé"
+      "unavailableTitle": "Camion à l'arrêt"
     },
     "notify": {
       "success": {
-        "assetReleased": "Camion remis en service"
+        "assetReleased": "Camion remis en route",
+        "severityRaised": "Le camion ne doit pas rouler. Il est à l'arrêt."
       }
     },
     "overview": {
       "offRoad": {
-        "question": "Les réparations immobilisent-elles les camions plus longtemps ? Jours-camion à l'atelier ou immobilisés.",
         "column": "{month} : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
-        "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt"
-      },
-      "summary": {
-        "grounded": "{grounded, plural, =0 {Aucun camion n’est à l’arrêt.} one {# camion est à l’arrêt.} other {# camions sont à l’arrêt.}}"
+        "columnPartial": "{month} (en cours) : {days, plural, one {# jour-camion} other {# jours-camion}} à l'arrêt",
+        "none": "Aucun camion à l'arrêt ces {count, plural, one {# dernier mois} other {# derniers mois}}.",
+        "monthNone": "Aucun camion à l'arrêt ce mois-là."
       }
-    }
+    },
+    "report": {
+      "canDrive": "Le camion peut-il rouler ?"
+    },
+    "create": {
+      "alreadyOpen": "Déjà en cours sur ce camion : {orders}."
+    },
+    "close": {
+      "stillOpen": "Encore ouvert sur ce camion : {orders}."
+    },
+    "searchPlaceholder": "Camion, mots ou numéro"
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Camion remis en service",
-      "asset_availability-opened": "Camion immobilisé",
-      "activity-created": "Trajet créé",
-      "activity-closed": "Trajet clôturé",
-      "activity-reopened": "Trajet rouvert"
+      "activity-created": "{who} a créé le trajet",
+      "activity-planned": "{who} a planifié le trajet",
+      "activity-plan_updated": "{who} a modifié le trajet planifié",
+      "activity-rescheduled": "{who} a changé les dates du trajet",
+      "activity-assigned": "{who} a changé l'affectation du trajet",
+      "activity-started": "{who} a démarré le trajet",
+      "activity-closed": "{who} a clôturé le trajet",
+      "activity-reopened": "{who} a rouvert le trajet",
+      "activity-cancelled": "{who} a annulé le trajet",
+      "activity-sheet_recorded": "{who} a saisi le trajet",
+      "activity-asset_substituted": "{who} a remplacé le camion du trajet",
+      "asset_availability-opened": "{who} a mis le camion à l'arrêt",
+      "asset_availability-closed": "{who} a remis le camion en route",
+      "work_order-asset_released": "{who} a remis le camion en route",
+      "asset-registered": "{who} a enregistré le camion",
+      "asset-commissioned": "{who} a mis le camion en service",
+      "asset-assigned": "{who} a changé l'affectation du camion",
+      "asset-details_updated": "{who} a modifié les informations du camion"
     },
     "field": {
       "activityTypeId": "type de trajet",
       "activityNumber": "numéro de trajet",
       "activityTypeCode": "type de trajet",
-      "activityId": "trajet"
+      "activityId": "trajet",
+      "outgoingSegmentId": "camion remplacé",
+      "outgoingAssetId": "camion remplacé",
+      "outgoingEndedAt": "arrêt du premier camion",
+      "substituteAssetId": "camion de remplacement",
+      "assetCode": "numéro du camion",
+      "assetClassCode": "type de camion",
+      "incomingReadingId": "km du camion de remplacement",
+      "outgoingReadingId": "km du camion remplacé",
+      "assetId": "camion",
+      "plannedAssetId": "camion prévu"
     },
     "code": {
       "module": {
-        "ACTIVITIES": "Trajets"
+        "ACTIVITIES": "Trajets",
+        "ASSETS": "Camions"
       },
       "categoryKind": {
-        "ACTIVITY_TYPE": "Type de trajet"
+        "ACTIVITY_TYPE": "Type de trajet",
+        "ASSET_CLASS": "Type de camion"
       }
     }
   },
   "vehicle": {
     "forms": {
-      "pinnedVehicle": "Camion"
+      "pinnedVehicle": "Camion",
+      "note": {
+        "description": "Une remarque dans l'historique du camion. Une note n'est jamais modifiée ; une correction est une nouvelle note.",
+        "placeholder": "Que doivent savoir les autres sur ce camion ?"
+      },
+      "custodian": {
+        "hint": "Seuls les utilisateurs dont les agences couvrent ce camion peuvent en être le chauffeur attitré. Un chauffeur sans compte n'est pas proposé.",
+        "empty": "Aucun membre ne peut encore être le chauffeur attitré de ce camion."
+      }
     },
     "tabs": {
-      "trips": "Trajets"
+      "trips": "Trajets",
+      "label": "Sections du camion"
     },
     "trips": {
       "title": "Trajets",
-      "description": "Trajets avec ce camion",
-      "descriptionWithKm": "Trajets avec ce camion · {km, number} km enregistrés",
       "empty": "Aucun trajet pour l'instant. Démarrez-en un quand le camion quitte le dépôt.",
       "tripNumber": "Trajet {number}",
       "wholeTrip": "Montants du trajet entier",
@@ -288,33 +425,28 @@
       "noBranchMoney": "Aucune écriture de vos agences sur ce trajet pour l'instant.",
       "openFull": "Ouvrir le trajet complet",
       "gapsNote": "Clôturé avec {count, plural, one {# manque} other {# manques}}. Les rapports montrent les manques ; ils ne les comblent jamais.",
-      "loadFailed": "Impossible de charger les trajets."
+      "loadFailed": "Impossible de charger les trajets.",
+      "noReadings": "Aucun relevé de départ ou d'arrivée pour ce camion."
     },
     "locked": {
-      "notGrounded": "Le camion n'est pas immobilisé."
+      "notGrounded": "Le camion n'est pas à l'arrêt.",
+      "selfReleaseForbidden": "Vous avez déclaré cette réparation terminée : une autre personne remet le camion en route.",
+      "humanOnly": "Seule une personne peut remettre un camion en route.",
+      "vehicleDisposed": "Le camion a quitté la flotte ; plus rien ne peut être enregistré."
     },
     "history": {
       "filters": {
         "TRIPS": "Trajets"
       },
-      "event": {
-        "activity-created": "Trajet {number} démarré",
-        "activity-closed": "Trajet {number} clôturé",
-        "activity-reopened": "Trajet {number} rouvert",
-        "activity-asset_substituted": "Véhicule substitué sur le trajet {number}",
-        "movement_leg-recorded": "Étape enregistrée sur le trajet {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "En service depuis {since} ; dernier trajet {lastTrip}.",
-        "sinceNoTrips": "En service depuis {since} ; aucun trajet pour l'instant.",
-        "lastTripOnly": "Dernier trajet {lastTrip}.",
-        "noTrips": "Aucun trajet pour l'instant."
-      }
+      "someMoneyHidden": "Votre rôle ne voit pas toutes les dépenses de ce camion.",
+      "empty": "Tout ce qui arrive à ce camion sera ici."
     },
     "money": {
-      "forTrip": "pour le trajet {number}"
+      "forTrip": "pour le trajet {number}",
+      "info": "La part de ce camion dans chaque écriture. Ce qui attend une approbation n'y est jamais ajouté.",
+      "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce camion s'afficheront ici.",
+      "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce camion. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt.",
+      "loadFailed": "Impossible de charger l'argent de ce camion."
     },
     "readings": {
       "source": {
@@ -325,11 +457,43 @@
     "panel": {
       "backTo": "{kind, select, work_order {Retour à l'ordre de travail {ref}} issue {Retour au problème {ref}} entry {Retour à l'écriture} trip {Retour au trajet} document {Retour au document} note {Retour à la note} other {Retour aux relevés}}",
       "tripTitle": "Trajet",
-      "tripEyebrow": "Trajet {number} · {type}"
+      "tripEyebrow": "Trajet {number} · {type}",
+      "keepsGrounded": "Camion à l'arrêt jusqu'à la fin de la réparation.",
+      "safetyCriticalNote": "Le camion ne peut pas rouler. Un responsable le remettra en route.",
+      "thisVehicle": "Ce camion",
+      "sharedWith": "{amount}, partagée avec d'autres camions",
+      "waitingOn": {
+        "release": "Un responsable doit remettre le camion en route."
+      }
     },
     "actions": {
       "change-custodian": {
-        "description": "La personne qui conduit habituellement le véhicule. Chaque trajet peut avoir un autre chauffeur."
+        "description": "La personne qui conduit habituellement le camion."
+      },
+      "log-fuel": {
+        "description": "Le carburant payé pour ce camion, avec le compteur.",
+        "descriptionWithoutReading": "Le carburant payé pour ce camion."
+      },
+      "record-expense": {
+        "description": "Tout coût de ce camion."
+      },
+      "report-issue": {
+        "description": "Quelque chose ne va pas sur le camion."
+      },
+      "release": {
+        "description": "Dit que le camion peut de nouveau rouler."
+      },
+      "start-trip": {
+        "description": "Ouvre le formulaire avec ce camion déjà choisi."
+      },
+      "record-revenue": {
+        "description": "Fret ou recettes voyageurs gagnés avec ce camion."
+      },
+      "issue-stock": {
+        "description": "Des articles du magasin vont sur ce camion."
+      },
+      "add-warranty": {
+        "description": "Qui couvre le camion, et jusqu'à quand."
       }
     },
     "attention": {
@@ -337,10 +501,50 @@
         "title": "Le trajet {ref} chevauche un autre trajet ouvert",
         "detail": "Ce camion est aussi sur {numbers}. Clôturez le trajet terminé.",
         "detailUnnamed": "Ce camion est aussi sur un autre trajet ouvert. Clôturez celui qui est terminé."
+      },
+      "ISSUE_OPEN_WHILE_AVAILABLE": {
+        "detail": "{description}. Le camion est remis en route : résolvez le problème, ou dites qu'il n'y a pas besoin de réparer."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Dernier trajet {lastTrip}."
+      },
+      "notAssessed": {
+        "follow": "Le module maintenance est désactivé : personne n'enregistre si ce camion peut rouler."
+      }
+    },
+    "details": {
+      "vehicle": "Camion",
+      "edit": {
+        "conflict": "Quelqu'un d'autre a modifié ce camion. Actualisez pour voir ses changements.",
+        "disposed": "{status, select, SOLD {Ce camion est vendu ; ses informations ne peuvent plus être modifiées.} RETIRED {Ce camion est retiré du service ; ses informations ne peuvent plus être modifiées.} other {Ce camion est mis au rebut ; ses informations ne peuvent plus être modifiées.}}"
+      }
+    },
+    "now": {
+      "todo": {
+        "emptyTitleBesides": "Rien d'autre ne vous attend sur ce camion.",
+        "loadFailed": "Impossible de charger ce qui vous attend sur ce camion."
+      },
+      "month": {
+        "info": "La part de ce camion dans ce qui a été saisi ce mois-ci. Ce qui attend une approbation n'est pas compté."
+      }
+    },
+    "page": {
+      "notFound": "Ce camion n'existe pas ou n'est pas dans vos agences.",
+      "otherCompany": "Ce lien est celui d'une autre entreprise. Pour ouvrir le camion, déconnectez-vous, puis reconnectez-vous avec le code de l'entreprise {company}."
+    },
+    "notify": {
+      "success": {
+        "detailsSaved": "Informations du camion enregistrées."
       }
     }
   },
   "commands": {
+    "change-issue-severity": {
+      "label": "Le camion ne doit pas rouler",
+      "submit": "Le camion ne doit pas rouler"
+    },
     "register-asset": {
       "label": "Enregistrer un camion",
       "submit": "Enregistrer le camion"
@@ -354,11 +558,9 @@
       "submit": "Rouvrir le trajet"
     },
     "record-journey-sheet": {
-      "short": "Trajet"
-    },
-    "create-activity": {
-      "label": "Créer un trajet",
-      "submit": "Créer le trajet"
+      "short": "Trajet",
+      "label": "Saisir un trajet",
+      "submit": "Enregistrer le trajet"
     },
     "plan-trip": {
       "label": "Planifier un trajet",
@@ -372,39 +574,52 @@
     "start-planned-trip": {
       "label": "Démarrer le trajet",
       "submit": "Démarrer le trajet"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Saisir un trajet",
+      "submit": "Enregistrer le trajet"
+    },
+    "assign-trip": {
+      "label": "Affecter camion et chauffeur"
+    },
+    "substitute-asset": {
+      "label": "Remplacer le camion",
+      "submit": "Remplacer le camion"
     }
   },
   "errors": {
-    "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire ce trajet : elle n'est plus active, ou son poste habituel n'est pas chauffeur."
+    "DRIVER_INELIGIBLE": "Cette personne ne peut pas conduire ce trajet : elle n'est plus active, ou son poste habituel n'est pas chauffeur.",
+    "DUPLICATE_ASSET_CODE": "Ce numéro de camion existe déjà dans votre entreprise.",
+    "DUPLICATE_REGISTRATION_NUMBER": "Un autre camion a déjà cette immatriculation.",
+    "ASSET_NOT_OPERATIONAL": "Ce camion est sorti du parc : on ne peut plus rien y enregistrer.",
+    "ACTIVITY_CLOSE_BLOCKED": "Impossible de clôturer : il manque les dates réelles ou au moins un camion.",
+    "ISSUE_ASSET_MISMATCH": "Ce problème concerne un autre camion. Choisissez un problème du même camion.",
+    "WORK_ORDER_ASSET_MISMATCH": "Cet ordre de travail concerne un autre camion.",
+    "WORK_ORDER_NOT_COMPLETED": "Aucune réparation terminée ne répond au problème qui a mis ce camion à l'arrêt. Terminez la réparation avant de le remettre en route.",
+    "WORK_ORDER_ISSUE_MISMATCH": "Cette réparation ne concerne pas le problème qui arrête le camion.",
+    "WORK_ORDER_COST_ONLY": "Un ordre de travail ne reçoit que des coûts. Enregistrez cette recette sur le camion, sans ordre de travail.",
+    "ASSET_NOT_UNAVAILABLE": "Ce camion n'est pas à l'arrêt : il n'y a rien à remettre en route.",
+    "SAFETY_ISSUE_OPEN": "Un autre problème empêche encore ce camion de rouler. Résolvez-le, ou dites qu'il n'y a pas besoin de réparer, avant de le remettre en route.",
+    "CUSTODIAN_INELIGIBLE": "Ce membre ne peut pas être le chauffeur attitré de ce camion : son accès est désactivé ou ses agences ne couvrent pas celle du camion."
   },
   "warnings": {
     "VEHICLE_DOUBLE_BOOKED": "Ce camion est déjà prévu sur un autre trajet au même moment.",
-    "VEHICLE_GROUNDED": "Ce camion est immobilisé en ce moment. Il doit être remis en service avant de partir.",
+    "VEHICLE_GROUNDED": "Ce camion est à l'arrêt en ce moment. Il doit être remis en route avant de partir.",
     "DRIVER_DOUBLE_BOOKED": "Ce chauffeur est déjà prévu sur un autre trajet au même moment.",
-    "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours."
+    "TRIP_STARTED_AFTER_CANCELLATION": "Ce trajet avait été annulé, mais il a été démarré hors connexion. Il est de nouveau en cours.",
+    "GROUNDING_ISSUE_STILL_OPEN": "Le camion est remis en route, mais le problème qui l'avait arrêté est encore ouvert.",
+    "TRIP_STARTED_OFF_PLAN": "Démarré avec un autre camion ou un autre chauffeur que ceux prévus.",
+    "ACTIVITY_OPEN_SEGMENT_AUTOCLOSED": "La fin pour le camion est l'heure d'arrivée"
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Compté : {count, plural, one {# écriture comptabilisée} other {# écritures comptabilisées}} et {closed, plural, one {# trajet clôturé} other {# trajets clôturés}}."
-    },
     "vehicles": {
       "columns": {
         "trips": "Trajets",
+        "tripsWithoutKm": "Trajets sans km",
         "vehicle": "Camion"
       },
       "tripsCount": "{count, plural, one {# trajet} other {# trajets}}",
       "tripsWithoutKm": "{count, plural, one {# trajet sans km} other {# trajets sans km}}",
-      "lossDetail": "{count, plural, =0 {Aucun trajet} one {# trajet} other {# trajets}} · {amount} dépensés",
-      "title": {
-        "profit": "Bénéfice par camion",
-        "costs": "Coût par camion"
-      },
-      "description": {
-        "profit": "{period} · recettes et dépenses enregistrées sur chaque camion · pertes d’abord",
-        "costs": "{period} · dépenses enregistrées sur chaque camion · les plus coûteux d’abord"
-      },
-      "atALossTitle": "Camions en perte",
-      "noneAtALoss": "Aucun camion n’a fait de perte sur cette période.",
       "empty": "Aucun camion sur cette période.",
       "lines": {
         "allVehicles": "Bénéfice de tous les camions ({count})",
@@ -414,7 +629,8 @@
         "allVehicleCosts": "Coûts de tous les camions ({count})",
         "branchVehicleCosts": "Coûts des camions de l’agence ({count})",
         "otherVehicleCosts": "Camions d’autres agences dans les écritures de l’agence"
-      }
+      },
+      "unavailable": "Les chiffres par camion demandent le module Camions."
     },
     "comingUp": {
       "rows": {
@@ -427,36 +643,51 @@
     "tabs": {
       "vehicles": "Bénéfice par camion"
     },
-    "tiles": {
-      "vehicleCosts": "Coûts des camions",
-      "canDrive": "Camions disponibles",
-      "allCanDrive": "Tous les camions de la flotte peuvent rouler",
-      "noneInFleet": "Aucun camion dans la flotte pour l’instant",
-      "costPerKmInfo": "Dépenses enregistrées sur les camions ÷ leurs km, sur {count, plural, one {le # camion} other {les # camions}} dont les km et les dépenses sont connus."
-    },
     "branches": {
-      "title": {
-        "profit": "Bénéfice des camions par agence",
-        "costs": "Coûts des camions par agence"
-      },
-      "description": {
-        "profit": "Les camions de quelle agence rapportent le plus ? {period}, {currency}.",
-        "costs": "Les camions de quelle agence coûtent le plus ? {period}, {currency}."
+      "measure": {
+        "profit": "Bénéfice des camions",
+        "costs": "Coûts des camions"
       },
       "empty": "Aucune agence n’a de camion sur cette période.",
-      "hover": "{count, plural, one {# camion} other {# camions}} · recettes {revenue} · dépenses {expenses}",
-      "hoverCosts": "{count, plural, one {# camion} other {# camions}} · dépenses {expenses}",
       "vehicleCount": "{count, plural, one {# camion} other {# camions}}",
       "columns": {
         "vehicles": "Camions",
         "profit": "Bénéfice des camions"
       }
     },
-    "todo": {
-      "rows": {
-        "FUEL_PER_KM_HIGH": {
-          "action": "Ouvrir le camion"
-        }
+    "result": {
+      "costParts": "Camions {vehicles} + Frais généraux {company}",
+      "openTrips": "{count, plural, one {# trajet encore ouvert.} other {# trajets encore ouverts.}}"
+    },
+    "cards": {
+      "trucks": {
+        "title": "Camions",
+        "description": "Ce que chaque camion rapporte ou coûte."
+      },
+      "branches": {
+        "description": "Le résultat des camions de chaque agence."
+      },
+      "fleet": {
+        "description": "Camions prêts, km parcourus et coût par km."
+      }
+    },
+    "trucks": {
+      "title": "Camions",
+      "empty": "Rien de compté sur un camion pour cette période.",
+      "others": "{count, plural, one {# autre camion} other {# autres camions}}"
+    },
+    "mine": {
+      "trips": "Mes trajets",
+      "tripsFailed": "Impossible de charger vos trajets. Réessayez.",
+      "noTrips": "Aucun trajet pour l’instant."
+    },
+    "profitPage": {
+      "byVehicle": "Par camion"
+    },
+    "widgets": {
+      "vehicles": {
+        "title": "Bénéfice par camion",
+        "description": "Les camions qui ont le plus rapporté ou coûté."
       }
     }
   },
@@ -472,14 +703,59 @@
     },
     "usage": {
       "kmKnown": "Km connus pour {known, number} sur {total, plural, one {# camion} other {# camions}}"
+    }
+  },
+  "nextStep": {
+    "release": {
+      "other": "Le camion ne peut pas rouler tant que {who} ne {count, plural, one {l'a} other {l'ont}} pas remis en route.",
+      "you": "Le camion ne peut pas rouler tant que vous ne l'avez pas remis en route.",
+      "nobody": "Le camion ne peut pas rouler, et personne ne peut encore le remettre en route."
+    }
+  },
+  "trace": {
+    "revenueNoVehicle": "Recettes sans camion",
+    "entry": {
+      "vehicle": "Camion"
+    }
+  },
+  "action": {
+    "choices": {
+      "problem": "Un camion a un problème",
+      "trip": "Un trajet est déjà fini et personne ne l'a noté",
+      "document": "Un camion a une nouvelle assurance ou un nouveau document",
+      "revenue": "Un trajet a rapporté de l'argent",
+      "trips": "Un camion part ou est revenu",
+      "leave": "Un camion part",
+      "arrive": "Un camion est arrivé"
     },
-    "summary": {
-      "change": {
-        "groundedMany": "{count, plural, one {# camion a été immobilisé ces 7 derniers jours et est toujours à l’arrêt : {codes}.} other {# camions ont été immobilisés ces 7 derniers jours et sont toujours à l’arrêt : {codes}.}}"
-      },
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {En {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’a été clôturé} one {seul # trajet sur {total, number} a été clôturé} other {seuls # trajets sur {total, number} ont été clôturés}} : trop tôt pour donner un bénéfice.} other {À ce jour en {month}, {closed, plural, =0 {aucun trajet sur {total, number} n’est clôturé} one {seul # trajet sur {total, number} est clôturé} other {seuls # trajets sur {total, number} sont clôturés}} : trop tôt pour donner un bénéfice.}}"
-      }
+    "driver": {
+      "problem": "Mon camion a un problème"
+    },
+    "arrivals": {
+      "title": "Quel camion est arrivé ?"
+    }
+  },
+  "stock": {
+    "issue": {
+      "description": "Le coût va sur le camion, au prix moyen du magasin.",
+      "vehicle": "Camion",
+      "vehicleOnly": "Le camion, sans réparation",
+      "repairsUnread": "Les réparations en cours sur ce camion n'ont pas pu être lues. Le coût ira sur le camion seulement."
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trajets",
+      "plannedTrips": "trajets-prevus",
+      "vehicles": "camions",
+      "documents": "documents-camions",
+      "vehicleProfit": "benefice-par-camion",
+      "vehicleCosts": "couts-par-camion"
+    }
+  },
+  "settings": {
+    "categories": {
+      "layerHelp": "Où le montant compte dans le résultat du camion."
     }
   }
 }

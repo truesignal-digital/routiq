@@ -1,8 +1,8 @@
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
- * One can-drive count (#699): the Dashboard's tile and the Trucks Overview's
- * tile show the same count out of the same fleet, both from
+ * One can-drive count (#699): the Dashboard's Trucks card and the Trucks
+ * Overview's tile show the same count out of the same fleet, both from
  * `GET /v1/assets/overview` in the caller's branch scope. Read-only.
  * Run: pnpm verify drive flow:can-drive --role director --lang en --reel
  *      (and --role admin-yde for one branch; --viewport 390x844)
@@ -21,15 +21,16 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 
   await (await openSidebar(page)).getByRole("link", { name: t("Tableau de bord", "Dashboard"), exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/");
-  await value("canDrive").waitFor();
+  const line = page.locator("[data-slot='money-vehicles']").getByText(new RegExp(t("peu(?:t|vent) rouler", "can drive"))).first();
+  await line.waitFor();
   await quiet();
-  const dashboard = (await value("canDrive").textContent())?.replace(/\s/g, " ").trim();
-  if (dashboard !== said) throw new Error(`Dashboard tile shows ${dashboard}, the read says ${said}`);
-  log(`Dashboard tile: ${dashboard} · ${(await tile("canDrive").textContent())?.trim()}`);
-  await tile("canDrive").scrollIntoViewIfNeeded();
+  const dashboard = (await line.innerText()).replace(/\s+/g, " ").trim();
+  if (!dashboard.startsWith(said)) throw new Error(`the Dashboard says "${dashboard}", the read says ${said}`);
+  log(`Dashboard: ${dashboard}`);
+  await line.scrollIntoViewIfNeeded();
   await shot("dashboard-can-drive", {
     caption: `Dashboard: ${said} can drive, out of the fleet not sold, retired or written off`,
-    highlight: tile("canDrive"),
+    highlight: line,
   });
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks"), exact: true }).click();

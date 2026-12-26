@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { companyLogo } from "../company-logo.js";
+import { companyTheme } from "../company-theme.js";
 import { MODULE_CODES } from "../modules.js";
 import { PRINCIPAL_TYPES, ROLES } from "../roles.js";
 import { TEMPLATE_CODES } from "../templates.js";
@@ -19,6 +21,10 @@ export const meResponse = z.object({
   displayName: z.string().min(1),
   /** The company's name, not its sign-in slug. */
   workspaceName: z.string().min(1),
+  /** Absent while the company has no logo; `GET /v1/company-logo/:artifactId` serves the picture. */
+  companyLogo: companyLogo.optional(),
+  /** Absent while nobody has chosen: the app looks like ROUTIQ and proposes the themes. */
+  companyTheme: companyTheme.optional(),
   /**
    * The workspace's time zone. "Today" and "this month" are the workspace's,
    * not the device's: a phone set to another zone, or past midnight, must not
@@ -36,6 +42,12 @@ export const meResponse = z.object({
    * app shows Choose your PIN instead of the shell until then.
    */
   pinChangeRequired: z.literal(true).optional(),
+  /**
+   * Present (true) while the company has one branch, so nothing can move
+   * between two and Stock hides Transfer orders. A closed branch still counts:
+   * its past transfers stay reachable.
+   */
+  oneBranch: z.literal(true).optional(),
 });
 
 export type MeResponse = z.infer<typeof meResponse>;

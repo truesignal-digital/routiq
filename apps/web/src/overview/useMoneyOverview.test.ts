@@ -4,6 +4,7 @@ import { fetchMoneyOverview, isMoneyOverview } from "./useMoneyOverview.js";
 
 const window = { from: "2026-10-01", to: "2026-10-09", revenueMinor: 0, expenseMinor: 0, profitMinor: null };
 const body = {
+  asOf: "2026-10-09T08:00:00.000Z",
   currency: "XAF",
   range: "THIS_MONTH",
   branchId: null,
@@ -11,13 +12,17 @@ const body = {
   period: window,
   comparison: window,
   series: [],
+  changes: [],
+  stockMoves: null,
   expensesByCategory: [],
+  topExpenses: { categories: [], rest: null },
+  topVehicles: null,
   vehicles: null,
   branches: null,
   companyProfit: null,
-  counted: { postedEntries: 0, closedTrips: null },
+  counted: { postedEntries: 0, comparisonPostedEntries: 0, closedTrips: null },
   notCounted: {
-    waitingApproval: { count: 0, amountMinor: 0 },
+    waitingApproval: { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0 },
     missingReceipt: { count: 0, amountMinor: 0 },
     openTrips: null,
     otherCurrencyEntries: 0,

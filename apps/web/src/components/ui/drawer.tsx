@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 
+import { useBackButton } from "@/lib/back-button"
 import { cn } from "@/lib/utils"
 
 type DrawerContextProps = {
@@ -23,14 +24,18 @@ function useDrawer() {
 }
 
 function Drawer({
+  open,
+  onOpenChange,
   modal = true,
   showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
   ...props
-}: DrawerPrimitive.Root.Props & {
+}: Omit<DrawerPrimitive.Root.Props, "onOpenChange"> & {
+  onOpenChange?: ((open: boolean) => void) | undefined
   showSwipeHandle?: boolean
 }) {
+  useBackButton(open === true, () => onOpenChange?.(false))
   const hasSnapPoints = snapPoints != null && snapPoints.length > 0
   const contextValue = React.useMemo(
     () => ({ hasSnapPoints, modal, showSwipeHandle, swipeDirection }),
@@ -41,6 +46,8 @@ function Drawer({
     <DrawerContext.Provider value={contextValue}>
       <DrawerPrimitive.Root
         data-slot="drawer"
+        open={open}
+        onOpenChange={(next) => onOpenChange?.(next)}
         modal={modal}
         snapPoints={snapPoints}
         swipeDirection={swipeDirection}

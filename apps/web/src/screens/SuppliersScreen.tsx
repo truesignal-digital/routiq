@@ -1,69 +1,83 @@
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { CirclePause, CirclePlay, Pencil, Plus, Store } from "lucide-react";
+import type { VisibilityState } from "@tanstack/react-table";
+import { CirclePause, CirclePlay, History, Pencil, Plus, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { LIST_LIMIT_DEFAULT, SUPPLIER_KINDS, type SupplierListItem, type UpdateSupplierPayload } from "@routiq/contracts";
+import { LIST_LIMIT_DEFAULT, SUPPLIER_STATUSES, type SupplierListItem, type UpdateSupplierV2Payload } from "@routiq/contracts";
 import { useCommandLabel } from "@/commands/labels.js";
 import {
   DataTable,
   type DataTableColumn,
   type DataTableFilter,
   type DataTableFilterValues,
+  type DataTablePhoneRole,
   type DataTableRowAction,
 } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
 import { PageContainer } from "@/components/page-container";
+import { RecordHistorySheet } from "@/components/record-history-sheet.js";
 import { NotRecorded } from "@/components/not-recorded.js";
-import { StatusBadge } from "@/components/status-badge.js";
+import { everyPage } from "@/components/table-export.js";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useMeContext } from "@/auth/me.js";
-import { useActiveSession } from "@/auth/store.js";
+import { useCategories } from "@/categories/useCategories.js";
 import { commandClient, type CommandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
+import { localizedLabel } from "@/lib/format.js";
 import { notifyCommandError, notifyCommandSuccess } from "@/lib/notify.js";
 import { canEditSuppliers, canRegisterSuppliers } from "@/suppliers/permissions.js";
 import { EditSupplierForm, RegisterSupplierForm } from "@/suppliers/SupplierForms.js";
-import { useSuppliers, type UseSuppliersParams } from "@/suppliers/useSuppliers.js";
+import { SupplierPanel, SupplierStatusBadge } from "@/suppliers/SupplierPanel.js";
+import { ALL_SUPPLIERS, useSuppliers, type UseSuppliersParams } from "@/suppliers/useSuppliers.js";
+import { useSupplierRefresh } from "@/suppliers/useSupplierRefresh.js";
 
 const PRIMARY_COLUMN = { columnId: "displayName" } as const;
+
+/** Off until asked for, from the "…" menu; the exported file follows what is shown. */
+const FIRST_SHOWN: VisibilityState = { email: false, address: false, locationNote: false };
 
 /** The list's params from its toolbar: the loader sends the same for the first view. */
 export function supplierListParams(values: DataTableFilterValues): UseSuppliersParams {
   const q = values["search"]?.trim() ?? "";
-  const kind = SUPPLIER_KINDS.find((option) => option === values["kind"]);
+  const kind = values["kind"] ?? "";
+  const status = SUPPLIER_STATUSES.find((option) => option === values["status"]);
   return {
     ...(q === "" ? {} : { q }),
-    ...(kind === undefined ? {} : { kind }),
-    ...(values["inactive"] === "true" ? { includeInactive: "true" as const } : {}),
+    ...(kind === "" ? {} : { kind }),
+    ...(status === undefined ? ALL_SUPPLIERS : { status }),
   };
 }
 
 /**
  * Suppliers (ADR-0016): the garages, fuel stations and parts sellers the
- * company pays, one list for every branch. A Settings list: the header's
- * button adds one, a row's menu edits, deactivates or reactivates it.
+ * company pays, one list for every branch. The header's button adds one, its
+ * name opens it, a row's menu edits, deactivates or reactivates it.
  */
 export function SuppliersScreen({ client = commandClient }: { client?: CommandClient } = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   const me = useMeContext();
-  const queryClient = useQueryClient();
-  const session = useActiveSession();
+  const refresh = useSupplierRefresh();
+  const types = useCategories("SUPPLIER_TYPE").data;
   // role-config: every role may add a supplier; Direction, Administrateur and Finance edit them.
   const canRegister = canRegisterSuppliers(me?.role);
   const canEdit = canEditSuppliers(me?.role);
 
   const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
+  const [shown, setShown] = useState<VisibilityState>(FIRST_SHOWN);
+  const [openedId, setOpenedId] = useState<string>();
   const [registering, setRegistering] = useState(false);
+  const [historyOf, setHistoryOf] = useState<string>();
   const [editing, setEditing] = useState<SupplierListItem>();
   const suppliersQuery = useSuppliers(supplierListParams(filterValues));
   const suppliers = suppliersQuery.data?.pages.flatMap((page) => page.items) ?? [];
-
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["ws", session?.workspaceSlug, "suppliers"] });
+  const unfiltered = Object.values(filterValues).every((value) => value === "");
+  const opened = suppliers.find(({ id }) => id === openedId);
+  const noneYet = suppliersQuery.isSuccess && suppliers.length === 0 && unfiltered;
+  // The toolbar waits for the first answer: shown and then taken away, it would pull the page up.
+  const showToolbar = !noneYet && !(suppliersQuery.isPending && unfiltered);
 
   async function setActive(supplier: SupplierListItem, active: boolean) {
-    const intent = createCommandIntent<UpdateSupplierPayload>(client, "update-supplier", 1);
+    const intent = createCommandIntent<UpdateSupplierV2Payload>(client, "update-supplier", 2);
     const result = await intent.submit({ supplierId: supplier.id, active }, { expectedVersion: supplier.rowVersion });
     if (!result.ok) {
       notifyCommandError("suppliers", result.code);
@@ -72,7 +86,7 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
     notifyCommandSuccess("suppliers", active ? "reactivated" : "deactivated", result.outcome.warnings, {
       values: { name: supplier.displayName },
     });
-    refresh();
+    void refresh();
   }
 
   const filters = useMemo<DataTableFilter[]>(
@@ -82,27 +96,32 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
         columnId: "kind",
         type: "select",
         placeholder: t("suppliers.fields.kind"),
-        options: SUPPLIER_KINDS.map((kind) => ({ value: kind, label: t(`suppliers.kinds.${kind}`) })),
+        options: (types ?? []).map((type) => ({ value: type.code, label: localizedLabel(type, i18n.language) })),
       },
       {
-        columnId: "inactive",
-        type: "custom",
-        render: (
-          <label className="flex min-h-11 w-fit items-center gap-2 text-sm desktop:min-h-8">
-            <Checkbox
-              checked={filterValues["inactive"] === "true"}
-              onCheckedChange={(checked) => setFilterValues({ ...filterValues, inactive: checked ? "true" : "" })}
-            />
-            {t("suppliers.showInactive")}
-          </label>
-        ),
+        columnId: "status",
+        type: "select",
+        placeholder: t("suppliers.fields.active"),
+        options: [
+          { value: "ACTIVE", label: t("suppliers.active") },
+          { value: "INACTIVE", label: t("suppliers.inactive") },
+        ],
       },
     ],
-    [t, filterValues],
+    [t, i18n.language, types],
   );
 
-  const columns = useMemo<DataTableColumn<SupplierListItem>[]>(
-    () => [
+  const columns = useMemo<DataTableColumn<SupplierListItem>[]>(() => {
+    const contact = (
+      key: "contactName" | "phone" | "town" | "email" | "address" | "locationNote",
+      phone: DataTablePhoneRole,
+    ): DataTableColumn<SupplierListItem> => ({
+      accessorKey: key,
+      header: t(`suppliers.fields.${key}`),
+      meta: { phone, label: t(`suppliers.fields.${key}`), phoneText: (row) => row[key] },
+      cell: ({ row }) => row.original[key] ?? <NotRecorded />,
+    });
+    return [
       {
         accessorKey: "displayName",
         header: t("suppliers.fields.displayName"),
@@ -110,35 +129,41 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
         cell: ({ row }) => row.original.displayName,
       },
       {
-        accessorKey: "kind",
+        id: "kind",
+        accessorFn: (supplier) => localizedLabel(supplier.type, i18n.language),
         header: t("suppliers.fields.kind"),
         meta: { phone: "meta", label: t("suppliers.fields.kind") },
-        cell: ({ row }) => t(`suppliers.kinds.${row.original.kind}`),
       },
       {
-        accessorKey: "phone",
-        header: t("suppliers.fields.phone"),
-        meta: { phone: "meta", label: t("suppliers.fields.phone") },
+        ...contact("phone", "meta"),
         cell: ({ row }) => (
           <span className="tabular-nums whitespace-nowrap">{row.original.phone ?? <NotRecorded />}</span>
         ),
       },
+      contact("contactName", "hidden"),
+      contact("town", "meta"),
+      contact("email", "hidden"),
+      contact("address", "hidden"),
+      contact("locationNote", "hidden"),
       {
-        accessorKey: "active",
+        id: "active",
+        accessorFn: (supplier) => t(supplier.active ? "suppliers.active" : "suppliers.inactive"),
         header: t("suppliers.fields.active"),
         meta: { phone: "status", label: t("suppliers.fields.active") },
-        cell: ({ row }) => (
-          <StatusBadge tone={row.original.active ? "success" : "neutral"}>
-            {t(row.original.active ? "suppliers.active" : "suppliers.inactive")}
-          </StatusBadge>
-        ),
+        cell: ({ row }) => <SupplierStatusBadge active={row.original.active} />,
       },
-    ],
-    [t],
-  );
+    ];
+  }, [t, i18n.language]);
 
+  const history: DataTableRowAction<SupplierListItem> = {
+    key: "history",
+    label: t("history.action"),
+    icon: History,
+    onSelect: (row) => setHistoryOf(row.id),
+  };
   const rowActions = (supplier: SupplierListItem): DataTableRowAction<SupplierListItem>[] => [
     { key: "edit", label: label("update-supplier"), icon: Pencil, onSelect: (row) => setEditing(row) },
+    history,
     supplier.active
       ? {
           key: "deactivate",
@@ -159,7 +184,6 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
     <PageContainer>
       <PageHeader
         title={t("suppliers.title")}
-        description={t("suppliers.lead")}
         actions={
           canRegister ? (
             <Button type="button" onClick={() => setRegistering(true)}>
@@ -182,12 +206,17 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
           <DataTable
             columns={columns}
             data={suppliers}
-            filters={filters}
+            {...(showToolbar ? { filters } : {})}
             filterValues={filterValues}
             onFilterChange={setFilterValues}
             primaryColumn={PRIMARY_COLUMN}
+            onRowClick={(supplier) => setOpenedId(supplier.id)}
+            enableColumnVisibility
+            columnVisibility={shown}
+            onColumnVisibilityChange={setShown}
+            exportAs={{ fileName: t("suppliers.exportName"), loadAll: () => everyPage(suppliersQuery) }}
             getRowId={(supplier) => supplier.id}
-            {...(canEdit ? { rowActions } : {})}
+            rowActions={canEdit ? rowActions : () => [history]}
             loadMore={{
               hasNextPage: suppliersQuery.hasNextPage,
               isFetching: suppliersQuery.isFetchingNextPage,
@@ -198,22 +227,35 @@ export function SuppliersScreen({ client = commandClient }: { client?: CommandCl
               suppliersQuery.isPending ? (
                 <LoadingState label={t("suppliers.loading")} />
               ) : (
-                <EmptyState icon={<Store className="size-7" aria-hidden />} message={t("suppliers.empty")} />
+                <EmptyState
+                  icon={<Store className="size-7" aria-hidden />}
+                  message={t(noneYet ? "suppliers.empty" : "suppliers.noMatch")}
+                />
               )
             }
           />
         </div>
       )}
 
+      {opened !== undefined && (
+        <SupplierPanel
+          supplier={opened}
+          canEdit={canEdit}
+          client={client}
+          onClose={() => setOpenedId(undefined)}
+        />
+      )}
+      {historyOf !== undefined && (
+        <RecordHistorySheet entityType="supplier" entityId={historyOf} onClose={() => setHistoryOf(undefined)} />
+      )}
       {registering && (
-        <RegisterSupplierForm client={client} onDone={refresh} onDismiss={() => setRegistering(false)} />
+        <RegisterSupplierForm client={client} onDismiss={() => setRegistering(false)} />
       )}
       {editing !== undefined && (
         <EditSupplierForm
           key={editing.id}
           supplier={editing}
           client={client}
-          onDone={refresh}
           onDismiss={() => setEditing(undefined)}
         />
       )}

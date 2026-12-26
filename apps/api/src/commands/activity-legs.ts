@@ -5,7 +5,7 @@ import {
   type CommandWarningCode,
   type LegEndpoint,
 } from "@routiq/contracts";
-import { and, desc, eq, exists, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import {
   activities,
@@ -249,6 +249,33 @@ async function readingBranchIds(
 }
 
 /**
+ * A reading taken when the trip left or arrived is that vehicle's start or end
+ * reading on the trip, so closing does not call it missing. The first one
+ * stands: a later reading of the same moment stays on the trip as a reading.
+ */
+async function stampTripReading(tx: Tx, ctx: CommandContext, payload: RecordMeterReadingPayload): Promise<void> {
+  if (payload.activityId === undefined || payload.supersedesReadingId !== undefined) return;
+  if (payload.source !== "ACTIVITY_START" && payload.source !== "ACTIVITY_END") return;
+  const [column, value] =
+    payload.source === "ACTIVITY_START"
+      ? ([activityAssetSegments.startReadingId, { startReadingId: payload.readingId }] as const)
+      : ([activityAssetSegments.endReadingId, { endReadingId: payload.readingId }] as const);
+  await tx
+    .update(activityAssetSegments)
+    .set({ ...value, rowVersion: sql`${activityAssetSegments.rowVersion} + 1` })
+    .where(
+      and(
+        eq(activityAssetSegments.workspaceId, ctx.workspaceId),
+        eq(activityAssetSegments.activityId, payload.activityId),
+        eq(activityAssetSegments.assetId, payload.assetId),
+        inArray(activityAssetSegments.role, ["PRIMARY", "SUBSTITUTE"]),
+        isNull(activityAssetSegments.endedAt),
+        isNull(column),
+      ),
+    );
+}
+
+/**
  * The job a reading is taken during: open, in the caller's branches, and
  * carrying this vehicle on one of its segments. A reading follows its job's
  * branch (#58), so any other job would file it where the caller has no reach
@@ -412,6 +439,8 @@ const recordMeterReading: CommandDefinition<RecordMeterReadingPayload> = {
       ...(payload.activityId === undefined ? {} : { activityId: payload.activityId }),
       createdByCommandId: envelope.commandId,
     });
+
+    await stampTripReading(tx, ctx, payload);
 
     if (payload.supersedesReadingId !== undefined) {
       // The original row is never edited beyond this link — the observation it

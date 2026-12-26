@@ -5,9 +5,18 @@ import { cancellationReasonCode } from "./reverse-entry.js";
 /**
  * The kinds of `stock_movements` row (docs/specs/stock.md). Receipts, returns
  * and found stock are positive; issues, receipt reversals and shrinkage are
- * negative. A store's balance is the sum of its movements.
+ * negative. A transfer leaves one store as TRANSFER_OUT and enters the other
+ * as TRANSFER_IN. A store's balance is the sum of its movements.
  */
-export const STOCK_MOVEMENT_KINDS = ["RECEIPT", "RECEIPT_REVERSAL", "ISSUE", "RETURN", "ADJUSTMENT"] as const;
+export const STOCK_MOVEMENT_KINDS = [
+  "RECEIPT",
+  "RECEIPT_REVERSAL",
+  "ISSUE",
+  "RETURN",
+  "ADJUSTMENT",
+  "TRANSFER_OUT",
+  "TRANSFER_IN",
+] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 
 /** `NEGATIVE_BALANCE`: the movement took the store's balance below zero. */
@@ -25,6 +34,46 @@ export const stockUnitPriceMinor = moneyMinor.positive().max(Number.MAX_SAFE_INT
 
 export const STOCK_PAYMENT_METHODS = ["CASH", "MOMO", "OM", "BANK", "OTHER"] as const;
 
+const receiveStockV1Fields = z.strictObject({
+  movementId: z.uuid(),
+  entryId: z.uuid(),
+  itemId: z.uuid(),
+  /** The receiving branch; its default store ("Magasin principal") takes the parts. */
+  branchCode: z.string().min(1).max(40),
+  quantity: stockQuantity,
+  unitPriceMinor: stockUnitPriceMinor,
+  economicDate: z.iso.date(),
+  supplierName: z.string().trim().min(1).max(160),
+  paymentMethod: z.enum(STOCK_PAYMENT_METHODS),
+  paymentReference: z.string().trim().min(1).max(160).optional(),
+  warrantyStartDate: z.iso.date().optional(),
+  warrantyEndDate: z.iso.date().optional(),
+  warrantyKmLimit: z.number().int().positive().max(10_000_000).optional(),
+});
+
+interface ReceiptRuleFields {
+  quantity: number;
+  unitPriceMinor: number;
+  warrantyStartDate?: string | undefined;
+  warrantyEndDate?: string | undefined;
+}
+
+/** What every version of a receipt must satisfy across its fields. */
+function withReceiptRules<S extends z.ZodType<ReceiptRuleFields>>(fields: S) {
+  return fields
+    .refine((payload) => Number.isSafeInteger(payload.quantity * payload.unitPriceMinor), {
+      message: "quantity × unitPriceMinor must be a safe integer",
+      path: ["unitPriceMinor"],
+    })
+    .refine(
+      (payload) =>
+        payload.warrantyStartDate === undefined ||
+        payload.warrantyEndDate === undefined ||
+        payload.warrantyStartDate <= payload.warrantyEndDate,
+      { message: "warrantyEndDate must not be before warrantyStartDate", path: ["warrantyEndDate"] },
+    );
+}
+
 /**
  * `receive-stock.v1` (docs/specs/stock.md, #757): parts that arrived at the
  * branch's store, with the supplier invoice. One part per receipt; a delivery
@@ -40,35 +89,18 @@ export const STOCK_PAYMENT_METHODS = ["CASH", "MOMO", "OM", "BANK", "OTHER"] as 
  * The warranty is optional: the same fields as a vehicle's warranty. Its
  * supplier is the receipt's supplier.
  */
-export const receiveStockPayload = z
-  .strictObject({
-    movementId: z.uuid(),
-    entryId: z.uuid(),
-    itemId: z.uuid(),
-    /** The receiving branch; its default store ("Magasin principal") takes the parts. */
-    branchCode: z.string().min(1).max(40),
-    quantity: stockQuantity,
-    unitPriceMinor: stockUnitPriceMinor,
-    economicDate: z.iso.date(),
-    /** Typed until the supplier list (#754) adds an optional `supplierId`. */
-    supplierName: z.string().trim().min(1).max(160),
-    paymentMethod: z.enum(STOCK_PAYMENT_METHODS),
-    paymentReference: z.string().trim().min(1).max(160).optional(),
-    warrantyStartDate: z.iso.date().optional(),
-    warrantyEndDate: z.iso.date().optional(),
-    warrantyKmLimit: z.number().int().positive().max(10_000_000).optional(),
-  })
-  .refine((payload) => Number.isSafeInteger(payload.quantity * payload.unitPriceMinor), {
-    message: "quantity × unitPriceMinor must be a safe integer",
-    path: ["unitPriceMinor"],
-  })
-  .refine(
-    (payload) =>
-      payload.warrantyStartDate === undefined ||
-      payload.warrantyEndDate === undefined ||
-      payload.warrantyStartDate <= payload.warrantyEndDate,
-    { message: "warrantyEndDate must not be before warrantyStartDate", path: ["warrantyEndDate"] },
-  );
+export const receiveStockPayload = withReceiptRules(receiveStockV1Fields);
+
+/**
+ * `receive-stock.v2` (#754, ADR-0016): the same receipt, its supplier picked
+ * from the list. The server writes the supplier's name at that moment beside
+ * the id on the movement and on the invoice, so a later rename leaves what the
+ * receipt said alone. v1 keeps the typed name, for queued envelopes and older
+ * clients; it is never matched to a supplier.
+ */
+export const receiveStockPayloadV2 = withReceiptRules(
+  receiveStockV1Fields.omit({ supplierName: true }).extend({ supplierId: z.uuid() }),
+);
 
 /** The invoice amount of a receipt: quantity × unit price, in XAF (exponent 0). */
 export function receiptTotalMinor(payload: Pick<ReceiveStockPayload, "quantity" | "unitPriceMinor">): number {
@@ -102,6 +134,13 @@ export const receiveStockCommand = z.strictObject({
   payload: receiveStockPayload,
 });
 
+export const receiveStockCommandV2 = z.strictObject({
+  name: z.literal("receive-stock"),
+  version: z.literal(2),
+  envelope: commandEnvelope,
+  payload: receiveStockPayloadV2,
+});
+
 export const reverseStockReceiptCommand = z.strictObject({
   name: z.literal("reverse-stock-receipt"),
   version: z.literal(1),
@@ -110,6 +149,8 @@ export const reverseStockReceiptCommand = z.strictObject({
 });
 
 export type ReceiveStockPayload = z.infer<typeof receiveStockPayload>;
+export type ReceiveStockPayloadV2 = z.infer<typeof receiveStockPayloadV2>;
 export type ReverseStockReceiptPayload = z.infer<typeof reverseStockReceiptPayload>;
 export type ReceiveStockCommand = z.infer<typeof receiveStockCommand>;
+export type ReceiveStockCommandV2 = z.infer<typeof receiveStockCommandV2>;
 export type ReverseStockReceiptCommand = z.infer<typeof reverseStockReceiptCommand>;

@@ -63,7 +63,7 @@ describe("one heading for the chronologie (#404)", () => {
   it("keeps no second key for the same heading", () => {
     expect(en.vehicle.panel).not.toHaveProperty("chronology");
     expect(fr.vehicle.panel).not.toHaveProperty("chronology");
-    expect(en.maintenance.detail.chronologie).toBe("Chronology");
-    expect(fr.maintenance.detail.chronologie).toBe("Chronologie");
+    expect(en.maintenance.detail.chronologie).toBe("What happened");
+    expect(fr.maintenance.detail.chronologie).toBe("Ce qui s'est passé");
   });
 });

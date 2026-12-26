@@ -30,7 +30,8 @@ export const EXPENSES_UP_PERCENT = 20;
  * AHEAD and BEHIND are better and worse than the comparison: more profit, or
  * fewer expenses, is AHEAD. FLAT is a change of at most `FLAT_PERCENT` %.
  * NOT_ENOUGH_DATA gives no comparison (nothing posted yet, or fewer than half
- * the month's trips closed); FIRST_MONTH has nothing earlier to compare with.
+ * the period's trips closed); FIRST_MONTH has records that do
+ * not reach back to the comparison's first month.
  */
 export const SUMMARY_TEMPLATES = ["AHEAD", "BEHIND", "FLAT", "NOT_ENOUGH_DATA", "FIRST_MONTH"] as const;
 export type SummaryTemplate = (typeof SUMMARY_TEMPLATES)[number];
@@ -38,9 +39,6 @@ export const FLAT_PERCENT = 2;
 
 /** PROFIT for a company that records revenue and a viewer who reads profit; EXPENSES otherwise. */
 export const SUMMARY_MEASURES = ["PROFIT", "EXPENSES"] as const;
-
-/** The month so far against the same days of last month; from the 1st to the 2nd, last month against the one before. */
-export const SUMMARY_WINDOWS = ["MONTH_SO_FAR", "LAST_MONTH"] as const;
 
 /** Why a NOT_ENOUGH_DATA summary has no comparison. */
 export const SUMMARY_SHORT_OF = ["ENTRIES", "CLOSED_TRIPS"] as const;
@@ -83,7 +81,7 @@ export function overviewNoticeSchema() {
         z.object({
           kind: z.literal("EXPENSES_UP"),
           key: z.string(),
-          /** The money summary's period and comparison expenses. */
+          /** The month so far and the same days of last month, whatever range the page reads. */
           expenseMinor: moneyMinor,
           comparisonExpenseMinor: moneyMinor,
           percent: z.number().int().nonnegative(),
@@ -96,15 +94,11 @@ export function overviewNoticeSchema() {
 export type OverviewNotice = z.infer<ReturnType<typeof overviewNoticeSchema>>;
 export type OverviewNoticeChange = OverviewNotice["changes"][number];
 
-/** The money summary in `GET /v1/finance/overview`, composed like the notice. */
+/** The money summary in `GET /v1/finance/overview`, over the answer's own `period` and `comparison`. */
 export function moneySummarySchema() {
-  const window = z.object({ from: z.iso.date(), to: z.iso.date() });
   return z.object({
     template: z.enum(SUMMARY_TEMPLATES),
     measure: z.enum(SUMMARY_MEASURES),
-    window: z.enum(SUMMARY_WINDOWS),
-    period: window,
-    comparison: window,
     /** Profit or expenses in each window, signed minor units of the response currency. */
     currentMinor: moneyMinor,
     comparisonMinor: moneyMinor,

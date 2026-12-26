@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react"
-import { useController, useFormContext, type ControllerRenderProps, type FieldValues } from "react-hook-form"
+import { useController, useFormContext, useWatch, type ControllerRenderProps, type FieldValues } from "react-hook-form"
 
 import { cn } from "@/lib/utils"
 import { useFieldRequired } from "./form-layout.js"
@@ -23,13 +23,17 @@ export interface KitFieldState {
   error: string | undefined
   /** For the control's `aria-describedby`: the help, then the error. */
   describedBy: string | undefined
-  frame: { id: string; helpId: string; errorId: string; required: boolean; error: string | undefined }
+  frame: { name: string; id: string; helpId: string; errorId: string; required: boolean; error: string | undefined }
 }
 
 /** Binds a kit field to the layout's form: value, error, and "required" from the schema. */
 export function useKitField(name: string, help: ReactNode): KitFieldState {
   const { control } = useFormContext()
-  const { field, fieldState } = useController({ name, control })
+  const { field: controlled, fieldState } = useController({ name, control })
+  // `useController` answers an emptied field (undefined) with its default, so
+  // clearing a pre-filled quantity would bring the old one back.
+  const value: unknown = useWatch({ name, control })
+  const field = { ...controlled, value }
   const id = useId()
   const required = useFieldRequired(name)
   const error = fieldState.error?.message
@@ -39,7 +43,7 @@ export function useKitField(name: string, help: ReactNode): KitFieldState {
     [help === undefined || help === null ? undefined : helpId, error === undefined ? undefined : errorId]
       .filter((part) => part !== undefined)
       .join(" ") || undefined
-  return { field, id, required, error, describedBy, frame: { id, helpId, errorId, required, error } }
+  return { field, id, required, error, describedBy, frame: { name, id, helpId, errorId, required, error } }
 }
 
 /**
@@ -74,6 +78,7 @@ export function FieldFrame({
   return (
     <div
       data-slot="kit-field"
+      data-field={frame.name}
       data-required={frame.required || undefined}
       data-invalid={frame.error !== undefined || undefined}
       role={group ? "group" : undefined}

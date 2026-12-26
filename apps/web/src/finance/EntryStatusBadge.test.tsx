@@ -16,10 +16,10 @@ afterEach(cleanup);
 
 describe("EntryStatusBadge", () => {
   // #177: the same entry was blue in Finance, amber on trips and grey once
-  // posted on the vehicle. Waiting is warning, done is success, everywhere.
+  // posted on the vehicle. One look for each status, everywhere.
   const cases = [
-    ["SUBMITTED", "bg-warning/10", "lucide-clock", "Awaiting review"],
-    ["POSTED", "bg-success/10", "lucide-circle-check", "Posted"],
+    ["SUBMITTED", "bg-warning/10", "lucide-clock", "To approve"],
+    ["POSTED", "bg-success/10", "lucide-circle-check", "Counted"],
     ["REJECTED", "bg-destructive/10", "lucide-circle-x", "Rejected"],
     ["REVERSED", "bg-foreground/[0.05]", "lucide-undo-2", "Cancelled"],
   ] as const satisfies readonly (readonly [EntryStatus, string, string, string])[];
@@ -34,13 +34,13 @@ describe("EntryStatusBadge", () => {
   });
 
   it("keeps the glyph out of the accessible name", () => {
-    const { container } = render(<EntryStatusBadge status="POSTED" />);
+    const { container } = render(<EntryStatusBadge status="SUBMITTED" />);
 
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("reads in sentence case, not shouting", () => {
-    const { container } = render(<EntryStatusBadge status="POSTED" />);
+    const { container } = render(<EntryStatusBadge status="SUBMITTED" />);
 
     expect(container.firstElementChild?.className).not.toContain("uppercase");
   });

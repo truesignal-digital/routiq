@@ -1,29 +1,33 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Ban, FileWarning, Hourglass, Undo2 } from "lucide-react";
+import { Ban, Banknote, FileWarning, Hourglass, RotateCw, Undo2 } from "lucide-react";
 import type { FinancialEntryDetail } from "@routiq/contracts";
+import { RecordText } from "@/components/record-number";
 import { ContextBox, ContextRow, Fact, FactsSection } from "@/components/record-page.js";
 import type { StatusBlockProps } from "@/components/status-block.js";
+import { Button } from "@/components/ui/button";
+import { useCommandLabel } from "@/commands/labels.js";
+import { entryName } from "@/finance/entry-name.js";
 import { EntryLinks, visibleEntryLinks } from "@/finance/EntryLinks.js";
 import { EntryPostings, EntryReceipt } from "@/finance/EntrySummary.js";
+import { SettlementBlock } from "@/finance/payments/SettlementBlock.js";
+import { owedSentence } from "@/finance/payments/words.js";
 import { ReversalLink } from "@/finance/ReversalLink.js";
-import { amountKind, cancellationReasonWords } from "@/finance/model.js";
+import { amountKind, cancellationReasonWords, entryAssets, isFuelEntry, rejectedBy } from "@/finance/model.js";
 import { useMeContext } from "@/auth/me.js";
-import { formatDate, formatMoney, formatPaymentMethod, localizedLabel } from "@/lib/format.js";
+import {
+  formatDate,
+  formatLitres,
+  formatMoney,
+  formatMonth,
+  formatPaymentMethod,
+  localizedLabel,
+  startOfSentence,
+} from "@/lib/format.js";
 
 export const ENTRY_TABS = ["overview", "receipt", "history"] as const;
 export type EntryTab = (typeof ENTRY_TABS)[number];
-
-/** The trucks the entry's lines are booked on, each once, in line order. */
-export function entryAssets(entry: Pick<FinancialEntryDetail, "postings">): { id: string; code: string }[] {
-  const seen = new Set<string>();
-  return entry.postings.flatMap((posting) => {
-    if (posting.assetId === null || posting.assetCode === null || seen.has(posting.assetId)) return [];
-    seen.add(posting.assetId);
-    return [{ id: posting.assetId, code: posting.assetCode }];
-  });
-}
 
 /** What the entry page lets this viewer do, worked out once by the screen. */
 export interface EntryAbilities {
@@ -35,6 +39,17 @@ export interface EntryAbilities {
   attach: boolean;
   /** Edit the pending entry (its author, one line). */
   edit: boolean;
+  /** Record the refused entry again: whoever recorded it, until they have. */
+  recordAgain: boolean;
+  /** A receipt may join the entry, whether or not one is expected. */
+  addReceipt: boolean;
+}
+
+/** What this viewer may pay or take back on the entry: the page's main action when there is some. */
+export function payableSettlement(entry: FinancialEntryDetail) {
+  const { settlement } = entry;
+  if (settlement == null || settlement.owed === null || !settlement.canPay || entry.status === "SUBMITTED") return undefined;
+  return { ...settlement, owed: settlement.owed };
 }
 
 /**
@@ -45,32 +60,72 @@ export interface EntryAbilities {
 export function useEntryStatus(
   entry: FinancialEntryDetail,
   can: EntryAbilities,
-  actions: { decision: ReactNode; attach: ReactNode },
+  actions: { decision: ReactNode; attach: ReactNode; recordAgain: ReactNode; pay: ReactNode },
 ): Omit<StatusBlockProps, "phoneAction"> | undefined {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const recorder = entry.recordedBy.displayName ?? t("history.actor.unknown");
+  const payable = payableSettlement(entry);
+  const pay = payable === undefined ? undefined : actions.pay;
 
   if (entry.status === "SUBMITTED") {
     return {
       tone: "waiting",
       icon: Hourglass,
       lead: t(can.decide ? "finance.entries.detail.statusBlock.waitingYou" : "finance.entries.detail.statusBlock.waiting"),
-      follow: can.aboveBand
-        ? t("finance.entries.detail.directionDecides")
-        : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      follow: [
+        ...(entry.litresAboveTank == null
+          ? []
+          : [
+              t("finance.entries.detail.statusBlock.aboveTank", {
+                litres: formatLitres(entry.litres ?? 0, i18n.language),
+                tank: formatLitres(entry.litresAboveTank, i18n.language),
+              }),
+            ]),
+        can.aboveBand
+          ? t("finance.entries.detail.directionDecides")
+          : t("finance.entries.detail.statusBlock.waitingFollow", { approver: entry.approver ?? "FINANCE" }),
+      ].join(" "),
       action: can.decide ? actions.decision : undefined,
     };
   }
 
   if (entry.status === "REJECTED") {
+    const recordedAgain = entry.rejection?.recordedAgain;
     return {
       tone: "critical",
       icon: Ban,
-      lead: t("finance.entries.detail.statusBlock.rejected"),
-      follow:
+      lead: t("finance.entries.detail.statusBlock.rejected", rejectedBy(entry)),
+      follow: [
         entry.rejectedReason === null
           ? t("finance.entries.detail.statusBlock.rejectedFollow")
           : t("finance.entries.detail.statusBlock.rejectedReason", { reason: entry.rejectedReason }),
+        ...(can.recordAgain
+          ? [t("finance.entries.detail.statusBlock.recordAgainHint", { direction: entry.direction })]
+          : []),
+      ].join(" "),
+      ...(recordedAgain == null
+        ? {}
+        : {
+            notes: [
+              {
+                key: "recordedAgain",
+                icon: RotateCw,
+                body: (
+                  <Link
+                    to="/finance/entries/$entryId"
+                    params={{ entryId: recordedAgain.entryId }}
+                    className="underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
+                  >
+                    <RecordText
+                      text={t("finance.entries.detail.statusBlock.recordedAgain", { number: recordedAgain.entryNumber })}
+                      numbers={[recordedAgain.entryNumber]}
+                    />
+                  </Link>
+                ),
+              },
+            ],
+          }),
+      action: can.recordAgain ? actions.recordAgain : pay,
     };
   }
 
@@ -94,6 +149,7 @@ export function useEntryStatus(
           body: <ReversalLink entryId={entry.reversesEntryId} type="reverses" />,
         },
       ],
+      action: pay,
     };
   }
 
@@ -114,6 +170,23 @@ export function useEntryStatus(
               },
             ],
           }),
+      action: pay,
+    };
+  }
+
+  if (payable !== undefined) {
+    return {
+      tone: "waiting",
+      icon: Banknote,
+      lead: owedSentence(
+        t,
+        payable.owed.kind,
+        payable.party,
+        formatMoney(payable.owed.amountMinor, { currency: payable.currency, locale: i18n.language }),
+      ),
+      follow:
+        entry.evidence.state === "NOT_SUPPLIED" ? t("finance.entries.detail.statusBlock.noReceipt") : null,
+      action: pay,
     };
   }
 
@@ -156,7 +229,10 @@ export function EntryOverview({
       <FactsSection title={t("finance.entries.detail.sections.what")}>
         <Fact label={t("finance.entries.detail.category")} value={localizedLabel(entry.category, locale)} />
         <Fact label={t("finance.entries.detail.date")} value={formatDate(entry.economicDate, locale)} />
-        <Fact label={t("finance.entries.detail.description")} value={entry.description} onAdd={addable} wide />
+        {/* The page is titled with these words already, unless parts from the store name the entry. */}
+        {(entry.description === null || entry.description !== entryName(entry, locale)) && (
+          <Fact label={t("finance.entries.detail.description")} value={entry.description} onAdd={addable} wide />
+        )}
         <Fact
           label={t("finance.entries.detail.truck")}
           value={
@@ -196,7 +272,16 @@ export function EntryOverview({
             </span>
           }
         />
-        <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        {isFuelEntry(entry) && (
+          <Fact
+            label={t("finance.record.litresLabel")}
+            value={formatLitres(entry.litres, locale)}
+            onAdd={addable}
+          />
+        )}
+        {!entry.settlement && (
+          <Fact label={t("finance.entries.detail.paymentMethod")} value={formatPaymentMethod(entry.paymentMethod, t)} />
+        )}
         <Fact label={t("finance.entries.detail.counterparty")} value={entry.counterpartyName} onAdd={addable} />
         <Fact
           label={t("finance.entries.detail.recordedByLabel")}
@@ -212,6 +297,15 @@ export function EntryOverview({
             label={t("finance.entries.detail.sourceReference")}
             value={<span className="tabular-nums">{entry.sourceReference}</span>}
           />
+        )}
+        {entry.settlement && (
+          <div className="sm:col-span-2">
+            <SettlementBlock
+              settlement={entry.settlement}
+              expense={{ number: entry.entryNumber, name: entryName(entry, locale) }}
+              payElsewhere={!can.recordAgain && payableSettlement(entry) !== undefined}
+            />
+          </div>
         )}
       </FactsSection>
 
@@ -245,13 +339,32 @@ export function EntryOverview({
   );
 }
 
-/** The Receipt tab: the files behind the entry, each opened through the entry. */
-export function EntryReceiptTab({ entry }: { entry: FinancialEntryDetail }) {
+/**
+ * The Receipt tab: the files behind the entry, each opened through the entry.
+ * An entry with none can take one found later, even where none was expected.
+ */
+export function EntryReceiptTab({
+  entry,
+  onAttach,
+}: {
+  entry: FinancialEntryDetail;
+  onAttach: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
+  const label = useCommandLabel();
   if (entry.reversesEntryId !== null) {
     return <p className="text-sm text-muted-foreground">{t("finance.entries.detail.cancellationNoReceipt")}</p>;
   }
-  return <EntryReceipt entry={entry} />;
+  return (
+    <div className="flex flex-col items-start gap-3 [&>section]:w-full">
+      <EntryReceipt entry={entry} />
+      {onAttach !== undefined && entry.evidenceFiles.length === 0 && (
+        <Button variant="outline" onClick={onAttach}>
+          {label("attach-evidence")}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /** The context column's money box: the amount and what it counts toward. */
@@ -274,7 +387,11 @@ export function EntryMoneyBox({ entry }: { entry: FinancialEntryDetail }) {
         />
         <ContextRow
           label={t("finance.entries.detail.month")}
-          value={entry.postingPeriodCode ?? t("finance.entries.detail.notPosted")}
+          value={
+            entry.postingPeriodCode === null
+              ? t("finance.entries.detail.notPosted")
+              : startOfSentence(formatMonth(entry.postingPeriodCode, locale), locale)
+          }
         />
       </dl>
     </ContextBox>

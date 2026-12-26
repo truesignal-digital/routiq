@@ -58,7 +58,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   await row.locator("button[aria-haspopup='dialog']").first().click();
   const sheet = page.getByRole("dialog").filter({ hasText: description }).first();
   await sheet.waitFor();
-  const rejectLabel = t("Rejeter l'ordre de travail", "Reject work order");
+  const rejectLabel = t("Rejeter la réparation", "Reject the repair");
   await sheet.getByRole("button", { name: rejectLabel, exact: true }).click();
   // The dialog's field reads "Reason" ("Motif"); the matrix's "Rejection reason" is the record's field name.
   const form = page.getByRole("dialog", { name: rejectLabel });
@@ -69,7 +69,7 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   await quiet();
   const after = (await apiGet(`/v1/work-orders/${workOrderId}`)).body as WorkOrder;
   log(`api: ${orderRef} is ${after.status}, reason "${after.rejectReason}", by ${after.rejectedBy?.displayName}`);
-  if (after.status !== "REJECTED") throw new Error(`${orderRef} is ${after.status} after Reject work order`);
+  if (after.status !== "REJECTED") throw new Error(`${orderRef} is ${after.status} after Reject the repair`);
 
   // "At the top" is where it renders, not DOM order: the body is the nearest ancestor
   // holding another visible block, and the refusal's top must not sit below any of them.
@@ -135,10 +135,10 @@ const flow: DriveScript = async ({ page, account, t, nav, shot, quiet, log, apiG
   await checkRefusal("work-order sheet", sheet);
   await closeDialogs();
 
-  // The "Rejected" filter.
+  // A link to the refused orders opens the list with its status filter on.
   const rejectedWord = t("Rejeté", "Rejected");
-  await page.getByRole("radiogroup").first().getByRole("radio", { name: new RegExp(`^${rejectedWord}`) }).click();
-  await page.waitForURL((url) => url.searchParams.get("status") === "REJECTED");
+  await nav("/maintenance/work-orders?status=REJECTED");
+  await page.getByText(new RegExp(`^${t("Statut", "Status")}.*${rejectedWord}`)).first().waitFor();
   await quiet();
   const rows = page.locator("[data-slot='data-table'] tbody tr");
   const rowTexts = await rows.allTextContents();

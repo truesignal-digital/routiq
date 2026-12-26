@@ -627,7 +627,10 @@ describe("work order and signalement reads", () => {
         // Resolved by the approved completion that asked for it (#28).
         status: "RESOLVED",
         dismissReason: null,
-        workOrders: [{ id: lifecycleWorkOrderId, status: "COMPLETED" }],
+        // The manager finished it; the admin only approved.
+        workOrders: [
+          { id: lifecycleWorkOrderId, status: "COMPLETED", completedBy: { principalId: managerPrincipalId } },
+        ],
         // Already released during setup.
         assetUnavailable: false,
       });
@@ -786,6 +789,15 @@ describe("work order and signalement reads", () => {
       expect(
         [...body.costLines!, ...body.pendingCostLines!].map((line) => line.description),
       ).not.toContain("Facture refusée");
+      expect(body.refusedCostLines).toMatchObject([
+        {
+          description: "Facture refusée",
+          amountMinor: 200_000,
+          entryStatus: "REJECTED",
+          reason: "Pas de justificatif",
+          rejectedBy: { displayName: expect.any(String), scope: "WORKSPACE" },
+        },
+      ]);
       // An all-branch reader sees every line: nothing sits elsewhere.
       expect(body.otherBranchesCostMinor).toBe(0);
     });
@@ -797,6 +809,38 @@ describe("work order and signalement reads", () => {
       );
       expect(scoped.costLines).toHaveLength(3);
       expect(scoped.pendingCostLines).toHaveLength(1);
+      expect(scoped.refusedCostLines).toHaveLength(1);
+    });
+
+    it("drops a refused line once the same person records the money again", async () => {
+      const workOrderId = randomUUID();
+      await command(managerToken, "create-work-order", {
+        workOrderId,
+        assetId: dlaAssetId,
+        description: "Alternateur",
+        expectedCostMinor: 0,
+      });
+      const record = async () => {
+        const entryId = randomUUID();
+        await command(managerToken, "record-expense", {
+          entryId,
+          branchCode: "DLA",
+          categoryCode: "REPAIRS",
+          economicDate: "2026-08-15",
+          amountMinor: 210_000,
+          paymentMethod: "CASH",
+          postings: [{ workOrderId, amountMinor: 210_000 }],
+        });
+        return entryId;
+      };
+      const refused = async () =>
+        workOrderDetail.parse((await detail(workOrderId, managerToken)).json()).refusedCostLines!.map((line) => line.entryId);
+
+      const entryId = await record();
+      await command(adminToken, "reject-entry", { entryId, reason: "Photo illisible" }, { expectedVersion: 1 });
+      expect(await refused()).toEqual([entryId]);
+      await record();
+      expect(await refused()).toEqual([]);
     });
 
     it("sums the lines in other branches into one figure, so the list still adds up (#643)", async () => {
@@ -938,6 +982,61 @@ describe("work order makers and the issue detail read", () => {
       { expectedVersion: completed.rowVersion },
     );
     expect(await order(workOrderId)).toMatchObject({ status: "APPROVED", completedBy: null });
+  });
+
+  it("gives a cost line its receipts, once each, and only to a reader who may open them", async () => {
+    const receipt = async (name: string) => {
+      const id = randomUUID();
+      await ctx.db.insert(sourceArtifacts).values({
+        id,
+        workspaceId,
+        storageKey: `ws/${workspaceId}/finalized-artifacts/${id}/${id.replaceAll("-", "")}`,
+        sha256: id.replaceAll("-", ""),
+        mimeType: "image/jpeg",
+        sizeBytes: 2048n,
+        originalFileName: name,
+        uploadedByPrincipalId: mechanic.principalId,
+      });
+      return id;
+    };
+    const workOrderId = randomUUID();
+    const created = await api.ok(mechanic.token, "create-work-order", {
+      workOrderId,
+      assetId: truck,
+      description: "Plaquettes",
+      expectedCostMinor: 0,
+    });
+    const [first, later] = [await receipt("plaquettes.jpg"), await receipt("facture.jpg")];
+    await api.ok(
+      mechanic.token,
+      "complete-work-order",
+      {
+        workOrderId,
+        costOutcome: "LINES",
+        costLines: [
+          { entryId: randomUUID(), amountMinor: 35_000, categoryCode: "REPAIRS", economicDate: "2026-10-01", evidenceArtifactIds: [first] },
+        ],
+        settlement: { paidBy: "PERSON" },
+      },
+      { expectedVersion: created.rowVersion, sourceArtifactIds: [first] },
+      3,
+    );
+    const lines = async (token: string) => {
+      const detail = workOrderDetail.parse((await api.get(token, `/v1/work-orders/${workOrderId}`)).body);
+      return [...(detail.costLines ?? []), ...(detail.pendingCostLines ?? [])];
+    };
+    const [line] = await lines(mechanic.token);
+    expect(line!.files!.map((file) => file.originalFileName)).toEqual(["plaquettes.jpg"]);
+
+    await api.ok(mechanic.token, "attach-evidence", { entryId: line!.entryId, artifactIds: [first, later] }, { sourceArtifactIds: [first, later] });
+    for (const reader of [mechanic, admin]) {
+      expect((await lines(reader.token))[0]!.files!.map((file) => file.originalFileName)).toEqual([
+        "plaquettes.jpg",
+        "facture.jpg",
+      ]);
+    }
+    // A driver reads only the expenses they recorded, so no other receipt either.
+    expect((await lines(driver.token)).flatMap((other) => other.files ?? [])).toEqual([]);
   });
 
   it("names the refusal's reason, refuser and time, filters to refused orders, and counts them in no total (#746)", async () => {

@@ -10,14 +10,15 @@ import type { DriveScript } from "../browser.js";
 const ROUTES = [
   ["/", "Home: recent entries as list rows"],
   ["/assets/list", "Trucks: title left, status badge right"],
-  ["/activities/list", "Trips: number, then type, date and truck on the second line"],
-  ["/maintenance/work-orders", "Work orders: reference, truck and description, cost and status on the right"],
-  ["/finance/entries", "Money: amount right in tabular figures, status under it"],
+  ["/activities/list", "Trips: the route, then truck, date and number on the second line"],
+  ["/maintenance/work-orders", "Work orders: what has to be done, then the truck and the number, cost and status on the right"],
+  ["/finance/entries", "Money: what it was for, then date and number; amount right, status under it"],
   ["/finance/approve", "Waiting for your approval: the same row anatomy, Reject and Approve under the amount"],
   ["/finance/periods", "Periods: entry count right, status under it"],
-  ["/more/persons", "People"],
-  ["/more/users", "Users"],
-  ["/more/branches", "Branches"],
+  ["/more/people/staff", "People"],
+  ["/more/people/access", "Users"],
+  ["/more/company?tab=branches", "Branches, in Company settings"],
+  ["/more/company?tab=categories", "Categories, in Company settings"],
 ] as const;
 
 interface RowCheck {
@@ -76,7 +77,7 @@ const flow: DriveScript = async ({ page, nav, shot, quiet, t, log, apiGet }) => 
   });
 
   await sheet.getByRole("combobox", { name: t("Statut", "Status") }).click();
-  await page.getByRole("option", { name: t("Comptabilisée", "Posted"), exact: true }).click();
+  await page.getByRole("option", { name: t("Comptée", "Counted"), exact: true }).click();
   await quiet();
   await sheet.getByRole("button", { name: t("Voir les résultats", "Show results") }).click();
   await sheet.waitFor({ state: "hidden" });

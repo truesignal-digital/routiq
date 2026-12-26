@@ -46,29 +46,41 @@ The internal identity that signs commands — a human's, an AI agent's or an int
 _Avoid_: user, person
 
 **Availability**:
-Whether a vehicle may take on work, read from its availability intervals: **Grounded** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
+Whether a vehicle may take on work, read from its availability intervals: **Off the road** while one is open, available otherwise. Not assessed when the maintenance module is off. Distinct from lifecycle and physical location.
 _Avoid_: lifecycle status, absence of recorded problems, absence of work orders
 
 **Can drive**:
-A vehicle in service and not **Grounded** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
+A vehicle in service and not **Off the road** (in service alone while the maintenance module is off). Counted out of the fleet not disposed (not sold, retired or written off), in the caller's branch scope. The Dashboard and the Trucks Overview show this one count.
 _Avoid_: available (alone), active
 
-**Grounded**:
-A vehicle with an open availability interval. A safety-critical issue opens one the moment it is reported; only a release to service closes it. Resolving the issue or completing the work does not.
-_Avoid_: out of service (a lifecycle word), broken down, unavailable flag
+**Off the road** (fr: **À l'arrêt**; in code `GROUNDED`):
+A vehicle with an open availability interval. A problem that makes it not safe to drive opens one the moment it is reported; only putting it back on the road closes it. Resolving the problem or completing the work does not.
+_Avoid_: grounded, immobilisé, out of service (a lifecycle word), broken down, unavailable flag
+
+**Put back on the road** (fr: **Remettre en route**; command `release-asset-to-service`):
+A manager's decision that a vehicle **Off the road** can drive again. The Director or an Administrator makes it, never whoever declared the repair finished.
+_Avoid_: release, release to service, return to service
 
 **Known Km** (fr: **Km connus**):
-The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own): the latest reading at or before the period's end less the latest one before its start (or the first one inside it when there is none before). Superseded readings never count. With fewer than two readings, the km of the trips closed in the period that it carried, each from its legs, else from the odometer readings taken on it; never the two added, so the same distance is never counted twice. A reading lower than the one before it, or a closed trip with no km, makes the vehicle's km **not known**: it is left out of every cost or fuel per km and of **Utilization**. A vehicle with no readings to compare and no trip drove 0 known km, and is left out the same way.
+The km a vehicle covered in a period, counted from any odometer reading taken on it, whatever recorded it (a trip, a fuel entry, a repair, a problem report or a reading on its own): the latest reading at or before the period's end less the latest one before its start (or the first one inside it when there is none before). Superseded readings never count. With fewer than two readings, the km of the closed trips it carried whose arrival falls in the period (the day the truck arrived, not the day someone pressed Close), each from its legs, else from the odometer readings taken on it; never the two added, so the same distance is never counted twice. A reading lower than the one before it, or a closed trip with no km, makes the vehicle's km **not known**: it is left out of every cost or fuel per km and of **Utilization**. A vehicle with no readings to compare and no trip drove 0 known km, and is left out the same way.
 Built 2026-12-14 (#755, `VEHICLE_KM_RULE`). Readings belong to the Vehicles module, so they are recorded with Trips off.
 _Avoid_: mileage, estimated km, distance (alone)
+
+**Tank size** (fr: **Réservoir**):
+What a vehicle's fuel tank holds, in whole litres; for a vehicle with two tanks, both together. Optional. A fuel entry with more litres than this is saved and waits for someone to check it; the tank size never blocks one.
+_Avoid_: fuel capacity, volume
+
+**Litres per 100 km** (fr: **Litres aux 100 km**):
+The litres of a vehicle's fuel entries in a period over its **Known Km**. **Not known** as soon as one fuel entry of the period has no litres or still waits for approval, or the km are not known: a part is never shown as the whole.
+_Avoid_: consumption (alone), fuel per km (that one is money)
 
 **Utilization** (fr: **Utilisation**):
 A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer is asked on every form that touches a vehicle (fuel, problem report, opening and closing a work order) so the readings come often.
 _Avoid_: on the road (the share of days on a trip), idle capacity
 
 **Daily Status** (fr: **État du jour**):
-What a vehicle did on a day, the most serious fact first: grounded, in the workshop (an approved work order), on a trip, available, or not recorded when nothing can tell. Derived on read from grounding, work orders and trips, never stored. "On the road" is the share of recorded days on a trip.
-_Avoid_: availability (the grounded / available fact alone), utilization (km, not days)
+What a vehicle did on a day, the most serious fact first: off the road, in the workshop (an approved work order), on a trip, available, or not recorded when nothing can tell. Derived on read from what keeps it off the road, work orders and trips, never stored. "On the road" is the share of recorded days on a trip.
+_Avoid_: availability (the off the road / available fact alone), utilization (km, not days)
 
 **Attention Item**:
 A fact about one vehicle that needs someone's next step: an issue with no work order, work awaiting authorization or sign-off, a vehicle awaiting release, a document expired or expiring, an entry awaiting review or its paperwork. Derived on read, never stored; it names who may not take the step, not who must.
@@ -82,6 +94,18 @@ _Avoid_: verified, receipt status
 A per-workspace sequence the server gives a work order or a problem when the command creating it commits, shown with a prefix from the language ("OT-0007" / "WO-0007", "PB-0003" / "PRB-0003"). The uuid stays the key; the number never changes. A record not yet on the server shows "number pending".
 _Avoid_: id fragment, reference code
 
+**Repair** (fr: **Réparation**):
+The process that puts a problem right, from the report to the road, or a service done with no problem behind it. Steps, actions and headings use this word: "Plan the repair", "Finish the repair". The problem is what is wrong; the repair is the work; the **Work order** is its paper.
+_Avoid_: job, intervention, work order (for the process or its steps)
+
+**Work order** (fr: **Ordre de travail**):
+The numbered office record of one repair: one vehicle, what has to be done, the expected cost, who approved it, then what was done and what it cost. Used where people name, search, print or export the record: "Work order WO-0003" / "Ordre de travail OT-0003".
+_Avoid_: repair order, job card, bon de travail
+
+**Is on it** (fr: **S'en occupe**; the problem's taker):
+The person who said they are dealing with a problem. It tells the others and reserves nothing: anyone who may repair can take over, and planning a repair takes the problem for whoever plans it.
+_Avoid_: assignee, owner, assigned to
+
 **Actual Cost (of a work order)**:
 The sum of the work order's non-rejected cost lines, pending ones included and reversals netted. Derived on read once the work is declared complete, never typed. An amount typed by an old client at close is kept apart as the **declared cost**.
 _Avoid_: final cost, invoiced amount, typed cost
@@ -93,6 +117,10 @@ _Avoid_: cost status, payment status
 **Note**:
 A free-text remark a person with App Access writes on a vehicle. Append-only: a correction is another note. Every Role may write one (ADR-0009).
 _Avoid_: comment thread, description, edit
+
+**Counted** (fr: **Comptée**; in code `POSTED`):
+An entry that is in the figures: approved, or small enough to need nobody. Before that it is **To approve**, and no total includes it.
+_Avoid_: posted, comptabilisée (in the interface)
 
 **Correction**:
 What saving "Modifier" does to approved or posted money, a meter reading or stock. One command reverses the original and records the replacement, so the original stays. Lists show the current value with a "corrigé" badge; history shows the old value struck through. A changed amount goes back for approval. Users never choose between an edit and a correction; the **Edit Level** decides (ADR-0008).
@@ -124,7 +152,7 @@ A company or individual outside the fleet's staff that the fleet pays or that pa
 _Avoid_: contact, account (alone), counterparty (alone)
 
 **Supplier** (fr: **Fournisseur**):
-A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
+A **Party** in its supplier role: a garage, a fuel station, a parts seller the fleet pays. Its **type** (fr: **Type**; Garage, Fuel station, Parts seller, …) comes from a list the company extends itself while adding a supplier. Kept in one supplier list and picked on expenses, fuel entries and stock receipts instead of typed text; spend per supplier per period is its report. Entries recorded before the list keep their typed text and are never matched to a supplier by name (ADR-0016). Built for expenses and fuel (#754); stock receipts pick it once Stock lands (ADR-0014).
 _Avoid_: vendor (the software vendor in this glossary), counterparty (alone)
 
 **Part** (fr: **Article**):
@@ -135,8 +163,32 @@ _Avoid_: product, item (in the UI), inventory item (in the UI; the code's name)
 Where parts are kept, under a branch; one "Magasin principal" per branch by default.
 _Avoid_: warehouse, depot, stock location (in the UI; the code's name)
 
+**Purchase order** (fr: **Bon de commande**):
+A request to buy specified parts from one **Supplier** for a destination **Store**, with quantities and prices. One authorization can cover several deliveries and matching invoices. A maintenance work order is optional.
+_Avoid_: requisition, stock receipt, work order
+
+**Revision** (fr: **Révision**):
+One version of a **Purchase order**'s lines, prices and supplier. Every change after submission is a new revision under the same number, with its own approval state; the revision in force is the latest approved one. Printed from the second revision on, as "BC-0042 rév. 2".
+_Avoid_: draft, amendment, edit (of a submitted order)
+
+**Supplier invoice** (fr: **Facture fournisseur**):
+The **Supplier**'s bill against one **Purchase order**, and its one **Expense**: posted "on account" on the invoice date and unpaid until supplier payments cover it. Goods received on the order and not yet billed show as "received, not invoiced"; an order-linked stock **Receipt** writes no expense. A direct receipt keeps its own expense.
+_Avoid_: bill, receipt (for the invoice), payment
+
+**Supplier return** (fr: **Retour fournisseur**):
+Parts sent back from a **Store** to the **Supplier** against an order receipt, at the price the supplier charged; the quantity becomes expected again on the order. Not a stock **Return**, which brings parts back from an issue.
+_Avoid_: return (alone), refund (that is money, recorded as a negative supplier payment)
+
+**Price difference** (fr: **Écart de prix d'achat**):
+The gap between a **Supplier invoice** price and the value the parts entered the store at. The share for units the store still holds changes the store's value; the rest is a branch cost in its own category. Posted issues are never re-costed.
+_Avoid_: variance (in the UI), price adjustment
+
+**Transfer order** (fr: **Bon de transfert**):
+An instruction to move parts between two **Stores** of the same company. Dispatched parts remain company stock in transit until the destination accounts for them.
+_Avoid_: purchase order, vehicle transfer
+
 **Receipt** (fr: **Réception**), **Issue** (fr: **Sortie**), **Return** (fr: **Retour**), **Adjustment** (fr: **Ajustement**):
-The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the approved correction after a count. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
+The four stock movements: parts in from a supplier, parts out to a work order or a vehicle, parts back from an issue, and the correction: of the quantity after an approved count, or of the store's value alone, which no count made. "Sortie" names a stock issue only, never money spent (that is an **Expense**). A stock **Issue** is not a reported vehicle problem (fr: Signalement), and a stock **Receipt** is not the paper receipt behind an entry (**Evidence State**); say "stock issue" and "stock receipt" where both could be meant.
 _Avoid_: purchase (for a receipt), consumption, write-off (for an adjustment)
 
 **Count** (fr: **Inventaire**):
@@ -151,6 +203,14 @@ _Avoid_: money in, entrées, income, sales
 Money spent to run the company, recorded as an expense entry, on a vehicle or not.
 _Avoid_: money out, sorties, cost entry
 
+**Settlement** (fr: **Règlement**; on screen **To settle** / **À régler**):
+The answer to "Who paid?" for one repair, covering all its cost lines: **The cash desk** / **La caisse**, with the cash it gave; **Me** / **Moi**, or another person, with their own money; or **Not paid yet** / **Pas encore payé**. It says what is still **to give** / **à remettre**, **to take back** / **à récupérer** or **to pay** / **à payer**. "Our store" / "Notre magasin" is a stock **Issue**, never a settlement (ADR-0019).
+_Avoid_: debt, advance, reimbursement (in the UI), balance
+
+**Payment** (fr: **Paiement**):
+Money that moved against a **Settlement**: when, how much, by which method, recorded by somebody other than the person concerned. It may be a part of what is owed, is cancelled and never edited, and is never an **Expense**: the cost was counted once, when the repair was recorded. ROUTIQ says how it was paid, not what is left in the cash box.
+_Avoid_: expense, second expense, disbursement, décaissement
+
 **Profit** (fr: **Bénéfice**; below zero **Loss** / **Perte**):
 Revenue minus expenses recorded in ROUTIQ for the period and scope on screen. Not the accountant's profit: taxes, loan repayments and depreciation are not in it. A negative profit is shown as a Loss, never as a negative profit. Shown only when the company records revenue; an Internal Fleet sees expenses and cost per km instead.
 _Avoid_: contribution, margin, marge, net income, gross profit
@@ -164,14 +224,18 @@ Expenses not recorded on any vehicle: office rent, office staff, phones. Company
 _Avoid_: overheads, shared costs, indirect costs (in the UI)
 
 **Dashboard** (fr: **Tableau de bord**) and **Overview** (fr: **Vue d'ensemble**):
-The Dashboard is Home. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
+The Dashboard is Home. It is made of **cards** (fr: **cartes**): each role starts with its default (fr: **tableau standard**), and each person arranges their own copy. Every module page and record page opens on an Overview tab (that page's dashboard: summary, tiles, why, To do), followed by its work tabs.
 _Avoid_: driver, pilotage, cockpit
+
+**Theme** (fr: **Thème**):
+One of the four ready-made looks of the app that a company picks for everyone: ROUTIQ, Océan, Forêt, Prune. Null means nobody has chosen, and the app looks like ROUTIQ. Light or dark is not a theme; it is each person's own Appearance.
+_Avoid_: company colour, accent colour, skin
 
 **Template Preset**:
 A named bundle of terminology, categories, required fields, and custom-field definitions that shapes ROUTIQ for one kind of asset-operating business (e.g. TRUCKING, PASSENGER_TRANSPORT).
 _Avoid_: theme, profile, business type (as a schema concept)
 
-**Workspace**:
+**Workspace** (on screen: **Company**, fr: **Entreprise**):
 One onboarded business tenant; the isolation boundary for all data and configuration.
 _Avoid_: account, organization, company (in code)
 
@@ -199,6 +263,18 @@ _Avoid_: booking, reservation, order (as a separate record), draft trip
 The recorded fact that goods were handed over on a trip: when, who received them, an optional photo of the signed note, on the trip or one of its stages. Append-only; it never changes the trip's status. A trip stays In progress until it is closed (ADR-0012).
 _Avoid_: delivered status, proof of delivery (as a status), completion
 
+**Import** (fr: **Importation**):
+Bringing a company's existing records into ROUTIQ from one of its own Excel or CSV files: one file and one kind of record, prepared as a draft, checked, then confirmed (ADR-0021). Each row is saved by the same command as the form. Planned; only vehicles from a CSV template are built.
+_Avoid_: migration (in the UI), backfill, bulk upload
+
+**Import Row** (fr: **Ligne**):
+One line of an imported file: what the file said, never changed, and what the person changed beside it. The records it created point back to it.
+_Avoid_: staging record
+
+**Background Job**:
+Work the server still has to do outside a request, such as running an Import or sending an email. Holds ids only and can run more than once safely (ADR-0022). Never a word in the UI.
+_Avoid_: task, queue message, cron
+
 **Starter Pack**:
 A versioned data file of categories and approval defaults for one Template Preset, replayed through ordinary commands when a Workspace is provisioned — never applied retroactively to existing Workspaces.
 _Avoid_: seed script, fixture (packs go through the command pipeline; fixtures bypass it)
@@ -208,8 +284,12 @@ The vendor-only act of creating a Workspace: workspace + its branches (one or ma
 _Avoid_: signup, self-service onboarding
 
 **Vendor Operator**:
-The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI. Never a tenant user; never used for tenant business commands.
+The software vendor's own principal — no workspace binding, accepted only by provisioning and platform commands, invoked via CLI today and from the **Console** once its module screens are built (ADR-0020). In the Console each member of our team is one Vendor Operator with a named account; the CLI has an identity of its own. Never a tenant user; never used for tenant business commands.
 _Avoid_: super admin (implies an in-app tenant role), root user
+
+**Console**:
+The vendor's own web app, on its own host, where a Vendor Operator lists every Workspace and changes its Module Entitlements. It reads a Workspace's setup (name, code, presets, branches, modules), never its trips, money, people or customers (ADR-0020). Only its sign-in is built.
+_Avoid_: admin panel, back office, super admin console
 
 **Branch**:
 An operating location of a Workspace (fr: **Agence**); every operational record belongs to exactly one. Deactivated, never deleted; codes are immutable. Both code and name identify a Branch uniquely within its Workspace — codes never change, names may be renamed but never collide.
@@ -247,8 +327,8 @@ _Avoid_: feature flag (implies tenant- or dev-toggleable), plan/tier (no billing
 - **"Workflow" (resolved 2026-07-29):** pinned to **Approval Chains** + **Entry Roles**, both tenant data. **Lifecycles** (status machines) stay fixed code with configurable labels — per-tenant state machines are the refused configuration engine.
 - **Template binding (resolved 2026-07-29; server enforcement shipped 2026-07-30):** a Workspace enables a SET of Template Presets (mixed fleets are real in Cameroon); single-preset tenants see single-preset UX. Enforced server-side like module flags — `workspace_templates` rows written at Provisioning, checked in the command pipeline (`PRESET_DISABLED`). Workspaces with zero rows (pre-provisioning pilots) are grandfathered all-enabled with a `preset.unenforced` warning until backfilled. Remaining gap: web UX still shows both presets to single-preset tenants.
 - **Roles and people (resolved 2026-09-27; roles built 2026-10, people not yet):** six fixed Roles named in the pilot team's words replace ADMIN/OPS_MANAGER/FIELD_SUBMITTER/MAINTENANCE/FINANCE_APPROVER/EXECUTIVE_VIEWER (ADR-0009). Persons and App Access stay separate records shown as one Personnel list; every App Access belongs to one Person; Custodian becomes Assigned Driver (ADR-0010). Feature map: [roles and access](docs/reference/roles-and-access.md).
-- **Vehicle workspace terms (2026-09-25):** Grounded, Attention Item, Evidence State, Note and Vehicle History, and the refined Custodian and Availability, describe behaviour implemented on `feat/maintenance-on-develop` (#44), not yet merged to `develop`. See [the vehicle workspace reference](docs/reference/vehicle-workspace-v1.md).
+- **Vehicle workspace terms (2026-09-25):** Off the road (then called Grounded), Attention Item, Evidence State, Note and Vehicle History, and the refined Custodian and Availability, describe behaviour implemented on `feat/maintenance-on-develop` (#44), not yet merged to `develop`. See [the vehicle workspace reference](docs/reference/vehicle-workspace-v1.md).
 - **Planned trips and delivery (decided 2026-10-08, not built):** a booking is the trip record in status PLANNED, not a second record; delivery is a fact, not a status; drivers see the trip price only when the company turns it on (ADR-0012, #332, #344).
 - **The team's request list is scope (decided 2026-12-13, ADR-0014):** docs that deferred or forbade a request were rewritten. The go-live gate is backups, the production box, PIN sign-in, the eight open PRs and a Stock base; everything else is planned in the owner's order. Known Km, Utilization, Cost of Ownership and Supplier above follow from it.
-- **Money words and dashboards (decided 2026-10-10):** the UI uses Revenue, Expense, Profit / Loss, Vehicle Profit and Company Costs only; "contribution", "margin" and Entrées/Sorties go. Home is the Dashboard and every page opens on an Overview tab; the summary sentence on an Overview is a closable notice on a company-set schedule (`docs/design/consistency/dashboards.html`).
+- **Money words and dashboards (decided 2026-10-10):** the UI uses Revenue, Expense, Profit / Loss, Vehicle Profit and Company Costs only; "contribution", "margin" and Entrées/Sorties go. Home is the Dashboard and every page opens on an Overview tab; no page shows a summary sentence any more, because each one starts with its result (2026-12-24).
 - **Terminology variance (resolved 2026-07-29):** a tenant's words come from its enabled **Template Presets** (preset-level string overlays merged over base locale) plus its own category labels. Per-tenant renames of UI terms are NOT built — market survey: 4 of 5 mature vertical SaaS offer at most a two-value toggle. Revisit only if a paying tenant refuses the preset's word.

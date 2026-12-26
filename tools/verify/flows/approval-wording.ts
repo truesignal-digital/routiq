@@ -37,7 +37,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await nav(`/finance/entries/${above.id}`);
   await quiet();
   const note = page.getByText(
-    t("Au-dessus de votre seuil d'approbation : la Direction décide.", "Above your approval band: the Director decides."),
+    t("Ce montant dépasse ce que vous pouvez approuver : la Direction décide.", "This is above the amount you can approve: the Director decides."),
   );
   await note.waitFor();
   await shot("above-band-entry", {

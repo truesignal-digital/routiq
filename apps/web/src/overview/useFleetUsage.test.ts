@@ -24,6 +24,7 @@ const body = {
   offRoadByMonth: null,
   money: null,
   trips: null,
+  forgottenTrips: { count: 0, first: null },
 };
 
 describe("fleet usage read (#668)", () => {
@@ -40,6 +41,7 @@ describe("fleet usage read (#668)", () => {
     expect(isFleetUsageResponse({ ...body, onTheRoad: { last: days } })).toBe(false);
     expect(isFleetUsageResponse({ ...body, vehicles: [{ assetId: "a1" }] })).toBe(false);
     expect(isFleetUsageResponse({ ...body, trips: { routes: "none" } })).toBe(false);
+    expect(isFleetUsageResponse({ ...body, forgottenTrips: undefined })).toBe(false);
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ range: "THIS_MONTH" })));
     await expect(fetchFleetUsage("token", "THIS_MONTH", undefined, undefined, fetchImpl)).rejects.toThrow("FLEET_USAGE_SHAPE");
   });

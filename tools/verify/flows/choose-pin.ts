@@ -79,8 +79,8 @@ const script: DriveScript = async (ctx) => {
 
   // 2. An Administrator resets Patrice's PIN; at sign-in he is asked for his own.
   await resetSubject(ctx);
-  await page.getByLabel(/^(Espace de travail|Workspace)$/).fill(subject.workspace);
-  await page.getByLabel(/^(Nom d'utilisateur|Username)$/).fill(subject.username);
+  await page.getByLabel(/^(Code de l'entreprise|Company code)$/).fill(subject.workspace);
+  await page.getByLabel(/^(Identifiant|Username)$/).fill(subject.username);
   await page.getByLabel(/^(Code PIN|PIN code)$/).fill(subject.pin);
   await page.getByRole("button", { name: /^(Se connecter|Sign in)$/ }).click();
   await page.waitForURL((url) => url.pathname === "/choose-pin", { timeout: 20_000 });

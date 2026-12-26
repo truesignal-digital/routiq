@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { useAction } from "@/action/ActionProvider.js";
 import { useMeContext } from "@/auth/me.js";
 import { commandClient } from "@/commands/instance.js";
 import { createCommandIntent } from "@/commands/intent.js";
@@ -49,7 +50,7 @@ import { useAssetRegistrationReference } from "@/reference/asset-registration.js
 import { ALL_BRANCHES } from "@/shell/branch-context.js";
 import { useFollowShellBranch } from "@/shell/branch-scope.js";
 import { useCategories } from "@/categories/useCategories.js";
-import { formatMoney, localizedLabel } from "@/lib/format.js";
+import { formatDateTime, formatMoney, localizedLabel } from "@/lib/format.js";
 import { notifyCommandSuccess } from "@/lib/notify.js";
 import { canRecordActivities, canRecordSheetRevenue } from "@/activities/permissions.js";
 import { usePersons } from "@/activities/usePersons.js";
@@ -83,12 +84,14 @@ import {
 } from "@/activities/sheet/form.js";
 import { parseMoneyXaf } from "@/lib/format.js";
 import {
+  blankOptional,
+  isStillToCome,
   missingInRows,
   missingRequired,
-  sheetSectionStates,
   sheetTotals,
   SHEET_SECTION_FIELDS,
   SHEET_SECTIONS,
+  type SheetBlank,
   type SheetRequiredField,
   type SheetRowGap,
   type SheetSectionId,
@@ -129,7 +132,7 @@ export function ActivitySheetScreen() {
   if (me === undefined) {
     return (
       <PageContainer>
-        <PageHeader title={label("record-journey-sheet")} description={t("activities.record.subtitle")} />
+        <PageHeader title={label("record-journey-sheet")} />
       </PageContainer>
     );
   }
@@ -140,6 +143,7 @@ export function ActivitySheetScreen() {
       templates={templates}
       initialAssetId={typeof search.assetId === "string" ? search.assetId : undefined}
       canAddRevenue={canRecordSheetRevenue(me.role)}
+      driverPrincipalId={me.role === "DRIVER" ? me.principalId : undefined}
     />
   );
 }
@@ -149,6 +153,7 @@ function SheetForm({
   templates,
   initialAssetId,
   canAddRevenue,
+  driverPrincipalId,
 }: {
   initialTemplate: SheetTemplate;
   templates: SheetTemplate[];
@@ -156,6 +161,8 @@ function SheetForm({
   initialAssetId?: string | undefined;
   /** role-config: a driver records expenses only (#532). */
   canAddRevenue: boolean;
+  /** role-config: a driver records their own trips, so the sheet opens with them at the wheel. */
+  driverPrincipalId?: string | undefined;
 }) {
   const { t } = useTranslation();
   const label = useCommandLabel();
@@ -186,7 +193,6 @@ function SheetForm({
   /** Which of the two submit affordances is running, for its own label. */
   const [closing, setClosing] = useState(false);
   const [showReadings, setShowReadings] = useState(false);
-  const [showSegments, setShowSegments] = useState(initialTemplate === "haulage");
 
   const formSchema = useMemo(() => {
     const required = t("form.errors.required");
@@ -316,7 +322,7 @@ function SheetForm({
         if (
           values.startedAt !== "" &&
           values.endedAt !== "" &&
-          values.endedAt < values.startedAt
+          values.endedAt <= values.startedAt
         ) {
           ctx.addIssue({
             code: "custom",
@@ -353,7 +359,17 @@ function SheetForm({
   // not follow the sheet's branch: a truck lent from another agency is exactly
   // the trip worth recording, and the ambient branch narrows lists, not what a
   // command may reference.
-  const assetOptions = useAssetOptions(ALL_BRANCHES);
+  const fleet = useAssetOptions(ALL_BRANCHES);
+  const offRoad = useMemo(() => new Set(fleet.filter(({ grounded }) => grounded).map(({ value }) => value)), [fleet]);
+  const action = useAction();
+  const assetOptions = useMemo(
+    () =>
+      fleet.map(({ value, label: name, grounded }) => ({
+        value,
+        label: grounded ? t("activities.record.assetOffRoad", { asset: name }) : name,
+      })),
+    [fleet, t],
+  );
   // The sheet's own branch, not the shell's: changing the branch field changes
   // whose people the crew rows offer.
   const sheetBranchId = branches.find((branch) => branch.code === branchCode)?.id;
@@ -380,6 +396,30 @@ function SheetForm({
     return options;
   }, [crew, personsQuery.data, t]);
 
+  const ownPersonId = (personsQuery.data?.items ?? []).find(
+    (person) => driverPrincipalId !== undefined && person.loginPrincipalId === driverPrincipalId,
+  )?.id;
+  const assigned = driverPrincipalId === undefined ? [] : fleet.filter((asset) => asset.mine && !asset.grounded);
+  const ownAssetId = assigned.length === 1 ? assigned[0]?.value : undefined;
+  const soleActivityType = activityTypes.data?.length === 1 ? activityTypes.data[0]?.code : undefined;
+  // Answers there is only one of are filled in once; what the clerk clears stays cleared.
+  const prefilled = useRef({ driver: false, asset: false, activityType: false });
+  useEffect(() => {
+    if (ownPersonId !== undefined && !prefilled.current.driver) {
+      prefilled.current.driver = true;
+      const first = getValues("crew.0");
+      if (first !== undefined && first.personId === "") setValue("crew.0.personId", ownPersonId);
+    }
+    if (ownAssetId !== undefined && !prefilled.current.asset) {
+      prefilled.current.asset = true;
+      if (getValues("primaryAssetId") === "") setValue("primaryAssetId", ownAssetId);
+    }
+    if (soleActivityType !== undefined && !prefilled.current.activityType) {
+      prefilled.current.activityType = true;
+      if (getValues("activityTypeCode") === "") setValue("activityTypeCode", soleActivityType);
+    }
+  }, [ownPersonId, ownAssetId, soleActivityType, getValues, setValue]);
+
   const segments = useFieldArray({ control, name: "extraSegments" });
   const removeSegment = useCallback(
     (index: number) => segments.remove(index),
@@ -401,9 +441,7 @@ function SheetForm({
       setValue("seatsSold", "");
       setValue("seatsAvailable", "");
       legs.forEach((_, index) => setValue(`legs.${index}.passengerCount`, ""));
-      if (getValues("extraSegments").length === 0) segments.append(newSegmentRow());
     }
-    setShowSegments(next === "haulage");
   }
 
   /**
@@ -490,6 +528,93 @@ function SheetForm({
         )}
       />
     ) : undefined;
+
+  const seats = (
+    <>
+      <FormField
+        control={control}
+        name="seatsSold"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("activities.record.journey.seatsSoldLabel")}</FormLabel>
+            <FormControl>
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder={t("activities.record.journey.seatsPlaceholder")}
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
+        name="seatsAvailable"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>
+              {t("activities.record.journey.seatsAvailableLabel")}
+            </FormLabel>
+            <FormControl>
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder={t("activities.record.journey.seatsPlaceholder")}
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
+
+  const cargo = (
+    <>
+      <FormField
+        control={control}
+        name="cargoDescription"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>
+              {t("activities.record.haulage.cargoDescriptionLabel")}
+            </FormLabel>
+            <FormControl>
+              <Input
+                type="text"
+                placeholder={t(
+                  "activities.record.haulage.cargoDescriptionPlaceholder",
+                )}
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
+        name="cargoWeightKg"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("activities.record.haulage.cargoWeightLabel")}</FormLabel>
+            <FormControl>
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder={t("activities.record.haulage.cargoWeightPlaceholder")}
+                {...field}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
 
   const content: Record<SheetSectionId, ReactNode> = {
     references: (
@@ -582,6 +707,8 @@ function SheetForm({
           )}
         />
 
+        {template === "journey" ? seats : cargo}
+
         <FormField
           control={control}
           name="clientReference"
@@ -646,6 +773,9 @@ function SheetForm({
                     ))}
                   </SelectContent>
                 </Select>
+                {offRoad.has(field.value) && (
+                  <FormDescription className="font-medium text-destructive">{t("warnings.VEHICLE_GROUNDED")}</FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -660,6 +790,9 @@ function SheetForm({
                 <FormControl>
                   <DateTimeField {...field} />
                 </FormControl>
+                {isStillToCome(field.value) && (
+                  <FormDescription>{t("activities.record.startsLaterHint")}</FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -674,10 +807,24 @@ function SheetForm({
                 <FormControl>
                   <DateTimeField {...field} />
                 </FormControl>
+                <FormDescription>
+                  <button
+                    type="button"
+                    className="py-1 text-left underline underline-offset-2 hover:text-foreground"
+                    onClick={() => action.open("leave")}
+                  >
+                    {t("activities.record.notBackYet")}
+                  </button>
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">{t("activities.record.sections.crew")}</h3>
+          <CrewRows control={control} branchCode={branchCode} branchId={sheetBranchId} />
         </div>
 
         {showReadings ? (
@@ -713,156 +860,27 @@ function SheetForm({
           </Button>
         )}
 
-        {showSegments ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                {template === "haulage"
-                  ? t("activities.record.segments.trailerLegend")
-                  : t("activities.record.segments.legend")}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="desktop-sm"
-                onClick={() => setShowSegments(false)}
-              >
-                {t("activities.record.segments.hide")}
-              </Button>
-            </div>
-
-            {segments.fields.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                {t("activities.record.segments.empty")}
-              </p>
-            )}
-
-            {segments.fields.map((field, index) => (
-              <SegmentRow
-                key={field.id}
-                control={control}
-                index={index}
-                assetOptions={assetOptions}
-                onRemove={removeSegment}
-              />
-            ))}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() => segments.append(newSegmentRow())}
-            >
-              <Plus className="size-4" aria-hidden />
-              {t("activities.record.segments.add")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={() => {
-              setShowSegments(true);
-              if (segments.fields.length === 0) segments.append(newSegmentRow());
-            }}
-          >
-            <Truck className="size-4" aria-hidden />
-            {t("activities.record.segments.add")}
-          </Button>
-        )}
+        {segments.fields.map((field, index) => (
+          <SegmentRow
+            key={field.id}
+            control={control}
+            index={index}
+            assetOptions={assetOptions}
+            onRemove={removeSegment}
+          />
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-11 self-start text-left whitespace-normal"
+          onClick={() => segments.append(newSegmentRow())}
+        >
+          <Truck className="size-4" aria-hidden />
+          {t("activities.record.segments.add")}
+        </Button>
       </div>
     ),
-    crew: <CrewRows control={control} branchCode={branchCode} branchId={sheetBranchId} />,
     legs: <LegRows control={control} template={template} />,
-    flavour: (
-      <div className="grid gap-4 sm:grid-cols-2">
-        {template === "journey" ? (
-          <>
-            <FormField
-              control={control}
-              name="seatsSold"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("activities.record.journey.seatsSoldLabel")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={t("activities.record.journey.seatsPlaceholder")}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={control}
-              name="seatsAvailable"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t("activities.record.journey.seatsAvailableLabel")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={t("activities.record.journey.seatsPlaceholder")}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
-        ) : (
-          <>
-            <FormField
-              control={control}
-              name="cargoDescription"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t("activities.record.haulage.cargoDescriptionLabel")}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder={t(
-                        "activities.record.haulage.cargoDescriptionPlaceholder",
-                      )}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={control}
-              name="cargoWeightKg"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("activities.record.haulage.cargoWeightLabel")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={t("activities.record.haulage.cargoWeightPlaceholder")}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
-        )}
-      </div>
-    ),
     money: (
       <EntryRows
         control={control}
@@ -874,14 +892,12 @@ function SheetForm({
   };
 
   const titles: Record<SheetSectionId, string> = {
-    references: t("activities.record.sections.references"),
-    vehicle: t("activities.record.sections.vehicle"),
-    crew: t("activities.record.sections.crew"),
-    legs: t("activities.record.sections.legs"),
-    flavour:
+    references:
       template === "journey"
-        ? t("activities.record.sections.flavourJourney")
-        : t("activities.record.sections.flavourHaulage"),
+        ? t("activities.record.sections.customerAndSeats")
+        : t("activities.record.sections.customerAndCargo"),
+    vehicle: t("activities.record.sections.vehicle"),
+    legs: t("activities.record.sections.legs"),
     money: t(canAddRevenue ? "activities.record.sections.money" : "activities.record.sections.moneyCosts"),
   };
 
@@ -894,30 +910,31 @@ function SheetForm({
         getValues={getValues}
         canAddRevenue={canAddRevenue}
         assetOptions={assetOptions}
+        personOptions={personOptions}
         titles={titles}
         content={content}
         lead={lead}
         banner={errorCode ? <ErrorBanner code={errorCode} /> : undefined}
         onSubmit={(event) => void submitSheet(false)(event)}
-        actions={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={submitting}
-              onClick={() => void submitSheet(true)()}
-            >
-              {label(
-                { command: "record-journey-sheet", intent: "close" },
-                submitting && closing ? "submitting" : "submit",
-              )}
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting && !closing
-                ? label("record-journey-sheet", "submitting")
-                : label("record-journey-sheet", "submit")}
-            </Button>
-          </>
+        closeButton={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => void submitSheet(true)()}
+          >
+            {label(
+              { command: "record-journey-sheet", intent: "close" },
+              submitting && closing ? "submitting" : "submit",
+            )}
+          </Button>
+        }
+        recordButton={
+          <Button type="submit" disabled={submitting}>
+            {submitting && !closing
+              ? label("record-journey-sheet", "submitting")
+              : label("record-journey-sheet", "submit")}
+          </Button>
         }
       />
     </Form>
@@ -925,44 +942,46 @@ function SheetForm({
 }
 
 /**
- * The frame around the sheet: watches every field so "So far", the section
- * states and the footer's count follow the clerk's typing. The sections'
- * fields come in as elements made by `SheetForm`, so a keystroke re-renders
- * this summary, not the fields.
+ * The frame around the sheet: watches every field so "So far" and
+ * the footer's count follow the clerk's typing. The sections' fields come in
+ * as elements made by `SheetForm`, so a keystroke re-renders this summary, not
+ * the fields.
  */
 function SheetPage({
   control,
   getValues,
   canAddRevenue,
   assetOptions,
+  personOptions,
   titles,
   content,
   lead,
   banner,
   onSubmit,
-  actions,
+  closeButton,
+  recordButton,
 }: {
   control: ReturnType<typeof useForm<SheetFormValues>>["control"];
   getValues: ReturnType<typeof useForm<SheetFormValues>>["getValues"];
   canAddRevenue: boolean;
   assetOptions: readonly Option[];
+  personOptions: readonly Option[];
   titles: Record<SheetSectionId, string>;
   content: Record<SheetSectionId, ReactNode>;
   lead: ReactNode;
   banner: ReactNode;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  actions: ReactNode;
+  closeButton: ReactNode;
+  recordButton: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const label = useCommandLabel();
   useWatch({ control });
   const values = getValues();
 
-  const states = sheetSectionStates(values);
   const sections = SHEET_SECTIONS.map((id) => ({
     id,
     title: titles[id],
-    state: states[id],
     fields: SHEET_SECTION_FIELDS[id],
     children: content[id],
   }));
@@ -988,12 +1007,30 @@ function SheetPage({
     })),
   ];
 
+  const blankLabel: Record<SheetBlank, string> = {
+    driver: t("activities.record.soFar.driver"),
+    km: t("activities.record.soFar.km"),
+    route: t("activities.record.soFar.route"),
+    customer: t("activities.record.soFar.customer"),
+    revenue: t("activities.record.soFar.revenue"),
+  };
   const totals = sheetTotals(values);
+  const crewNames = values.crew.flatMap(
+    (row) => personOptions.find((option) => option.value === row.personId)?.label ?? [],
+  );
+  const when = (value: string) => (value === "" ? undefined : formatDateTime(value, i18n.resolvedLanguage));
   const summary: FormPageSummaryRow[] = [
     {
       label: t("activities.record.soFar.asset"),
       value: assetOptions.find((option) => option.value === values.primaryAssetId)?.label,
       field: "primaryAssetId",
+    },
+    { label: t("activities.record.startedAtLabel"), value: when(values.startedAt), field: "startedAt" },
+    { label: t("activities.record.endedAtLabel"), value: when(values.endedAt), field: "endedAt" },
+    {
+      label: t("activities.record.soFar.driver"),
+      value: crewNames.length === 0 ? undefined : crewNames.join(", "),
+      field: "crew",
     },
     {
       label: t("activities.record.soFar.route"),
@@ -1010,6 +1047,11 @@ function SheetPage({
           ? undefined
           : t("activities.record.soFar.distanceValue", { km: totals.distanceKm }),
       field: "legs",
+    },
+    {
+      label: t("activities.record.soFar.customer"),
+      value: values.customerName.trim() === "" ? undefined : values.customerName.trim(),
+      field: "customerName",
     },
   ];
   // role-config: a driver records expenses only and sees no trip profit (#532).
@@ -1035,17 +1077,28 @@ function SheetPage({
     });
   }
 
+  // What is still missing has its own card; here only what was entered shows.
+  const entered = summary.filter((row) => row.value !== undefined);
+  // A trip that is not back yet cannot be closed, so closing is not offered.
+  const canClose = !isStillToCome(values.endedAt);
+
   return (
     <FormPage
       title={label("record-journey-sheet")}
-      description={t("activities.record.subtitle")}
       onSubmit={onSubmit}
       lead={lead}
       banner={banner}
       sections={sections}
-      summary={summary}
+      summary={entered.length === 0 ? [{ label: t("activities.record.soFar.nothing"), value: "" }] : entered}
       missing={missing}
-      actions={actions}
+      blank={blankOptional(values, { revenue: canAddRevenue }).map((blank) => blankLabel[blank])}
+      note={canClose ? t("activities.record.closeHint") : undefined}
+      actions={
+        <>
+          {canClose && closeButton}
+          {recordButton}
+        </>
+      }
     />
   );
 }
@@ -1155,7 +1208,7 @@ function SegmentRow({
                     className="w-full"
                     aria-label={t("activities.record.segments.rowAsset", { position })}
                   >
-                    <SelectValue placeholder={t("activities.record.chooseAsset")} />
+                    <SelectValue placeholder={t("activities.record.segments.chooseAsset")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

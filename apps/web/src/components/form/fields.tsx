@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react"
+import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { MoneyInput } from "@/components/money-input.js"
-import { FileUpload } from "@/components/ui/file-upload"
+import { SegmentedChoice } from "@/components/segmented-choice.js"
+import { FileUpload, type StoredFile } from "@/components/ui/file-upload"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { moneyAmountParts, parseWholeAmount } from "@/lib/format.js"
+import { moneyAmountParts, parseTenths, parseWholeAmount, tenthsText } from "@/lib/format.js"
 import { cn } from "@/lib/utils"
 import { FieldFrame, useKitField, type KitFieldProps } from "./field.js"
 import { kitField, useFormLayout } from "./form-layout.js"
@@ -149,6 +151,8 @@ export const NoteField = kitField(function NoteField({
 export interface MoneyFieldProps extends KitFieldProps {
   /** The form's main amount: 48 px tall on a phone. */
   main?: boolean | undefined
+  /** The person changed or cleared the amount; a value the form sets, or leaving the field, is not that. */
+  onTyped?: (() => void) | undefined
 }
 
 /**
@@ -163,6 +167,7 @@ export const MoneyField = kitField(function MoneyField({
   placeholder,
   disabled,
   main = false,
+  onTyped,
 }: MoneyFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const { text, type } = useTypedText(field.value, (value) =>
@@ -177,6 +182,8 @@ export const MoneyField = kitField(function MoneyField({
         value={text}
         onValueChange={(next) => {
           const parsed = wholeValue(next)
+          // MoneyInput also calls this on blur, to regroup the digits.
+          if (!Object.is(parsed, field.value)) onTyped?.()
           type(next, parsed)
           field.onChange(parsed)
         }}
@@ -195,12 +202,14 @@ export const MoneyField = kitField(function MoneyField({
 export interface QuantityFieldProps extends KitFieldProps {
   /** The unit, already in the reader's words: "L", "km". */
   unit: string
+  /** Measured to one decimal, such as litres from a pump. Whole numbers only without it. */
+  tenths?: boolean | undefined
 }
 
-function QuantityInput({ name, label, help, placeholder, disabled, unit }: QuantityFieldProps) {
+function QuantityInput({ name, label, help, placeholder, disabled, unit, tenths = false }: QuantityFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const { text, type } = useTypedText(field.value, (value) =>
-    typeof value === "number" && Number.isFinite(value) ? String(value) : "",
+    typeof value !== "number" || !Number.isFinite(value) ? "" : tenths ? tenthsText(value) : String(value),
   )
   return (
     <FieldFrame label={label} help={help} frame={frame}>
@@ -209,12 +218,12 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
           id={frame.id}
           ref={field.ref}
           name={field.name}
-          inputMode="numeric"
+          inputMode={tenths ? "decimal" : "numeric"}
           autoComplete="off"
           value={text}
           onChange={(event) => {
             const next = event.target.value.replace(/[^\d\s.,]/g, "")
-            const parsed = wholeValue(next)
+            const parsed = tenths ? parseTenths(next) : wholeValue(next)
             type(next, parsed)
             field.onChange(parsed)
           }}
@@ -224,7 +233,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
           aria-required={required || undefined}
           aria-invalid={error !== undefined}
           aria-describedby={describedBy}
-          className="pr-12 tabular-nums"
+          className="pr-16 tabular-nums"
         />
         <span
           aria-hidden
@@ -237,7 +246,7 @@ function QuantityInput({ name, label, help, placeholder, disabled, unit }: Quant
   )
 }
 
-/** A whole quantity with its unit as a suffix: litres, kilometres. */
+/** A quantity with its unit as a suffix: pieces, kilometres, litres. */
 export const QuantityField = kitField(function QuantityField(props: QuantityFieldProps) {
   return <QuantityInput {...props} />
 }, "quantity")
@@ -248,10 +257,20 @@ export interface ReadingFieldProps extends KitFieldProps {
   last?: number | undefined
 }
 
-/** A meter reading: the unit as a suffix and the last reading under it. */
+/**
+ * A meter reading: the unit as a suffix and the last reading under it. A lower
+ * one is warned about and still saved: meters are replaced and typed wrong.
+ */
 export const ReadingField = kitField(function ReadingField({ readingType, last, help, ...props }: ReadingFieldProps) {
   const { t } = useTranslation()
-  const lastHint = last === undefined ? undefined : t("form.reading.last", { readingType, value: last })
+  const typed: unknown = useWatch({ name: props.name })
+  const lower = last !== undefined && typeof typed === "number" && typed < last
+  const lastHint = last === undefined ? undefined : (
+    <>
+      <span>{t("form.reading.last", { readingType, value: last })}</span>
+      {lower && <span className="block text-warning-foreground">{t("warnings.METER_READING_DECREASED")}</span>}
+    </>
+  )
   return (
     <QuantityInput
       {...props}
@@ -270,12 +289,15 @@ export interface ChoiceFieldProps extends KitFieldProps {
   options: readonly ChoiceOption[]
   /** Two to four options too long for one row ("Every Monday and on the 1st"): one under the other. */
   stacked?: boolean | undefined
+  /** The person chose: for what follows from an answer, such as the vehicle of a trip. */
+  onPick?: ((value: string | undefined) => void) | undefined
 }
 
 /**
  * One answer from a fixed list. Two to four options are a segmented row (or
  * a column, `stacked`, when the labels are sentences), five to twelve a
- * select, more a search.
+ * select, more a search. The only option, already chosen, is no question: it
+ * reads as text.
  */
 export const ChoiceField = kitField(function ChoiceField({
   name,
@@ -285,52 +307,45 @@ export const ChoiceField = kitField(function ChoiceField({
   disabled,
   options,
   stacked = false,
+  onPick,
 }: ChoiceFieldProps) {
   const { field, frame, describedBy, required, error } = useKitField(name, help)
   const value = typeof field.value === "string" ? field.value : undefined
+  const pick = (next: string | undefined) => {
+    field.onChange(next)
+    onPick?.(next)
+  }
+
+  const [only] = options
+  if (options.length === 1 && only !== undefined && value === only.value) {
+    return (
+      <FieldFrame label={label} help={help} frame={{ ...frame, required: false }} group>
+        <p data-slot="choice-only" className="text-sm">
+          {only.label}
+        </p>
+      </FieldFrame>
+    )
+  }
 
   if (options.length <= 4) {
     return (
       <FieldFrame label={label} help={help} frame={frame} group>
-        <div
-          data-slot="choice-segmented"
-          className={cn(
-            "grid overflow-hidden rounded-lg border border-input",
-            stacked ? "grid-flow-row" : "auto-cols-fr grid-flow-col",
-          )}
-        >
-          {options.map((option, index) => (
-            <label
-              key={option.value}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center px-3 text-sm transition-colors",
-                stacked
-                  ? "py-2 text-left not-first:border-t not-first:border-input"
-                  : "justify-center text-center not-first:border-l not-first:border-input",
-                "has-checked:bg-primary has-checked:font-medium has-checked:text-primary-foreground",
-                "has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-inset",
-                disabled && "cursor-not-allowed opacity-50",
-              )}
-            >
-              <input
-                type="radio"
-                className="sr-only"
-                id={index === 0 ? frame.id : undefined}
-                ref={index === 0 ? field.ref : undefined}
-                name={field.name}
-                value={option.value}
-                checked={value === option.value}
-                disabled={disabled}
-                onChange={() => field.onChange(option.value)}
-                onBlur={field.onBlur}
-                aria-required={required || undefined}
-                aria-invalid={error !== undefined}
-                aria-describedby={describedBy}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
+        <SegmentedChoice
+          name={field.name}
+          options={options}
+          value={value}
+          onPick={pick}
+          stacked={stacked}
+          disabled={disabled}
+          firstId={frame.id}
+          firstRef={field.ref}
+          onBlur={field.onBlur}
+          aria={{
+            "aria-required": required || undefined,
+            "aria-invalid": error !== undefined,
+            "aria-describedby": describedBy,
+          }}
+        />
       </FieldFrame>
     )
   }
@@ -341,7 +356,7 @@ export const ChoiceField = kitField(function ChoiceField({
         <Select
           value={value ?? null}
           disabled={disabled}
-          onValueChange={(next) => field.onChange((next as string | null) ?? undefined)}
+          onValueChange={(next) => pick((next as string | null) ?? undefined)}
           items={options}
         >
           <SelectTrigger
@@ -374,7 +389,7 @@ export const ChoiceField = kitField(function ChoiceField({
         triggerRef={field.ref}
         options={options as readonly SearchOption[]}
         value={value}
-        onChange={field.onChange}
+        onChange={pick}
         onBlur={field.onBlur}
         placeholder={placeholder}
         disabled={disabled}
@@ -390,6 +405,8 @@ export interface FileFieldProps extends KitFieldProps {
   /** A photo of a receipt or a meter: the camera opens first on a phone. */
   camera?: boolean | undefined
   accept?: string | undefined
+  /** Files already stored that the form starts with; their ids belong in its defaults too. */
+  initialFiles?: readonly StoredFile[] | undefined
 }
 
 /**
@@ -402,18 +419,28 @@ export const FileField = kitField(function FileField({
   help,
   camera = false,
   accept,
+  initialFiles,
 }: FileFieldProps) {
   const { field, frame } = useKitField(name, help)
   const layout = useFormLayout()
   const setBusy = layout?.setBusy
-  useEffect(() => () => setBusy?.(name, false), [setBusy, name])
+  const setFailed = layout?.setFailed
+  useEffect(
+    () => () => {
+      setBusy?.(name, false)
+      setFailed?.(name, false)
+    },
+    [setBusy, setFailed, name],
+  )
   return (
     <FieldFrame label={label} help={help} frame={frame} group>
       <FileUpload
         camera={camera}
         accept={accept ?? (camera ? "image/*" : undefined)}
+        initialFiles={initialFiles}
         onChange={(ids) => field.onChange(ids)}
         onUploadingChange={(uploading) => setBusy?.(name, uploading)}
+        onFailedChange={(failed) => setFailed?.(name, failed)}
       />
     </FieldFrame>
   )

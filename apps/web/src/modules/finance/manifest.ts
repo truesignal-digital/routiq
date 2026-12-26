@@ -1,7 +1,8 @@
-import { Banknote, Calendar, SlidersHorizontal } from "lucide-react";
+import { Banknote } from "lucide-react";
 import { moneyReadScope } from "@routiq/contracts";
-import { canManagePeriods, canReadFinanceEntries } from "../../finance/permissions.js";
-import { canManageCompanySettings } from "../../settings/permissions.js";
+import { canReadFinanceEntries } from "../../finance/permissions.js";
+import { canReadOwedList } from "../../finance/payments/permissions.js";
+import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
 /**
@@ -11,7 +12,8 @@ import type { WebModuleManifest } from "../manifest.js";
 export const financeManifest: WebModuleManifest = {
   code: "FINANCE",
   // Entries are charged to vehicles; logging fuel records the odometer reading with it.
-  uses: ["ASSETS", "ACTIVITIES"],
+  // The driver's first page lists the problems they reported.
+  uses: ["ASSETS", "ACTIVITIES", "MAINTENANCE"],
   navRows: [
     {
       key: "finances",
@@ -33,33 +35,32 @@ export const financeManifest: WebModuleManifest = {
         search: { branch: "all" },
       },
     },
-    {
-      key: "accountingMonths",
-      group: "company",
-      place: { after: "branches" },
-      labelKey: "finance.periods.title",
-      to: "/finance/periods",
-      icon: Calendar,
-      // The roles that lock a month; the page is theirs alone (#314).
-      reads: canManagePeriods,
-    },
-    {
-      key: "companySettings",
-      group: "company",
-      place: { after: "accountingMonths" },
-      labelKey: "settings.title",
-      to: "/more/company",
-      icon: SlidersHorizontal,
-      // The approval chain (#354) and the Dashboard summary schedule (#669).
-      reads: canManageCompanySettings,
-    },
   ],
   navCounts: [{ key: "moneyWaiting", listKey: (slug) => ["ws", slug, "finance", "approvals"] }],
-  homeCards: ["pendingApprovals", "openPeriodExpense", "openPeriodRevenue", "moneyChart", "recentEntries", "overview"],
+  homeCards: ["overview"],
   vehicleTabs: ["money"],
   vehicleActions: ["log-fuel", "record-expense", "attach-evidence", "record-revenue", "review-entry", "reverse-entry"],
   recordPanels: ["entry"],
   historyKinds: ["MONEY"],
   fields: ["trip.money"],
   pageTabs: [],
+  actions: {
+    fuel: { form: lazyScreen(() => import("../../vehicle/forms/LogFuelForm.js"), "LogFuelForm"), needs: ["ASSETS"] },
+    expense: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordExpenseFromAction") },
+    revenue: { form: lazyScreen(() => import("../../finance/RecordFromAction.js"), "RecordRevenueFromAction") },
+  },
+  printForms: {
+    "money-voucher": {
+      records: {
+        offered: canReadFinanceEntries,
+        list: lazyScreen(() => import("../../finance/PrintVouchers.js"), "PrintVouchers"),
+      },
+    },
+    payment: {
+      records: {
+        offered: canReadOwedList,
+        list: lazyScreen(() => import("../../finance/payments/PrintPayments.js"), "PrintPayments"),
+      },
+    },
+  },
 };

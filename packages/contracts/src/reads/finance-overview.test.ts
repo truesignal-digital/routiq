@@ -14,15 +14,14 @@ const companyProfit = {
   vehicleProfitMinor: 250_000,
   revenueWithoutVehicleMinor: 0,
   companyCostsMinor: 50_000,
+  ordinaryCompanyCostsMinor: 50_000,
+  partsFromStoreMinor: 0,
   companyProfitMinor: 200_000,
 };
 
 const summary: FinanceOverviewResponse["summary"] = {
   template: "BEHIND",
   measure: "PROFIT",
-  window: "MONTH_SO_FAR",
-  period: { from: "2026-10-01", to: "2026-10-09" },
-  comparison: { from: "2026-09-01", to: "2026-09-09" },
   currentMinor: 200_000,
   comparisonMinor: 300_000,
   revenueMinor: 900_000,
@@ -50,6 +49,7 @@ const notice: FinanceOverviewResponse["notice"] = {
 };
 
 const ledgerBody: FinanceOverviewResponse = {
+  asOf: "2026-10-09T08:30:00.000Z",
   currency: "XAF",
   range: "THIS_MONTH",
   branchId: null,
@@ -60,14 +60,32 @@ const ledgerBody: FinanceOverviewResponse = {
     periodCode: `2026-${String((i % 9) + 1).padStart(2, "0")}`,
     revenueMinor: 0,
     expenseMinor: 0,
+    profitMinor: 0 as number | null,
   })),
+  changes: [
+    { kind: "REVENUE", category: null, periodMinor: 900_000, comparisonMinor: 900_000, changeMinor: 0 },
+    {
+      kind: "CATEGORY",
+      category: { code: "FUEL", labelFr: "Carburant", labelEn: "Fuel" },
+      periodMinor: 700_000,
+      comparisonMinor: 700_000,
+      changeMinor: 0,
+    },
+  ],
+  stockMoves: {
+    partsOnVehicles: { periodMinor: 150_000, comparisonMinor: 0 },
+    countDifferences: { periodMinor: 0, comparisonMinor: 0 },
+    receivedNotInvoiced: { periodMinor: 0, comparisonMinor: 0 },
+  },
   expensesByCategory: [],
   vehicles: [],
+  topExpenses: { categories: [], rest: null },
+  topVehicles: { vehicles: [], others: null },
   branches: [],
   companyProfit: { period: companyProfit, comparison: companyProfit },
-  counted: { postedEntries: 0, closedTrips: 0 },
+  counted: { postedEntries: 0, comparisonPostedEntries: 0, closedTrips: 0 },
   notCounted: {
-    waitingApproval: { count: 0, amountMinor: 0 },
+    waitingApproval: { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0 },
     missingReceipt: { count: 0, amountMinor: 0 },
     openTrips: 0,
     otherCurrencyEntries: 0,
@@ -81,9 +99,12 @@ const cashierBody: FinanceOverviewResponse = {
   view: "REVENUE_AND_EXPENSES",
   period: window(null),
   comparison: window(null),
+  series: ledgerBody.series.map((month) => ({ ...month, profitMinor: null })),
   vehicles: null,
+  topVehicles: null,
   branches: null,
   companyProfit: null,
+  stockMoves: null,
   summary: { ...summary, measure: "EXPENSES", revenueMinor: null, currentMinor: 700_000, comparisonMinor: 500_000 },
 };
 
@@ -92,8 +113,8 @@ describe("financeOverviewQuery", () => {
     expect(financeOverviewQuery.parse({})).toEqual({ range: "THIS_MONTH" });
   });
 
-  it("takes the three ranges and nothing else", () => {
-    for (const range of ["THIS_MONTH", "THREE_MONTHS", "TWELVE_MONTHS"]) {
+  it("takes the four ranges and nothing else", () => {
+    for (const range of ["THIS_MONTH", "LAST_MONTH", "THREE_MONTHS", "TWELVE_MONTHS"]) {
       expect(financeOverviewQuery.safeParse({ range }).success).toBe(true);
     }
     expect(financeOverviewQuery.safeParse({ range: "WEEK" }).success).toBe(false);
@@ -107,14 +128,16 @@ describe("financeOverviewResponse", () => {
     expect(financeOverviewResponse.parse(cashierBody)).toEqual(cashierBody);
   });
 
-  it("refuses any profit figure in the cashier's view", () => {
+  it("refuses any profit or store figure in the cashier's view", () => {
     for (const leak of [
       { period: window(200_000) },
       { comparison: window(200_000) },
       { companyProfit: ledgerBody.companyProfit },
       { vehicles: [] },
+      { topVehicles: { vehicles: [], others: null } },
       { branches: [] },
       { summary },
+      { stockMoves: ledgerBody.stockMoves },
     ]) {
       expect(financeOverviewResponse.safeParse({ ...cashierBody, ...leak }).success, JSON.stringify(leak)).toBe(false);
     }
@@ -127,6 +150,11 @@ describe("financeOverviewResponse", () => {
 
   it("has exactly 12 months in the chart", () => {
     expect(financeOverviewResponse.safeParse({ ...ledgerBody, series: ledgerBody.series.slice(1) }).success).toBe(false);
+  });
+
+  it("keeps a month's profit from the cashier, and never drops it for a ledger reader", () => {
+    expect(financeOverviewResponse.safeParse({ ...cashierBody, series: ledgerBody.series }).success).toBe(false);
+    expect(financeOverviewResponse.safeParse({ ...ledgerBody, series: cashierBody.series }).success).toBe(false);
   });
 
   it("carries money as whole minor units", () => {

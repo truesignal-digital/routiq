@@ -2,14 +2,30 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role, StockCountListItem, StockMovementListItem } from "@routiq/contracts";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { openSelect } from "../test-select.js";
+import { exportedFile } from "../test/exported-file.js";
 import { fakeClient } from "../test/form-harness.js";
-import { CountsList, PartCounts, StockCountDecisionForm } from "./Counts.js";
+import { CountsList, StockCountDecisionForm } from "./Counts.js";
+import { ItemHistory } from "./ItemHistory.js";
 import { canDecideCount } from "./permissions.js";
+
+const navigate = vi.hoisted(() => vi.fn());
+const address = vi.hoisted(() => ({ search: {} as Record<string, string> }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, search: _search, children, ...props }: { to: string; search?: unknown; children?: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => navigate,
+  useSearch: () => address.search,
+}));
 
 const identity = { username: "counts-test", workspaceSlug: "counts-test" };
 const TECH = "00000000-0000-4000-8000-0000000000a1";
@@ -82,19 +98,160 @@ describe("Stock counts (#759)", () => {
   afterAll(() => i18n.changeLanguage("fr-CM"));
   beforeEach(() => sessionStore.save({ ...identity, token: "token", expiresAt: "2099-01-01T00:00:00Z" }));
   afterEach(() => {
+    address.search = {};
     cleanup();
     vi.unstubAllGlobals();
     sessionStore.logout(identity);
   });
 
-  it("lists counts waiting with counted, system and difference, and offers the Administrateur approve and reject", async () => {
+  it("lists counts waiting with counted, system and difference", async () => {
     respond({ items: [count()], nextCursor: null });
-    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
     expect((await screen.findAllByText("7 counted · system 9 · −2")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Lost").length).toBeGreaterThan(0);
-    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
-    expect(await screen.findByRole("menuitem", { name: "Approve count" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Reject count" })).toBeTruthy();
+  });
+
+  it("starts on every count, and filters by status in the address", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    expect(vi.mocked(fetch).mock.calls.every(([url]) => !String(url).includes("status="))).toBe(true);
+    await openSelect(user, screen.getByRole("combobox", { name: /Status/ }));
+    await user.click(await screen.findByRole("option", { name: "Rejected" }));
+    expect(navigate.mock.lastCall?.[0].search({})).toEqual({ status: "REJECTED" });
+    cleanup();
+    address.search = { status: "REJECTED" };
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("status=REJECTED"))).toBe(true);
+  });
+
+  it("tells a count that waits from one that matched and needed nobody", async () => {
+    respond({
+      items: [count(), count({ id: "77777777-7777-4777-8777-777777777778", status: "APPROVED", differenceQuantity: 0, reasonCode: null })],
+      nextCursor: null,
+    });
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await screen.findAllByRole("button", { name: "Filtre à huile" });
+    const decided = screen.getAllByRole("columnheader").findIndex((head) => head.textContent === "Decided by");
+    const cells = [...document.querySelectorAll("tbody tr")].map((row) => row.children[decided]?.textContent);
+    expect(cells).toEqual(["Not decided yet", i18n.t("stock.counts.matched")]);
+  });
+
+  it("says no count was ever made only when the whole list is empty", async () => {
+    respond({ items: [], nextCursor: null });
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No counts yet.")).toBeTruthy();
+    cleanup();
+    address.search = { status: "SUBMITTED" };
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText(i18n.t("stock.counts.empty.SUBMITTED"))).toBeTruthy();
+  });
+
+  it("exports counted, system and difference as numbers", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    const { headings, rows } = await exportedFile(user);
+    expect(headings).toEqual(["Item", "Counted", "System", "Difference", "Reason", "Counted by", "Counted on", "Decided by", "Status"]);
+    expect(rows[0]).toEqual(["Filtre à huile", 7, 9, -2, "Lost", "Tech Bonaberi", new Date(Date.UTC(2026, 11, 14)), "Not decided yet", "To approve"]);
+  });
+
+  it("says To count again for a waiting count the stock moved past, in the list, its file and its form", async () => {
+    const moved = count({ onHandQuantity: 5, stale: true });
+    respond({ items: [moved], nextCursor: null });
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    const name = await screen.findByRole("button", { name: "Filtre à huile" });
+    const status = () => screen.getAllByText("To count again");
+    expect(status().length).toBeGreaterThan(0);
+    expect(screen.queryByText("To approve")).toBeNull();
+    const { headings, rows } = await exportedFile(user);
+    expect(rows[0]?.[headings.indexOf("Status")]).toBe("To count again");
+
+    await user.click(name);
+    const dialog = await screen.findByRole("dialog", { name: "Reject count" });
+    expect(within(dialog).getByText("To count again")).toBeTruthy();
+    expect(within(dialog).getByText("The stock moved since this count.")).toBeTruthy();
+  });
+
+  it("filters the counts to approve apart from those to count again", async () => {
+    respond({ items: [], nextCursor: null });
+    const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url), "http://x").searchParams);
+    address.search = { status: "RECOUNT" };
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No count to make again.")).toBeTruthy();
+    expect(Object.fromEntries(asked().at(-1)!)).toMatchObject({ status: "SUBMITTED", stale: "true" });
+    expect(screen.queryByRole("columnheader", { name: "Decided by" })).toBeNull();
+    await openSelect(user, screen.getByRole("combobox", { name: /Status/ }));
+    await user.click(await screen.findByRole("option", { name: "To approve" }));
+    expect(navigate.mock.lastCall?.[0].search({})).toEqual({ status: "SUBMITTED" });
+    cleanup();
+    address.search = { status: "SUBMITTED" };
+    renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    expect(await screen.findByText("No count to approve.")).toBeTruthy();
+    expect(Object.fromEntries(asked().at(-1)!)).toMatchObject({ status: "SUBMITTED", stale: "false" });
+  });
+
+  it("keeps a linked count's form open, with the reason, when the refusal takes it out of the list", async () => {
+    let refused = false;
+    const refusal = {
+      error: { code: "STOCK_COUNT_STALE", metadata: { systemQuantity: 9, onHandQuantity: 8, versionRecorded: true } },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (String(input).includes("/v1/commands/")) {
+          refused = true;
+          return Promise.resolve(new Response(JSON.stringify(refusal), { status: 409 }));
+        }
+        return Promise.resolve(new Response(JSON.stringify({ items: refused ? [] : [count()], nextCursor: null }), { status: 200 }));
+      }),
+    );
+    address.search = { status: "SUBMITTED" };
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList decide={COUNT_ID} />);
+    await user.click(await screen.findByRole("button", { name: "Approve the count" }));
+    expect(await screen.findByText("No count to approve.")).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Approve count" });
+    expect(within(dialog).getByText("To count again")).toBeTruthy();
+    expect(within(dialog).getByRole("alert")).toBeTruthy();
+  });
+
+  it("opens the decision, with Reject beside it, when a count that waits for the reader is clicked", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approve count" });
+    await user.click(within(dialog).getByRole("button", { name: "Reject count" }));
+    expect(await screen.findByRole("dialog", { name: "Reject count" })).toBeTruthy();
+    expect(onOpenItem).not.toHaveBeenCalled();
+  });
+
+  it("opens the count a link asked for, and tells the page when its form closes", async () => {
+    const other = count({ id: "77777777-7777-4777-8777-777777777778", countedQuantity: 3 });
+    respond({ items: [other, count()], nextCursor: null });
+    const onDecided = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList decide={COUNT_ID} onDecided={onDecided} />);
+    const dialog = await screen.findByRole("dialog", { name: "Approve count" });
+    expect(within(dialog).getByText("The store changes by −2 to 7 pieces.")).toBeTruthy();
+    await user.click(within(dialog).getAllByRole("button", { name: /^(Cancel|Close)$/ })[0]!);
+    await waitFor(() => expect(onDecided).toHaveBeenCalledOnce());
+  });
+
+  it("opens nothing for a linked count the reader cannot decide", async () => {
+    respond({ items: [count()], nextCursor: null });
+    renderWith(me(TECH, "TECHNICIAN"), <CountsList decide={COUNT_ID} />);
+    await screen.findByRole("button", { name: "Filtre à huile" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens the item for a reader with nothing to decide", async () => {
+    respond({ items: [count()], nextCursor: null });
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(TECH, "TECHNICIAN"), <CountsList onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    expect(onOpenItem).toHaveBeenCalledWith(count().item);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("explains why an empty bin needs a decision despite no quantity difference", async () => {
@@ -103,19 +260,20 @@ describe("Stock counts (#759)", () => {
       reasonCode: "VALUE_CORRECTION",
     });
     respond({ items: [row], nextCursor: null });
-    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
     const reason = "Clear the remaining value of an empty bin";
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
-    await user.click(screen.getAllByRole("button", { name: /Actions/ })[0]!);
-    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    await user.click(screen.getByRole("button", { name: "Filtre à huile" }));
     expect(within(await screen.findByRole("dialog")).getByText(reason)).toBeTruthy();
   });
 
   it("offers the counter no decision on their own count", async () => {
     respond({ items: [count({ countedBy: { principalId: ADMIN, displayName: "Admin Akwa", scope: "WORKSPACE" }, countedByRole: "ADMIN" })], nextCursor: null });
-    renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
-    expect((await screen.findAllByText("Filtre à huile")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Actions/ })).toBeNull();
+    const onOpenItem = vi.fn();
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList onOpenItem={onOpenItem} />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
+    expect(onOpenItem).toHaveBeenCalledWith(count().item);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("decides by Proposed 3: an Administrateur any count but their own, Direction only an Administrateur's", () => {
@@ -139,7 +297,7 @@ describe("Stock counts (#759)", () => {
       <StockCountDecisionForm surface="dialog" count={count()} decision="approve" client={client} onDismiss={onDismiss} />,
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("The store changes by −2 to 7 Piece.")).toBeTruthy();
+    expect(within(dialog).getByText("The store changes by −2 to 7 pieces.")).toBeTruthy();
     expect(within(dialog).getByText("Tech Bonaberi", { exact: false })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Approve the count" }));
     await waitFor(() => expect(client.seen).toHaveLength(1));
@@ -247,9 +405,8 @@ describe("Stock counts (#759)", () => {
         ),
       ),
     );
-    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList shown="SUBMITTED" />);
-    await user.click((await screen.findAllByRole("button", { name: /Actions/ }))[0]!);
-    await user.click(await screen.findByRole("menuitem", { name: "Approve count" }));
+    const user = renderWith(me(ADMIN, "ADMIN"), <CountsList />);
+    await user.click(await screen.findByRole("button", { name: "Filtre à huile" }));
     await user.click(await screen.findByRole("button", { name: "Approve the count" }));
     await user.click(await screen.findByRole("button", { name: "Reject count" }));
     const rejecting = await screen.findByRole("dialog", { name: "Reject count" });
@@ -275,9 +432,9 @@ describe("Stock counts (#759)", () => {
   });
 
   it.each([
-    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", change: "7 counted · −2" },
-    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", change: "0 counted · 0" },
-  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, change }) => {
+    { quantity: -2, counted: 7, system: 9, reasonCode: "DAMAGED", label: "Damaged", why: "7 counted, 9 in the system", change: "−2" },
+    { quantity: 0, counted: 0, system: 0, reasonCode: "VALUE_CORRECTION", label: "Clear the remaining value of an empty bin", why: "0 counted, 0 in the system", change: "0" },
+  ] as const)("shows an approved $reasonCode count and both people in item history", async ({ quantity, counted, system, reasonCode, label, why, change }) => {
     const adjustment = {
       id: "99999999-9999-4999-8999-999999999999",
       movementNumber: 9,
@@ -288,6 +445,7 @@ describe("Stock counts (#759)", () => {
       unitPriceMinor: null,
       valueMinor: -10_000,
       currency: "XAF",
+      supplierId: null,
       supplierName: null,
       warrantyEndDate: null,
       flags: [],
@@ -297,6 +455,8 @@ describe("Stock counts (#759)", () => {
       asset: null,
       workOrder: null,
       returnedQuantity: null,
+      purchaseOrder: null,
+      transferOrder: null,
       count: {
         id: COUNT_ID,
         countedQuantity: counted,
@@ -308,11 +468,15 @@ describe("Stock counts (#759)", () => {
       },
     } satisfies StockMovementListItem;
     respond({ items: [adjustment], nextCursor: null });
-    renderWith(me(TECH, "TECHNICIAN"), <PartCounts item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile" }} />);
-    expect((await screen.findAllByText(change)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Counted by Tech Bonaberi · approved by Admin Akwa").length).toBeGreaterThan(0);
-    const fetchMock = vi.mocked(fetch);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("group=COUNTS");
+    renderWith(me(TECH, "TECHNICIAN"), <ItemHistory item={{ id: "11111111-1111-4111-8111-111111111111", name: "Filtre à huile", unit: "PIECE" }} />);
+    const line = await waitFor(() => {
+      const found = document.querySelector('[data-slot="item-history"] li');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(line.textContent).toContain(why);
+    expect(line.textContent).toContain(label);
+    expect(line.textContent).toContain("Counted by Tech Bonaberi · approved by Admin Akwa");
+    expect(line.lastElementChild?.textContent).toContain(change);
   });
 });

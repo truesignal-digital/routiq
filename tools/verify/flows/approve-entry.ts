@@ -1,3 +1,4 @@
+import { approveRow } from "../approve-row.js";
 import { openSidebar, type DriveScript } from "../browser.js";
 
 /**
@@ -26,11 +27,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("approvals-queue", { caption: `The waiting view: ${entry.entryNumber} waits for this role's decision` });
 
-  // Approve is one tap: the row's button sends the command, no dialog first.
-  await page.getByRole("button", { name: `${t("Approuver l'écriture", "Approve entry")} ${entry.entryNumber}`, exact: true }).click();
-  await page.getByText(t("Écriture approuvée", "Entry approved")).first().waitFor();
+  await approveRow(page, t, entry.entryNumber);
   await quiet();
-  await shot("approved", { caption: `Approved in one tap from the row: ${entry.entryNumber} is posted` });
+  await shot("approved", { caption: `Approved from the row: ${entry.entryNumber} is posted` });
 
   const after = await apiGet(`/v1/finance/entries/${entry.id}`);
   const status = (after.body as { status?: string }).status;

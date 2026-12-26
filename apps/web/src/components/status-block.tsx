@@ -12,6 +12,9 @@ export interface StatusNote {
   body: ReactNode;
 }
 
+/** A lead shared with a badge ("On the road") has no full stop of its own. */
+const closed = (lead: ReactNode) => (typeof lead === "string" && !/[.!?…]$/.test(lead) ? `${lead}.` : lead);
+
 export interface StatusBlockProps {
   tone: StatusTone;
   icon: LucideIcon;
@@ -46,6 +49,7 @@ export function StatusBlock({
   phoneAction = "bar",
 }: StatusBlockProps) {
   const isMobile = useIsMobile();
+  const follows = follow !== undefined && follow !== null && follow !== "";
   const inBar = isMobile && phoneAction === "bar" && action !== undefined && action !== null;
 
   return (
@@ -75,8 +79,8 @@ export function StatusBlock({
           />
           <div className="min-w-0 space-y-1.5">
             <p className="text-base leading-snug text-pretty md:text-lg md:leading-snug">
-              <span className="font-semibold">{lead}</span>
-              {follow !== undefined && follow !== null && follow !== "" && (
+              <span className="font-semibold">{follows ? closed(lead) : lead}</span>
+              {follows && (
                 <>
                   {" "}
                   <span className="text-foreground/80">{follow}</span>

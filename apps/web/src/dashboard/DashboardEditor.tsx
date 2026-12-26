@@ -52,15 +52,7 @@ import {
   setPair,
   type EditorRow,
 } from "./editor-rows.js";
-import { DASHBOARD_WIDGETS, type DashboardRow, type DashboardWidget, type RowLayout } from "./widgets.js";
-
-/** Each row layout's columns on a wide screen, as the Overview draws them (dashboards.html). */
-const ROW_CLASS: Record<RowLayout, string> = {
-  full: "",
-  lead: "lg:grid-cols-[1.35fr_1fr]",
-  halves: "lg:grid-cols-2",
-  thirds: "lg:grid-cols-3",
-};
+import { DASHBOARD_WIDGETS, ROW_CLASS, type DashboardRow, type DashboardWidget } from "./widgets.js";
 
 export interface DashboardEditorProps {
   /** One of the viewer's own dashboards to change, or none: saving makes a new one. */

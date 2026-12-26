@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AssetOverview, ModuleCode, Role } from "@routiq/contracts";
+import type { ModuleCode, Role } from "@routiq/contracts";
 import { i18n } from "../i18n/index.js";
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { testUsage } from "../overview/test-usage.js";
-import { TrucksOverview, truckSummaryDetails } from "./TrucksOverview.js";
+import { TrucksOverview } from "./TrucksOverview.js";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, search, children, ...props }: { to: string; search?: Record<string, string>; children?: ReactNode }) => (
@@ -28,6 +29,7 @@ const OVERVIEW = {
 };
 
 const MONEY = {
+  asOf: "2026-10-09T08:00:00.000Z",
   currency: "XAF",
   range: "THIS_MONTH",
   branchId: null,
@@ -35,15 +37,20 @@ const MONEY = {
   period: { from: "2026-10-01", to: "2026-10-09", revenueMinor: 900000, expenseMinor: 500000, profitMinor: 400000 },
   comparison: { from: "2026-09-01", to: "2026-09-09", revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   series: [],
+  changes: [],
+  stockMoves: null,
   expensesByCategory: [],
+  topExpenses: { categories: [], rest: null },
+  topVehicles: null,
   vehicles: [
-    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
-    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
+    { assetId: "a1", assetCode: "VH001", registrationNumber: null, branchId: "b", tripsClosed: 3, distanceKm: 1200, tripsWithoutKm: 0, hasEntries: true, revenueMinor: 600000, expenseMinor: 200000, profitMinor: 400000 },
+    { assetId: "a2", assetCode: "VH002", registrationNumber: null, branchId: "b", tripsClosed: 1, distanceKm: null, tripsWithoutKm: 1, hasEntries: true, revenueMinor: 0, expenseMinor: 86000, profitMinor: -86000 },
+    { assetId: "a9", assetCode: "TR001", registrationNumber: null, branchId: "b", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, hasEntries: false, revenueMinor: 0, expenseMinor: 0, profitMinor: 0 },
   ],
   branches: [],
   companyProfit: null,
-  counted: { postedEntries: 4, closedTrips: 4 },
-  notCounted: { waitingApproval: { count: 0, amountMinor: 0 }, missingReceipt: { count: 0, amountMinor: 0 }, openTrips: 0, otherCurrencyEntries: 0 },
+  counted: { postedEntries: 4, comparisonPostedEntries: 0, closedTrips: 4 },
+  notCounted: { waitingApproval: { count: 0, amountMinor: 0, revenueMinor: 0, expenseMinor: 0 }, missingReceipt: { count: 0, amountMinor: 0 }, openTrips: 0, otherCurrencyEntries: 0 },
 };
 
 const BODIES: [string, unknown][] = [
@@ -71,14 +78,17 @@ const BODIES: [string, unknown][] = [
 
 let requested: string[] = [];
 
-function renderAs(role: Role, enabledModules: ModuleCode[] = ["CORE", "ASSETS", "DOCUMENTS", "FINANCE", "ACTIVITIES", "MAINTENANCE"], overview: unknown = OVERVIEW) {
+function renderAs(role: Role, enabledModules: ModuleCode[] = ["CORE", "ASSETS", "DOCUMENTS", "FINANCE", "ACTIVITIES", "MAINTENANCE"], overview: unknown = OVERVIEW, usage?: unknown) {
   requested = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL) => {
       const href = String(url);
       requested.push(href);
-      const body = href.startsWith("/v1/assets/overview") ? overview : BODIES.find(([prefix]) => href.startsWith(prefix))?.[1];
+      const body =
+        href.startsWith("/v1/assets/overview") ? overview
+        : usage !== undefined && href.startsWith("/v1/assets/usage") ? usage
+        : BODIES.find(([prefix]) => href.startsWith(prefix))?.[1];
       return new Response(JSON.stringify(body ?? {}), { status: 200 });
     }),
   );
@@ -124,15 +134,25 @@ describe("Trucks › Overview (#665)", () => {
 
   it("opens each tile's tab already filtered", async () => {
     renderAs("ADMIN");
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(linkOf("Can drive")).toBe("/assets/list?availability=CAN_DRIVE");
-    expect(linkOf("Grounded")).toBe("/assets/list?availability=GROUNDED");
+    expect(linkOf("Off the road")).toBe("/assets/list?availability=GROUNDED");
     // Five tiles at most: with every module on, Attention gives its place to "on the road".
     expect(screen.queryByRole("link", { name: "Attention" })).toBeNull();
-    expect(linkOf("Expired, and due in the next 30 days")).toBe("/assets/documents");
+    expect(linkOf("Papers to renew")).toBe("/assets/documents");
     expect(linkOf("Idle 5+ days")).toBe("/assets/list?availability=IDLE");
     expect(await screen.findByText("First: VH005 · 15 October 2026")).toBeTruthy();
     expect(screen.getByText("VH012 · never")).toBeTruthy();
+    // Every truck is accounted for, and the date is the same one Maintenance gives.
+    expect(screen.getByText("of 12 · 1 not in service")).toBeTruthy();
+    expect(screen.getByText("VH003 · since 1 October 2026")).toBeTruthy();
+  });
+
+  it("names the day an idle truck last worked, and leaves out a count of trucks not in service when there is none", async () => {
+    const first = { assetId: "a12", assetCode: "VH012", lastTripAt: "2026-07-29T12:00:00.000Z" };
+    renderAs("ADMIN", undefined, { ...OVERVIEW, canDrive: 11, idle: { count: 1, days: 5, first } });
+    expect(await screen.findByText("of 12")).toBeTruthy();
+    expect(screen.getByText("VH012 · last activity 29 July 2026")).toBeTruthy();
   });
 
   it("counts on the documents tile the expired papers the list under it shows", async () => {
@@ -151,7 +171,7 @@ describe("Trucks › Overview (#665)", () => {
     try {
       renderAs("ADMIN");
       expect(await screen.findByText("VH002 · Insurance")).toBeTruthy();
-      expect(linkOf("Expired, and due in the next 30 days")).toBe("/assets/documents");
+      expect(linkOf("Papers to renew")).toBe("/assets/documents");
       const value = () => document.querySelector('[data-metric="documents-due"] [data-slot="metric-value"]')?.textContent;
       await waitFor(() => expect(value()).toBe("3"));
       expect(screen.getByText("First: VH002 · 20 September 2026")).toBeTruthy();
@@ -160,10 +180,14 @@ describe("Trucks › Overview (#665)", () => {
     }
   });
 
-  it("lists the papers due with one button each, and says services by km are not counted", async () => {
+  it("lists the papers due with one button each, and says behind the (i) what is counted", async () => {
     renderAs("ADMIN");
     expect(await screen.findByText("VH005 · Roadworthiness test")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Renew" }).getAttribute("href")).toBe("/assets/a5/documents?panel=document%3Ad5");
+    expect(screen.queryByText(/Services by km are not counted/)).toBeNull();
+    const card = screen.getByText("VH005 · Roadworthiness test").closest<HTMLElement>("[data-slot=card]")!;
+    await userEvent.click(within(card).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText("Expired, or expiring in the next 30 days.")).toBeTruthy();
     expect(screen.getByText(/Services by km are not counted/)).toBeTruthy();
   });
 
@@ -174,31 +198,39 @@ describe("Trucks › Overview (#665)", () => {
     expect(rows[0]).toContain("VH002");
     expect(rows[0]).toMatch(/Loss/);
     expect(rows[1]).toMatch(/Profit/);
+    // Each result opens the sum behind it; the full list is one link away.
+    expect(within(container.querySelector("[data-slot=profit-by-truck]") as HTMLElement).getByRole("button", { name: /VH002/ })).toBeTruthy();
+    expect(linkOf("See every vehicle")).toBe("/profit-by-vehicle");
+    // A trailer with no trip and no money is not a truck that earned nothing.
+    expect(screen.queryByText("TR001")).toBeNull();
   });
 
   it("never shows a technician revenue or profit, and never asks for it", async () => {
     renderAs("TECHNICIAN");
-    await screen.findByText("of 12");
+    await screen.findByText(/^of 12/);
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
     expect(requested.some((href) => href.startsWith("/v1/finance"))).toBe(false);
   });
 
   it("drops the tiles of a module that is off instead of reading zero", async () => {
     renderAs("ADMIN", ["CORE", "ASSETS"], { ...OVERVIEW, grounded: null, idle: null });
-    await screen.findByText("of 12");
-    expect(screen.queryByRole("link", { name: "Grounded" })).toBeNull();
+    await screen.findByText(/^of 12/);
+    expect(screen.queryByRole("link", { name: "Off the road" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Idle 5+ days" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Documents due ≤ 30 days" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Papers to renew" })).toBeNull();
     expect(requested.some((href) => href.startsWith("/v1/coming-up"))).toBe(false);
     expect(linkOf("Attention")).toBe("/assets/list?status=ATTENTION");
   });
 
-  it("tiles the share of recorded days on the road, in points against the 30 days before (#668)", async () => {
+  it("tiles the share of recorded days on the road, against the 30 days before, and says the missing days behind the (i) (#668)", async () => {
     const { container } = renderAs("ADMIN");
     await waitFor(() => expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("57%"));
-    const tile = container.querySelector("[data-metric=on-the-road]")?.textContent ?? "";
-    expect(tile).toContain("On the road, last 30 days");
-    expect(tile).toContain("▼ 10 pts vs the 30 days before · 10 days not recorded");
+    const tile = container.querySelector<HTMLElement>("[data-metric=on-the-road]")!;
+    expect(tile.textContent).toContain("On the road, last 30 days");
+    expect(tile.textContent).toContain("Less than the 30 days before");
+    expect(tile.textContent).not.toMatch(/pts|not recorded/);
+    await userEvent.click(within(tile).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText(/10 days are not recorded, so they are left out\./)).toBeTruthy();
     expect(container.querySelector("[data-slot=km-coverage]")?.textContent).toBe(
       "This month, km are known for 3 of 4 vehicles: 1 activity has no km.",
     );
@@ -209,9 +241,49 @@ describe("Trucks › Overview (#665)", () => {
     await waitFor(() => expect(container.querySelectorAll("[data-slot=fleet-board-row]")).toHaveLength(4));
     expect(screen.getByText("Fleet board")).toBeTruthy();
     expect(screen.getByRole("link", { name: "VH007" }).getAttribute("href")).toBe("/assets/a7");
-    expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Grounded" })).toBeTruthy();
-    expect(screen.getByText("Status from activities, work orders and grounding.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "VH003 · 9 Oct · Off the road" })).toBeTruthy();
+    expect(screen.queryByText("Status from activities, repairs and problems.")).toBeNull();
+    const board = screen.getByText("Fleet board").closest<HTMLElement>("[data-slot=fleet-board-card]")!;
+    await userEvent.click(within(board).getByRole("button", { name: "How this is calculated" }));
+    expect(await screen.findByText("Status from activities, repairs and problems.")).toBeTruthy();
     expect(screen.queryByText(/profit|revenue/i)).toBeNull();
+  });
+
+  it("says what each km cost to the roles that read money, and nothing about it to the others", async () => {
+    const { container } = renderAs("DIRECTOR");
+    await waitFor(() => expect(container.querySelector("[data-slot=cost-per-km]")).not.toBeNull());
+    expect(container.querySelector("[data-slot=cost-per-km]")?.textContent).toBe("This month, each km cost 498\u00a0FCFA: 1\u00a0992\u00a0000\u00a0FCFA spent over 4\u00a0000 km.");
+    cleanup();
+
+    const usage = testUsage();
+    renderAs("TECHNICIAN", undefined, OVERVIEW, {
+      ...usage,
+      money: null,
+      vehicles: usage.vehicles.map((vehicle) => ({ ...vehicle, money: null })),
+    });
+    await screen.findByText(/km are known for 3 of 4/);
+    expect(screen.queryByText(/each km cost/)).toBeNull();
+  });
+
+  it("names the trip nobody ended and links to it, unless this person may not open it", async () => {
+    const usage = testUsage();
+    const forgotten = (activityId: string | null) => ({
+      ...usage,
+      forgottenTrips: { count: 3, first: { activityId, assetCode: "VH003", since: "2026-07-29" } },
+    });
+    const { container } = renderAs("DIRECTOR", undefined, OVERVIEW, forgotten("trip-1"));
+    const line = () => container.querySelector("[data-slot=forgotten-trips]")?.textContent;
+    await waitFor(() =>
+      expect(line()).toContain(
+        "VH003 has an activity open since 29 July 2026: is it finished? Those days are not counted as on the road. 2 other activities are in the same case.",
+      ),
+    );
+    expect(screen.getByRole("link", { name: "Open the activity" }).getAttribute("href")).toBe("/activities/$activityId");
+    cleanup();
+
+    renderAs("DRIVER", undefined, OVERVIEW, forgotten(null));
+    await screen.findByText(/VH003 has an activity open/);
+    expect(screen.queryByRole("link", { name: "Open the activity" })).toBeNull();
   });
 
   it("says the share is not recorded when no day was, never 0 %", async () => {
@@ -221,12 +293,17 @@ describe("Trucks › Overview (#665)", () => {
       { ...usage, onTheRoad: { last: { tripDays: 0, recordedDays: 0, notRecordedDays: 120 }, previous: usage.onTheRoad.previous } },
     ]);
     const { container } = renderAs("ADMIN");
-    await waitFor(() => expect(container.querySelector("[data-metric=on-the-road]")?.textContent).toContain("120 days not recorded"));
-    expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("Not recorded");
+    await waitFor(() =>
+      expect(container.querySelector("[data-metric=on-the-road] [data-slot=metric-value]")?.textContent).toBe("Not recorded"),
+    );
+    await userEvent.click(
+      within(container.querySelector<HTMLElement>("[data-metric=on-the-road]")!).getByRole("button", { name: "How this is calculated" }),
+    );
+    expect(await screen.findByText(/120 days are not recorded/)).toBeTruthy();
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 
-  it("says the others have no finished activity when no km is known and none is missing", async () => {
+  it("says the others have neither readings nor a finished activity when no km is known and none is missing", async () => {
     const usage = testUsage();
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, [
       "/v1/assets/usage",
@@ -239,35 +316,20 @@ describe("Trucks › Overview (#665)", () => {
     const { container } = renderAs("ADMIN");
     await waitFor(() =>
       expect(container.querySelector("[data-slot=km-coverage]")?.textContent).toBe(
-        "This month, km are known for 0 of 4 vehicles: the others have no finished activity.",
+        "This month, km are known for 0 of 4 vehicles: the others have neither km readings nor a finished activity.",
       ),
     );
     BODIES.splice(BODIES.findIndex(([prefix]) => prefix === "/v1/assets/usage"), 1, ["/v1/assets/usage", usage]);
   });
 
-  it("opens with the summary notice on a Monday, the fleet in one sentence (#667)", async () => {
+  it("never repeats its tiles in a summary, even on a Monday", async () => {
     localStorage.clear();
     renderAs("ADMIN", undefined, {
       ...OVERVIEW,
       notice: { today: "2026-10-05", schedule: "MONDAY_AND_MONTH_START", scheduledOn: "2026-10-05", scheduledToday: "MONDAY", changes: [] },
     });
-    const region = await screen.findByRole("region", { name: "Summary" });
-    expect(region.textContent).toMatch(/Can drive today: 10 of 12 (vehicles|trucks)\./);
-    expect(region.querySelector("[data-summary=open]")?.textContent).toBe("In service and not grounded today.");
-    screen.getByRole("button", { name: "Close the summary" }).click();
-    await screen.findByRole("button", { name: "Show summary" });
+    await screen.findByText(/^of 12/);
     expect(screen.queryByRole("region", { name: "Summary" })).toBeNull();
-  });
-
-  it("names a grounding once: as the big change, not again as the longest off the road (#667)", () => {
-    const notice = { today: "2026-10-09", schedule: "MONDAY_AND_MONTH_START" as const, scheduledOn: "2026-10-05", scheduledToday: null, changes: [] };
-    const t = i18n.getFixedT("en");
-    const grounded = { ...OVERVIEW, notice } as AssetOverview;
-    expect(truckSummaryDetails(grounded, t, "en")).toHaveLength(1);
-    const changed = {
-      ...grounded,
-      notice: { ...notice, changes: [{ kind: "VEHICLE_GROUNDED" as const, key: "G", assetId: "a3", assetCode: "VH003", since: "2026-10-07T08:00:00.000Z" }] },
-    };
-    expect(truckSummaryDetails(changed, t, "en")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Show summary" })).toBeNull();
   });
 });

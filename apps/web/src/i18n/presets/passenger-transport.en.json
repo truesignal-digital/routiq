@@ -15,21 +15,18 @@
     "notify": {
       "success": {
         "registered": "Vehicle registered",
-        "commissioned": "Vehicle commissioned",
+        "commissioned": "Vehicle put into service",
         "assigned": "Vehicle assigned"
       }
     },
     "title": "Vehicles",
-    "searchLabel": "Search vehicles",
-    "filterLabel": "Filter vehicles",
-    "emptyHint": "Add a bus or a minibus. Its trustworthy history starts building from day one.",
     "loading": "Loading vehicles…",
     "noResultsTitle": "No vehicles found",
     "branchEmptyHint": "No vehicle is attached to this branch.",
     "detail": {
       "breadcrumb": "Vehicle record",
       "money": {
-        "nothingPosted": "Nothing posted against this vehicle yet."
+        "nothingPosted": "Nothing counted for this vehicle yet."
       },
       "activities": {
         "title": "Recent trips",
@@ -54,16 +51,26 @@
     "overview": {
       "tiles": {
         "idle": "No trip for {days}+ days",
-        "onTheRoadInfo": "Vehicle-days on a trip ÷ vehicle-days recorded, last {days} days. Days nobody could record are left out."
+        "onTheRoadInfo": "Of all the days recorded for your vehicles over the last {days} days, the share spent on a trip.{missing, plural, =0 {} one { # day is not recorded, so it is left out.} other { # days are not recorded, so they are left out.}}",
+        "idleFirst": "{code} · last trip {date}"
       },
       "km": {
-        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have no finished trip} one {# trip has no km} other {# trips have no km}}."
+        "some": "This month, km are known for {known, number} of {total, number} vehicles: {missing, plural, =0 {the others have neither km readings nor a finished trip} one {# trip has no km} other {# trips have no km}}.",
+        "costInfo": "The money spent on vehicles divided by their km. It counts the {count, plural, one {# vehicle} other {# vehicles}} whose km and expenses are both known. The km come from the km readings, or from the trips when there are none."
       },
       "board": {
         "basis": {
-          "all": "Status from trips, work orders and grounding.",
-          "noMaintenance": "Status from trips. Work orders and grounding are not counted: Maintenance is off."
+          "all": "Status from trips, repairs and problems.",
+          "noMaintenance": "Status from trips only: Maintenance is off."
         }
+      },
+      "profit": {
+        "trips": "{count, plural, one {# trip closed} other {# trips closed}}",
+        "tripsKm": "{count, plural, one {# trip closed} other {# trips closed}} · {km, number} km"
+      },
+      "forgotten": {
+        "text": "{code} has a trip open since {date}: is it finished? Those days are not counted as on the road.{others, plural, =0 {} one { # other trip is in the same case.} other { # other trips are in the same case.}}",
+        "open": "Open the trip"
       }
     }
   },
@@ -73,38 +80,35 @@
   },
   "finance": {
     "record": {
-      "assetLabel": "Vehicle (optional)"
+      "assetLabel": "Vehicle",
+      "noAssetHint": "Without a vehicle, this cost counts for the company and not for a vehicle.",
+      "tripLabel": "Which trip earned it?",
+      "chooseTrip": "Choose a trip…",
+      "noListedTrip": "Another trip, or none"
     },
     "entries": {
       "detail": {
         "asset": "Vehicle",
         "tripLink": "Trip {number}"
-      },
-      "filters": {
-        "asset": "Vehicle"
       }
-    },
-    "overview": {
-      "counted": {
-        "openTrips": "{count, plural, one {# trip is still open} other {# trips are still open}}: their money may still come."
+    }
+  },
+  "forms": {
+    "items": {
+      "trip-sheet": {
+        "name": "Trip sheet",
+        "when": "Follows the driver on the road: the vehicle, the route and the money."
       }
     }
   },
   "activities": {
     "title": "Trips",
+    "sheetTitle": "Trip sheet",
     "loading": "Loading trips…",
-    "emptyHint": "No trips yet. Recorded trip sheets will appear here.",
+    "emptyHint": "No trips yet. The ones you record will appear here.",
     "branchEmptyHint": "No trip for this branch.",
-    "completeness": {
-      "exceptionsHint": "The trip is closed, but the following are missing:"
-    },
     "columns": {
-      "activityNumber": "Trip no.",
-      "primaryAsset": "Primary vehicle"
-    },
-    "filters": {
-      "activityType": "Trip type",
-      "asset": "Vehicle"
+      "activityNumber": "Trip no."
     },
     "viewer": {
       "open": "Open trip"
@@ -112,9 +116,6 @@
     "detail": {
       "breadcrumb": "Trip",
       "loading": "Loading trip…",
-      "readings": {
-        "allSuperseded": "Every reading on this trip has been corrected."
-      },
       "moneySummary": {
         "ownOnly": "Only the entries you recorded on this trip.",
         "branchOnly": "Only the entries of your branches on this trip."
@@ -127,81 +128,80 @@
     "actions": {
       "reasonPlaceholder": "Why reopen this trip?",
       "addLegHint": "Leg no. {legNo} of this trip.",
-      "addExpenseHint": "The expense is attributed to this trip and to the chosen vehicle."
+      "closeWithoutKm": "Without the km, the distance of this trip is not counted."
     },
     "notify": {
       "success": {
-        "sheetRecordedAndClosed": "Sheet recorded and trip closed",
+        "sheetRecordedAndClosed": "Trip recorded and closed",
         "closed": "Trip closed",
-        "reopened": "Trip reopened"
+        "reopened": "Trip reopened",
+        "sheetRecorded": "Trip recorded",
+        "started": "Trip started",
+        "startedOffRoad": "Trip started, but the vehicle is off the road"
       }
     },
     "record": {
       "activityTypeLabel": "Trip type",
-      "primaryAssetLabel": "Primary vehicle",
-      "chooseAsset": "Choose a vehicle",
       "entries": {
-        "attributeLabel": "Charge to this trip",
-        "rowAttribute": "Charge line {position} to this trip",
-        "attributeHint": "Clear this when the money belongs to the asset rather than the trip: a repair stays off the sheet."
+        "attributeLabel": "Count in this trip",
+        "rowAttribute": "Count line {position} in this trip",
+        "attributeHint": "Clear this when the money belongs to the vehicle rather than the trip: a repair does not count in the trip."
       },
-      "activityTypesFailed": "Could not load trip types.",
-      "soFar": {
-        "asset": "Vehicle"
-      }
+      "activityTypesFailed": "Could not load trip types."
     },
-    "subtitle": "Every trip your vehicles run, from start to close.",
     "loadFailed": "We couldn't load trips. Please retry.",
     "overview": {
       "weeks": {
-        "title": "Trips per week"
+        "title": "Trips per week",
+        "none": "No trip started in the last {count, plural, one {# week} other {# weeks}}."
       },
       "routes": {
         "withoutRoute": "{count, plural, one {# closed trip has} other {# closed trips have}} no leg, so no route."
-      },
-      "summary": {
-        "sentence": "{started, plural, =0 {No trip has started this week yet.} one {# trip started this week; {closed, number} of them closed.} other {# trips started this week; {closed, number} of them closed.}}",
-        "open": "{open, plural, =0 {Nothing is still open.} one {# trip is still open.} other {# trips are still open.}}",
-        "counted": "{fuelCounted, select, yes {Closed trips missing data: {fuel, number} without fuel and {km, number} without km.} other {Closed trips missing data: {km, number} without km. Fuel is not counted: Money is off.}}"
       }
     }
   },
   "maintenance": {
     "workOrders": {
-      "newHint": "Open a work order on a vehicle, with or without a problem behind it.",
       "columns": {
         "asset": "Vehicle"
       }
     },
     "issues": {
-      "newHint": "Describe the fault found on the vehicle. A safety-critical problem grounds the vehicle immediately.",
       "columns": {
         "asset": "Vehicle"
       }
     },
     "fields": {
-      "asset": "Vehicle",
-      "safetyCriticalHint": "The vehicle is grounded from the moment this is filed until it is returned to service."
+      "asset": "Vehicle"
     },
     "actions": {
-      "releaseHint": "The vehicle becomes available again. This decision needs someone other than whoever declared the work complete or closed the problem."
+      "releaseHint": "The vehicle becomes available again."
     },
     "detail": {
-      "unavailableTitle": "Vehicle grounded"
+      "unavailableTitle": "Vehicle off the road"
     },
     "notify": {
       "success": {
-        "assetReleased": "Vehicle returned to service"
+        "assetReleased": "Vehicle back on the road"
       }
+    },
+    "report": {
+      "canDrive": "Can the vehicle be driven?"
     }
   },
   "history": {
     "event": {
-      "work_order-asset_released": "Vehicle returned to service",
-      "asset_availability-opened": "Vehicle grounded",
-      "activity-created": "Trip created",
-      "activity-closed": "Trip closed",
-      "activity-reopened": "Trip reopened"
+      "activity-created": "{who} created the trip",
+      "activity-planned": "{who} planned the trip",
+      "activity-plan_updated": "{who} changed the planned trip",
+      "activity-rescheduled": "{who} changed the trip's dates",
+      "activity-assigned": "{who} changed who and what the trip uses",
+      "activity-started": "{who} started the trip",
+      "activity-closed": "{who} closed the trip",
+      "activity-reopened": "{who} reopened the trip",
+      "activity-cancelled": "{who} cancelled the trip",
+      "activity-sheet_recorded": "{who} recorded the trip",
+      "activity-asset_substituted": "{who} replaced the trip's vehicle"
     },
     "field": {
       "activityTypeId": "trip type",
@@ -224,8 +224,6 @@
     },
     "trips": {
       "title": "Trips",
-      "description": "Trips with this vehicle",
-      "descriptionWithKm": "Trips with this vehicle · {km, number} km recorded",
       "empty": "No trips yet. Start one when the vehicle leaves the depot.",
       "tripNumber": "Trip {number}",
       "wholeTrip": "Whole-trip amounts",
@@ -238,21 +236,6 @@
     "history": {
       "filters": {
         "TRIPS": "Trips"
-      },
-      "event": {
-        "activity-created": "Trip {number} started",
-        "activity-closed": "Trip {number} closed",
-        "activity-reopened": "Trip {number} reopened",
-        "activity-asset_substituted": "Vehicle substituted on trip {number}",
-        "movement_leg-recorded": "Leg recorded on trip {number}"
-      }
-    },
-    "status": {
-      "available": {
-        "sinceAndTrip": "In service since {since}; last trip {lastTrip}.",
-        "sinceNoTrips": "In service since {since}; no trips yet.",
-        "lastTripOnly": "Last trip {lastTrip}.",
-        "noTrips": "No trips yet."
       }
     },
     "money": {
@@ -269,16 +252,16 @@
       "tripTitle": "Trip",
       "tripEyebrow": "Trip {number} · {type}"
     },
-    "actions": {
-      "change-custodian": {
-        "description": "The person who regularly drives the vehicle. Each trip can still name another driver."
-      }
-    },
     "attention": {
       "VEHICLE_DOUBLE_BOOKED": {
         "title": "Trip {ref} overlaps another open trip",
         "detail": "This vehicle is also on {numbers}. Close whichever trip has ended.",
         "detailUnnamed": "This vehicle is also on another open trip. Close the one that has ended."
+      }
+    },
+    "status": {
+      "available": {
+        "lastTrip": "Last trip {lastTrip}."
       }
     }
   },
@@ -296,11 +279,9 @@
       "submit": "Reopen the trip"
     },
     "record-journey-sheet": {
-      "short": "Trip"
-    },
-    "create-activity": {
-      "label": "Create a trip",
-      "submit": "Create trip"
+      "short": "Trip",
+      "label": "Record a trip",
+      "submit": "Record trip"
     },
     "plan-trip": {
       "label": "Plan a trip",
@@ -314,6 +295,10 @@
     "start-planned-trip": {
       "label": "Start the trip",
       "submit": "Start trip"
+    },
+    "record-haulage-job-sheet": {
+      "label": "Record a trip",
+      "submit": "Record trip"
     }
   },
   "errors": {
@@ -325,16 +310,13 @@
     "TRIP_STARTED_AFTER_CANCELLATION": "This trip had been cancelled, but it was started offline. It is running again."
   },
   "dashboard": {
-    "counted": {
-      "postedAndTrips": "Counted: {count, plural, one {# posted entry} other {# posted entries}} and {closed, plural, one {# closed trip} other {# closed trips}}."
-    },
     "vehicles": {
       "columns": {
-        "trips": "Trips"
+        "trips": "Trips",
+        "tripsWithoutKm": "Trips without km"
       },
       "tripsCount": "{count, plural, one {# trip} other {# trips}}",
-      "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}",
-      "lossDetail": "{count, plural, =0 {No trip} one {# trip} other {# trips}} · {amount} spent"
+      "tripsWithoutKm": "{count, plural, one {# trip without km} other {# trips without km}}"
     },
     "comingUp": {
       "rows": {
@@ -342,6 +324,14 @@
           "title": "{count, plural, one {# trip planned} other {# trips planned}}"
         }
       }
+    },
+    "result": {
+      "openTrips": "{count, plural, one {# trip still open.} other {# trips still open.}}"
+    },
+    "mine": {
+      "trips": "My trips",
+      "tripsFailed": "We couldn't load your trips. Try again.",
+      "noTrips": "No trip yet."
     }
   },
   "overview": {
@@ -350,11 +340,25 @@
         "ON_TRIP": "On a trip",
         "AVAILABLE": "Available, no trip"
       }
-    },
-    "summary": {
-      "money": {
-        "notEnoughTrips": "{window, select, lastMonth {In {month}, only {closed, number} of {total, plural, one {# trip was} other {# trips were}} closed, so it is too early to give a profit.} other {So far in {month}, only {closed, number} of {total, plural, one {# trip is} other {# trips are}} closed, so it is too early to give a profit.}}"
-      }
+    }
+  },
+  "nextStep": {
+    "release": {
+      "other": "The vehicle cannot drive until {who} {count, plural, one {puts} other {put}} it back on the road.",
+      "you": "The vehicle cannot drive until you put it back on the road.",
+      "nobody": "The vehicle cannot drive, and nobody can put it back on the road yet."
+    }
+  },
+  "action": {
+    "choices": {
+      "revenue": "A trip earned money",
+      "trip": "A trip is already over, and nobody recorded it"
+    }
+  },
+  "dataTable": {
+    "fileNames": {
+      "trips": "trips",
+      "plannedTrips": "planned-trips"
     }
   }
 }

@@ -38,8 +38,8 @@ it("never renders or reads as the previous member after an account switch", asyn
   await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
   const signIn = await screen.findByRole("button", { name: "Sign in" });
   const from = recorded.requests.length;
-  await user.clear(screen.getByLabelText("Workspace"));
-  await user.type(screen.getByLabelText("Workspace"), identity.workspaceSlug);
+  await user.clear(screen.getByLabelText("Company code"));
+  await user.type(screen.getByLabelText("Company code"), identity.workspaceSlug);
   await user.clear(screen.getByLabelText("Username"));
   await user.type(screen.getByLabelText("Username"), "herve");
   await user.type(screen.getByLabelText("PIN code"), "666666");
@@ -62,7 +62,10 @@ it("never renders or reads as the previous member after an account switch", asyn
     expect(recorded.requests.slice(from).some((request) => request.url.pathname.endsWith("/attention"))).toBe(true),
   );
 
-  expect(financeReads(recorded, from)).toEqual([]);
+  // A technician reads one thing in the books, what they are owed or hold themselves (ADR-0019), under their own sign-in.
+  expect(new Set(financeReads(recorded, from))).toEqual(new Set(["/v1/finance/owed"]));
+  const signedIn = recorded.requests.slice(from).filter((request) => request.bearer !== undefined);
+  expect(new Set(signedIn.map((request) => request.bearer))).toEqual(new Set(["token-herve"]));
 });
 
 it("forgets every read when /v1/me says the token is dead", async () => {

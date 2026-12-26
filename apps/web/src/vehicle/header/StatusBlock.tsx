@@ -1,5 +1,4 @@
-import { useId, type ReactNode } from "react";
-import type { TFunction } from "i18next";
+import { Suspense, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -14,9 +13,10 @@ import {
 } from "lucide-react";
 import { StatusBlock as RecordStatusBlock, type StatusNote, type StatusTone } from "@/components/status-block.js";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatMonth, formatRelativeTime, localizedLabel } from "@/lib/format.js";
-import { contributes } from "@/modules/manifest.js";
+import { formatDate, formatRelativeTime, localizedLabel } from "@/lib/format.js";
+import { contributes, moduleVehicleStatus } from "@/modules/manifest.js";
 import { useWorkOrder } from "@/maintenance/useMaintenance.js";
+import { useRepairWho, type RepairStage } from "@/next-step/useRepairStep.js";
 import { useVehicle } from "../context.js";
 import { RecordNumber } from "@/components/record-number";
 import { recordNumberText } from "@/lib/record-number.js";
@@ -26,21 +26,28 @@ import {
   groundingStep,
   situationOf,
   vehicleRecordNumber,
+  type GroundedPhase,
   type Situation,
 } from "../flow.js";
 import type { PanelRef, RoleStep } from "../model.js";
 import { LinkButton, useLockText, useStepLabel, withNodes } from "../parts.js";
 import { STEP_ICONS } from "../steps.js";
 
+/** Whom each stop waits for. A stop another problem causes waits for that problem, not for a person. */
+const PHASE_STAGE: Partial<Record<GroundedPhase, RepairStage>> = {
+  awaitingAuthorization: "authorization",
+  inProgress: "completion",
+  completionSentBack: "completion",
+  awaitingSignOff: "signOff",
+  awaitingRelease: "release",
+  awaitingReleaseSignedOff: "release",
+  issueClosedAwaitingRelease: "release",
+};
 
 const REPORT_MAX = 140;
 
 function truncate(text: string): string {
   return text.length > REPORT_MAX ? `${text.slice(0, REPORT_MAX - 1).trimEnd()}…` : text;
-}
-
-function monthYear(iso: string, locale: string): string {
-  return formatMonth(iso, locale);
 }
 
 /**
@@ -51,12 +58,25 @@ function monthYear(iso: string, locale: string): string {
  */
 export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   const { t, i18n } = useTranslation();
-  const { asset, attention, viewer, panel } = useVehicle();
+  const { asset, me, attention, viewer, panel, can, runAction } = useVehicle();
+  const stepLabel = useStepLabel();
   const locale = i18n.language;
   // Only the work order's timeline says whether its completion was signed off.
-  const completed = groundingFacts(asset)?.workOrder;
+  const grounding = groundingFacts(asset);
+  const completed = grounding?.workOrder;
   const completedOrder = useWorkOrder(completed?.status === "COMPLETED" ? completed.id : undefined);
   const situation = situationOf(asset, attention, now, completionSignedOff(completedOrder.data?.chronologie));
+  const stage = situation.kind === "grounded" ? (PHASE_STAGE[situation.phase] ?? null) : null;
+  const who = useRepairWho(stage, {
+    assetId: asset.id,
+    takenBy: grounding?.grounded.issue.takenBy,
+    makerId:
+      stage === "authorization"
+        ? completed?.createdBy.principalId
+        : stage === "completion"
+          ? undefined
+          : (completed?.completedBy ?? grounding?.grounded.issue.closedBy)?.principalId,
+  });
   const openRef = (ref: PanelRef) => panel.openRecord(ref);
 
   const refLink = (kind: "work_order" | "issue", id: string | undefined) =>
@@ -78,18 +98,24 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       tone = situation.repaired ? "waiting" : "critical";
       Icon = situation.repaired ? Hourglass : ShieldAlert;
       lead = situation.repaired
-        ? t("vehicle.status.repairedLead")
+        ? t("vehicle.status.repairedLead", who)
         : t("vehicle.status.grounded.lead", {
             days: situation.days,
             report: truncate(situation.report),
           });
       follow = withNodes(
         (slots) =>
-          t(`vehicle.status.grounded.${situation.phase}`, {
-            ...slots,
-            count: situation.blockedBy?.count ?? 0,
-            description: truncate(situation.blockedBy?.description ?? ""),
-          }),
+          situation.repaired
+            ? t("vehicle.status.repairedFollow", {
+                ...slots,
+                signedOff: situation.phase === "awaitingReleaseSignedOff" ? "yes" : "no",
+              })
+            : t(`vehicle.status.grounded.${situation.phase}`, {
+                ...slots,
+                ...who,
+                count: situation.blockedBy?.count ?? 0,
+                description: truncate(situation.blockedBy?.description ?? ""),
+              }),
         {
           workOrder: refLink("work_order", situation.workOrderId),
           issue: refLink("issue", situation.issueId),
@@ -108,7 +134,13 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       tone = "success";
       Icon = ShieldCheck;
       lead = t("vehicle.status.available.lead");
-      follow = availableFollow(situation, locale, t, contributes("fields", "vehicle.lastTrip", viewer.enabledModules));
+      // Trips' field on the vehicle (`vehicle.lastTrip`): with the module off the
+      // sentence says nothing about trips.
+      if (situation.lastTripAt !== null && contributes("fields", "vehicle.lastTrip", viewer.enabledModules)) {
+        follow = t("vehicle.status.available.lastTrip", {
+          lastTrip: formatRelativeTime(situation.lastTripAt, locale),
+        });
+      }
       break;
     case "notAssessed":
       lead = t("vehicle.status.notAssessed.lead");
@@ -116,7 +148,7 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
       break;
     case "registered":
       lead = t("vehicle.status.registered.lead");
-      follow = t("vehicle.status.registered.follow");
+      follow = t("vehicle.status.registered.follow", { you: can("commission") ? "yes" : "no" });
       break;
     case "disposed":
       lead = t("vehicle.status.disposed.lead", { status: situation.status });
@@ -153,38 +185,42 @@ export function VehicleStatusBlock({ now = new Date() }: { now?: Date }) {
   }
 
   const { step, record } = groundingStep(asset, viewer);
+  const CommissionIcon = STEP_ICONS.commission;
 
-  return (
+  const block = (
     <RecordStatusBlock
       tone={tone}
       icon={Icon}
       lead={lead}
       follow={follow}
       notes={notes}
-      action={record === null || step.kind === "none" ? undefined : <StatusAction step={step} record={record} />}
-      // The truck's phone bar holds its quick actions; its decision stays in the block.
+      action={
+        situation.kind === "registered" && can("commission") ? (
+          <Button className="desktop:h-9" onClick={() => runAction("commission")}>
+            <CommissionIcon aria-hidden />
+            {stepLabel({ key: "commission" })}
+          </Button>
+        ) : record === null || step.kind === "none" ? undefined : (
+          <StatusAction step={step} record={record} />
+        )
+      }
+      // A phone has one fixed bar, the app's own: the decision stays under its sentence.
       phoneAction="inline"
     />
   );
-}
-
-function availableFollow(
-  situation: Extract<Situation, { kind: "available" }>,
-  locale: string,
-  t: TFunction,
-  tripsShown: boolean,
-): string {
-  const since = situation.commissionedAt === null ? null : monthYear(situation.commissionedAt, locale);
-  // Trips' field on the vehicle (`vehicle.lastTrip`): with the module off the
-  // sentence says nothing about trips rather than "none yet".
-  if (!tripsShown) return since === null ? "" : t("vehicle.status.available.sinceOnly", { since });
-  const lastTrip = situation.lastTripAt === null ? null : formatRelativeTime(situation.lastTripAt, locale);
-  if (since !== null && lastTrip !== null) {
-    return t("vehicle.status.available.sinceAndTrip", { since, lastTrip });
-  }
-  if (since !== null) return t("vehicle.status.available.sinceNoTrips", { since });
-  if (lastTrip !== null) return t("vehicle.status.available.lastTripOnly", { lastTrip });
-  return t("vehicle.status.available.noTrips");
+  const added = moduleVehicleStatus(me.enabledModules);
+  if (situation.kind !== "grounded" || added.length === 0) return block;
+  return (
+    <div className="space-y-3">
+      {block}
+      {/* Holds the height of a row of steps, so the tabs do not jump when it arrives. */}
+      <Suspense fallback={<div className="h-15" aria-hidden />}>
+        {added.map((Added, index) => (
+          <Added key={index} />
+        ))}
+      </Suspense>
+    </div>
+  );
 }
 
 function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | null }) {
@@ -192,7 +228,6 @@ function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | nul
   const { asset, attention, panel } = useVehicle();
   const stepLabel = useStepLabel();
   const lockText = useLockText();
-  const reasonId = useId();
   if (record === null || step.kind === "none") return null;
 
   if (step.kind === "go") {
@@ -207,21 +242,14 @@ function StatusAction({ step, record }: { step: RoleStep; record: PanelRef | nul
     );
   }
 
-  // The manager's own decision stays in view, disabled, with what it waits for;
-  // the sentence already links the record.
+  // The sentence beside it already says what the release waits for; it cannot
+  // say why this reader, who may release, may not release this one.
   if (step.step.key === "release") {
-    const StepIcon = STEP_ICONS.release;
-    return (
-      <div className="flex flex-col gap-1.5 md:max-w-64 md:items-end">
-        <Button className="desktop:h-9" disabled aria-describedby={reasonId}>
-          <StepIcon aria-hidden />
-          {stepLabel(step.step)}
-        </Button>
-        <p id={reasonId} className="text-xs text-muted-foreground md:text-right">
-          <Lock className="mr-1 inline size-3 align-[-1px]" aria-hidden />
-          {lockText(step.lock)}
-        </p>
-      </div>
+    return step.lock.key !== "selfReleaseForbidden" ? null : (
+      <p className="text-xs text-muted-foreground md:max-w-64 md:text-right">
+        <Lock className="mr-1 inline size-3 align-[-1px]" aria-hidden />
+        {lockText(step.lock)}
+      </p>
     );
   }
 

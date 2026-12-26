@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow, waitForRecordPage } from "../list-row.js";
 
 /**
  * Trips list → the closed Douala → Garoua trip, cross-checked with GET /v1/activities/:id.
@@ -16,9 +17,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await quiet();
   await shot("trips-list", { caption: "Trips list" });
 
-  await page.getByRole("button", { name: trip.activityNumber, exact: true }).first().click();
+  await openListRow(page, trip.activityNumber);
   await page.waitForURL((url) => url.pathname === `/activities/${trip.id}`);
-  await page.getByRole("heading", { level: 1, name: trip.activityNumber }).waitFor();
+  await waitForRecordPage(page, trip.activityNumber);
   await quiet();
   await shot("trip-detail", { caption: `A closed trip, ${trip.activityNumber}, opens on its detail page` });
 

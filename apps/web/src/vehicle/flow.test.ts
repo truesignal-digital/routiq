@@ -8,6 +8,7 @@ import {
   entrySteps,
   groundingFacts,
   groundingStep,
+  groupTodos,
   issueSteps,
   releaseBlocker,
   situationOf,
@@ -162,13 +163,31 @@ describe("a work order's next step, per role", () => {
     expect(workOrderSteps(submitted, viewer("FINANCE")).offered).toEqual([]);
   });
 
+  it("offers cancel on a waiting order to its maker, and reject to whoever decides it: never both", () => {
+    for (const status of ["SUBMITTED", "COMPLETION_SUBMITTED"] as const) {
+      const reject = status === "SUBMITTED" ? "reject-work-order" : "reject-completion";
+      const keys = (role: Role, maker: boolean) => {
+        const by = actor(maker ? ME_ID : OTHER_ID);
+        const order = groundingWorkOrder(status, { createdBy: by, completedBy: status === "SUBMITTED" ? null : by });
+        return workOrderSteps(order, viewer(role)).offered
+          .filter((offered) => offered.lock === undefined)
+          .map((offered) => offered.step.key);
+      };
+      expect(keys("ADMIN", false), status).toContain(reject);
+      expect(keys("ADMIN", false), status).not.toContain("cancel-work-order");
+      expect(keys("ADMIN", true), status).toContain("cancel-work-order");
+      expect(keys("ADMIN", true), status).not.toContain(reject);
+      expect(keys("TECHNICIAN", true), status).toContain("cancel-work-order");
+    }
+  });
+
   it("keeps the cost on a completed order for the late invoice, to the same roles (#82)", () => {
     const completed = groundingWorkOrder("COMPLETED");
     const keys = (role: Role) =>
       workOrderSteps(completed, viewer(role)).offered.map((offered) => offered.step.key);
     expect(keys("TECHNICIAN")).toEqual(["add-cost"]);
-    expect(keys("ADMIN")).toEqual(["add-cost"]);
-    expect(keys("DIRECTOR")).toEqual(["add-cost"]);
+    expect(keys("ADMIN")).toEqual(["add-cost", "report-not-repaired"]);
+    expect(keys("DIRECTOR")).toEqual(["add-cost", "report-not-repaired"]);
     expect(keys("FINANCE")).toEqual([]);
     expect(keys("CASHIER")).toEqual([]);
     expect(keys("DRIVER")).toEqual([]);
@@ -220,7 +239,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
     SUBMITTED: {
@@ -260,7 +279,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
     CANCELLED: {
@@ -268,7 +287,7 @@ describe("the step beside the status sentence", () => {
       ADMIN: "locked:release:needsWorkOrder",
       FINANCE: "none",
       CASHIER: "none",
-      TECHNICIAN: "go:create-work-order",
+      TECHNICIAN: "go:take-issue",
       DRIVER: "none",
     },
   };
@@ -296,9 +315,9 @@ describe("the step beside the status sentence", () => {
     expect(groundingStep(without, viewer("ADMIN")).record).toEqual({ kind: "issue", id: ISSUE_ID });
   });
 
-  it("plans the repair when the grounding has no work order", () => {
+  it("starts with somebody taking the problem when the grounding has no repair", () => {
     const vehicle = asset({ availability: grounded([]) });
-    expect(token(groundingStep(vehicle, viewer("TECHNICIAN")).step)).toBe("go:create-work-order");
+    expect(token(groundingStep(vehicle, viewer("TECHNICIAN")).step)).toBe("go:take-issue");
     expect(groundingStep(vehicle, viewer("TECHNICIAN")).record).toEqual({ kind: "issue", id: vehicle.availability.state === "GROUNDED" ? vehicle.availability.issue.id : "" });
     expect(token(groundingStep(vehicle, viewer("FINANCE")).step)).toBe("none");
   });
@@ -341,7 +360,7 @@ describe("the step beside the status sentence", () => {
       const closed = asset({
         availability: grounded([], { status: "RESOLVED", closedBy: actor(OTHER_ID) }, [steering]),
       });
-      const issue = { id: ISSUE_ID, status: "RESOLVED" as const, safetyCritical: true, planned: false };
+      const issue = { id: ISSUE_ID, status: "RESOLVED" as const, safetyCritical: true, planned: false, takenBy: null };
       expect(token(issueSteps(issue, viewer("ADMIN"), groundingFacts(closed)).primary)).toBe(
         "locked:release:otherSafetyIssueOpen",
       );
@@ -375,6 +394,27 @@ describe("the status sentence", () => {
 
   it("never reads a disabled maintenance module as available", () => {
     expect(situationOf(asset({ availability: { state: "NOT_ASSESSED" } }), [], now).kind).toBe("notAssessed");
+  });
+
+  it("does not call a trip planned for later the last one", () => {
+    const trip = (startedAt: string, endedAt: string | null) => ({
+      id: "00000000-0000-4000-8000-000000000070",
+      activityNumber: "DLA-2026-00003",
+      activityType: { code: "HAUL", labelFr: "Transport", labelEn: "Haulage" },
+      status: "OPEN" as const,
+      completeness: null,
+      customerName: null,
+      startedAt,
+      endedAt,
+    });
+    const lastTripAt = (...trips: ReturnType<typeof trip>[]) => {
+      const situation = situationOf(asset({ recentActivities: trips }), [], now);
+      return situation.kind === "available" ? situation.lastTripAt : "not available";
+    };
+    const later = trip("2027-01-10T06:00:00.000Z", null);
+    expect(lastTripAt(later)).toBeNull();
+    expect(lastTripAt(later, trip("2026-09-20T06:00:00.000Z", "2026-09-21T18:00:00.000Z"))).toBe("2026-09-21T18:00:00.000Z");
+    expect(lastTripAt(trip("2026-09-20T06:00:00.000Z", "2027-01-10T18:00:00.000Z"))).toBe("2026-09-20T06:00:00.000Z");
   });
 
   it("names the last trip when the vehicle is available", () => {
@@ -587,6 +627,21 @@ describe("to-dos from the attention read", () => {
     ]);
   });
 
+  it("tells the missing receipts as one, at the place of the first", () => {
+    const receipt = attention("ENTRY_EVIDENCE_MISSING");
+    const todos = buildTodos(
+      [attention("DOCUMENT_EXPIRED"), receipt, attention("ISSUE_UNPLANNED"), receipt, receipt],
+      vehicle,
+      viewer("ADMIN"),
+    );
+    expect(groupTodos(todos).map(({ todo, count }) => [todo.item.code, count])).toEqual([
+      ["DOCUMENT_EXPIRED", 1],
+      ["ENTRY_EVIDENCE_MISSING", 3],
+      ["ISSUE_UNPLANNED", 1],
+    ]);
+    expect(groupTodos([])).toEqual([]);
+  });
+
   it("counts only the viewer's own steps on the tab, and flags maintenance work", () => {
     const items = [attention("ISSUE_UNPLANNED"), attention("DOCUMENT_EXPIRING")];
     expect(tabMarkers(items, vehicle, viewer("TECHNICIAN"))).toEqual({ todoCount: 1, maintenanceNeedsYou: true });
@@ -675,7 +730,7 @@ describe("an entry's steps", () => {
 describe("the safety-critical mark on a problem (#96)", () => {
   const issueKeys = (role: Role, issue: { status?: "OPEN" | "RESOLVED" | "DISMISSED"; safetyCritical: boolean }) =>
     issueSteps(
-      { id: ISSUE_ID, status: issue.status ?? "OPEN", safetyCritical: issue.safetyCritical, planned: true },
+      { id: ISSUE_ID, status: issue.status ?? "OPEN", safetyCritical: issue.safetyCritical, planned: true, takenBy: null },
       viewer(role),
     ).offered.map((offered) => offered.step.key);
 
@@ -694,6 +749,14 @@ describe("the safety-critical mark on a problem (#96)", () => {
     expect(issueKeys("ADMIN", { safetyCritical: false })).not.toContain("lower-severity");
   });
 
+  it("puts closing a problem before letting it go, for whoever is on it", () => {
+    const keys = issueSteps(
+      { id: ISSUE_ID, status: "OPEN", safetyCritical: true, planned: false, takenBy: actor(ME_ID) },
+      viewer("TECHNICIAN"),
+    ).offered.map((offered) => offered.step.key);
+    expect(keys.slice(0, 3)).toEqual(["create-work-order", "resolve-issue", "let-go-issue"]);
+  });
+
   it("offers neither once the problem is closed", () => {
     for (const status of ["RESOLVED", "DISMISSED"] as const) {
       for (const safetyCritical of [true, false]) {
@@ -706,7 +769,7 @@ describe("the safety-critical mark on a problem (#96)", () => {
 
   it("keeps the mark out of the driver's headline", () => {
     const steps = issueSteps(
-      { id: ISSUE_ID, status: "OPEN", safetyCritical: false, planned: false },
+      { id: ISSUE_ID, status: "OPEN", safetyCritical: false, planned: false, takenBy: null },
       viewer("DRIVER"),
     );
     expect(token(steps.primary)).toBe("none");

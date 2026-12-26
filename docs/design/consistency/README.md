@@ -18,6 +18,8 @@ Open `index.html` in a browser for the mockups. Pages:
 | `featuremap.html` | Source of truth: every feature with its status (built, backend only, wrong scope, decided, designed, later) and evidence from develop |
 | `scheduling.html` | Booking trips for a date: Planned status on the trip, Book a trip form, planning board (week by truck), month calendar, driver's My schedule, bus timetable + charters, role scope, charts, backend pieces |
 | `vendor.html` | Is this too much (honest answer, build order, guardrails), what each person sees, our super admin console (tenants list, tenant record, module dialog), support access with consent, tenant isolation, companies working together (later), backend pieces |
+| `daily-use.md` | Rules for every page (2026-12-25): the five steps of a repair and their words, lists and their Excel export, History, less reading |
+| `dashboard-old-new.md` | The old Dashboard beside today's (2026-12-25): what was dropped, what came back, what each role starts with, how a card moves |
 | `stock.html` | The Loom videos (the reference app procurement + customers tutorials) mapped onto ROUTIQ's planned Stock module (#27): workflow, navigation, Stock page, purchase order workspace, forms by layout, phone receiving, charts, questions for the owners |
 | `form-layouts.html` | Six form layouts (Quick entry, Record, Line items, Decision, Long capture, Edit in place), measures, pairs that may share a row, every form mapped, code shape |
 | `index.html` | The rule, every feature in the feature map mapped to an archetype, owner decisions |
@@ -39,12 +41,12 @@ Every page, every tab and every record panel answers three questions in this ord
 
 | Archetype | Region order | Used by |
 |---|---|---|
-| Module page (was Module list, changed 2026-10-10, see `dashboards.html`) | Header (title, one-line purpose, one primary action) → tabs, Overview first → Overview: closable summary notice, `MetricStrip` (each tile opens its tab filtered), why chart(s), To do (max 5) · other tabs: toolbar → DataTable | `/assets`, `/activities`, `/maintenance`, `/finance` |
+| Module page (was Module list, changed 2026-10-10, see `dashboards.html`) | Header (title, one-line purpose, one primary action) → tabs, Overview first → Overview: `MetricStrip` (each tile opens its tab filtered), why chart(s), To do (max 5) · other tabs: toolbar → DataTable | `/assets`, `/activities`, `/maintenance`, `/finance` |
 | Record workspace | Breadcrumb → identity strip (code, name, status badge, who/where) → status block (the blocking thing, who acts) → facts line → tabs (first = Overview) → fixed action bar; sub-records open in the record panel | `/assets/$id` (reference), `/activities/$id`, `/finance/entries/$id` |
 | Tab inside a record | Tab summary strip → list → tab action; item click opens the record panel | Every vehicle tab |
 | Decision queue | Inside its module page (Money → To approve: a tab or a filter, open decision 8 in `dashboards.html`): strip: waiting / amount / oldest → rows showing what's missing, with inline decisions; negative decisions open a dialog | `/finance/approvals`, later issue triage |
 | Home = Dashboard | A module page for the company: tabs Overview · To do · Profit by truck · Profit by branch; the Overview follows the role (drivers get "My day") | `/` |
-| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/branches`, `/more/users`, `/more/persons`, `/finance/periods` |
+| Settings list | Header with a sentence explaining what the list controls + primary action → DataTable; create/edit in the panel; deactivate in a dialog | `/more/company?tab=branches`, `/more/people/staff`, `/more/people/access`, `/finance/periods` |
 
 Rules across archetypes:
 
@@ -97,11 +99,11 @@ DataTable keeps one implementation. On phone it renders **list rows**, not borde
 
 | Surface | When | Never |
 |---|---|---|
-| **Panel** (default): right sheet 440 px desktop, full-height bottom sheet phone | Recording or editing a fact, up to ~12 fields, page behind stays the context | Centered dialog for create; popover forms |
-| **Dialog** | A decision on an existing record (reject, reverse, cancel, release, deactivate, close period, discard) with at most a reason | Creating records; "OK / Annuler" labels |
+| **Dialog** (default for every form, [ADR-0018](../../adr/0018-you-read-in-the-side-panel-and-type-in-a-dialog.md)): centred on a computer, bottom sheet on a phone | Recording or editing a fact, and every decision on a record (reject, reverse, cancel, release, deactivate, close period, discard) | A form in the side panel; popover forms; "OK / Annuler" labels |
+| **Side panel**: right sheet 440 px on a computer, bottom sheet on a phone | Reading one record without leaving the list. A form it starts opens as a dialog over it | Typing |
 | **Page** | Long multi-section capture with drafts/offline (Record a trip, Register a truck); steps + review on phone | Short forms |
 
-All three render through `components/command-form.tsx` (`panel`/`sheet` share one look, `dialog`, `page`).
+They render through `components/command-form.tsx` (`FormDialog`, `RecordSheet`) and `FormPage`.
 
 ### Frame
 
@@ -118,24 +120,24 @@ All three render through `components/command-form.tsx` (`panel`/`sheet` share on
 
 | Layout | When | Surface / width | Phone |
 |---|---|---|---|
-| Quick entry | ≤ 6 fields, done many times a day (fuel, note, reading, receipt, expense) | Panel 440 | Full sheet; main value 52 px |
-| Record | Default: 7–14 fields in 2–4 groups (problem, work order, document, person, user, branch) | Panel 440 | Full sheet |
-| Line items | Repeating rows (WO cost lines, trip legs/crew/entries) | Panel 560 | Rows become cards |
-| Decision | Yes/no on an existing record, ≤ 1 field | Dialog 440 | Stacked buttons |
+| Quick entry | ≤ 6 fields, done many times a day (fuel, note, reading, receipt, expense) | Dialog 480 | Bottom sheet; main value 52 px |
+| Record | Default: 7–14 fields in 2–4 groups (problem, work order, document, person, user, branch) | Dialog 480 | Bottom sheet |
+| Line items | Repeating rows (WO cost lines, trip legs/crew/entries) | Dialog 640 | Rows become cards |
+| Decision | Yes/no on an existing record, ≤ 1 field | Dialog 440 | Bottom sheet |
 | Long capture | > 4 groups or > 14 fields, offline, drafts (record a trip, register a truck) | Page, 760 column, 2 columns per section | Steps + review |
 | Edit in place | A record's Details tab only | The card | 1 column |
 
-Measures (owned by `FormLayout`, never set by a form): header padding 16/18, title 18 px; 16 px between fields, 24 px between groups; inputs 44 px; label 13 px semibold above; help/error 12 px below; sticky 64 px footer with hint left, Cancel then submit right. Two fields share a row only for allowed pairs: amount + date, date + time, from + to, quantity + unit price, amount + litres, assignee + cost, code + name, issued + expires, PIN + confirm. A form file is `<FormLayout kind>` + `FormGroup` / `FormPair` / `FormOptional` + field-kit fields; no spacing or footer markup.
+Measures (owned by `FormLayout`, never set by a form): header padding 16/18, title 18 px; 16 px between fields, 24 px between groups; inputs 44 px; label 13 px semibold above; help/error 12 px below; 64 px footer that never scrolls away, with hint left, Cancel then submit right. Two fields share a row only for allowed pairs: amount + date, date + time, from + to, quantity + unit price, amount + litres, assignee + cost, code + name, issued + expires, PIN + confirm. A form file is `<FormLayout kind>` + `FormGroup` / `FormPair` / `FormOptional` + field-kit fields; no spacing or footer markup.
 
 ### Field kit
 
-`TextField`, `NoteField`, `MoneyField` (XAF integer, space grouping, suffix, numeric keypad), `DateField` / `DateTimeField` (popover calendar + Today/Yesterday; never native inputs), `ChoiceField` (2–4 options segmented, 5–12 select, more = search), `PersonField` / `VehicleField` (search + "register new"), `FileField` (camera first), `ReadingField` (unit suffix + last reading hint). Each owns label, required marker, help, error message, 44 px height, and reads back in the record panel with the same label and group.
+`TextField`, `NoteField`, `MoneyField` (XAF integer, space grouping, suffix, numeric keypad), `DateField` / `DateTimeField` (popover calendar + Today/Yesterday; never native inputs), `ChoiceField` (one option already chosen reads as plain text, 2–4 segmented, 5–12 select, more = search), `PersonField` / `VehicleField` (search + "register new"), `FileField` (camera first), `ReadingField` (unit suffix + last reading hint). Each owns label, required marker, help, error message, 44 px height, and reads back in the record panel with the same label and group.
 
 ### States after submit
 
 | Outcome | Look |
 |---|---|
-| Client validation fails | Error summary at top with links + inline messages; nothing sent |
+| Client validation fails | One thing to fix: said once, under its field, with the cursor there. Two or more: a summary at the top with links, and each message under its field. Nothing sent |
 | Server refuses (code) | Banner above untouched fields, translated from the stable code |
 | `VERSION_CONFLICT` | Form replaced by "changed while you were editing" + Refresh |
 | Offline | "Saved on this phone, sends when online"; record shows "Not sent yet" |

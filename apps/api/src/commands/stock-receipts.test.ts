@@ -8,6 +8,7 @@ import {
   financialEntries,
   financialPostings,
   inventoryItems,
+  parties,
   stockBuckets,
   stockLocations,
   stockMovements,
@@ -180,6 +181,142 @@ describe("receive-stock and reverse-stock-receipt", () => {
     await expectBucketIsSumOfMovements(itemId);
   });
 
+  describe("v2: the supplier is picked from the list (#754)", () => {
+    async function newSupplier(displayName: string, token = technician.token): Promise<string> {
+      const supplierId = randomUUID();
+      await api.ok(token, "register-supplier", { supplierId, displayName, kind: "PARTS_SELLER" });
+      return supplierId;
+    }
+
+    function picked(itemId: string, supplierId: string, overrides: Record<string, unknown> = {}) {
+      const { supplierName: _typed, ...facts } = receipt(itemId, overrides);
+      return { ...facts, supplierId };
+    }
+
+    const receive = (payload: Record<string, unknown>, envelope: Record<string, unknown> = {}) =>
+      api.send(technician.token, "receive-stock", payload, envelope, 2);
+
+    it("writes the supplier and its name at that moment on the movement and the invoice, whatever it is called later", async () => {
+      const itemId = await newPart("Filtre fournisseur choisi");
+      const supplierId = await newSupplier("Auto Pièces Akwa");
+      const payload = picked(itemId, supplierId);
+      const reply = await receive(payload);
+      expect(reply.status, JSON.stringify(reply.body)).toBe(200);
+
+      await api.ok(
+        director.token,
+        "update-supplier",
+        { supplierId, displayName: "Akwa Pièces SARL" },
+        { expectedVersion: 1 },
+      );
+      const [movement] = await movements(itemId);
+      expect(movement).toMatchObject({ partyId: supplierId, supplierName: "Auto Pièces Akwa", valueMinor: 50_000n });
+      expect(await entry(payload.entryId)).toMatchObject({
+        partyId: supplierId,
+        counterpartyName: "Auto Pièces Akwa",
+        amountMinor: 50_000n,
+      });
+      const [event] = await ctx.db
+        .select()
+        .from(auditEvents)
+        .where(and(eq(auditEvents.entityId, payload.movementId), eq(auditEvents.eventType, "stock_movement.received")));
+      expect(event?.afterState).toMatchObject({ partyId: supplierId, supplierName: "Auto Pièces Akwa" });
+      await expectBucketIsSumOfMovements(itemId);
+    });
+
+    it("keeps v1 as shipped: the typed name, matched to no supplier even when one has that name", async () => {
+      const itemId = await newPart("Filtre fournisseur saisi");
+      await newSupplier("Garage Akwa");
+      const payload = receipt(itemId);
+      await api.ok(technician.token, "receive-stock", payload);
+      expect((await movements(itemId))[0]).toMatchObject({ partyId: null, supplierName: "Garage Akwa" });
+      expect(await entry(payload.entryId)).toMatchObject({ partyId: null, counterpartyName: "Garage Akwa" });
+
+      const mixed = await api.send(technician.token, "receive-stock", { ...receipt(itemId), supplierId: randomUUID() });
+      expect(mixed.body.error?.code).toBe("VALIDATION_FAILED");
+    });
+
+    it("refuses a deactivated, unknown, foreign or non-supplier party, and writes nothing", async () => {
+      const itemId = await newPart("Filtre fournisseur refusé");
+      const inactive = await newSupplier("Pièces Fermées");
+      await api.ok(director.token, "update-supplier", { supplierId: inactive, active: false }, { expectedVersion: 1 });
+
+      const other = await seedWorkspace(ctx.db);
+      const otherDirector = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "DIRECTOR" });
+      const foreign = await newSupplier("Pièces Ailleurs", otherDirector.token);
+
+      const [template] = await ctx.db.select().from(parties).where(eq(parties.id, inactive));
+      const notASupplier = randomUUID();
+      await ctx.db.insert(parties).values({
+        ...template!,
+        id: notASupplier,
+        displayName: "Un client",
+        normalizedName: "un client",
+        supplierKind: null,
+        active: true,
+      });
+
+      for (const supplierId of [inactive, randomUUID(), foreign, notASupplier]) {
+        const payload = picked(itemId, supplierId);
+        const reply = await receive(payload);
+        expect(reply.status).toBe(422);
+        expect(reply.body.error).toMatchObject({
+          code: "REFERENCE_NOT_FOUND",
+          metadata: { referenceType: "supplier", referenceId: supplierId },
+        });
+        expect(await entry(payload.entryId)).toBeUndefined();
+      }
+      expect(await movements(itemId)).toHaveLength(0);
+      expect(await bucket(itemId)).toBeUndefined();
+    });
+
+    it("carries the supplier onto the reversal of the receipt and of its invoice", async () => {
+      const itemId = await newPart("Filtre fournisseur annulé");
+      const supplierId = await newSupplier("Pièces Bonabéri");
+      const payload = picked(itemId, supplierId);
+      await api.ok(technician.token, "receive-stock", payload, {}, 2);
+      const undo = reversal(payload.movementId);
+      await api.ok(admin.token, "reverse-stock-receipt", undo);
+      const reversed = (await movements(itemId)).find((row) => row.id === undo.reversalMovementId);
+      expect(reversed).toMatchObject({ partyId: supplierId, supplierName: "Pièces Bonabéri", quantity: -10 });
+      expect(await entry(undo.reversalEntryId)).toMatchObject({ partyId: supplierId });
+    });
+
+    it("replays a supplier created offline and the receipt queued behind it, once each", async () => {
+      const itemId = await newPart("Filtre hors ligne");
+      const supplierId = randomUUID();
+      const supplier = { supplierId, displayName: "Pièces Hors Ligne", kind: "PARTS_SELLER" };
+      const payload = picked(itemId, supplierId);
+      const supplierEnvelope = { commandId: randomUUID(), idempotencyKey: `queued-${randomUUID()}` };
+      const receiptEnvelope = { commandId: randomUUID(), idempotencyKey: `queued-${randomUUID()}` };
+      for (const replay of [false, true]) {
+        const created = await api.send(technician.token, "register-supplier", supplier, supplierEnvelope);
+        const received = await receive(payload, receiptEnvelope);
+        expect(created.body).toMatchObject({ recordId: supplierId, idempotentReplay: replay });
+        expect(received.body).toMatchObject({ recordId: payload.movementId, idempotentReplay: replay });
+      }
+      expect(await movements(itemId)).toHaveLength(1);
+      expect((await bucket(itemId))?.qtyOnHand).toBe(10n);
+    });
+
+    it("cannot name another workspace's supplier, or a supplier without its name, at the database either", async () => {
+      const itemId = await newPart("Filtre contraintes");
+      const supplierId = await newSupplier("Pièces Contraintes");
+      await api.ok(technician.token, "receive-stock", picked(itemId, supplierId), {}, 2);
+      const [row] = await movements(itemId);
+      const other = await seedWorkspace(ctx.db);
+      const otherDirector = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "DIRECTOR" });
+      const foreign = await newSupplier("Pièces Étrangères", otherDirector.token);
+      const copy = { ...row!, id: randomUUID(), movementNumber: row!.movementNumber + 100_000 };
+      await expect(ctx.db.insert(stockMovements).values({ ...copy, partyId: foreign })).rejects.toMatchObject({
+        cause: { constraint: "stock_movements_ws_party_fk" },
+      });
+      await expect(ctx.db.insert(stockMovements).values({ ...copy, supplierName: null })).rejects.toMatchObject({
+        cause: { constraint: "stock_movements_party_named_ck" },
+      });
+    });
+  });
+
   it("replays an exact retry as the same receipt, and refuses the same key with another payload", async () => {
     const itemId = await newPart("Courroie");
     const payload = receipt(itemId);
@@ -321,7 +458,8 @@ describe("receive-stock and reverse-stock-receipt", () => {
       .set({ qtyOnHand: 6n, totalValueMinor: 30_000n })
       .where(eq(stockBuckets.itemId, itemId));
     const undo = reversal(payload.movementId);
-    await api.ok(director.token, "reverse-stock-receipt", undo);
+    const reply = await api.ok(director.token, "reverse-stock-receipt", undo);
+    expect(reply.warnings).toEqual(["STOCK_NEGATIVE_BALANCE"]);
     const [back] = (await movements(itemId)).filter((row) => row.id === undo.reversalMovementId);
     expect(back?.flags).toEqual(["NEGATIVE_BALANCE"]);
     expect(await bucket(itemId)).toMatchObject({ qtyOnHand: -4n, totalValueMinor: -20_000n });

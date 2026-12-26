@@ -38,6 +38,7 @@ const ledgerBody: FleetUsageResponse = {
         costPerKmMinor: 250,
         fuelPerKmMinor: 167,
         fuelAboveMedianPercent: null,
+        litresPer100Km: 32.5,
       },
     },
   ],
@@ -46,9 +47,11 @@ const ledgerBody: FleetUsageResponse = {
     last: { tripDays: 6, recordedDays: 24, notRecordedDays: 6 },
     previous: { tripDays: 0, recordedDays: 0, notRecordedDays: 30 },
   },
+  forgottenTrips: { count: 0, first: null },
   offRoadByMonth: Array.from({ length: OFF_ROAD_MONTHS }, (_, i) => ({
     periodCode: `2026-${String((i % 12) + 1).padStart(2, "0")}`,
     days: i,
+    vehicles: [],
     partial: i === OFF_ROAD_MONTHS - 1,
   })),
   money: {

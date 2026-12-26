@@ -95,6 +95,7 @@ export async function seedAsset(
   opts: {
     assetCode?: string;
     branchCode?: string;
+    registrationNumber?: string;
   } = {},
 ): Promise<string> {
   const assetId = randomUUID();
@@ -115,6 +116,7 @@ export async function seedAsset(
         assetClassCode: "TRUCK",
         templateCode: "TRUCKING",
         branchCode: opts.branchCode ?? "DLA",
+        ...(opts.registrationNumber === undefined ? {} : { registrationNumber: opts.registrationNumber }),
       },
     },
   });

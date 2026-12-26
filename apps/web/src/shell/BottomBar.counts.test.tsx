@@ -124,7 +124,7 @@ describe("bottom bar counts (#322)", () => {
     const maintenance = bar.getByRole("link", { name: "Maintenance" });
     await waitFor(() => expect(maintenance.getAttribute("aria-describedby")).not.toBeNull());
     expect(document.getElementById(maintenance.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "2 new problems to handle",
+      "2 repairs to plan",
     );
     expect(document.querySelector("[data-bar-count='maintenanceNew']")?.textContent).toBe("2");
   });

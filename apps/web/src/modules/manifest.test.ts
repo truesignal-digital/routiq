@@ -7,7 +7,9 @@ import {
   type ModuleCode,
   type NavCountKey,
 } from "@routiq/contracts";
-import { HOME_CARD_KEYS, visibleDashboardCards } from "../dashboard/cards.js";
+import { ACTION_CHOICE_KEYS } from "../action/keys.js";
+import { PRINT_FORM_KEYS } from "../forms/keys.js";
+import { HOME_CARD_KEYS, showsFleetCard } from "../dashboard/cards.js";
 import { CORE_SECTION_KEYS, visibleSections } from "../shell/sections.js";
 import { applicableCounts } from "../shell/useNavCounts.js";
 import { PANEL_RECORD_KINDS, VEHICLE_ACTION_KEYS } from "../vehicle/model.js";
@@ -20,6 +22,8 @@ import {
   installedModules,
   PAGE_TAB_KEYS,
   installModules,
+  moduleAction,
+  modulePrintForm,
   pageOwner,
   webManifestProblems,
   type SlotCatalogue,
@@ -37,6 +41,8 @@ const CATALOGUE: SlotCatalogue = {
     historyKinds: VEHICLE_HISTORY_KINDS,
     fields: FIELD_SLOTS,
     pageTabs: PAGE_TAB_KEYS,
+    actions: ACTION_CHOICE_KEYS,
+    printForms: PRINT_FORM_KEYS,
   },
   coreNavRows: CORE_SECTION_KEYS,
   modules: MODULE_MANIFESTS.map((manifest) => manifest.code),
@@ -54,6 +60,7 @@ const empty = (code: WebModuleManifest["code"], overrides: Partial<WebModuleMani
   historyKinds: [],
   fields: [],
   pageTabs: [],
+  actions: {},
   ...overrides,
 });
 
@@ -63,6 +70,18 @@ describe("the application's manifests", () => {
   it("are installed, and every reference they make holds", () => {
     expect(installedModules()).toBe(APP_MODULES);
     expect(webManifestProblems(APP_MODULES, CATALOGUE)).toEqual([]);
+  });
+
+  it("answer every choice of the Action list", () => {
+    expect(ACTION_CHOICE_KEYS.filter((key) => moduleAction(key) === undefined)).toEqual([]);
+  });
+
+  it("print every form of the Forms page (#942)", () => {
+    const unprinted = PRINT_FORM_KEYS.filter((key) => {
+      const form = modulePrintForm(key);
+      return form?.blank === undefined && form?.records === undefined && form?.page === undefined;
+    });
+    expect(unprinted).toEqual([]);
   });
 });
 
@@ -107,7 +126,7 @@ describe("webManifestProblems", () => {
         [
           empty("FINANCE", {
             navRows: [
-              { ...row, key: "home", place: { after: "users" } },
+              { ...row, key: "home", place: { after: "people" } },
               { ...row, key: "x", place: { before: "nowhere" } },
             ],
           }),
@@ -130,17 +149,15 @@ describe("the application's sidebar", () => {
       ["activities", "ACTIVITIES"],
       ["maintenance", "MAINTENANCE"],
       ["finances", "FINANCE"],
+      ["forms", "core"],
       ["suppliers", "core"],
-      ["persons", "ACTIVITIES"],
-      ["users", "core"],
-      ["branches", "core"],
-      ["accountingMonths", "FINANCE"],
-      ["companySettings", "FINANCE"],
+      ["people", "core"],
+      ["companySettings", "core"],
     ]);
   });
 
   it("keeps core's rows with every module off", () => {
-    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "users", "branches"]);
+    expect(visibleSections("DIRECTOR", ["CORE"]).map((row) => row.key)).toEqual(["home", "suppliers", "people", "companySettings"]);
   });
 });
 
@@ -168,8 +185,8 @@ describe("a module's contributions", () => {
 
     expect(visibleSections("DIRECTOR", on).map((row) => row.key)).toContain("papers");
     expect(visibleSections("DIRECTOR", off).map((row) => row.key)).not.toContain("papers");
-    expect(visibleDashboardCards("DIRECTOR", on)).toContain("assets");
-    expect(visibleDashboardCards("DIRECTOR", off)).not.toContain("assets");
+    expect(showsFleetCard(on)).toBe(true);
+    expect(showsFleetCard(off)).toBe(false);
     expect(applicableCounts("DIRECTOR", [...on, "FINANCE"]).map((count) => count.module)).toContain("DOCUMENTS");
     expect(applicableCounts("DIRECTOR", [...off, "FINANCE"]).map((count) => count.module)).not.toContain("DOCUMENTS");
   });
@@ -177,9 +194,9 @@ describe("a module's contributions", () => {
   it("place a module's row beside the row it names, and own the pages under it", () => {
     installModules([fixture]);
     const keys = visibleSections("DIRECTOR", ["CORE", "ASSETS", "DOCUMENTS", "ACTIVITIES"]).map((row) => row.key);
-    expect(keys).toEqual(["home", "papers", "suppliers", "users", "branches"]);
+    expect(keys).toEqual(["home", "papers", "suppliers", "people", "companySettings"]);
     expect(pageOwner("/papers/42")?.code).toBe("DOCUMENTS");
     expect(pageOwner("/papers-archive")).toBeUndefined();
-    expect(pageOwner("/more/users")).toBeUndefined();
+    expect(pageOwner("/more/people/access")).toBeUndefined();
   });
 });

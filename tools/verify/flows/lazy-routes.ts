@@ -137,12 +137,12 @@ const flow: DriveScript = async ({ page, account, shot, quiet, t, log }) => {
   const sidebar = await openSidebar(page);
   await sidebar.getByRole("link", { name: t("Camions", "Trucks"), exact: true }).click();
   await page.getByRole("heading", { level: 1, name: t("Camions", "Trucks") }).waitFor();
-  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Camions", "Trucks") }).click();
+  await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
   await quiet();
   const truck = page.getByRole("button", { name: /VH00\d/ }).first();
   if (await truck.isVisible().catch(() => false)) {
     await truck.click();
-    const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+    const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
     await sections.getByRole("tab").first().waitFor({ timeout: 30_000 });
     await quiet();
     for (const tab of await sections.getByRole("tab").all()) {

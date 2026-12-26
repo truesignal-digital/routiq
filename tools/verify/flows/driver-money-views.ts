@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { mustCommand, startTrip } from "../arrange.js";
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 
 /**
  * A driver's money views say and hold expenses only (#593, #594). Sali's trip
@@ -6,23 +9,42 @@ import { openSidebar, type DriveScript } from "../browser.js";
  * list holds expenses only (GET /v1/finance/entries), and VH001's readings
  * name her trip but not Boris's (GET /v1/assets/:id/readings).
  *
- * Precondition after a reseed, through real commands on VH001 in DLA: Sali
- * records an open trip with a start reading and a 20,000 XAF fuel expense on
- * it (`--role driver`); Boris records an open trip with a start reading and
- * 300,000 XAF of revenue on Sali's trip (`--role admin`).
+ * Arranged first on VH001: Sali starts a trip with a km reading and records a
+ * 20,000 XAF fuel expense on it; Boris starts one with a reading and records
+ * 300,000 XAF of revenue on Sali's trip. Mutates the slot: run on a fresh seed.
  * Run: pnpm verify drive flow:driver-money-views --role driver --lang en --viewport 390x844 --reel
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => {
+const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav, state }) => {
   type Trip = { id: string; activityNumber: string; status: string };
+  const vehicles = await apiGet("/v1/assets?limit=100");
+  const vh001 = ((vehicles.body as { items?: Array<{ id: string; assetCode: string }> }).items ?? []).find(
+    (asset) => asset.assetCode === "VH001",
+  );
+  if (vh001 === undefined) throw new Error("VH001 is not in her vehicles");
+  const ownId = await startTrip(state, "driver", { assetId: vh001.id, startKm: 412_600 });
+  await startTrip(state, "admin", { assetId: vh001.id, startKm: 412_650 });
+  const onTrip = (amountMinor: number, categoryCode: string) => ({
+    entryId: randomUUID(),
+    branchCode: "DLA",
+    categoryCode,
+    economicDate: new Date().toISOString().slice(0, 10),
+    amountMinor,
+    currency: "XAF",
+    paymentMethod: "CASH",
+    postings: [{ amountMinor, assetId: vh001.id, activityId: ownId }],
+  });
+  await mustCommand(state, "driver", "record-expense", onTrip(20_000, "FUEL"));
+  await mustCommand(state, "admin", "record-revenue", onTrip(300_000, "FREIGHT_REVENUE"));
+
   const list = await apiGet("/v1/activities?limit=100");
-  const own = ((list.body as { items?: Trip[] }).items ?? []).find((item) => item.status === "OPEN");
-  if (list.status !== 200 || own === undefined) throw new Error(`GET /v1/activities → ${list.status}, no open trip of hers`);
+  const own = ((list.body as { items?: Trip[] }).items ?? []).find((item) => item.id === ownId);
+  if (list.status !== 200 || own === undefined) throw new Error(`GET /v1/activities → ${list.status}, her new trip is missing`);
 
   await (await openSidebar(page)).getByRole("link", { name: t("Trajets", "Trips") }).click();
   await page.getByRole("heading", { level: 1, name: t("Trajets", "Trips") }).waitFor();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Trajets", "Trips") }).click();
   await quiet();
-  await page.getByRole("button", { name: own.activityNumber, exact: true }).first().click();
+  await openListRow(page, own.activityNumber);
   await page.waitForURL((url) => url.pathname === `/activities/${own.id}`);
   await quiet();
 
@@ -49,7 +71,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet, nav }) => 
   // On a phone the sheet is a seven-step form; on a desktop its sections, Expenses among them, share one page.
   const phone = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole("button", { name: t("Saisir une fiche", "Record a sheet") }).first().click();
+  await page.getByRole("button", { name: t("Saisir un trajet", "Record a trip") }).first().click();
   await quiet();
   const sheetCosts = page.getByText(t("Dépenses", "Expenses"), { exact: true }).first();
   await sheetCosts.scrollIntoViewIfNeeded();

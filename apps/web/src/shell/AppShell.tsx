@@ -1,19 +1,22 @@
 import { useEffect } from "react";
 import { Outlet, useNavigate, useRouter } from "@tanstack/react-router";
+import { presetVocabularyFor } from "@routiq/contracts";
 import { PageNoticeProvider } from "@/components/page-container";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/toast.js";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ActionProvider } from "../action/ActionProvider.js";
 import { ApprovalRulesNotice } from "../approval-rules/ApprovalRulesNotice.js";
 import { useRecheckApprovalChainOnNavigation } from "../approval-rules/useApprovalChain.js";
 import { MeCtx, useMe } from "../auth/me.js";
 import { sessionEndedNotice } from "../auth/sign-out.js";
 import { useActiveSession } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
-import { applyPresetVocabulary, presetVocabularyFor } from "../i18n/preset-overlay.js";
+import { applyPresetVocabulary } from "../i18n/preset-overlay.js";
 import { AppSidebar } from "./AppSidebar.js";
 import { BottomBar } from "./BottomBar.js";
 import { BranchProvider, useCurrentBranch } from "./branch-context.js";
+import { useCompanyTheme } from "./company-theme.js";
 import { ModulePageGate } from "./ModulePageGate.js";
 import { OfflineNotice } from "./OfflineNotice.js";
 import { RecordCrumbProvider } from "./record-crumb.js";
@@ -53,6 +56,7 @@ function useSignInAgainWhenSessionEnds() {
 
 export function AppShell() {
   const me = useMe();
+  useCompanyTheme(me.data);
   useSignInAgainWhenSessionEnds();
   useRecheckApprovalChainOnNavigation();
   const preset = presetVocabularyFor(me.data?.enabledPresets);
@@ -76,20 +80,22 @@ export function AppShell() {
                 min-content width widens the whole page (#450). */}
             <SidebarInset className="min-w-0 [--bottom-bar:calc(4rem+env(safe-area-inset-bottom))] md:[--bottom-bar:0px]">
               <RecordCrumbProvider>
-                <SiteHeader />
-                <BranchScopeAnnouncer />
-                <OfflineNotice />
-                {/* data-shift-region names the parts `flow:no-shift` and
-                    `pnpm perf` hold still once drawn (#494). */}
-                <div data-shift-region="page" className="flex min-w-0 flex-1 flex-col pb-(--bottom-bar)">
-                  {/* Rendered by each page's container, in the page's column (#467). */}
-                  <PageNoticeProvider notice={<ApprovalRulesNotice />}>
-                    <ModulePageGate>
-                      <Outlet />
-                    </ModulePageGate>
-                  </PageNoticeProvider>
-                </div>
-                <BottomBar />
+                <ActionProvider>
+                  <SiteHeader />
+                  <BranchScopeAnnouncer />
+                  <OfflineNotice />
+                  {/* data-shift-region names the parts `flow:no-shift` and
+                      `pnpm perf` hold still once drawn (#494). */}
+                  <div data-shift-region="page" className="flex min-w-0 flex-1 flex-col pb-(--bottom-bar)">
+                    {/* Rendered by each page's container, in the page's column (#467). */}
+                    <PageNoticeProvider notice={<ApprovalRulesNotice />}>
+                      <ModulePageGate>
+                        <Outlet />
+                      </ModulePageGate>
+                    </PageNoticeProvider>
+                  </div>
+                  <BottomBar />
+                </ActionProvider>
               </RecordCrumbProvider>
             </SidebarInset>
           </SidebarProvider>
