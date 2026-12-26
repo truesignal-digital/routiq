@@ -48,3 +48,15 @@ export async function fillProblem(
   await form.getByLabel(t("Quel est le problème ?", "What is wrong?")).fill(what);
   await form.getByText(canDrive ? t("Oui", "Yes") : t("Non", "No"), { exact: true }).click();
 }
+
+/** One of a side panel's steps: its button, or its line behind "More actions", which this opens. */
+export async function panelStep({ page, t }: Pick<DriveContext, "page" | "t">, panel: Locator, name: string): Promise<Locator> {
+  const button = panel.getByRole("button", { name, exact: true });
+  const more = panel.getByRole("button", { name: t("Autres actions", "More actions"), exact: true });
+  await button.or(more).first().waitFor({ timeout: 5_000 });
+  if (await button.isVisible()) return button;
+  await more.click();
+  const line = page.getByRole("menuitem", { name, exact: true });
+  await line.waitFor({ timeout: 5_000 });
+  return line;
+}

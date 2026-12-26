@@ -117,14 +117,14 @@ describe("ApprovalSettings (#354)", () => {
       "Up to 1 000 000 FCFA: Finance approves",
       "Above 1 000 000 FCFA: the Director approves",
     ]);
-    expect(lines(screen.getByRole("list", { name: "Work orders" }))).toEqual([
+    expect(lines(screen.getByRole("list", { name: "Repairs" }))).toEqual([
       "Up to 100 000 FCFA: nobody has to approve it",
       "Above 100 000 FCFA: an Administrator or the Director approves",
     ]);
     // The Administrator meets the company's own rule, so the screen does not say it again.
     expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
-      "Nobody approves their own entry or work order.",
-      "Director: never waits, for an entry or a work order",
+      "Nobody approves their own entry or repair.",
+      "Director: never waits, for an entry or a repair",
       "Finance: another Finance member or the Director approves",
     ]);
     expect(screen.getByText("Emilienne Mbarga changed them on 5 October 2026.")).toBeTruthy();
@@ -175,9 +175,9 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(recordingClient(saved).client);
 
     expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
-      "Nobody approves their own entry or work order.",
+      "Nobody approves their own entry or repair.",
       "Technician: Up to 20 000 FCFA: counts at once · Above 20 000 FCFA: the Director approves",
-      "Work orders, Douala: Technician up to 50 000 FCFA",
+      "Repairs, Douala: Technician up to 50 000 FCFA",
     ]);
   });
 
@@ -189,10 +189,10 @@ describe("ApprovalSettings (#354)", () => {
     });
     const { client, seen } = recordingClient(saved);
     renderSettings(client);
-    expect(screen.queryByRole("list", { name: "Work orders" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Repairs" })).toBeNull();
 
     const form = await openForm();
-    expect(within(form).queryByLabelText("Work orders need nobody up to")).toBeNull();
+    expect(within(form).queryByLabelText("Repairs need nobody up to")).toBeNull();
     await retype(within(form).getByLabelText("Counts at once up to"), "150000");
     await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
     expect(seen).toMatchObject([
@@ -213,18 +213,18 @@ describe("ApprovalSettings (#354)", () => {
       const { client, seen } = recordingClient(saved);
       renderSettings(client);
       expect(screen.queryByText("Expenses and revenue")).toBeNull();
-      expect(lines(screen.getByRole("list", { name: "Work orders" }))).toEqual([
+      expect(lines(screen.getByRole("list", { name: "Repairs" }))).toEqual([
         "Up to 100 000 FCFA: nobody has to approve it",
         "Above 100 000 FCFA: an Administrator or the Director approves",
       ]);
       expect(lines(screen.getByRole("list", { name: "Exceptions" }))).toEqual([
-        "Nobody approves their own work order.",
-        "Director: work orders never wait",
+        "Nobody approves their own repair.",
+        "Director: repairs never wait",
       ]);
 
       const form = await openForm();
       expect(within(form).getAllByRole("textbox")).toHaveLength(1);
-      await retype(within(form).getByLabelText("Work orders need nobody up to"), "250000");
+      await retype(within(form).getByLabelText("Repairs need nobody up to"), "250000");
       await userEvent.click(within(form).getByRole("button", { name: "Save amounts" }));
       expect(seen).toMatchObject([
         {
@@ -262,8 +262,8 @@ describe("ApprovalSettings (#354)", () => {
     renderSettings(client);
     const form = await openForm();
 
-    await retype(within(form).getByLabelText("Work orders need nobody up to"), "250000");
-    expect(lines(within(form).getByRole("list", { name: "Work orders" }))).toEqual([
+    await retype(within(form).getByLabelText("Repairs need nobody up to"), "250000");
+    expect(lines(within(form).getByRole("list", { name: "Repairs" }))).toEqual([
       "Up to 250 000 FCFA: nobody has to approve it",
       "Above 250 000 FCFA: an Administrator or the Director approves",
     ]);

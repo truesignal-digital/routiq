@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import type { WorkOrderDetail } from "@routiq/contracts";
-import { cleanup, render } from "@testing-library/react";
+import type { WorkOrderCostLine, WorkOrderDetail } from "@routiq/contracts";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { i18n } from "../i18n/index.js";
-import { CostSoFar } from "./WorkOrderSheet.js";
+import { CostSoFar, WorkOrderCosts } from "./WorkOrderSheet.js";
 
 beforeAll(() => i18n.changeLanguage("en"));
 afterAll(() => i18n.changeLanguage("fr-CM"));
@@ -31,5 +31,32 @@ describe("CostSoFar", () => {
     ["money recorded in other branches", { waiting: [10_000], otherBranches: 40_000 }, "50 000 FCFA so far"],
   ])("says what a repair has cost before it is finished: %s", (_case, costs, words) => {
     expect(said(costs)).toBe(words);
+  });
+});
+
+describe("WorkOrderCosts", () => {
+  const line = (id: string, names: string[]): WorkOrderCostLine => ({
+    postingId: id,
+    entryId: `entry-${id}`,
+    entryNumber: `DLA-${id}`,
+    description: null,
+    amountMinor: 35_000,
+    currency: "XAF",
+    economicDate: "2026-12-20",
+    entryStatus: "POSTED",
+    files: names.map((name) => ({ artifactId: name, mimeType: "image/jpeg", sizeBytes: 2048, originalFileName: name })),
+  });
+  const costs = (costLines: WorkOrderCostLine[]) =>
+    render(<WorkOrderCosts detail={{ currency: "XAF", costLines } as unknown as WorkOrderDetail} locale="en" />);
+
+  it("shows the receipts under the costs, each once when a close recorded several expenses", () => {
+    costs([line("1", ["pads.jpg"]), line("2", ["pads.jpg", "oil.jpg"])]);
+    expect(screen.getAllByText("Receipt attached")).toHaveLength(1);
+    expect(screen.getAllByText(/\.jpg$/).map((name) => name.textContent)).toEqual(["pads.jpg", "oil.jpg"]);
+  });
+
+  it("says nothing of a receipt when none may be read", () => {
+    costs([line("1", [])]);
+    expect(screen.queryByText("Receipt attached")).toBeNull();
   });
 });

@@ -2,7 +2,15 @@ import type { CommandOrigin, Role } from "@routiq/contracts";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { AuthContext } from "../auth/types.js";
-import { activities, activityPeople, auditEvents, commands, persons } from "../db/schema.js";
+import {
+  activities,
+  activityAssetSegments,
+  activityPeople,
+  assets,
+  auditEvents,
+  commands,
+  persons,
+} from "../db/schema.js";
 import { CommandError, type CommandContext, type Tx } from "./dispatcher.js";
 
 /**
@@ -120,6 +128,50 @@ export async function assertOwnTrip(
   }
 
   throw ownRecordsOnly(ctx, "activity", trip.id);
+}
+
+/**
+ * Who drives a vehicle, as far as the records prove it: its assigned driver, or
+ * a driver whose own trip has it on the road now. A trip that ended says who
+ * drove it once, not who can tell today what is wrong with it.
+ */
+export function drivesVehicleSql(
+  caller: Pick<AuthContext, "principalId" | "membershipId" | "workspaceId">,
+  assetId: string,
+): SQL<boolean> {
+  return sql<boolean>`(
+    exists (
+      select 1 from ${assets}
+      where ${assets.workspaceId} = ${caller.workspaceId}
+        and ${assets.id} = ${assetId}
+        and ${assets.custodianMembershipId} = ${caller.membershipId}
+    )
+    or exists (
+      select 1 from ${activityAssetSegments}
+      inner join ${activities}
+        on ${activities.workspaceId} = ${activityAssetSegments.workspaceId}
+        and ${activities.id} = ${activityAssetSegments.activityId}
+      where ${activityAssetSegments.workspaceId} = ${caller.workspaceId}
+        and ${activityAssetSegments.assetId} = ${assetId}
+        and ${activityAssetSegments.endedAt} is null
+        and ${activities.status} = 'OPEN'
+        and ${ownTripSql(caller)}
+    )
+  )`;
+}
+
+/** The command side of `drivesVehicleSql`. */
+export async function assertDrivesVehicle(
+  tx: Tx,
+  ctx: CommandContext,
+  ownOnly: readonly Role[],
+  assetId: string,
+): Promise<void> {
+  if (!ownOnly.includes(ctx.role)) return;
+  const {
+    rows: [row],
+  } = await tx.execute<{ drives: boolean }>(sql`select ${drivesVehicleSql(ctx, assetId)} as drives`);
+  if (!row?.drives) throw ownRecordsOnly(ctx, "asset", assetId);
 }
 
 async function isAuthor(tx: Tx, ctx: CommandContext, createdByCommandId: string): Promise<boolean> {

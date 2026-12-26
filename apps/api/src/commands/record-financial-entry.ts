@@ -2,6 +2,8 @@ import {
   financialEntryPayload,
   recordExpensePayload,
   recordExpenseV2Payload,
+  recordExpenseV3Payload,
+  type ExpenseSettlementInput,
 } from "@routiq/contracts";
 import type { z } from "zod";
 import {
@@ -23,10 +25,12 @@ import {
   writeFinancialEntry,
   type FinancialEntryWriteRequest,
 } from "./financial-entry-writer.js";
+import { recordSettlement } from "./settlements.js";
 import { requireActiveSupplier } from "./suppliers.js";
 
 type FinancialEntryPayload = z.infer<typeof financialEntryPayload>;
 type RecordExpensePayload = z.infer<typeof recordExpensePayload>;
+type RecordExpenseV3Payload = z.infer<typeof recordExpenseV3Payload>;
 type RecordExpenseV2Payload = z.infer<typeof recordExpenseV2Payload>;
 
 /** The payee as the writer stores it: a supplier from the list, or typed text. */
@@ -109,11 +113,36 @@ async function resolvePayee(
   return { partyId: supplier.id, counterpartyName: supplier.displayName };
 }
 
+/**
+ * "Who paid?" is asked about a repair only (ADR-0019), and its answer names the
+ * payee of a bill not paid yet: an entry naming another one would say two things.
+ */
+function assertSettlementFits(
+  payload: FinancialEntryPayload & { supplierId?: string | undefined },
+  answer: ExpenseSettlementInput,
+): void {
+  const refuse = (path: string[]) => {
+    throw new CommandError(422, "VALIDATION_FAILED", { issues: [{ code: "custom", path }] });
+  };
+  if (payload.postings.some((posting) => posting.workOrderId === undefined)) refuse(["settlement"]);
+  if (answer.paidBy !== "NOT_PAID") return;
+  if (payload.supplierId !== undefined && payload.supplierId !== answer.supplierId) {
+    refuse(["settlement", "supplierId"]);
+  }
+  if (payload.counterpartyName !== undefined && payload.counterpartyName !== answer.payeeName) {
+    refuse(["settlement", "payeeName"]);
+  }
+}
+
 function financialEntryCommand<
-  P extends FinancialEntryPayload & { supplierId?: string | undefined; litres?: number | undefined },
+  P extends FinancialEntryPayload & {
+    supplierId?: string | undefined;
+    litres?: number | undefined;
+    settlement?: ExpenseSettlementInput | undefined;
+  },
 >(
   config: FinancialEntryCommandConfig & {
-    version: 1 | 2 | 3;
+    version: 1 | 2 | 3 | 4;
     payloadSchema: CommandDefinition<P>["payloadSchema"];
   },
 ): CommandDefinition<P> {
@@ -153,13 +182,25 @@ function financialEntryCommand<
 
     async execute(tx, ctx, envelope, payload, approval) {
       requireWorkOrderAttribution(ctx.role, payload, config.name);
-      const { supplierId: _supplierId, counterpartyName: _counterpartyName, ...facts } = payload;
+      const {
+        supplierId: _supplierId,
+        counterpartyName: _counterpartyName,
+        settlement: answer,
+        ...facts
+      } = payload;
+      if (answer !== undefined) assertSettlementFits(payload, answer);
+      const [branchId] = answer === undefined ? [] : await branchIdsByCode(tx, ctx, [payload.branchCode]);
+      const settlement =
+        answer === undefined || branchId === undefined
+          ? undefined
+          : await recordSettlement(tx, ctx, envelope, answer, { branchId, currency: payload.currency });
       const request: FinancialEntryWriteRequest = {
         direction: config.direction,
         categoryKind: config.categoryKind,
         categoryRefType: config.categoryRefType,
         ...facts,
         ...(await resolvePayee(tx, ctx, payload)),
+        ...settlement?.entry,
       };
       const { status, warnings } = await writeFinancialEntry(
         tx,
@@ -173,7 +214,7 @@ function financialEntryCommand<
         recordId: payload.entryId,
         rowVersion: 1,
         recordStatus: status,
-        warnings,
+        warnings: [...(settlement?.warnings ?? []), ...warnings],
       };
     },
   };
@@ -187,12 +228,20 @@ const RECORD_EXPENSE = {
   allowedRoles: ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"],
 } as const satisfies FinancialEntryCommandConfig;
 
-// v3 (#766): a fuel expense may say its litres.
+// v4 (#891): a repair's bill may say who paid it.
 registerCommand(
   financialEntryCommand<RecordExpensePayload>({
     ...RECORD_EXPENSE,
-    version: 3,
+    version: 4,
     payloadSchema: recordExpensePayload,
+  }),
+);
+// v3 (#766), frozen: a fuel expense may say its litres.
+registerCommand(
+  financialEntryCommand<RecordExpenseV3Payload>({
+    ...RECORD_EXPENSE,
+    version: 3,
+    payloadSchema: recordExpenseV3Payload,
   }),
 );
 // v2 (#754), frozen: the payee may be a supplier from the list, no litres.

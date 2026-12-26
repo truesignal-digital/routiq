@@ -117,6 +117,7 @@ describe("the short lists of a first page", () => {
     tripsClosed: null,
     distanceKm: null,
     tripsWithoutKm: null,
+    hasEntries: revenueMinor !== 0 || expenseMinor !== 0,
     revenueMinor,
     expenseMinor,
     profitMinor: revenueMinor - expenseMinor,
@@ -365,9 +366,11 @@ describe("GET /v1/finance/overview", () => {
       { assetCode: "T3", tripsClosed: 0, distanceKm: null, tripsWithoutKm: 0, revenueMinor: 300_000, expenseMinor: 100_000, profitMinor: 200_000 },
       { assetCode: "T1", tripsClosed: 1, distanceKm: 345, tripsWithoutKm: 0, revenueMinor: 500_000, expenseMinor: 210_000, profitMinor: 290_000 },
     ]);
+    // A truck nothing was posted on has no profit to state, not a profit of 0.
+    expect(body.vehicles!.filter((row) => !row.hasEntries).map((row) => row.assetCode)).toEqual(["T4"]);
     expect(body.branches).toEqual([
-      { branchId: yaoundeId, code: "YDE", name: "Yaoundé", vehicleCount: 1, revenueMinor: 300_000, expenseMinor: 100_000, vehicleProfitMinor: 200_000 },
-      { branchId: doualaId, code: "DLA", name: "Douala", vehicleCount: 3, revenueMinor: 500_000, expenseMinor: 310_000, vehicleProfitMinor: 190_000 },
+      { branchId: yaoundeId, code: "YDE", name: "Yaoundé", vehicleCount: 1, hasEntries: true, revenueMinor: 300_000, expenseMinor: 100_000, vehicleProfitMinor: 200_000 },
+      { branchId: doualaId, code: "DLA", name: "Douala", vehicleCount: 3, hasEntries: true, revenueMinor: 500_000, expenseMinor: 310_000, vehicleProfitMinor: 190_000 },
     ]);
   });
 
@@ -495,6 +498,27 @@ describe("GET /v1/finance/overview", () => {
     expect(outside.branches).toEqual([]);
     expect(outside.expensesByCategory).toEqual([]);
     expect(outside.notCounted.openTrips).toBe(0);
+  });
+
+  it("lists an open branch without a vehicle too, inside the caller's branches", async () => {
+    const other = await seedWorkspace(ctx.db);
+    const [empty] = await ctx.db
+      .insert(branches)
+      .values([
+        { workspaceId: other.workspace.id, code: "KRI", name: "Kribi" },
+        { workspaceId: other.workspace.id, code: "BUE", name: "Buea", active: false },
+      ])
+      .returning();
+    const director = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "DIRECTOR" });
+    const administrator = await seedActor(ctx.db, { workspaceId: other.workspace.id, role: "ADMIN", branchIds: [other.branch.id] });
+    const zero = { vehicleCount: 0, hasEntries: false, revenueMinor: 0, expenseMinor: 0, vehicleProfitMinor: 0 };
+
+    const all = await overview(director);
+    expect(all.branches!.map((branch) => branch.code).sort()).toEqual([other.branch.code, "KRI"].sort());
+    expect(all.branches).toContainEqual({ branchId: empty!.id, code: "KRI", name: "Kribi", ...zero });
+    expect((await overview(director, `?branchId=${empty!.id}`)).branches!.map((branch) => branch.code)).toEqual(["KRI"]);
+    expect((await overview(administrator)).branches!.map((branch) => branch.code)).toEqual([other.branch.code]);
+    expect((await overview(administrator, `?branchId=${empty!.id}`)).branches).toEqual([]);
   });
 
   it("gives the cashier the branch's revenue and expenses, and no profit anywhere", async () => {

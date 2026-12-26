@@ -16,10 +16,13 @@ const LINK_CLASS =
 export function TraceLink({
   figure,
   name,
+  month,
   className,
   children,
 }: {
   figure: MoneyFigure;
+  /** The figure is a month's result: open its details, with what the expenses were for. */
+  month?: boolean | undefined;
   name?: string | undefined;
   className?: string | undefined;
   children?: ReactNode;
@@ -41,7 +44,7 @@ export function TraceLink({
       >
         {children ?? t("trace.link")}
       </button>
-      {open && <MoneyTrace figure={figure} name={name} onClose={() => setOpen(false)} />}
+      {open && <MoneyTrace figure={figure} name={name} month={month} onClose={() => setOpen(false)} />}
     </>
   );
 }

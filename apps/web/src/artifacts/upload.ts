@@ -1,3 +1,5 @@
+import type { COMPANY_LOGO_PURPOSE } from "@routiq/contracts";
+
 /** Client side of presign → PUT → finalize (§6 "blobs first"; spine ticket 09 API). */
 
 export interface FinalizedArtifact {
@@ -16,6 +18,8 @@ export async function uploadArtifact(
   fileName: string | undefined,
   token: string,
   fetchImpl: typeof fetch = fetch,
+  /** What the file is for, when it is not evidence: a logo has its own checks and size. */
+  purpose?: typeof COMPANY_LOGO_PURPOSE,
 ): Promise<UploadOutcome> {
   const headers = {
     "content-type": "application/json",
@@ -60,6 +64,7 @@ export async function uploadArtifact(
       body: JSON.stringify({
         artifactId,
         ...(fileName === undefined ? {} : { fileName }),
+        ...(purpose === undefined ? {} : { purpose }),
       }),
     });
   } catch {

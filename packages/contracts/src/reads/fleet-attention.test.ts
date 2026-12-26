@@ -60,7 +60,10 @@ describe("fleet To do and Coming up", () => {
     ] as const) {
       expect(ROLES.filter((role) => todoWaitsOn(code, role)), code).toEqual(["ADMIN", "TECHNICIAN"]);
     }
-    expect(ROLES.filter((role) => todoWaitsOn("TRANSFERS_TO_SETTLE", role))).toEqual(["DIRECTOR", "ADMIN"]);
+    // A count is made again by rejecting it, so it goes to who decides counts.
+    for (const code of ["TRANSFERS_TO_SETTLE", "COUNTS_TO_REDO"] as const) {
+      expect(ROLES.filter((role) => todoWaitsOn(code, role)), code).toEqual(["DIRECTOR", "ADMIN"]);
+    }
     // A refused entry opens its page only for a role that may read it; the technician's opens the repair.
     expect(ROLES.filter((role) => todoWaitsOn("COSTS_REFUSED", role))).toEqual(["TECHNICIAN"]);
     expect(ROLES.filter((role) => todoWaitsOn("ENTRIES_REFUSED", role))).toEqual(["ADMIN", "FINANCE"]);

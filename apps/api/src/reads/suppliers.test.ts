@@ -137,6 +137,35 @@ describe("supplier reads", () => {
       }
     });
 
+    it("words the type as the company does, and finds suppliers by type and town", async () => {
+      const supplierId = randomUUID();
+      await api.ok(
+        director.token,
+        "register-supplier",
+        { supplierId, displayName: "Chez Paul", type: { label: "Vendeur de pneus" }, town: "Kribi", contactName: "Paul" },
+        {},
+        2,
+      );
+      const names = async (query: string) =>
+        ((await api.get(driver.token, `/v1/suppliers?${query}`)).body as SupplierListResponse).items.map((item) => item.displayName);
+
+      const [item] = ((await api.get(driver.token, "/v1/suppliers?q=chez")).body as SupplierListResponse).items;
+      expect(item).toMatchObject({
+        kind: "VENDEUR_DE_PNEUS",
+        type: { code: "VENDEUR_DE_PNEUS", labelFr: "Vendeur de pneus", labelEn: "Vendeur de pneus" },
+        contactName: "Paul",
+        town: "Kribi",
+        email: null,
+      });
+      expect(await names("q=PNEUS")).toEqual(["Chez Paul"]);
+      expect(await names("q=kribi")).toEqual(["Chez Paul"]);
+      expect(await names("kind=VENDEUR_DE_PNEUS")).toEqual(["Chez Paul"]);
+      expect(await names("q=fuel%20station")).toEqual(["Total Akwa"]);
+      expect(await names("status=INACTIVE")).toEqual(["Garage Fermé"]);
+
+      await api.ok(director.token, "update-supplier", { supplierId, active: false }, { expectedVersion: 1 }, 2);
+    });
+
     it("shows inactive suppliers only when asked", async () => {
       const response = await api.get(director.token, "/v1/suppliers?includeInactive=true");
       const body = response.body as SupplierListResponse;

@@ -45,7 +45,7 @@ function show(row: StockLedgerItem) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MeCtx.Provider value={{ role: "ADMIN", enabledModules: ["STOCK"] } as unknown as MeContext}>
-        <MovementsTable rows={[row]} valueShown emptyState={null} />
+        <MovementsTable rows={[row]} valueShown emptyState={null} exportAs="not-a-list" />
       </MeCtx.Provider>
     </QueryClientProvider>,
   );

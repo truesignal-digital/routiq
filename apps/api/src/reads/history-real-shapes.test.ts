@@ -19,7 +19,7 @@ import { chooseOwnPin } from "../test/own-pin.js";
 import { createTestApp } from "../test/fixture.js";
 import { setModule, setPreset } from "../test/vendor.js";
 import { seedAsset } from "../test/seed.js";
-import { diffStates } from "./history.js";
+import { diffStates } from "./history-state.js";
 import "../server.js";
 
 /**
@@ -73,6 +73,7 @@ describe("record history against the shapes the real commands store", () => {
     if (!operator) throw new Error("operator context did not resolve");
     workspaceId = randomUUID();
     const adminId = randomUUID();
+    const doualaId = randomUUID();
     const slug = `shapes-${randomUUID().slice(0, 8)}`;
     const provisioned = await dispatchCommand(platformDb(ctx.db), operator, {
       name: "provision-workspace",
@@ -81,7 +82,7 @@ describe("record history against the shapes the real commands store", () => {
       payload: {
         workspace: { id: workspaceId, slug, name: "Transports Formes" },
         branches: [
-          { id: randomUUID(), code: "DLA", name: "Douala" },
+          { id: doualaId, code: "DLA", name: "Douala" },
           { id: randomUUID(), code: "YDE", name: "Yaoundé" },
         ],
         admin: { id: adminId, displayName: "Awa Ndongo", username: `admin-${slug}`, pin: "482913" },
@@ -279,6 +280,49 @@ describe("record history against the shapes the real commands store", () => {
     await ok("reopen-period", { periodCode: "2026-07", reason: "Facture oubliée" }, { expectedVersion: await periodVersion() });
     await ok("update-approval-threshold", { commandType: "record-expense", amountMaxMinor: 250_000 });
     await ok("update-approval-threshold", { commandType: "record-expense", amountMaxMinor: 400_000 });
+    // A planned trip that changes driver, and a person given another role in one branch.
+    const plannedTrip = randomUUID();
+    await setModule(ctx.db, workspaceId, "SCHEDULING", true);
+    await ok("plan-trip", {
+      activityId: plannedTrip,
+      branchCode: "DLA",
+      activityTypeCode: "HAULAGE_JOB",
+      templateCode: "TRUCKING",
+      plannedStartAt: "2026-10-06T07:00:00+01:00",
+      plannedDriverPersonId: driverId,
+    });
+    await ok(
+      "assign-trip",
+      { activityId: plannedTrip, plannedAssetId: null, plannedDriverPersonId: null },
+      { expectedVersion: 1 },
+    );
+    // A supplier of a type the company added itself, then moved and given a contact.
+    const supplierId = randomUUID();
+    await ok("register-supplier", { supplierId, displayName: "Pneus du Littoral", type: { label: "Pneus" }, phone: "677 00 11 22" }, { version: 2 });
+    await ok(
+      "update-supplier",
+      {
+        supplierId,
+        type: { code: "GARAGE" },
+        contactName: "Mme Ewane",
+        email: "atelier@example.com",
+        town: "Douala",
+        address: "Rue Joffre",
+        locationNote: "derrière la station",
+        active: false,
+      },
+      { expectedVersion: 1, version: 2 },
+    );
+    const memberId = randomUUID();
+    await ok("add-member", {
+      principalId: memberId,
+      displayName: "Solange Mbarga",
+      username: `solange-${workspaceId.slice(0, 8)}`,
+      role: "DRIVER",
+      branchScope: "ALL",
+      pin: "482913",
+    }, { version: 2 });
+    await ok("update-member-role", { principalId: memberId, role: "CASHIER", branchScope: [doualaId] }, { expectedVersion: 1, version: 2 });
     await setModule(ctx.db, workspaceId, "DOCUMENTS", false);
     await setModule(ctx.db, workspaceId, "DOCUMENTS", true);
     await setPreset(ctx.db, workspaceId, "PASSENGER_TRANSPORT", true);

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "cards": {
+      "anyOf": [
+        {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "card": {
+                "type": "string",
+                "enum": [
+                  "result",
+                  "todo",
+                  "spending",
+                  "trucks",
+                  "months",
+                  "latest",
+                  "why",
+                  "branches",
+                  "comingUp",
+                  "fleet"
+                ]
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "LEFT",
+                  "RIGHT"
+                ]
+              }
+            },
+            "required": [
+              "card",
+              "side"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "cards"
+  ],
+  "additionalProperties": false
+}

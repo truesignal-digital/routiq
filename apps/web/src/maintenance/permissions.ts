@@ -117,6 +117,23 @@ export function canLowerIssueSeverity(
   return allowed(SEVERITY_LOWERERS, role, enabledModules);
 }
 
+/** Saying "I'm on it" on a problem, taking it over or letting it go: whoever repairs. */
+export function canTakeIssues(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+): boolean {
+  return allowed(WORK_ORDER_WRITERS, role, enabledModules);
+}
+
+/** Saying a finished repair did not hold: the managers, and the driver of that vehicle (#764). */
+export function canSayNotRepaired(
+  role: Role | undefined,
+  enabledModules: readonly ModuleCode[] | undefined,
+  drivenByYou: boolean,
+): boolean {
+  return allowed(WORK_ORDER_APPROVERS, role, enabledModules) || (drivenByYou && allowed(["DRIVER"], role, enabledModules));
+}
+
 /** Opening, declaring completion on, and cancelling a work order. */
 export function canManageWorkOrders(
   role: Role | undefined,

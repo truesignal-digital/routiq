@@ -122,7 +122,7 @@ function Calendar(calendarProps: CalendarProps) {
   return (
     <div
       data-slot="calendar"
-      className={cn("w-fit bg-background p-3", className)}
+      className={cn("w-fit p-3", className)}
       {...props}
     >
       <div className="mb-3 flex items-center justify-between gap-1">

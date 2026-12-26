@@ -120,7 +120,7 @@ export function demoKit(slug: string) {
       envelope: {
         commandId: commandId(operation),
         idempotencyKey: idempotencyKey(operation),
-        origin: "API",
+        origin: "HUMAN_UI",
         ...(options.expectedVersion === undefined
           ? {}
           : { expectedVersion: options.expectedVersion }),

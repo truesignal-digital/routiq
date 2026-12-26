@@ -453,6 +453,38 @@ describe("count-stock, approve-stock-count, reject-stock-count", () => {
       expect(rows.find((row) => row.id === second.countId)).toMatchObject({ status: "SUBMITTED", stale: true });
     });
 
+    it("the stale filter lists what the flag says, page by page", async () => {
+      const itemId = await newPart("Durite 843");
+      await receive(itemId, 9, 1_000);
+      const rejected = await submit(technician, itemId, 8);
+      await api.ok(admin.token, "reject-stock-count", { countId: rejected.countId, reason: "Recompter" }, { expectedVersion: 1 });
+      const unrecorded = await submit(technician, itemId, 7);
+      await ctx.db.update(stockCounts).set({ bucketRowVersion: null }).where(eq(stockCounts.id, unrecorded.countId));
+      const outdated = await submit(technician, itemId, 6);
+      await issueOne(itemId);
+      const first = await submit(technician, itemId, 5);
+      const second = await submit(technician, itemId, 4);
+
+      const shown = async (query: string) => {
+        const reply = await api.get(admin.token, `/v1/stock/counts?itemId=${itemId}&${query}`);
+        expect(reply.status).toBe(200);
+        return reply.body as StockCountListResponse;
+      };
+      const ids = async (query: string) => (await shown(query)).items.map((row) => row.id);
+      expect(await ids("status=SUBMITTED&stale=true")).toEqual([outdated.countId, unrecorded.countId]);
+      expect(await ids("status=SUBMITTED&stale=false")).toEqual([second.countId, first.countId]);
+      expect(await ids("status=SUBMITTED")).toHaveLength(4);
+      expect(await ids("stale=false")).toEqual([second.countId, first.countId, rejected.countId]);
+      expect(await ids("status=REJECTED&stale=true")).toEqual([]);
+      for (const row of await listed(itemId)) {
+        expect((await ids(`stale=${row.stale}`)).includes(row.id), row.id).toBe(true);
+      }
+      const page = await shown("status=SUBMITTED&stale=false&limit=1");
+      expect(page.items.map((row) => row.id)).toEqual([second.countId]);
+      expect(await ids(`status=SUBMITTED&stale=false&limit=1&cursor=${page.nextCursor}`)).toEqual([first.countId]);
+      expect((await api.get(admin.token, "/v1/stock/counts?stale=maybe")).status).toBe(400);
+    });
+
     it("an approval racing an issue: either order is legal and the balance equals its movements", async () => {
       const itemId = await newPart("Bougie 843");
       await receive(itemId, 9, 1_000);

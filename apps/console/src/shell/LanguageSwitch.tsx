@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { chooseLanguage, type AppLanguage } from "@/i18n/language";
+import { storeLanguage, type AppLanguage } from "@/i18n/language";
 import { cn } from "@/lib/utils";
 
 const LANGUAGES: readonly { value: AppLanguage; short: string; name: string }[] = [
@@ -10,6 +10,10 @@ const LANGUAGES: readonly { value: AppLanguage; short: string; name: string }[] 
 
 export function LanguageSwitch() {
   const { t, i18n } = useTranslation();
+  const pick = (language: AppLanguage) => {
+    storeLanguage(language);
+    void i18n.changeLanguage(language);
+  };
   return (
     <div role="group" aria-label={t("language.label")} className="flex">
       {LANGUAGES.map(({ value, short, name }) => {
@@ -23,7 +27,7 @@ export function LanguageSwitch() {
             aria-pressed={selected}
             aria-label={t(name)}
             className={cn("text-muted-foreground", selected && "font-semibold text-foreground underline underline-offset-4")}
-            onClick={() => void chooseLanguage(i18n, value)}
+            onClick={() => pick(value)}
           >
             {t(short)}
           </Button>

@@ -8,12 +8,12 @@ import {
   type ListSort,
   type SupplierSpendRow,
 } from "@routiq/contracts";
-import { and, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/plugin.js";
 import { normalizePartyName } from "../commands/suppliers.js";
 import type { Db } from "../db/client.js";
-import { financialEntries, parties, workspaces } from "../db/schema.js";
+import { categories, financialEntries, parties, workspaces } from "../db/schema.js";
 import {
   afterKeyset,
   bindText,
@@ -22,20 +22,35 @@ import {
   keysetOrderBy,
   type KeysetColumn,
 } from "./cursor.js";
+import { addDays } from "./business-date.js";
 import { defineRead, ENTRIES_GATE } from "./define-read.js";
 import { ordinaryEntrySql } from "./entry-kind.js";
+import { within } from "./finance-overview.js";
 import { monthBounds } from "./finance.js";
 import { readableEntrySql } from "./money-scope.js";
 import { invalidRequest } from "./read-gate.js";
 import { serializeMinor } from "./serialize-minor.js";
 
 /** Every role that records expenses: the pickers on the expense and fuel forms read this list. */
-const SUPPLIER_READER_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const;
+export const SUPPLIER_READER_ROLES = ["DIRECTOR", "ADMIN", "FINANCE", "CASHIER", "TECHNICIAN", "DRIVER"] as const;
 
 const listQuerySchema = listQuery(supplierListQuery.shape);
 
 /** By name, the one order the list has; ties broken by id like every keyset list. */
 const NAME_SORT: ListSort<"name"> = { field: "name", direction: "asc" };
+/** The company's own word for the supplier's type, also when it no longer offers it. */
+const supplierTypeJoin = and(
+  eq(categories.workspaceId, parties.workspaceId),
+  eq(categories.kind, "SUPPLIER_TYPE"),
+  eq(categories.code, parties.supplierKind),
+);
+const supplierTypeColumns = { typeFr: categories.labelFr, typeEn: categories.labelEn };
+
+function supplierTypeOf(row: { kind: string | null; typeFr: string | null; typeEn: string | null }) {
+  const code = row.kind ?? "";
+  return { code, labelFr: row.typeFr ?? code, labelEn: row.typeEn ?? code };
+}
+
 const nameColumn: KeysetColumn = { column: parties.normalizedName, bind: bindText };
 
 export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, requireAuth: RequireAuth) {
@@ -51,7 +66,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
     async ({ req, auth, read }) => {
       const parsed = listQuerySchema.safeParse(req.query);
       if (!parsed.success) throw invalidRequest();
-      const { q, kind, includeInactive, cursor, limit } = parsed.data;
+      const { q, kind, includeInactive, status, cursor, limit } = parsed.data;
 
       const decodedCursor = cursor ? decodeKeysetCursor(cursor, NAME_SORT) : undefined;
       if (cursor && !decodedCursor) throw invalidRequest();
@@ -60,11 +75,17 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
         eq(parties.workspaceId, auth.workspaceId),
         sql`${parties.supplierKind} is not null`,
       ];
-      if (includeInactive !== "true") conditions.push(eq(parties.active, true));
+      if (status !== undefined) conditions.push(eq(parties.active, status === "ACTIVE"));
+      else if (includeInactive !== "true") conditions.push(eq(parties.active, true));
       if (kind) conditions.push(eq(parties.supplierKind, kind));
       const needle = q === undefined ? "" : normalizePartyName(q);
       // strpos, not LIKE: a name holding % or _ needs no escaping.
-      if (needle !== "") conditions.push(sql`strpos(${parties.normalizedName}, ${needle}) > 0`);
+      if (needle !== "") {
+        const found = [parties.normalizedName, parties.town, categories.labelFr, categories.labelEn].map(
+          (column) => sql`strpos(lower(${column}), ${needle}) > 0`,
+        );
+        conditions.push(or(...found)!);
+      }
       if (decodedCursor) {
         conditions.push(afterKeyset(nameColumn, NAME_SORT.direction, parties.id, decodedCursor));
       }
@@ -76,11 +97,18 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
             displayName: parties.displayName,
             normalizedName: parties.normalizedName,
             kind: parties.supplierKind,
+            ...supplierTypeColumns,
+            contactName: parties.contactName,
             phone: parties.phone,
+            email: parties.email,
+            address: parties.address,
+            town: parties.town,
+            locationNote: parties.locationNote,
             active: parties.active,
             rowVersion: parties.rowVersion,
           })
           .from(parties)
+          .leftJoin(categories, supplierTypeJoin)
           .where(and(...conditions))
           .orderBy(...keysetOrderBy(nameColumn, NAME_SORT.direction, parties.id))
           // One extra row is the has-next probe, never returned.
@@ -95,7 +123,10 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
           : null;
 
       return supplierListResponse.parse({
-        items: page.map(({ normalizedName: _normalizedName, ...item }) => item),
+        items: page.map(({ normalizedName: _normalizedName, typeFr, typeEn, ...item }) => ({
+          ...item,
+          type: supplierTypeOf({ kind: item.kind, typeFr, typeEn }),
+        })),
         nextCursor,
       });
     },
@@ -104,7 +135,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
   /**
    * Spend per supplier for a month (#754). The ledger's own rule: expenses in a
    * ledger status (posted, and cancelled originals whose cancellation rows
-   * carry the negative amount), dated in the month, in the workspace currency,
+   * carry the negative amount), counted in the month (`within`), in the workspace currency,
    * inside the caller's branch and money scope (`readableEntrySql`, so a driver
    * sees only the expenses they recorded). Grouped by the supplier the entry
    * names by id; entries naming none form the last row.
@@ -145,8 +176,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
               eq(financialEntries.direction, "EXPENSE"),
               inArray(financialEntries.status, [...ledgerEntryStatuses]),
               eq(financialEntries.currency, currency),
-              gte(financialEntries.economicDate, from),
-              lt(financialEntries.economicDate, to),
+              within({ from, to: addDays(to, -1) }),
             ),
           )
           .groupBy(financialEntries.partyId);
@@ -160,9 +190,11 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
                   id: parties.id,
                   displayName: parties.displayName,
                   kind: parties.supplierKind,
+                  ...supplierTypeColumns,
                   active: parties.active,
                 })
                 .from(parties)
+                .leftJoin(categories, supplierTypeJoin)
                 .where(and(eq(parties.workspaceId, auth.workspaceId), inArray(parties.id, partyIds)));
         const supplierById = new Map(suppliers.map((supplier) => [supplier.id, supplier]));
 
@@ -187,6 +219,7 @@ export function registerSupplierReadRoutes(app: FastifyInstance, db: Db, require
               id: supplier.id,
               displayName: supplier.displayName,
               kind: supplier.kind,
+              type: supplierTypeOf(supplier),
               active: supplier.active,
             },
             amountMinor: serializeMinor(amount),

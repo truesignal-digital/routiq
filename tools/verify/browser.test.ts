@@ -25,7 +25,7 @@ vi.mock("playwright-core", async () => {
     on: events.on.bind(events), url: () => harness.url, goto: async () => {},
     getByLabel: () => locator, getByRole: () => locator,
     waitForURL: async () => {}, waitForTimeout: async () => {},
-    screenshot: async () => {}, close: async () => {},
+    screenshot: async () => {}, close: async () => {}, viewportSize: () => ({ width: 1440, height: 900 }),
     evaluate: async (fn: unknown) => {
       if (String(fn).includes("routiq.sessions.v1")) return harness.session;
       harness.events();

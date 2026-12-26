@@ -1,143 +1,85 @@
-import { useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { CalendarRange, Lock, Unlock } from "lucide-react";
-import { formatDate, formatMonth, startOfSentence } from "@/lib/format.js";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import type { PeriodRead } from "@routiq/contracts";
+import { useMeContext } from "@/auth/me.js";
 import { useCommandLabel } from "@/commands/labels.js";
-import { z } from "zod";
 import {
   DataTable,
   type DataTableColumn,
+  type DataTableFilter,
+  type DataTableFilterValues,
+  type DataTableRowAction,
 } from "@/components/data-table";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/page";
-import { PageContainer } from "@/components/page-container";
-import { PermissionDenied } from "@/components/permission-denied.js";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { useMeContext } from "@/auth/me.js";
-import { useActiveSession } from "@/auth/store.js";
-import { commandClient } from "@/commands/instance.js";
-import { createCommandIntent, type CommandIntent } from "@/commands/intent.js";
-import { notifyCommandSuccess } from "@/lib/notify.js";
-import { usePeriods } from "@/finance/usePeriods.js";
-import {
-  mergeImplicitCurrentPeriod,
-  validateReopenReason,
-} from "@/finance/model.js";
+import { mergeImplicitCurrentPeriod } from "@/finance/model.js";
+import { MonthsDenied, monthTitle, openMonthLine, PeriodStatusBadge, usePeriodActions } from "@/finance/PeriodActions.js";
 import { canManagePeriods, canReopenPeriod } from "@/finance/permissions.js";
-import {
-  lockPeriodPayload,
-  reopenPeriodPayload,
-  type PeriodRead,
-} from "@routiq/contracts";
-import { ErrorBanner } from "@/components/error-banner.js";
-import { Note } from "@/vehicle/parts.js";
+import { usePeriods } from "@/finance/usePeriods.js";
+import { formatDate } from "@/lib/format.js";
 
-type LockPeriodPayloadType = z.infer<typeof lockPeriodPayload>;
-type ReopenPeriodPayloadType = z.infer<typeof reopenPeriodPayload>;
-
-type ActionDialogState =
-  | { open: false }
-  | { open: true; periodCode: string; action: "lock" | "reopen" };
-
-/** What still waits in an open month, in words; undefined while the server doesn't say. */
-function leftToDo(period: PeriodRead, t: TFunction): string[] | undefined {
-  const { waitingCount, receiptsMissingCount } = period;
-  if (waitingCount === undefined || receiptsMissingCount === undefined) return undefined;
-  return [
-    ...(waitingCount === 0 ? [] : [t("finance.periods.toApprove", { count: waitingCount })]),
-    ...(receiptsMissingCount === 0 ? [] : [t("finance.periods.receiptsMissing", { count: receiptsMissingCount })]),
-  ];
-}
-
-/** The line under "Open": is it still running, what is left, or can it be closed? */
-function openMonthLine(period: PeriodRead, current: boolean, t: TFunction): string {
-  const left = leftToDo(period, t);
-  if (current) return [t("finance.periods.currentMonth"), ...(left ?? [])].join(" · ");
-  if (left === undefined) return "";
-  return left.length === 0 ? t("finance.periods.readyToClose") : left.join(" · ");
-}
-
+/** Money › Accounting months (#890, #895): the books by month. Each month opens to its own page. */
 export function FinancePeriodsScreen() {
   const { t, i18n } = useTranslation();
   const label = useCommandLabel();
-  const queryClient = useQueryClient();
-  const session = useActiveSession();
+  const navigate = useNavigate();
   const me = useMeContext();
   const canManage = canManagePeriods(me?.role, me?.enabledModules);
   const canReopen = canReopenPeriod(me?.role, me?.enabledModules);
+  const [filterValues, setFilterValues] = useState<DataTableFilterValues>({});
 
-  const periodsQuery = usePeriods();
-  const [actionDialog, setActionDialog] = useState<ActionDialogState>({ open: false });
-  const lockIntentRef = useRef<CommandIntent<LockPeriodPayloadType> | undefined>(undefined);
-  const reopenIntentRef = useRef<CommandIntent<ReopenPeriodPayloadType> | undefined>(undefined);
-  const [actionError, setActionError] = useState<string>();
-
+  const periodsQuery = usePeriods(canManage);
   const currentPeriod = periodsQuery.data?.currentPeriodCode;
   const periods =
     periodsQuery.data === undefined
       ? []
       : mergeImplicitCurrentPeriod(periodsQuery.data.periods, periodsQuery.data.currentPeriodCode);
+  const shown = periods.filter((period) => !filterValues["status"] || period.status === filterValues["status"]);
+  const { open, dialog } = usePeriodActions(
+    (month) => periods.find((period) => period.periodCode === month),
+    currentPeriod,
+  );
 
-  // ADR-0001: the period list re-renders from the server's answer, never from a
-  // locally patched cache.
-  const invalidatePeriods = () =>
-    queryClient.invalidateQueries({
-      queryKey: ["ws", session?.workspaceSlug, "finance", "periods"],
-    });
-
-  // Both period commands version-check the stored row (§5.3), so they carry
-  // the version this screen shows. The current month may have no row yet; its
-  // implicit version 0 is ignored by lock-period until a row exists (#571).
-  const shownVersion = (periodCode: string) =>
-    periods.find((period) => period.periodCode === periodCode)?.rowVersion ?? 0;
-
-  // A conflict means the shown version is stale: reload the months so a
-  // second try sends the fresh one.
-  const failAction = async (code: string) => {
-    setActionError(code);
-    if (code === "VERSION_CONFLICT") await invalidatePeriods();
-  };
+  const filters = useMemo<DataTableFilter[]>(
+    () => [
+      {
+        columnId: "status",
+        type: "select",
+        placeholder: t("finance.periods.columns.status"),
+        options: [
+          { value: "OPEN", label: t("finance.periods.statusOpen") },
+          { value: "LOCKED", label: t("finance.periods.closed") },
+        ],
+      },
+    ],
+    [t],
+  );
 
   // Every column sorts. `/v1/finance/periods` is unpaginated — the whole list
   // is in memory — so ordering it client-side reorders all of the data, not a
   // loaded prefix. Newest period first is the default view.
   const closeLabel = label("lock-period");
-  const columns = useMemo<DataTableColumn<PeriodRead>[]>(
-    () => [
+  const columns = useMemo<DataTableColumn<PeriodRead>[]>(() => {
+    const line = (period: PeriodRead) =>
+      period.status === "OPEN"
+        ? openMonthLine(period, period.periodCode === currentPeriod, t)
+        : t("finance.periods.since", { date: formatDate(period.lockedAt) });
+    const word = (period: PeriodRead) =>
+      t(period.status === "OPEN" ? "finance.periods.statusOpen" : "finance.periods.closed");
+    return [
       {
         accessorKey: "periodCode",
         header: t("finance.periods.columns.period"),
         enableSorting: true,
-        meta: { phone: "title", label: t("finance.periods.columns.period") },
+        meta: {
+          phone: "title",
+          label: t("finance.periods.columns.period"),
+          exportValue: (period) => monthTitle(period.periodCode, i18n.resolvedLanguage),
+        },
         cell: ({ row }) => (
-          <span className="font-medium">
-            {startOfSentence(
-              formatMonth(row.original.periodCode, i18n.resolvedLanguage),
-              i18n.resolvedLanguage,
-            )}
-          </span>
+          <span className="font-medium">{monthTitle(row.original.periodCode, i18n.resolvedLanguage)}</span>
         ),
       },
       {
@@ -146,332 +88,122 @@ export function FinancePeriodsScreen() {
         enableSorting: true,
         meta: {
           phone: "meta",
+          phoneWrap: true,
           label: t("finance.periods.columns.status"),
           phoneText: (period) =>
             period.status === "OPEN"
-              ? openMonthLine(period, period.periodCode === currentPeriod, t) || t("finance.periods.statusOpen")
+              ? line(period) || word(period)
               : t("finance.periods.statusLocked", { date: formatDate(period.lockedAt) }),
+          exportValue: word,
         },
-        cell: ({ row }) => {
-          if (row.original.status !== "OPEN") {
-            return t("finance.periods.statusLocked", { date: formatDate(row.original.lockedAt) });
-          }
-          const line = openMonthLine(row.original, row.original.periodCode === currentPeriod, t);
-          return (
-            <>
-              <span className="block">{t("finance.periods.statusOpen")}</span>
-              {line !== "" && <span className="block text-xs text-muted-foreground">{line}</span>}
-            </>
-          );
-        },
+        cell: ({ row }) => (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <PeriodStatusBadge status={row.original.status} />
+            {line(row.original) !== "" && (
+              <span className="text-sm text-muted-foreground">{line(row.original)}</span>
+            )}
+          </span>
+        ),
       },
       {
         accessorKey: "entryCount",
         header: t("finance.periods.columns.entries"),
         enableSorting: true,
-        meta: { phone: "hidden", label: t("finance.periods.columns.entries") },
-        cell: ({ row }) =>
-          t("finance.periods.entryCount", { count: row.original.entryCount }),
+        meta: {
+          phone: "hidden",
+          align: "right",
+          label: t("finance.periods.columns.entries"),
+          exportValue: (period) => period.entryCount,
+        },
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {t("finance.periods.entryCount", { count: row.original.entryCount })}
+          </span>
+        ),
       },
       {
         id: "close",
         header: () => <span className="sr-only">{closeLabel}</span>,
         enableSorting: false,
         enableHiding: false,
-        meta: { phone: "status", label: closeLabel },
+        meta: { phone: "status", label: closeLabel, exportValue: false },
         cell: ({ row }) =>
           canManage && row.original.status === "OPEN" && row.original.periodCode !== currentPeriod ? (
             <Button
               type="button"
               variant="outline"
               size="desktop-sm"
-              onClick={() =>
-                setActionDialog({ open: true, periodCode: row.original.periodCode, action: "lock" })
-              }
+              onClick={() => open(row.original.periodCode, "lock")}
             >
               {closeLabel}
             </Button>
           ) : null,
       },
-    ],
-    [canManage, closeLabel, currentPeriod, i18n.resolvedLanguage, t],
-  );
+    ];
+  }, [canManage, closeLabel, currentPeriod, i18n.resolvedLanguage, open, t]);
 
-  const rowActions = (period: PeriodRead) => {
-    // role-config: locking is the period manager's call, reopening the
-    // Director's alone; a role without them sees a read-only ledger.
+  const rowActions = (period: PeriodRead): DataTableRowAction<PeriodRead>[] => {
+    // role-config: locking is the period manager's call, reopening the Director's alone.
     if (!canManage) return [];
-    if (period.status !== "OPEN" && !canReopen) return [];
+    if (period.status !== "OPEN") {
+      return canReopen
+        ? [
+            {
+              key: "reopen",
+              label: label("reopen-period"),
+              icon: Unlock,
+              onSelect: () => open(period.periodCode, "reopen"),
+            },
+          ]
+        : [];
+    }
     // A month that is over has its button on the row; closing the running one is rare.
-    if (period.status === "OPEN" && period.periodCode !== currentPeriod) return [];
-
-    return period.status === "OPEN"
-      ? [
-          {
-            key: "lock",
-            label: closeLabel,
-            icon: Lock,
-            onSelect: () =>
-              setActionDialog({
-                open: true,
-                periodCode: period.periodCode,
-                action: "lock" as const,
-              }),
-          },
-        ]
-      : [
-          {
-            key: "reopen",
-            label: label("reopen-period"),
-            icon: Unlock,
-            onSelect: () =>
-              setActionDialog({
-                open: true,
-                periodCode: period.periodCode,
-                action: "reopen" as const,
-              }),
-          },
-        ];
-  };
-
-  const handleLock = async (periodCode: string) => {
-    setActionError(undefined);
-    lockIntentRef.current ??= createCommandIntent<LockPeriodPayloadType>(
-      commandClient,
-      "lock-period",
-      1,
-    );
-
-    const result = await lockIntentRef.current.submit(
-      { periodCode },
-      { expectedVersion: shownVersion(periodCode) },
-    );
-
-    if (!result.ok) {
-      await failAction(result.code);
-      return;
-    }
-
-    notifyCommandSuccess("finance", "locked", result.outcome.warnings);
-    setActionDialog({ open: false });
-    await invalidatePeriods();
-  };
-
-  const handleReopen = async (periodCode: string, reason: string) => {
-    setActionError(undefined);
-    reopenIntentRef.current ??= createCommandIntent<ReopenPeriodPayloadType>(
-      commandClient,
-      "reopen-period",
-      1,
-    );
-
-    const result = await reopenIntentRef.current.submit(
-      { periodCode, reason },
-      { expectedVersion: shownVersion(periodCode) },
-    );
-
-    if (!result.ok) {
-      await failAction(result.code);
-      return;
-    }
-
-    notifyCommandSuccess("finance", "reopened", result.outcome.warnings);
-    setActionDialog({ open: false });
-    await invalidatePeriods();
+    if (period.periodCode !== currentPeriod) return [];
+    return [{ key: "lock", label: closeLabel, icon: Lock, onSelect: () => open(period.periodCode, "lock") }];
   };
 
   if (me !== undefined && !canManage) {
+    return <MonthsDenied />;
+  }
+  if (periodsQuery.isPending) return <LoadingState label={t("finance.periods.loading")} />;
+  if (periodsQuery.isError) {
     return (
-      <PermissionDenied
-        title={t("finance.periods.title")}
-        icon={<CalendarRange className="size-7" aria-hidden />}
-        code="ROLE_FORBIDDEN"
+      <ErrorState
+        message={t("finance.periods.loadFailed")}
+        retryLabel={t("finance.periods.retry")}
+        onRetry={() => void periodsQuery.refetch()}
       />
     );
   }
 
   return (
-    <PageContainer>
-      <PageHeader title={t("finance.periods.title")} />
-
-      {periodsQuery.isPending ? (
-        <LoadingState className="mt-6" label={t("finance.periods.loading")} />
-      ) : periodsQuery.isError ? (
-        <ErrorState
-          className="mt-6"
-          message={t("finance.periods.loadFailed")}
-          retryLabel={t("finance.periods.retry")}
-          onRetry={() => void periodsQuery.refetch()}
-        />
-      ) : (
-        <div className="mt-6 flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">{t("finance.periods.intro")}</p>
-          <DataTable
-            columns={columns}
-            data={periods}
-            getRowId={(period) => period.periodCode}
-            defaultSorting={[{ id: "periodCode", desc: true }]}
-            // A period has no detail view, so its primary cell is emphasis
-            // only — no activation is configured, so the table renders it as
-            // plain text rather than a trigger.
-            primaryColumn={{ columnId: "periodCode" }}
-            rowActions={rowActions}
-            // The periods read is unpaginated, so the page count is real.
-            pagination={{ defaultPageSize: 10 }}
-            emptyState={
-              <EmptyState
-                icon={<CalendarRange className="size-7" aria-hidden />}
-                message={t("finance.periods.empty")}
-              />
-            }
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">{t("finance.periods.intro")}</p>
+      <DataTable
+        columns={columns}
+        data={shown}
+        getRowId={(period) => period.periodCode}
+        defaultSorting={[{ id: "periodCode", desc: true }]}
+        primaryColumn={{ columnId: "periodCode" }}
+        onRowClick={(period) =>
+          void navigate({ to: "/finance/periods/$periodCode", params: { periodCode: period.periodCode } })
+        }
+        rowActions={rowActions}
+        filters={filters}
+        filterValues={filterValues}
+        onFilterChange={setFilterValues}
+        enableColumnVisibility
+        exportAs={{ fileName: t("finance.periods.fileName") }}
+        // The periods read is unpaginated, so the page count is real.
+        pagination={{ defaultPageSize: 10 }}
+        emptyState={
+          <EmptyState
+            icon={<CalendarRange className="size-7" aria-hidden />}
+            message={t(filterValues["status"] ? "finance.periods.noneMatch" : "finance.periods.empty")}
           />
-        </div>
-      )}
-
-      {actionDialog.open && (
-        <ActionDialog
-          action={actionDialog.action}
-          month={formatMonth(actionDialog.periodCode, i18n.resolvedLanguage)}
-          current={actionDialog.periodCode === currentPeriod}
-          period={periods.find((period) => period.periodCode === actionDialog.periodCode)}
-          onLock={() => handleLock(actionDialog.periodCode)}
-          onReopen={(reason) => handleReopen(actionDialog.periodCode, reason)}
-          onCancel={() => setActionDialog({ open: false })}
-          error={actionError}
-        />
-      )}
-
-    </PageContainer>
-  );
-}
-
-function ActionDialog({
-  action,
-  month,
-  current,
-  period,
-  onLock,
-  onReopen,
-  onCancel,
-  error,
-}: {
-  action: "lock" | "reopen";
-  /** The month in words: closing the wrong one stops its entries. */
-  month: string;
-  /** Locking the current month stops posting; any other month sends late entries to the current one. */
-  current: boolean;
-  /** Closing shows what the month holds and what it still waits for. */
-  period: PeriodRead | undefined;
-  onLock: () => Promise<void>;
-  onReopen: (reason: string) => Promise<void>;
-  onCancel: () => void;
-  error: string | undefined;
-}) {
-  const { t } = useTranslation();
-  const label = useCommandLabel();
-  const [reason, setReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async () => {
-    setSubmitting(true);
-    try {
-      if (action === "lock") {
-        await onLock();
-      } else {
-        await onReopen(reason);
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (action === "lock") {
-    const left = period === undefined ? [] : (leftToDo(period, t) ?? []);
-    return (
-      <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
-        <AlertDialogContent onBackdropClick={onCancel}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("finance.periods.lockTitle", { month })}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {[
-                ...(period === undefined ? [] : [t("finance.periods.lockCount", { count: period.entryCount })]),
-                t(current ? "finance.periods.lockCurrentExplanation" : "finance.periods.lockExplanation", { month }),
-                t("finance.periods.lockReopen"),
-              ].join(" ")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          {left.length > 0 && (
-            <Note tone="warning">{t("finance.periods.lockMissing", { what: left.join(" · ") })}</Note>
-          )}
-
-          {error && (
-            <ErrorBanner code={error} />
-          )}
-
-          <AlertDialogFooter>
-            <AlertDialogCancel className="flex-1 sm:flex-none">
-              {t("finance.periods.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="flex-1 sm:flex-none"
-              disabled={submitting}
-              onClick={() => void handleSubmit()}
-            >
-              {submitting
-                ? label("lock-period", "submitting")
-                : label("lock-period")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    );
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("finance.periods.reopenTitle", { month })}</DialogTitle>
-          <DialogDescription>{t("finance.periods.reopenExplanation")}</DialogDescription>
-        </DialogHeader>
-
-        {error && (
-          <ErrorBanner code={error} />
-        )}
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="reason">{t("finance.periods.reasonLabel")}</Label>
-          <Textarea
-            id="reason"
-            placeholder={t("finance.periods.reasonPlaceholder")}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
-
-        <DialogFooter>
-          <DialogClose
-            render={
-              <Button
-                variant="outline"
-                className="flex-1 sm:flex-none"
-              />
-            }
-          >
-            {t("finance.periods.cancel")}
-          </DialogClose>
-          <Button
-            className="flex-1 sm:flex-none"
-            disabled={!validateReopenReason(reason) || submitting}
-            onClick={() => void handleSubmit()}
-          >
-            {submitting
-              ? label("reopen-period", "submitting")
-              : label("reopen-period")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        }
+      />
+      {dialog}
+    </div>
   );
 }

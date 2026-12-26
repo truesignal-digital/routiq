@@ -150,7 +150,7 @@ Every read declares module `INVENTORY`, its roles, and branch scope (a caller se
 | `GET /v1/inventory-items/:itemId/movements` | same | Every movement, newest first: receipts with date, supplier, quantity, unit price, total, warranty end; opening receipts as "Opening stock" / "Stock d'ouverture" with no supplier or invoice (price and total for the value roles only); issues with work order and vehicle; counts with reason, counter and approver; a value correction no count made as "Value corrected" / "Valeur corrigée" with its amount for the value roles, left out when only counts are asked for; reversed rows marked, originals kept (#757). |
 | `GET /v1/stock/summary` | Direction, Administrateur, Finance | Store value, part count, negative-balance count, counts waiting (#760). |
 | `GET /v1/stock/levels` | same, quantities for Technicien | Parts list with quantity, average price and value; the total equals the sum of the rows to the franc and says when it includes flagged parts. |
-| `GET /v1/stock/counts?status=` | Administrateur, Technicien | Counts waiting, with system and counted quantity, the quantity on hand now, and `stale` (#843). |
+| `GET /v1/stock/counts?status=&stale=` | Direction, Administrateur, Technicien | Every count, newest first, with system and counted quantity, the quantity on hand now, and `stale` (#843). A waiting count reads "To approve", or "To count again" when `stale`, on every screen, filter and Excel file; `stale=` parts the two. |
 
 **Proposed 2 (owner to confirm):** value (average price, value, store total) is shown to Direction, Administrateur and Finance. Technicien sees quantities only. Caissier and Chauffeur have no Stock access.
 

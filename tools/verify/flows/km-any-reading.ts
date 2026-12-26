@@ -1,4 +1,5 @@
 import { openSidebar, type DriveScript } from "../browser.js";
+import { openListRow } from "../list-row.js";
 import { fillProblem, leaveConfirmation, reportProblem } from "../report-problem.js";
 
 /**
@@ -23,7 +24,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
 
   await (await openSidebar(page)).getByRole("link", { name: t("Camions", "Trucks") }).click();
   await page.locator("[data-slot='module-page-tabs']").getByRole("tab", { name: t("Liste", "List") }).click();
-  await page.getByRole("button", { name: /VH003/ }).first().click();
+  await openListRow(page, "VH003");
   await page.getByRole("heading", { level: 1, name: "VH003" }).waitFor();
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? "";
   await quiet();
@@ -63,8 +64,8 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     caption: "Trips off: opening a work order asks for the odometer, with the last reading under it",
     highlight: order,
   });
-  await order.getByRole("button", { name: t("Créer l'ordre de travail", "Create the work order"), exact: true }).click();
-  await leaveConfirmation({ page, t }, new RegExp(t("Ordre de travail ouvert", "Work order opened")));
+  await order.getByRole("button", { name: t("Planifier la réparation", "Plan the repair"), exact: true }).click();
+  await leaveConfirmation({ page, t }, new RegExp(t("Réparation planifiée", "Repair planned")));
   await order.waitFor({ state: "detached" });
   await quiet();
   await shot("work-order-saved", { caption: "Saved: the work order and its odometer reading" });

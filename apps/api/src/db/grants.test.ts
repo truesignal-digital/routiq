@@ -198,7 +198,13 @@ describe("routiq_app grants", () => {
       "resolved_at",
       "row_version",
       "safety_critical",
+      "sent_back_at",
+      "sent_back_by_command_id",
+      "sent_back_reason",
+      "sent_back_work_order_id",
       "status",
+      "taken_at",
+      "taken_by_principal_id",
     ]);
 
     // A work order's status moves, so UPDATE is the transition path — but

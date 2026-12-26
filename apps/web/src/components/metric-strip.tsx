@@ -243,7 +243,7 @@ function Tile({
               to={tile.secondary.to}
               {...(tile.secondary.search === undefined ? {} : { search: tile.secondary.search })}
               data-slot="metric-secondary"
-              className="relative z-[1] mt-1 inline-block text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="relative z-[1] mt-1 block w-fit text-xs font-medium underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {tile.secondary.label}
             </Link>

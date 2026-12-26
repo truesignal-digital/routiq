@@ -60,7 +60,7 @@ describe("CommandForm in its host's dialog", () => {
     inPanel(
       <CommandForm
         surface="panel"
-        title="Complete work"
+        title="Finish the repair"
         back={{ label: "WO-00ab12 · Brake pads", onBack }}
         {...base({})}
       >
@@ -68,7 +68,7 @@ describe("CommandForm in its host's dialog", () => {
       </CommandForm>,
     );
 
-    const panel = screen.getByRole("dialog", { name: "Complete work" });
+    const panel = screen.getByRole("dialog", { name: "Finish the repair" });
     expect(within(panel).getByText("Declare what was done.")).toBeTruthy();
     await user.click(
       within(panel).getByRole("button", { name: "Back to WO-00ab12 · Brake pads" }),
@@ -81,7 +81,7 @@ describe("CommandForm in its host's dialog", () => {
     const onBack = vi.fn();
     inPanel(
       <FormHostStep back={{ label: "Action", onBack }}>
-        <CommandForm surface="panel" title="Complete work" {...base({})}>
+        <CommandForm surface="panel" title="Finish the repair" {...base({})}>
           {field}
         </CommandForm>
       </FormHostStep>,
@@ -121,7 +121,7 @@ describe("CommandForm in its host's dialog", () => {
     );
     inPanel(
       host(
-        <CommandForm surface="panel" title="Complete work" {...base({ done: { title: "Saved", body: "Done." } })}>
+        <CommandForm surface="panel" title="Finish the repair" {...base({ done: { title: "Saved", body: "Done." } })}>
           {field}
         </CommandForm>,
       ),
@@ -144,24 +144,24 @@ describe("CommandForm in its host's dialog", () => {
     const user = userEvent.setup();
     const props = base({ ready: false });
     const { rerender } = inPanel(
-      <CommandForm surface="panel" title="Complete work" {...props}>
+      <CommandForm surface="panel" title="Finish the repair" {...props}>
         {field}
       </CommandForm>,
     );
 
-    const submit = screen.getByRole("button", { name: "Complete work" });
+    const submit = screen.getByRole("button", { name: "Finish the repair" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
     await user.type(screen.getByLabelText("Summary"), "Pads{Enter}");
     expect(props.onSubmit).not.toHaveBeenCalled();
 
     rerender(
       <FormDialog onClose={vi.fn()}>
-        <CommandForm surface="panel" title="Complete work" {...props} ready>
+        <CommandForm surface="panel" title="Finish the repair" {...props} ready>
           {field}
         </CommandForm>
       </FormDialog>,
     );
-    await user.click(screen.getByRole("button", { name: "Complete work" }));
+    await user.click(screen.getByRole("button", { name: "Finish the repair" }));
     expect(props.onSubmit).toHaveBeenCalledOnce();
   });
 
@@ -169,7 +169,7 @@ describe("CommandForm in its host's dialog", () => {
     inPanel(
       <CommandForm
         surface="panel"
-        title="Complete work"
+        title="Finish the repair"
         {...base({ error: "PERIOD_LOCKED" })}
       >
         {field}
@@ -266,7 +266,7 @@ describe("CommandForm in the flow of a page", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(container.querySelector("form")).not.toBeNull();
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Complete work",
+      "Finish the repair",
     ]);
   });
 });
@@ -280,7 +280,7 @@ function onSurface(surface: CommandSurface, props: Overrides) {
         {field}
       </CommandForm>
     ) : (
-      <CommandForm surface={surface} title="Cancel work order" {...base(props)}>
+      <CommandForm surface={surface} title="Cancel the repair" {...base(props)}>
         {field}
       </CommandForm>
     );
@@ -301,16 +301,16 @@ describe.each(SURFACES)("CommandForm footer on a %s", (surface) => {
   it("puts submit last, after the way out", () => {
     onSurface(surface, {});
     const buttons = footerButtons();
-    expect(buttons.map((button) => button.textContent)).toEqual(["Cancel", "Complete work"]);
+    expect(buttons.map((button) => button.textContent)).toEqual(["Cancel", "Finish the repair"]);
     expect(buttons.at(-1)?.getAttribute("type")).toBe("submit");
   });
 
   it("renders a destructive command in the destructive variant, with a dismiss that is not its verb", () => {
     onSurface(surface, { command: "cancel-work-order", tone: "destructive" });
     const [dismiss, submit] = footerButtons();
-    expect(submit?.textContent).toBe("Cancel work order");
+    expect(submit?.textContent).toBe("Cancel the repair");
     expect(submit?.className).toContain("text-destructive");
-    expect(dismiss?.textContent).toBe("Keep work order");
+    expect(dismiss?.textContent).toBe("Keep the repair");
   });
 
   it("keeps the default variant otherwise", () => {
@@ -329,7 +329,7 @@ describe("CommandForm in a dialog taller than the window (#470)", () => {
     expect(body).not.toBeNull();
     expect(body?.className).toContain("overflow-y-auto");
     expect(body?.contains(screen.getByRole("textbox", { name: "Summary" }))).toBe(true);
-    expect(body?.contains(screen.getByRole("heading", { name: "Cancel work order" }))).toBe(false);
+    expect(body?.contains(screen.getByRole("heading", { name: "Cancel the repair" }))).toBe(false);
     expect(body?.contains(footerButtons().at(-1) ?? null)).toBe(false);
   });
 });

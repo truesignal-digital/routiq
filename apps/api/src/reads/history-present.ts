@@ -61,7 +61,9 @@ function byId<Row extends { id: string }>(
 }
 
 /** A category referenced by its code within one kind, as asset classes and document types are. */
-function byCategoryCode(kind: "ASSET_CLASS" | "DOCUMENT_TYPE" | "ISSUE_TYPE" | "FUEL_TYPE"): Lookup {
+function byCategoryCode(
+  kind: "ASSET_CLASS" | "DOCUMENT_TYPE" | "ISSUE_TYPE" | "SUPPLIER_TYPE" | "FUEL_TYPE",
+): Lookup {
   return async (tx, workspaceId, codes) => {
     const result = new Map<string, HistoryName>();
     if (codes.length === 0) return result;
@@ -97,6 +99,7 @@ const LOOKUPS: Record<HistoryNameSource, Lookup> = {
   assetClass: byCategoryCode("ASSET_CLASS"),
   documentType: byCategoryCode("DOCUMENT_TYPE"),
   issueType: byCategoryCode("ISSUE_TYPE"),
+  supplierType: byCategoryCode("SUPPLIER_TYPE"),
   fuelType: byCategoryCode("FUEL_TYPE"),
   member: byId(
     (tx, ws, ids) =>
@@ -105,6 +108,16 @@ const LOOKUPS: Record<HistoryNameSource, Lookup> = {
         .from(memberships)
         .innerJoin(principals, eq(principals.id, memberships.principalId))
         .where(and(eq(memberships.workspaceId, ws), inArray(memberships.id, ids))),
+    (row) => plain(row.displayName),
+  ),
+  /** Someone an event names by their sign-in: only the company's own members. */
+  principal: byId(
+    (tx, ws, ids) =>
+      tx
+        .select({ id: principals.id, displayName: principals.displayName })
+        .from(memberships)
+        .innerJoin(principals, eq(principals.id, memberships.principalId))
+        .where(and(eq(memberships.workspaceId, ws), inArray(principals.id, ids))),
     (row) => plain(row.displayName),
   ),
   person: byId(
@@ -282,6 +295,7 @@ function isNothing(value: unknown): boolean {
 }
 
 function shapeOf(entityType: HistoryEntityType, field: string): HistoryFieldShape | undefined {
+  if (entityType === "asset" && field.startsWith("customValues.")) return "VALUE";
   return (HISTORY_FIELD_SHAPES[entityType] as Record<string, HistoryFieldShape>)[field];
 }
 
@@ -315,14 +329,30 @@ export function shownChanges(
   });
 }
 
-export async function presentChanges(
+/** The branches a person works in: their ids, or the word for all of them. */
+const EVERY_BRANCH: HistoryName = { fr: "Toutes les agences", en: "All branches" };
+
+function branchScopeNames(value: unknown, names: Map<string, HistoryName>): Side<HistoryName[]> {
+  if (value === null) return null;
+  if (value === "ALL") return [EVERY_BRANCH];
+  if (!Array.isArray(value)) return undefined;
+  const found = value.map((id) => (typeof id === "string" ? names.get(id) : undefined));
+  return found.every((name) => name !== undefined) ? found : undefined;
+}
+
+/** One event's changes, waiting to be put into words. */
+export interface ChangesToPresent {
+  entityType: HistoryEntityType;
+  changes: readonly HistoryFieldChange[];
+  showMoney: MoneyShown;
+}
+
+/** The names every change of these events points at: one query per source, whatever the page holds. */
+async function namesFor(
   tx: TenantTx,
   workspaceId: string,
-  entityType: HistoryEntityType,
-  changes: readonly HistoryFieldChange[],
-  { showMoney }: { showMoney: MoneyShown },
-): Promise<HistoryDiffChange[]> {
-  // Gather every key each lookup needs, so one event costs one query per source.
+  events: readonly ChangesToPresent[],
+): Promise<Map<HistoryNameSource, Map<string, HistoryName>>> {
   const wanted = new Map<HistoryNameSource, Set<string>>();
   const want = (source: HistoryNameSource, key: unknown) => {
     if (typeof key !== "string") return;
@@ -330,21 +360,53 @@ export async function presentChanges(
     keys.add(key);
     wanted.set(source, keys);
   };
-  for (const change of changes) {
-    const shape = shapeOf(entityType, change.field);
-    if (shape === "SEGMENT_ASSETS") {
-      for (const side of [change.before, change.after]) for (const id of listedIds(side, "assetId")) want("asset", id);
-    } else if (shape === "CREW") {
-      for (const side of [change.before, change.after]) for (const id of listedIds(side, "personId")) want("person", id);
-    } else if (typeof shape === "object" && "name" in shape) {
-      want(shape.name, change.before);
-      want(shape.name, change.after);
+  for (const { entityType, changes } of events) {
+    for (const change of changes) {
+      const shape = shapeOf(entityType, change.field);
+      const sides = [change.before, change.after];
+      if (shape === "SEGMENT_ASSETS") {
+        for (const side of sides) for (const id of listedIds(side, "assetId")) want("asset", id);
+      } else if (shape === "CREW") {
+        for (const side of sides) for (const id of listedIds(side, "personId")) want("person", id);
+      } else if (shape === "BRANCH_SCOPE") {
+        for (const side of sides) if (Array.isArray(side)) for (const id of side) want("branch", id);
+      } else if (typeof shape === "object" && "name" in shape) {
+        for (const side of sides) want(shape.name, side);
+      }
     }
   }
   const names = new Map<HistoryNameSource, Map<string, HistoryName>>();
   for (const [source, keys] of wanted) {
     names.set(source, await LOOKUPS[source](tx, workspaceId, [...keys]));
   }
+  return names;
+}
+
+/** `presentChanges` for a page of events, in the order given. */
+export async function presentChangesOf(
+  tx: TenantTx,
+  workspaceId: string,
+  events: readonly ChangesToPresent[],
+): Promise<HistoryDiffChange[][]> {
+  const names = await namesFor(tx, workspaceId, events);
+  return events.map((event) => presentWith(names, event));
+}
+
+export async function presentChanges(
+  tx: TenantTx,
+  workspaceId: string,
+  entityType: HistoryEntityType,
+  changes: readonly HistoryFieldChange[],
+  { showMoney }: { showMoney: MoneyShown },
+): Promise<HistoryDiffChange[]> {
+  const [presented] = await presentChangesOf(tx, workspaceId, [{ entityType, changes, showMoney }]);
+  return presented ?? [];
+}
+
+function presentWith(
+  names: Map<HistoryNameSource, Map<string, HistoryName>>,
+  { entityType, changes, showMoney }: ChangesToPresent,
+): HistoryDiffChange[] {
   const named = (source: HistoryNameSource, value: unknown): Side<HistoryName> => {
     if (value === null) return null;
     return typeof value === "string" ? names.get(source)?.get(value) : undefined;
@@ -382,6 +444,10 @@ export async function presentChanges(
     } else if (shape === "SEGMENT_ASSETS") {
       const assetNames = names.get("asset") ?? new Map<string, HistoryName>();
       const sides = both((value) => listedNames(value, "assetId", assetNames));
+      if (sides) change = { field, kind: "NAMES", ...sides };
+    } else if (shape === "BRANCH_SCOPE") {
+      const branchNames = names.get("branch") ?? new Map<string, HistoryName>();
+      const sides = both((value) => branchScopeNames(value, branchNames));
       if (sides) change = { field, kind: "NAMES", ...sides };
     } else if (shape === "INLINE_NAMES") {
       const sides = both(inlineNames);

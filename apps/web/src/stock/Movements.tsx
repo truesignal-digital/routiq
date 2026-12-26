@@ -1,26 +1,46 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ClipboardCheck,
+  PackageMinus,
+  PackagePlus,
+  PackageX,
+  Truck,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { StockLedgerItem, StockMovementKind, StockMovementListItem } from "@routiq/contracts";
 import { useMeContext, type MeContext } from "@/auth/me.js";
-import { DataTable, type DataTableColumn, type DataTableProps } from "@/components/data-table.js";
-import { FilterChips } from "@/components/filter-chips";
+import { DataTable, type DataTableColumn, type DataTableFilter, type DataTableProps } from "@/components/data-table.js";
 import { ErrorState, LoadingState } from "@/components/page";
+import { everyPage, exportDay } from "@/components/table-export";
 import { formatDate, formatMoney } from "@/lib/format.js";
 import { recordNumberText } from "@/lib/record-number.js";
+import { usePrint } from "@/print/usePrint.js";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
 import { useCurrentBranch } from "@/shell/branch-context.js";
 import { BranchScopedEmptyState, BranchScopeLine } from "@/shell/BranchScopeNotices.js";
-import { MovementState } from "./MovementState.js";
+import { MovementState, movementStateText } from "./MovementState.js";
 import type { PartChoice } from "./PartForms.js";
 import { PartPicker } from "./PartPicker.js";
 import { canReadCounts, canReadPurchaseOrders, canReadTransfers } from "./permissions.js";
 import { ReceiptPanel } from "./Receipts.js";
+import { useInventoryItem } from "./useInventoryItems.js";
 import { useStockLedger } from "./useStockOverview.js";
+import { issuePapers } from "./papers.js";
 
-/** The kinds the tab offers. The others still filter from an address, and each transfer and return has its own page. */
-export const MOVEMENT_FILTER_KINDS = ["RECEIPT", "ISSUE", "ADJUSTMENT"] as const satisfies readonly StockMovementKind[];
-export type MovementFilter = StockMovementKind | "ALL";
+const KIND_ICONS = {
+  RECEIPT: PackagePlus,
+  ISSUE: PackageMinus,
+  RETURN: Undo2,
+  ADJUSTMENT: ClipboardCheck,
+  TRANSFER_OUT: Truck,
+  TRANSFER_IN: Truck,
+  RECEIPT_REVERSAL: PackageX,
+} as const satisfies Record<StockMovementKind, LucideIcon>;
+const MOVEMENT_KINDS = Object.keys(KIND_ICONS) as StockMovementKind[];
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
@@ -132,21 +152,26 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
           phoneOrder: 1,
           label: t("stock.movements.columns.date"),
           phoneText: (row) => formatDate(row.economicDate, undefined, "short"),
+          exportValue: (row) => exportDay(row.economicDate),
         },
         cell: ({ row }) => <span className="whitespace-nowrap">{formatDate(row.original.economicDate, undefined, "short")}</span>,
       },
       {
         id: "part",
         header: t("stock.movements.columns.part"),
-        meta: { phone: "title", label: t("stock.movements.columns.part") },
+        meta: { phone: "title", label: t("stock.movements.columns.part"), exportValue: (row) => row.item.name },
         cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
       },
       {
         id: "quantity",
         header: t("stock.movements.columns.quantity"),
-        meta: valueShown
-          ? { phone: "meta", phoneOrder: 2, label: t("stock.movements.columns.quantity"), phoneText: quantityText }
-          : { phone: "value", label: t("stock.movements.columns.quantity"), phoneText: quantityText },
+        meta: {
+          ...(valueShown ? { phone: "meta", phoneOrder: 2 } : { phone: "value" }),
+          align: "right",
+          label: t("stock.movements.columns.quantity"),
+          phoneText: quantityText,
+          exportValue: (row) => row.quantity,
+        },
         cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{quantityText(row.original)}</span>,
       },
     ];
@@ -157,8 +182,10 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
         header: t("stock.movements.columns.value"),
         meta: {
           phone: "value",
+          align: "right",
           label: t("stock.movements.columns.value"),
           phoneText: (row) => (row.valueMinor === null ? null : formatMoney(row.valueMinor, { sign: { context: "net" } })),
+          exportValue: (row) => row.valueMinor,
         },
         cell: ({ row }) =>
           row.original.valueMinor === null ? null : (
@@ -172,7 +199,13 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
       columns.push({
         id: "branch",
         header: t("stock.movements.columns.branch"),
-        meta: { phone: "meta", phoneOrder: 4, label: t("stock.movements.columns.branch"), phoneText: branchOf },
+        meta: {
+          phone: "meta",
+          phoneOrder: 4,
+          label: t("stock.movements.columns.branch"),
+          phoneText: branchOf,
+          exportValue: branchOf,
+        },
         cell: ({ row }) => branchOf(row.original),
       });
     }
@@ -186,19 +219,30 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
           label: t("stock.movements.columns.why"),
           // The phone's one line cuts a sentence, and what it cuts is that the quantity stays.
           phoneText: (row) => (isValueCorrection(row) ? t("stock.movements.quantityUnchanged") : whyText(row, t)),
+          exportValue: (row) => whyText(row, t),
         },
         cell: ({ row }) => <Why row={row.original} />,
       },
       {
         id: "kind",
         header: t("stock.movements.columns.kind"),
-        meta: { phone: "status", label: t("stock.movements.columns.kind") },
-        cell: ({ row }) => (
-          <span className="flex flex-wrap items-center gap-2">
-            {movementTitle(row.original, t)}
-            <MovementState row={row.original} />
-          </span>
-        ),
+        meta: {
+          phone: "status",
+          label: t("stock.movements.columns.kind"),
+          exportValue: (row) => [movementTitle(row, t), ...movementStateText(row, t)].join(" · "),
+        },
+        cell: ({ row }) => {
+          const Icon = KIND_ICONS[row.original.kind];
+          return (
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                {movementTitle(row.original, t)}
+              </span>
+              <MovementState row={row.original} />
+            </span>
+          );
+        },
       },
     );
     return columns;
@@ -213,18 +257,23 @@ function useMovementColumns(valueShown: boolean): DataTableColumn<StockLedgerIte
 export function MovementsTable({
   rows,
   valueShown,
-  emptyState,
-  loadMore,
+  exportAs,
+  ...list
 }: {
   rows: StockLedgerItem[];
   valueShown: boolean;
   emptyState: ReactNode;
-  loadMore?: NonNullable<DataTableProps<StockLedgerItem>["loadMore"]>;
-}) {
+  exportAs: NonNullable<DataTableProps<StockLedgerItem>["exportAs"]>;
+} & Pick<
+  DataTableProps<StockLedgerItem>,
+  "filters" | "filterValues" | "onFilterChange" | "loadMore"
+>) {
   const [open, setOpen] = useState<string | undefined>(undefined);
   const navigate = useNavigate();
   const me = useMeContext();
   const columns = useMovementColumns(valueShown);
+  const { t } = useTranslation();
+  const print = usePrint();
   return (
     <>
       <DataTable
@@ -237,49 +286,76 @@ export function MovementsTable({
           const source = movementSource(row, me);
           if (source !== undefined) void navigate(source);
         }}
-        {...(loadMore === undefined ? {} : { loadMore })}
-        emptyState={emptyState}
+        rowActions={(row) =>
+          row.kind === "ISSUE"
+            ? [
+                {
+                  key: "print",
+                  label: t("common.print"),
+                  onSelect: () => print(async (context) => (await issuePapers()).issuePaper(row, context)),
+                },
+              ]
+            : []
+        }
+        exportAs={exportAs}
+        {...list}
       />
       {open !== undefined && <ReceiptPanel key={open} movementId={open} onOpen={setOpen} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
 
+const FILTER_KEYS = ["part", "kind"] as const;
+
 /**
  * Stock › Movements (docs/specs/stock.md, slice 5): every movement of the
- * stores in the caller's branches, newest first, filtered by kind (in the
- * address), by part and by the shell's branch.
+ * stores in the caller's branches, newest first, filtered by item and by kind
+ * (in the address) and by the shell's branch.
  */
-export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onKindChange: (kind: MovementFilter) => void }) {
+export function MovementsTab() {
   const { t } = useTranslation();
-  const [part, setPart] = useState<PartChoice | null>(null);
+  const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
+  const { kind, part: partId } = filterValues;
+  // The address holds the item's id; its name comes from the pick, or from the item itself after a reload.
+  const [picked, setPicked] = useState<PartChoice | null>(null);
+  const known = picked?.id === partId ? picked : null;
+  const read = useInventoryItem(known === null ? partId : undefined).data;
+  const part: PartChoice | null = known ?? (read === undefined ? null : { id: read.id, name: read.name, unit: read.unit });
   const ledger = useStockLedger({
-    ...(kind === "ALL" ? {} : { kind }),
-    ...(part === null ? {} : { itemId: part.id }),
+    ...(kind === undefined ? {} : { kind: kind as StockMovementKind }),
+    ...(partId === undefined ? {} : { itemId: partId }),
   });
   const rows = ledger.data?.pages.flatMap((page) => page.items) ?? [];
   const icon = <ArrowLeftRight className="size-7" aria-hidden />;
+  const filters: DataTableFilter[] = [
+    {
+      columnId: "part",
+      type: "custom",
+      ...(part === null ? {} : { chosen: t("dataTable.filterIs", { name: t("stock.movements.filters.part"), value: part.name }) }),
+      render: (
+        <PartPicker
+          inToolbar
+          label={t("stock.movements.filters.part")}
+          value={part}
+          onChange={(next) => {
+            setPicked(next);
+            const { part: _, ...rest } = filterValues;
+            setFilterValues(next === null ? rest : { ...rest, part: next.id });
+          }}
+          canCreate={false}
+        />
+      ),
+    },
+    {
+      columnId: "kind",
+      type: "select",
+      placeholder: t("stock.movements.filters.kind"),
+      options: MOVEMENT_KINDS.map((value) => ({ value, label: t(`stock.movements.filters.${value}`) })),
+    },
+  ];
 
   return (
     <div data-slot="stock-movements" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="sm:w-80">
-          <PartPicker label={t("stock.movements.filters.part")} value={part} onChange={setPart} canCreate={false} />
-        </div>
-        <FilterChips
-          layout="wrap"
-          label={t("stock.movements.filters.kind")}
-          value={kind}
-          onChange={onKindChange}
-          options={[
-            { key: "ALL", label: t("stock.movements.filters.all") },
-            ...(kind === "ALL" || MOVEMENT_FILTER_KINDS.some((offered) => offered === kind)
-              ? MOVEMENT_FILTER_KINDS
-              : [...MOVEMENT_FILTER_KINDS, kind]
-            ).map((key) => ({ key, label: t(`stock.movements.filters.${key}`) })),
-          ]}
-        />
-      </div>
       <BranchScopeLine count={ledger.isPending ? undefined : rows.length} hasMore={ledger.hasNextPage} />
       {ledger.isError ? (
         <ErrorState
@@ -291,6 +367,10 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
         <MovementsTable
           rows={rows}
           valueShown={ledger.data?.pages[0]?.valueShown ?? false}
+          filters={filters}
+          filterValues={filterValues}
+          onFilterChange={setFilterValues}
+          exportAs={{ fileName: t("dataTable.fileNames.movements"), loadAll: () => everyPage(ledger) }}
           loadMore={{
             hasNextPage: ledger.hasNextPage,
             isFetching: ledger.isFetchingNextPage,
@@ -300,7 +380,14 @@ export function MovementsTab({ kind, onKindChange }: { kind: MovementFilter; onK
             ledger.isPending ? (
               <LoadingState label={t("stock.movements.loading")} />
             ) : (
-              <BranchScopedEmptyState icon={icon} firstRun={{ message: t("stock.movements.empty") }} />
+              <BranchScopedEmptyState
+                icon={icon}
+                firstRun={{
+                  message: t(
+                    kind === undefined && partId === undefined ? "stock.movements.empty" : "stock.movements.emptyFiltered",
+                  ),
+                }}
+              />
             )
           }
         />

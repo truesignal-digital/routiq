@@ -1,6 +1,6 @@
 {
   "web.all-js-gzip": {
-    "ceiling": 887521,
+    "ceiling": 1050176,
     "raises": [
       {
         "date": "2026-10-06",
@@ -439,11 +439,17 @@
         "from": 886470,
         "to": 887521,
         "reason": "Stock value corrections (#946, #947, #948): the same sentences plus the count form that keeps the quantity it showed, the correction rows in stock history and the warning on cancelling a receipt, +1051 B gzip, about 5 ms if a phone loaded all of it; the stock screens load only when opened"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 887521,
+        "to": 1050176,
+        "reason": "Owner agreed 2026-12-26 to about 1,025 kB of code and 27.1 kB of styles for the daily-use round (#945): tables with filters and Excel export, printed copies and the Forms page, the arranged Dashboard, history stories, repair payments, themes. Loaded per page: the first load goes down to 282 kB"
       }
     ]
   },
   "web.initial-css-gzip": {
-    "ceiling": 24866,
+    "ceiling": 27753,
     "raises": [
       {
         "date": "2026-10-06",
@@ -564,11 +570,17 @@
         "from": 24576,
         "to": 24866,
         "reason": "QR codes for vehicles (#768): opening a scanned vehicle after sign-in, printing the codes, and opening a vehicle by its typed code or plate; CI measured about 1.7 kB of code and 0.3 kB of CSS gzip on the first load, under 10 ms on a pilot phone at about 5 ms per kB; the drawing code (uqr) and the screens, about 9.6 kB, load when they are opened. Loading one language at a time (#602) is the planned saving"
+      },
+      {
+        "date": "2026-12-26",
+        "from": 24866,
+        "to": 27753,
+        "reason": "Owner agreed 2026-12-26 to about 1,025 kB of code and 27.1 kB of styles for the daily-use round (#945): tables with filters and Excel export, printed copies and the Forms page, the arranged Dashboard, history stories, repair payments, themes. Loaded per page: the first load goes down to 282 kB"
       }
     ]
   },
   "web.initial-js-gzip": {
-    "ceiling": 320878,
+    "ceiling": 288752,
     "raises": [
       {
         "date": "2026-10-06",

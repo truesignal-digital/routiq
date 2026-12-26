@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModuleCode, Role } from "@routiq/contracts";
-import { canOpenEntriesList, showsDashboardOverview, showsFleetCard } from "./cards.js";
+import { canOpenEntriesList, showsDashboardOverview, showsFleetCard, showsOwnProblems } from "./cards.js";
 
 const ALL_MODULES: ModuleCode[] = ["CORE", "ASSETS", "FINANCE"];
 
@@ -9,6 +9,16 @@ describe("showsFleetCard", () => {
     expect(showsFleetCard(ALL_MODULES)).toBe(true);
     expect(showsFleetCard(["CORE", "FINANCE"])).toBe(false);
     expect(showsFleetCard(undefined)).toBe(false);
+  });
+});
+
+describe("showsOwnProblems", () => {
+  it("is the driver's, where Maintenance is on", () => {
+    const on: ModuleCode[] = [...ALL_MODULES, "MAINTENANCE"];
+    expect(showsOwnProblems("DRIVER", on)).toBe(true);
+    expect(showsOwnProblems("DRIVER", ALL_MODULES)).toBe(false);
+    expect(showsOwnProblems("TECHNICIAN", on)).toBe(false);
+    expect(showsOwnProblems(undefined, undefined)).toBe(false);
   });
 });
 

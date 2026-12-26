@@ -65,6 +65,7 @@ export const COMMAND_ERROR_CODES = [
   "ARTIFACT_UPLOAD_INCOMPLETE",
   "ARTIFACT_INTEGRITY_MISMATCH",
   "UNSUPPORTED_MEDIA_TYPE",
+  "COMPANY_LOGO_TOO_LARGE",
   "STORAGE_FAILED",
   "ASSET_NOT_OPERATIONAL",
   "DOCUMENT_ALREADY_SUPERSEDED",
@@ -94,6 +95,22 @@ export const COMMAND_ERROR_CODES = [
    * only; a mistaken reversal is undone by recording the entry again.
    */
   "ENTRY_IS_REVERSAL",
+  /**
+   * Cancelling an expense that has been paid back or paid for, in whole or in
+   * part (ADR-0019): the payments would exceed what is left owed. Cancel them
+   * first. `metadata` carries `paidMinor` and `owedAfterMinor`.
+   */
+  "ENTRY_HAS_PAYMENTS",
+  /** Paying, or cancelling a payment, to or from oneself, at every role (ADR-0019). */
+  "PAYMENT_TO_SELF",
+  /** More than is owed right now; `metadata.owedMinor` says how much is left. */
+  "PAYMENT_OVER_OWED",
+  /** Giving where there is money to take back, or the other way round. */
+  "PAYMENT_WRONG_DIRECTION",
+  /** A cashier paying by bank or "other": the cash desk pays in cash, MoMo or Orange Money. */
+  "PAYMENT_METHOD_NOT_ALLOWED",
+  /** The payment is cancelled already, or is itself a cancellation. */
+  "PAYMENT_ALREADY_CANCELLED",
   "PERIOD_LOCKED",
   "CATEGORY_KIND_MISMATCH",
   "ACTIVITY_CLOSE_BLOCKED",
@@ -108,6 +125,8 @@ export const COMMAND_ERROR_CODES = [
    * holds the name. Duplicates are refused, never merged.
    */
   "PARTY_NAME_TAKEN",
+  /** `update-person` or `register-person` with a staff number another person already has (`persons_ws_code_uq`). */
+  "PERSON_CODE_TAKEN",
   "CATEGORY_LAYER_INVALID",
   "CATEGORY_ALREADY_INACTIVE",
   "CATEGORY_ALREADY_ACTIVE",
@@ -344,6 +363,19 @@ export const COMMAND_ERROR_CODES = [
    */
   "ISSUE_SEVERITY_ALREADY_SET",
   /**
+   * "I'm on it" on a problem somebody is already on (#885): the tap came
+   * second. `metadata.takenBy` names them, `metadata.takenByYou` says it is
+   * the caller.
+   */
+  "ISSUE_ALREADY_TAKEN",
+  /** Letting go of a problem somebody else is on, or nobody is (#885). */
+  "ISSUE_NOT_YOURS",
+  /**
+   * "It isn't fixed" on a repair somebody already sent back, with no new
+   * completion since (#885): the workshop has it.
+   */
+  "REPAIR_ALREADY_SENT_BACK",
+  /**
    * Acknowledging a note that is not Direction's (#98). Only Direction's notes
    * wait in the To-do for someone to say they saw them.
    */
@@ -411,6 +443,11 @@ export const COMMAND_WARNING_CODES = [
    */
   "GROUNDING_ISSUE_STILL_OPEN",
   /**
+   * A person was marked inactive while their login still signs in: whoever may
+   * not change that login leaves it to someone who may (#887).
+   */
+  "PERSON_LOGIN_STILL_ACTIVE",
+  /**
    * The planned vehicle is on another planned or running trip whose booked
    * window overlaps this one (ADR-0012 §4). Warn, don't block: two short runs
    * fit in one day. `warningMetadata.VEHICLE_DOUBLE_BOOKED.tripIds` names them.
@@ -455,6 +492,8 @@ export const COMMAND_WARNING_CODES = [
    * confirmation and moved no stock: count the destination store.
    */
   "TRANSFER_ARRIVAL_OVER_DISPATCH",
+  /** Not paid yet, and nobody said who is owed. The amount still shows in Money. */
+  "PAYEE_NOT_NAMED",
 ] as const;
 
 export type CommandWarningCode = (typeof COMMAND_WARNING_CODES)[number];

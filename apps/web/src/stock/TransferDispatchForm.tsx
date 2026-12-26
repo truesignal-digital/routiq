@@ -64,7 +64,7 @@ export function TransferDispatchForm({ transfer, client = commandClient, onDismi
     success: (_outcome, { lines }) => ({
       namespace: "stock",
       message: "transferDispatched",
-      values: { branch: transfer.destination.branch.name, units: lines.reduce((sum, { quantity }) => sum + (quantity ?? 0), 0) },
+      values: { branch: transfer.destination.branch.name, items: lines.filter(({ quantity }) => (quantity ?? 0) > 0).length },
     }),
     send,
     next: () => ({ after: "dispatch-transfer", branchCode: transfer.destination.branch.code }),

@@ -1,3 +1,4 @@
+import { canReadPurchaseOrders } from "../../stock/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
 
@@ -24,6 +25,20 @@ export const purchasingManifest: WebModuleManifest = {
       form: lazyScreen(() => import("../../purchasing/PurchaseOrderForm.js"), "PurchaseOrderForm"),
       // One line per item, each with its quantity and price.
       width: "line-items",
+    },
+  },
+  printForms: {
+    "purchase-order": {
+      records: {
+        offered: canReadPurchaseOrders,
+        list: lazyScreen(() => import("../../purchasing/PrintOrders.js"), "PrintPurchaseOrders"),
+      },
+    },
+    delivery: {
+      records: {
+        offered: canReadPurchaseOrders,
+        list: lazyScreen(() => import("../../purchasing/PrintOrders.js"), "PrintDeliveries"),
+      },
     },
   },
 };

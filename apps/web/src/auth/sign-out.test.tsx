@@ -62,7 +62,10 @@ it("never renders or reads as the previous member after an account switch", asyn
     expect(recorded.requests.slice(from).some((request) => request.url.pathname.endsWith("/attention"))).toBe(true),
   );
 
-  expect(financeReads(recorded, from)).toEqual([]);
+  // A technician reads one thing in the books, what they are owed or hold themselves (ADR-0019), under their own sign-in.
+  expect(new Set(financeReads(recorded, from))).toEqual(new Set(["/v1/finance/owed"]));
+  const signedIn = recorded.requests.slice(from).filter((request) => request.bearer !== undefined);
+  expect(new Set(signedIn.map((request) => request.bearer))).toEqual(new Set(["token-herve"]));
 });
 
 it("forgets every read when /v1/me says the token is dead", async () => {
