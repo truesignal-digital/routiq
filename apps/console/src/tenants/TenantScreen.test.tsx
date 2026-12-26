@@ -324,6 +324,38 @@ describe("a module switch", () => {
     expect(screen.queryByRole("button", { name: fr.company.modules.readAgain })).toBeNull();
   });
 
+  it("drops its confirmation when the switch moved again and the history cannot be read", async () => {
+    const user = open(PAGE);
+    const dialog = await askFor(user, fr.modules.INVENTORY.name);
+    await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
+    await user.click(dialog.getByRole("button", { name: "Activer Stock" }));
+    expect(await screen.findByText(/^Enregistré : activé par Awa Ndongo/)).toBeTruthy();
+
+    lockWith({ code: "INVENTORY", enabled: false });
+    answers[CHANGES] = "offline";
+    await comeBack();
+    await waitFor(async () => expect(isOn(await moduleSwitch(fr.modules.INVENTORY.name))).toBe(false));
+    expect(screen.queryByText(/^Enregistré/)).toBeNull();
+    expect(screen.queryByText(fr.company.modules.notReadBack)).toBeNull();
+    expect(screen.queryByRole("button", { name: fr.company.modules.readAgain })).toBeNull();
+  });
+
+  it("says so beside the switch when the switch itself could not be read back", async () => {
+    const user = open(PAGE);
+    const dialog = await askFor(user, fr.modules.INVENTORY.name);
+    await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
+    const readSetup = answers[SETUP];
+    answers[SETUP] = "offline";
+    await user.click(dialog.getByRole("button", { name: "Activer Stock" }));
+    expect(await screen.findByText("Module Stock activé")).toBeTruthy();
+    expect(await screen.findByText(fr.company.modules.notReadBack)).toBeTruthy();
+    expect(isOn(await moduleSwitch(fr.modules.INVENTORY.name))).toBe(false);
+    if (readSetup) answers[SETUP] = readSetup;
+    await user.click(await screen.findByRole("button", { name: fr.company.modules.readAgain }));
+    expect(await screen.findByText(/^Enregistré : activé par Awa Ndongo/)).toBeTruthy();
+    expect(isOn(await moduleSwitch(fr.modules.INVENTORY.name))).toBe(true);
+  });
+
   it("gives way to sign-in when the session ended", async () => {
     const user = open(PAGE);
     const dialog = await askFor(user, fr.modules.INVENTORY.name);

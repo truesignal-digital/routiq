@@ -166,7 +166,8 @@ A plain map that promotes nobody (owner, 2026-10-04). Nobody becomes Direction a
   grants. The owner confirmed this on 2026-10-08. #362 enforces it: every
   tenant role, Direction included, is refused. The vendor changes modules in
   the Console (#366) or with `pnpm --filter @routiq/api entitlement`, each time
-  with a reason the company can read; presets with the command only.
+  with a reason that is kept in the company's own history (no screen shows it
+  to the company yet, #967); presets with the command only.
 - **Open question: may a Finance member limited to some branches lock the
   month for the whole company?** A month is one per company, not per branch,
   so a lock stops posting into that month in every branch. Today any Finance

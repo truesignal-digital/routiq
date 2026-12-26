@@ -48,7 +48,11 @@ function Tenant({ slug }: { slug: string }) {
       )}
       {company !== undefined ? (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          <ModuleSwitches company={company} changes={changes.data?.pages.flatMap((page) => page.items) ?? []} />
+          <ModuleSwitches
+            company={company}
+            stale={setup.isError}
+            changes={changes.data?.pages.flatMap((page) => page.items) ?? []}
+          />
           <Agencies branches={company.branches} />
           <Changes list={changes} />
         </div>

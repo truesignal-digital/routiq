@@ -83,7 +83,7 @@ function parseChange(values: Record<string, string | undefined>): EntitlementCha
     const moduleCode = TOGGLEABLE_MODULE_CODES.find((candidate) => candidate === code);
     if (!moduleCode) throw new Error(`Unknown module ${code}. Allowed: ${TOGGLEABLE_MODULE_CODES.join(", ")}`);
     const reason = values.reason?.trim();
-    if (!reason) throw new Error(`A module change needs a reason, which the workspace can read.\n${USAGE}`);
+    if (!reason) throw new Error(`A module change needs a reason, kept in the workspace's own history.\n${USAGE}`);
     return { kind: "module", code: moduleCode, enabled, reason };
   }
   if (values.reason !== undefined) throw new Error(`A preset change keeps no reason.\n${USAGE}`);

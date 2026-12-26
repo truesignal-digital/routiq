@@ -7,7 +7,7 @@ import { TOGGLEABLE_MODULE_CODES } from "../modules.js";
  * platform-scope command a vendor operator runs against a named workspace. v1
  * named no workspace because it ran inside the caller's own; it stays
  * registered only so a tenant still sending it gets the platform-scope refusal.
- * v3 adds the reason of the change, which the company reads in its own history
+ * v3 adds the reason of the change, kept in the company's own history
  * (ADR-0020). The Console sends nothing else.
  */
 export const enableModulePayload = z.strictObject({

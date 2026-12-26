@@ -14,7 +14,16 @@ import { SwitchDialog, type Ask } from "./SwitchDialog";
 /** A switch the server accepted. The page says it is recorded only once it has read it back. */
 type Accepted = Ask & { commandId: string };
 
-export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace; changes: ConsoleChange[] }) {
+export function ModuleSwitches({
+  company,
+  stale,
+  changes,
+}: {
+  company: ConsoleWorkspace;
+  /** The last try to read the company failed, so its switches may show an older state. */
+  stale: boolean;
+  changes: ConsoleChange[];
+}) {
   const { t } = useTranslation();
   const [ask, setAsk] = useState<Ask & { turn: number }>();
   const [open, setOpen] = useState(false);
@@ -27,6 +36,7 @@ export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace
             key={module.code}
             slug={company.slug}
             module={module}
+            stale={stale}
             accepted={accepted?.code === module.code ? accepted : undefined}
             changes={changes.filter(({ change }) => change.kind === "module" && change.code === module.code)}
             onAsk={() => {
@@ -56,12 +66,14 @@ export function ModuleSwitches({ company, changes }: { company: ConsoleWorkspace
 function Module({
   slug,
   module,
+  stale,
   accepted,
   changes,
   onAsk,
 }: {
   slug: string;
   module: ConsoleModule;
+  stale: boolean;
   accepted: Accepted | undefined;
   /** This module's own changes, newest first. */
   changes: ConsoleChange[];
@@ -72,10 +84,11 @@ function Module({
   const [name, about] = [`${id}-name`, `${id}-about`];
   const alwaysOn = module.lock?.code === "MODULE_ALWAYS_ON";
   const recorded = changes.find(({ commandId }) => commandId === accepted?.commandId);
+  const agrees = module.enabled === accepted?.enabled;
   // Somebody changed the module again since: the switch and the history tell the rest.
-  const outdated = recorded !== undefined && recorded !== changes[0];
+  const outdated = recorded !== undefined && (recorded !== changes[0] || (!agrees && !stale));
   const confirming = accepted !== undefined && !outdated;
-  const readBack = module.enabled === accepted?.enabled ? recorded : undefined;
+  const readBack = agrees ? recorded : undefined;
   return (
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-center gap-4">
