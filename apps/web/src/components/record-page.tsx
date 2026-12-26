@@ -1,10 +1,11 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, useRef, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NotRecorded } from "@/components/not-recorded.js";
 import { RecordNumber } from "@/components/record-number.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSelectedTabInView } from "@/lib/useSelectedTabInView.js";
 import { cn } from "@/lib/utils";
 import { usePanelOpen } from "@/shell/panel-open.js";
 import { useRecordCrumb } from "@/shell/record-crumb.js";
@@ -133,8 +134,11 @@ export function RecordTabs<K extends string>({
   className,
 }: RecordTabsProps<K>) {
   const tabs = recordTabOrder(overview, work, history);
+  const bar = useRef<HTMLElement>(null);
+  useSelectedTabInView(bar, `${active}:${tabs.length}`);
   return (
     <nav
+      ref={bar}
       aria-label={label}
       data-slot="record-tabs"
       className={cn(
@@ -143,6 +147,7 @@ export function RecordTabs<K extends string>({
       )}
     >
       <Tabs
+        className="w-max"
         value={active}
         onValueChange={(value) => {
           const tab = tabs.find((candidate) => candidate.key === value);

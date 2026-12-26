@@ -252,11 +252,11 @@ describe("AddMemberDialog", () => {
   it("says how long the PIN is, and sends a driver already in People back to their line", async () => {
     renderDialog(fakeClient(committed));
     expect(screen.getByText("Au moins 4 chiffres. La personne choisit le sien à sa première connexion.")).toBeTruthy();
-    expect(screen.queryByText(/Déjà dans le Personnel/)).toBeNull();
+    expect(screen.queryByText(/Déjà dans l'onglet Équipe/)).toBeNull();
     const user = userEvent.setup();
     await openSelect(user, screen.getByRole("combobox", { name: "Rôle" }));
     await user.click(await screen.findByRole("option", { name: "Chauffeur" }));
-    expect(screen.getByText(/Déjà dans le Personnel/)).toBeTruthy();
+    expect(screen.getByText(/Déjà dans l'onglet Équipe/)).toBeTruthy();
   });
 
   describe("for a person already in People", () => {
@@ -276,7 +276,7 @@ describe("AddMemberDialog", () => {
       expect(screen.getByRole("dialog", { name: "Créer son identifiant" })).toBeTruthy();
       expect((screen.getByLabelText("Nom complet") as HTMLInputElement).value).toBe("Paul Eto");
       expect(screen.getByRole("combobox", { name: "Rôle" }).textContent).toContain("Chauffeur");
-      expect(screen.queryByText(/Déjà dans le Personnel/)).toBeNull();
+      expect(screen.queryByText(/Déjà dans l'onglet Équipe/)).toBeNull();
       await createLogin();
 
       await waitFor(() => expect(client.seen).toHaveLength(2));

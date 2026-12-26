@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { commandEnvelope, currencyCode, moneyMinor } from "../envelope.js";
+import { expenseSettlementInput, type ExpenseSettlementInput } from "./payments.js";
 
 /**
  * What the closer says about the repair's cost (#81). Closing is where money is
@@ -61,12 +62,119 @@ const completionFields = {
   resolveLinkedIssue: z.boolean().optional(),
 };
 
+interface CloseCosts {
+  costOutcome: WorkOrderCostOutcome;
+  costLines: readonly Pick<CompletionCostLine, "entryId" | "evidenceArtifactIds">[];
+}
+
+function checkCloseCosts(payload: CloseCosts, ctx: z.RefinementCtx): void {
+  if (payload.costOutcome !== "LINES" && payload.costLines.length > 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "cost_lines_need_lines_outcome",
+      path: ["costLines"],
+    });
+  }
+  const entryIds = new Set<string>();
+  const artifactIds = new Set<string>();
+  payload.costLines.forEach((line, index) => {
+    if (entryIds.has(line.entryId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "entry_ids_repeated",
+        path: ["costLines", index, "entryId"],
+      });
+    }
+    entryIds.add(line.entryId);
+    for (const artifactId of line.evidenceArtifactIds ?? []) {
+      if (artifactIds.has(artifactId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "artifact_ids_repeated",
+          path: ["costLines", index, "evidenceArtifactIds"],
+        });
+      }
+      artifactIds.add(artifactId);
+    }
+  });
+}
+
+const settledFields = {
+  ...completionFields,
+  costOutcome: workOrderCostOutcome,
+  costLines: z
+    .array(/* @__PURE__ */ completionCostLine.omit({ paymentMethod: true }))
+    .max(COMPLETE_WORK_ORDER_MAX_COST_LINES)
+    .default([]),
+  settlement: expenseSettlementInput.optional(),
+};
+
+function checkSettledCosts(
+  payload: CloseCosts & { settlement?: ExpenseSettlementInput | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  checkCloseCosts(payload, ctx);
+  if ((payload.costLines.length > 0) !== (payload.settlement !== undefined)) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        payload.settlement === undefined ? "settlement_required" : "settlement_needs_cost_lines",
+      path: ["settlement"],
+    });
+  }
+}
+
 /**
- * v2: the close carries its cost. The order's actual cost is no longer typed —
- * it is the sum of the order's non-rejected cost lines, so the order and the
- * books cannot disagree.
+ * v4: v3, plus who was paid when the cash desk or a person already did. Named
+ * as record-expense names its payee, a supplier from the list or a typed name.
+ * A garage still waiting for its money is named by the settlement instead.
  */
-export const completeWorkOrderPayload = z
+export const completeWorkOrderPayload = /* @__PURE__ */ z
+  .strictObject({
+    ...settledFields,
+    supplierId: z.uuid().optional(),
+    counterpartyName: z.string().trim().min(1).max(160).optional(),
+  })
+  .superRefine((payload, ctx) => {
+    checkSettledCosts(payload, ctx);
+    const named = [payload.supplierId, payload.counterpartyName].filter((value) => value !== undefined).length;
+    if (named === 0) return;
+    const path = [payload.supplierId === undefined ? "counterpartyName" : "supplierId"];
+    if (payload.costLines.length === 0) {
+      ctx.addIssue({ code: "custom", message: "payee_needs_cost_lines", path });
+    }
+    if (named === 2 || payload.settlement?.paidBy === "NOT_PAID") {
+      ctx.addIssue({ code: "custom", message: "one_payee_only", path });
+    }
+  });
+
+export const completeWorkOrderCommand = /* @__PURE__ */ z.object({
+  name: z.literal("complete-work-order"),
+  version: z.literal(4),
+  envelope: commandEnvelope,
+  payload: completeWorkOrderPayload,
+});
+
+/**
+ * v3, frozen as shipped (ADR-0019): v2, plus who paid for the lines this close
+ * adds, said once for all of them. The lines no longer say how they were paid:
+ * the answer does.
+ */
+export const completeWorkOrderV3Payload = /* @__PURE__ */ z.strictObject(settledFields).superRefine(checkSettledCosts);
+
+export const completeWorkOrderV3Command = /* @__PURE__ */ z.object({
+  name: z.literal("complete-work-order"),
+  version: z.literal(3),
+  envelope: commandEnvelope,
+  payload: completeWorkOrderV3Payload,
+});
+
+/**
+ * v2, frozen as shipped: the close carries its cost. The order's actual cost is
+ * no longer typed: it is the sum of the order's non-rejected cost lines, so the
+ * order and the books cannot disagree. Nobody was asked who paid.
+ */
+export const completeWorkOrderV2Payload = /* @__PURE__ */ z
   .strictObject({
     ...completionFields,
     costOutcome: workOrderCostOutcome,
@@ -75,43 +183,13 @@ export const completeWorkOrderPayload = z
       .max(COMPLETE_WORK_ORDER_MAX_COST_LINES)
       .default([]),
   })
-  .superRefine((payload, ctx) => {
-    if (payload.costOutcome !== "LINES" && payload.costLines.length > 0) {
-      ctx.addIssue({
-        code: "custom",
-        message: "cost_lines_need_lines_outcome",
-        path: ["costLines"],
-      });
-    }
-    const entryIds = new Set<string>();
-    const artifactIds = new Set<string>();
-    payload.costLines.forEach((line, index) => {
-      if (entryIds.has(line.entryId)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "entry_ids_repeated",
-          path: ["costLines", index, "entryId"],
-        });
-      }
-      entryIds.add(line.entryId);
-      for (const artifactId of line.evidenceArtifactIds ?? []) {
-        if (artifactIds.has(artifactId)) {
-          ctx.addIssue({
-            code: "custom",
-            message: "artifact_ids_repeated",
-            path: ["costLines", index, "evidenceArtifactIds"],
-          });
-        }
-        artifactIds.add(artifactId);
-      }
-    });
-  });
+  .superRefine(checkCloseCosts);
 
-export const completeWorkOrderCommand = z.object({
+export const completeWorkOrderV2Command = /* @__PURE__ */ z.object({
   name: z.literal("complete-work-order"),
   version: z.literal(2),
   envelope: commandEnvelope,
-  payload: completeWorkOrderPayload,
+  payload: completeWorkOrderV2Payload,
 });
 
 /**
@@ -131,9 +209,13 @@ export const completeWorkOrderV1Command = z.object({
   payload: completeWorkOrderV1Payload,
 });
 
-/** What a client sends: `costLines` and each line's `paymentMethod` may be left out. */
+/** What a client sends: `costLines` may be left out. */
 export type CompleteWorkOrderInput = z.input<typeof completeWorkOrderPayload>;
 export type CompleteWorkOrderPayload = z.infer<typeof completeWorkOrderPayload>;
 export type CompleteWorkOrderCommand = z.infer<typeof completeWorkOrderCommand>;
+export type CompleteWorkOrderV3Payload = z.infer<typeof completeWorkOrderV3Payload>;
+export type CompleteWorkOrderV3Command = z.infer<typeof completeWorkOrderV3Command>;
+export type CompleteWorkOrderV2Payload = z.infer<typeof completeWorkOrderV2Payload>;
+export type CompleteWorkOrderV2Command = z.infer<typeof completeWorkOrderV2Command>;
 export type CompleteWorkOrderV1Payload = z.infer<typeof completeWorkOrderV1Payload>;
 export type CompleteWorkOrderV1Command = z.infer<typeof completeWorkOrderV1Command>;

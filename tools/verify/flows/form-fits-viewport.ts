@@ -126,8 +126,8 @@ const flow: DriveScript = async ({ page, shot, quiet, log, apiGet }) => {
 
   const chooseLanguage = async (lang: "fr" | "en") => {
     await goTo("/my-settings");
-    await page.getByRole("button", { name: lang === "en" ? "English" : "Français", exact: true }).click();
-    await page.getByRole("heading", { name: lang === "en" ? "Language" : "Langue" }).waitFor({ timeout: 10_000 });
+    await page.getByText(lang === "en" ? "English" : "Français", { exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: lang === "en" ? "My settings" : "Mes réglages" }).waitFor({ timeout: 10_000 });
   };
 
   let measured = 0;

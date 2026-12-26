@@ -154,7 +154,7 @@ async function manager(ctx: Ctx) {
   await quiet();
   expectEqual("Repairs to plan", await tileValue(page, "new-problems"), workshop.unplannedIssues);
   expectEqual("Off the road", await tileValue(page, "off-the-road"), workshop.grounded);
-  expectEqual("Work orders open", await tileValue(page, "work-orders-open"), workshop.openWorkOrders);
+  expectEqual("Repairs under way", await tileValue(page, "work-orders-open"), workshop.openWorkOrders);
   await shot("maintenance-overview", {
     caption: "Maintenance opens on Overview: repairs to plan, off the road, work orders open, days to repair, repair cost",
     highlight: page.locator("[data-slot='maintenance-overview']"),
@@ -167,7 +167,7 @@ async function manager(ctx: Ctx) {
     throw new Error(`Work orders tab lists ${await rowsShown(page)}, /v1/work-orders?open=true returns ${open.items.length}`);
   }
   await shot("maintenance-open-work-orders", {
-    caption: "Work orders open opens the Work orders tab on the orders still open",
+    caption: "Repairs under way opens the Work orders tab on the orders still open",
     highlight: page.locator("[data-slot='data-table']"),
   });
 }

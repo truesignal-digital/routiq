@@ -7,6 +7,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MeCtx, type MeContext } from "../auth/me.js";
 import { sessionStore } from "../auth/store.js";
 import { i18n } from "../i18n/index.js";
+import { exportedFile } from "../test/exported-file.js";
+import { supplierType } from "../test/supplier.js";
 
 const router = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }));
 
@@ -30,7 +32,7 @@ const REPORT = {
   month: "2026-11",
   currency: "XAF",
   rows: [
-    { supplier: { id: GARAGE, displayName: "Garage Tchinda", kind: "GARAGE", active: true }, amountMinor: 1_250_000, entryCount: 4 },
+    { supplier: { id: GARAGE, displayName: "Garage Tchinda", kind: "GARAGE", type: supplierType("GARAGE"), active: true }, amountMinor: 1_250_000, entryCount: 4 },
     { supplier: null, amountMinor: 85_000, entryCount: 2 },
   ],
   totalMinor: 1_335_000,
@@ -89,18 +91,31 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = (await screen.findByRole("link", { name: "Garage Tchinda" })).closest("tr")!;
     expect(asked).toEqual(["/v1/finance/supplier-spend?month=2026-11"]);
-    expect(screen.getByRole("heading", { name: "Spend by supplier, November 2026" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Month/ }).textContent).toContain("November 2026");
     expect(garage.textContent).toMatch(/1\s250\s000\sFCFA/);
     expect(within(garage).getByText("4 entries")).toBeTruthy();
     const names = screen.getAllByRole("link").map((link) => link.textContent);
     expect(names).toEqual(["Garage Tchinda", "Not on the supplier list"]);
   });
 
+  it("exports the month's suppliers with counts and amounts as numbers", async () => {
+    const user = renderScreen();
+    await screen.findByRole("link", { name: "Garage Tchinda" });
+    expect(await exportedFile(user)).toEqual({
+      name: expect.stringMatching(/^spend-by-supplier-2026-11-\d{4}-\d{2}-\d{2}\.xlsx$/),
+      headings: ["Supplier", "Type", "Entries", "Amount"],
+      rows: [
+        ["Garage Tchinda", "Garage", 4, 1_250_000],
+        ["Not on the supplier list", null, 2, 85_000],
+      ],
+    });
+  });
+
   it("labels the row of entries naming no supplier, and opens it with supplier=NONE", async () => {
     renderScreen();
     const none = await screen.findByRole("link", { name: "Not on the supplier list" });
     expect(none.getAttribute("href")).toBe(
-      "/finance/entries?supplier=NONE&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE",
+      "/finance/entries?supplier=NONE&periodCode=2026-11&status=LEDGER&direction=EXPENSE",
     );
     expect(none.closest("tr")!.textContent).toMatch(/85\s000\sFCFA/);
   });
@@ -109,7 +124,7 @@ describe("Money › By supplier (#754)", () => {
     renderScreen();
     const garage = await screen.findByRole("link", { name: "Garage Tchinda" });
     expect(garage.getAttribute("href")).toBe(
-      `/finance/entries?supplier=${GARAGE}&economicFrom=2026-11-01&economicTo=2026-11-30&status=LEDGER&direction=EXPENSE`,
+      `/finance/entries?supplier=${GARAGE}&periodCode=2026-11&status=LEDGER&direction=EXPENSE`,
     );
   });
 
@@ -121,10 +136,11 @@ describe("Money › By supplier (#754)", () => {
     expect(total.textContent).toMatch(/1\s335\s000\sFCFA/);
   });
 
-  it("steps to the previous month through the address", async () => {
+  it("changes month from the toolbar, through the address", async () => {
     const user = renderScreen();
     await screen.findByRole("link", { name: "Garage Tchinda" });
-    await user.click(screen.getByRole("button", { name: "Previous month" }));
+    await user.click(screen.getByRole("combobox", { name: /Month/ }));
+    await user.click(await screen.findByRole("option", { name: "October 2026" }));
     await waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { month: "2026-10" } })),
     );

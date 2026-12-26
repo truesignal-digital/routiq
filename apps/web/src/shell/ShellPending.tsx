@@ -6,6 +6,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { SidebarBrand } from "./SidebarBrand.js";
+import { useCompanyTheme } from "./company-theme.js";
 
 /**
  * The shell's frame while the member loads (#495): the sidebar, the header bar
@@ -14,6 +15,7 @@ import { SidebarBrand } from "./SidebarBrand.js";
  */
 export function ShellPending() {
   const { t } = useTranslation();
+  useCompanyTheme(undefined);
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon">

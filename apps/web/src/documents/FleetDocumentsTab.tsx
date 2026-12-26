@@ -1,27 +1,27 @@
 import { useMemo } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMeContext } from "@/auth/me.js";
 import { canReadFleetDocuments } from "@/assets/trucksTabs.js";
-import { DataTable, type DataTableColumn } from "@/components/data-table";
-import { FilterChips } from "@/components/filter-chips";
+import { DataTable, type DataTableColumn, type DataTableFilter } from "@/components/data-table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/page";
 import { PermissionDenied } from "@/components/permission-denied.js";
-import { StatusBadge } from "@/components/status-badge.js";
+import { exportDay } from "@/components/table-export";
 import { formatDate, localizedLabel } from "@/lib/format.js";
+import { useUrlFilters } from "@/lib/use-url-filters.js";
 import {
   FLEET_DOCUMENT_FILTERS,
   FLEET_DOCUMENT_WINDOW_DAYS,
   fleetDocumentLink,
   fleetDocumentRows,
   fleetDocumentsTruncated,
-  type FleetDocumentFilter,
   type FleetDocumentRow,
 } from "@/overview/fleet-documents.js";
+import { RenewalStatusBadge } from "./DocumentStatusBadge.js";
 import { useComingUp, useTodo } from "@/overview/useFleetAttention.js";
 
-type Chip = FleetDocumentFilter | "ALL";
+const FILTER_KEYS = ["expiry"] as const;
 
 /**
  * Trucks › Documents (#665): the fleet's papers that need someone, expired
@@ -47,77 +47,76 @@ export function FleetDocumentsTab() {
 function FleetDocuments() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const search = useSearch({ from: "/app/assets/documents" });
-  const chip: Chip = search.expiry ?? "ALL";
+  const [filterValues, setFilterValues] = useUrlFilters(FILTER_KEYS);
+  const { expiry } = filterValues;
   const comingUpQuery = useComingUp(FLEET_DOCUMENT_WINDOW_DAYS);
   const todoQuery = useTodo();
   const language = i18n.resolvedLanguage;
 
   const rows = useMemo(
     () =>
-      fleetDocumentRows(todoQuery.data, comingUpQuery.data).filter((row) => chip === "ALL" || row.state === chip),
-    [todoQuery.data, comingUpQuery.data, chip],
+      fleetDocumentRows(todoQuery.data, comingUpQuery.data).filter((row) => expiry === undefined || row.state === expiry),
+    [todoQuery.data, comingUpQuery.data, expiry],
   );
 
-  const columns = useMemo<DataTableColumn<FleetDocumentRow>[]>(
-    () => [
+  const columns = useMemo<DataTableColumn<FleetDocumentRow>[]>(() => {
+    const typeOf = (row: FleetDocumentRow) =>
+      localizedLabel({ labelFr: row.typeLabelFr, labelEn: row.typeLabelEn }, language);
+    const stateOf = (row: FleetDocumentRow) =>
+      row.state === "EXPIRED"
+        ? t("assets.documents.expiredDays", { days: Math.abs(row.daysLeft ?? 0) })
+        : t("assets.documents.dueDays", { days: row.daysLeft ?? 0 });
+    return [
       {
         id: "asset",
         header: t("assets.documents.columns.asset"),
-        meta: { phone: "title", label: t("assets.documents.columns.asset") },
+        meta: { phone: "title", label: t("assets.documents.columns.asset"), exportValue: (row) => row.asset?.assetCode ?? null },
         cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{row.original.asset?.assetCode}</span>,
       },
       {
         id: "type",
         header: t("assets.documents.columns.type"),
-        meta: { phone: "meta", label: t("assets.documents.columns.type") },
-        cell: ({ row }) =>
-          localizedLabel({ labelFr: row.original.typeLabelFr, labelEn: row.original.typeLabelEn }, language),
+        meta: { phone: "meta", label: t("assets.documents.columns.type"), exportValue: typeOf },
+        cell: ({ row }) => typeOf(row.original),
       },
       {
         id: "expiresAt",
         header: t("assets.documents.columns.expiresAt"),
-        meta: { phone: "value", label: t("assets.documents.columns.expiresAt") },
+        meta: {
+          phone: "value",
+          label: t("assets.documents.columns.expiresAt"),
+          exportValue: (row) => exportDay(row.expiresAt),
+        },
         cell: ({ row }) => <span className="tabular-nums">{formatDate(row.original.expiresAt, language, "short")}</span>,
       },
       {
         id: "state",
         header: t("assets.documents.columns.state"),
-        meta: { phone: "status", label: t("assets.documents.columns.state") },
-        cell: ({ row }) =>
-          row.original.state === "EXPIRED" ? (
-            <StatusBadge tone="danger">
-              {t("assets.documents.expiredDays", { days: Math.abs(row.original.daysLeft ?? 0) })}
-            </StatusBadge>
-          ) : (
-            <StatusBadge tone="warning">{t("assets.documents.dueDays", { days: row.original.daysLeft ?? 0 })}</StatusBadge>
-          ),
+        meta: { phone: "status", label: t("assets.documents.columns.state"), exportValue: stateOf },
+        cell: ({ row }) => (
+          <RenewalStatusBadge expired={row.original.state === "EXPIRED"}>{stateOf(row.original)}</RenewalStatusBadge>
+        ),
       },
-    ],
-    [t, language],
-  );
+    ];
+  }, [t, language]);
+
+  const filters: DataTableFilter[] = [
+    {
+      columnId: "expiry",
+      type: "select",
+      placeholder: t("assets.documents.columns.state"),
+      options: FLEET_DOCUMENT_FILTERS.map((value) => ({
+        value,
+        label: t(`assets.documents.filters.${value}`, { days: FLEET_DOCUMENT_WINDOW_DAYS }),
+      })),
+    },
+  ];
 
   const isPending = comingUpQuery.isPending || todoQuery.isPending;
   const isError = comingUpQuery.isError || todoQuery.isError;
 
   return (
     <div data-slot="fleet-documents" className="flex flex-col gap-4">
-      <FilterChips
-        layout="wrap"
-        label={t("assets.documents.filterLabel")}
-        value={chip}
-        onChange={(next) =>
-          void navigate({
-            to: "/assets/documents",
-            replace: true,
-            search: next === "ALL" ? {} : { expiry: next },
-          })
-        }
-        options={(["ALL", ...FLEET_DOCUMENT_FILTERS] as const).map((key) => ({
-          key,
-          label: t(`assets.documents.filters.${key}`, { days: FLEET_DOCUMENT_WINDOW_DAYS }),
-        }))}
-      />
       {fleetDocumentsTruncated(todoQuery.data, comingUpQuery.data) && (
         <p className="text-xs text-muted-foreground">{t("assets.overview.due.truncated")}</p>
       )}
@@ -135,6 +134,10 @@ function FleetDocuments() {
           columns={columns}
           data={rows}
           getRowId={(row) => row.key}
+          filters={filters}
+          filterValues={filterValues}
+          onFilterChange={setFilterValues}
+          exportAs={{ fileName: t("dataTable.fileNames.documents") }}
           primaryColumn={{ columnId: "asset" }}
           onRowClick={(row) => {
             const link = fleetDocumentLink(row);
@@ -146,7 +149,7 @@ function FleetDocuments() {
             ) : (
               <EmptyState
                 icon={<FileText className="size-7" aria-hidden />}
-                message={t(chip === "EXPIRED" ? "assets.documents.emptyExpired" : "assets.documents.empty", {
+                message={t(expiry === "EXPIRED" ? "assets.documents.emptyExpired" : "assets.documents.empty", {
                   days: FLEET_DOCUMENT_WINDOW_DAYS,
                 })}
               />

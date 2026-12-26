@@ -55,7 +55,7 @@ const scenario = {
 
 /** Workshop, decision and document labels: none is the counter's. */
 const ACTION_LABELS =
-  /^(Report a problem|Complete work|Send back|Refuse|Put back on the road|Reverse|Approve|Reject|Renew|Add a cost|Create work order|Plan the repair|Cancel work order|Start a trip|Add document)$/;
+  /^(Report a problem|Finish the repair|Send back|Refuse|Put back on the road|Reverse|Approve|Reject|Renew|Add a cost|Plan a repair|I'm on it|Not repaired|Plan the repair|Cancel the repair|Start a trip|Add document)$/;
 
 it.each([1280, 390])("the counter reads the vehicle without a workshop, decision or document control (%i px)", async (width) => {
   const { requests } = await openVehicle(`/assets/${ASSET_ID}`, { ...scenario, width });
@@ -79,7 +79,7 @@ it.each([1280, 390])("the counter reads the vehicle without a workshop, decision
 it("shows Finance an approval footer that only says who the record waits on", async () => {
   await openVehicle(`/assets/${ASSET_ID}/maintenance?panel=work_order:${WORK_ORDER_ID}`, { ...scenario, role: "FINANCE" });
   const panel = await screen.findByRole("dialog", { name: /Brake repair/ });
-  expect(within(panel).getByText("Waiting on a manager to approve the finished repair and its cost.")).toBeTruthy();
+  expect(within(panel).getByText("A manager has to approve the finished repair.")).toBeTruthy();
   expect(within(panel).queryAllByRole("button", { name: ACTION_LABELS })).toEqual([]);
 });
 

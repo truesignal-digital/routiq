@@ -8,6 +8,7 @@ import {
   PURCHASE_ORDER_LINES_MAX,
   purchaseOrderLine,
   purchaseOrderTotal,
+  type PurchaseExpectedItem,
   type PurchaseLastPrice,
   type PurchaseOrderDetail,
   type SubmitPurchaseOrderPayload,
@@ -24,13 +25,15 @@ import { useActiveSession } from "../auth/store.js";
 import { commandClient, type CommandClient } from "../commands/instance.js";
 import { createCommandIntent, type CommandIntent } from "../commands/intent.js";
 import { useAssetRegistrationReference } from "../reference/asset-registration.js";
+import { ALL_BRANCHES } from "../shell/branch-context.js";
 import { useFollowShellBranch } from "../shell/branch-scope.js";
 import type { PartChoice } from "../stock/PartForms.js";
 import { PartPicker } from "../stock/PartPicker.js";
 import { canCreateParts } from "../stock/permissions.js";
 import { stockQueryKey } from "../stock/useInventoryItems.js";
 import { SupplierField } from "../suppliers/SupplierField.js";
-import { useLastPurchasePrices } from "./usePurchaseOrders.js";
+import { AlreadyOnOrder } from "./OnOrder.js";
+import { useExpectedOnOpening, useLastPurchasePrices } from "./usePurchaseOrders.js";
 import { unitWord } from "../stock/unit-word.js";
 
 /** The order as the form holds it; `send` adds the ids. */
@@ -52,9 +55,16 @@ function lineTotal(line: Partial<LineInput> | undefined): number | undefined {
   return quantity * unitPriceMinor;
 }
 
+/** What a new order already knows when it opens: the item in view, and the branch whose store holds it. */
+export interface PurchaseOrderStart {
+  item?: PartChoice | undefined;
+  branchCode?: string | undefined;
+}
+
 export interface PurchaseOrderFormProps {
   /** A rejected order to correct; otherwise the form opens a new one. */
   order?: PurchaseOrderDetail | undefined;
+  start?: PurchaseOrderStart | undefined;
   /** `panel` when the host already holds the dialog. */
   surface?: "dialog" | "panel" | undefined;
   client?: CommandClient | undefined;
@@ -69,7 +79,14 @@ export interface PurchaseOrderFormProps {
  * price. It waits for a second person; the same form corrects a rejected
  * order, which adds a version to it.
  */
-export function PurchaseOrderForm({ order, surface, client = commandClient, onDone, onDismiss }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({
+  order,
+  start,
+  surface,
+  client = commandClient,
+  onDone,
+  onDismiss,
+}: PurchaseOrderFormProps) {
   const { t } = useTranslation();
   const label = useCommandLabel();
   const recordNumber = useRecordNumber();
@@ -95,11 +112,11 @@ export function PurchaseOrderForm({ order, surface, client = commandClient, onDo
 
   const state = useCommandForm<PurchaseOrderInput, PurchaseOrderValues>(purchaseOrderValues, "submit-purchase-order", 1, {
     defaults: () => ({
-      branchCode: order?.branch.code ?? "",
+      branchCode: order?.branch.code ?? start?.branchCode ?? "",
       ...(order === undefined ? {} : { supplierId: order.supplier.id }),
       lines:
         order === undefined
-          ? [emptyLine()]
+          ? [start?.item === undefined ? emptyLine() : { ...emptyLine(), itemId: start.item.id }]
           : order.lines.map(({ lineKey, item, quantity, unitPriceMinor }) => ({
               lineKey,
               itemId: item.id,
@@ -135,6 +152,7 @@ export function PurchaseOrderForm({ order, surface, client = commandClient, onDo
   const { fields, append, remove } = useFieldArray({ control, name: "lines", keyName: "rowKey" });
   const lines = state.form.watch("lines");
   const lastPrices = useLastPurchasePrices(state.form.watch("supplierId")).data;
+  const expected = useExpectedOnOpening(branches.find(({ code }) => code === branchField)?.id ?? ALL_BRANCHES);
   const complete = lines.length > 0 && lines.every((line) => lineTotal(line) !== undefined);
 
   return (
@@ -171,7 +189,13 @@ export function PurchaseOrderForm({ order, surface, client = commandClient, onDo
             form={state.form}
             index={index}
             lastPrices={lastPrices}
-            item={order?.lines.find((line) => line.lineKey === field.lineKey)?.item}
+            expected={expected.data}
+            expectedUnknown={expected.isError}
+            item={
+              order === undefined
+                ? field.itemId === start?.item?.id ? start?.item : undefined
+                : order.lines.find((line) => line.lineKey === field.lineKey)?.item
+            }
             total={lineTotal(lines[index])}
             onRemove={fields.length > 1 ? () => remove(index) : undefined}
             client={client}
@@ -225,6 +249,8 @@ function OrderLineRow({
   form,
   index,
   lastPrices,
+  expected,
+  expectedUnknown,
   item,
   total,
   onRemove,
@@ -233,7 +259,10 @@ function OrderLineRow({
   form: UseFormReturn<PurchaseOrderInput, unknown, PurchaseOrderValues>;
   index: number;
   lastPrices: readonly PurchaseLastPrice[] | undefined;
-  /** The item the corrected version starts from. */
+  /** What the chosen branch already waits for. */
+  expected: readonly PurchaseExpectedItem[] | undefined;
+  expectedUnknown: boolean;
+  /** The item the line starts from. */
   item: PartChoice | undefined;
   total: number | undefined;
   onRemove: (() => void) | undefined;
@@ -247,9 +276,10 @@ function OrderLineRow({
   const position = index + 1;
   const priceName = `lines.${index}.unitPriceMinor` as const;
   const last = lastPrices?.find((price) => price.itemId === chosen?.id);
+  const coming = expected?.find(({ itemId }) => itemId === chosen?.id);
   const lastPriceMinor = last?.unitPriceMinor;
   // Refs, so an answer that lands while somebody types sees the typing.
-  const priceTyped = useRef(item !== undefined);
+  const priceTyped = useRef(form.getValues(priceName) !== undefined);
   const pricedItemId = useRef(item?.id);
 
   useEffect(() => {
@@ -294,6 +324,10 @@ function OrderLineRow({
         required
         error={fieldState.error === undefined ? undefined : t("stock.orders.form.itemRequired")}
       />
+      {coming !== undefined && <AlreadyOnOrder expected={coming} />}
+      {expectedUnknown && chosen !== null && (
+        <p className="text-[13px] text-muted-foreground">{t("stock.orders.form.onOrderUnknown")}</p>
+      )}
       <FormPair pair="quantity-unit-price">
         <QuantityField
           name={`lines.${index}.quantity`}

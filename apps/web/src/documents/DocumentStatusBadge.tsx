@@ -42,6 +42,11 @@ export function DocumentStatusBadge({
   }
 }
 
+/** A row of the documents to renew: how late it is, or how long is left. */
+export function RenewalStatusBadge({ expired, children }: { expired: boolean; children: string }) {
+  return <StatusBadge tone={expired ? "danger" : "warning"}>{children}</StatusBadge>;
+}
+
 /** Row icons stay quiet unless the document needs renewing. */
 export function documentIconTone(state: ExpiryState): StatusBadgeTone {
   return state === "expired" ? "danger" : state === "expiringSoon" ? "warning" : "neutral";

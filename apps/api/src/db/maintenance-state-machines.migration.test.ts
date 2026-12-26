@@ -258,8 +258,8 @@ describe("migration 0027 on a database that predates it", () => {
        WHERE grantee = 'routiq_app' AND table_name = 'operational_issues'
          AND privilege_type = 'UPDATE' ORDER BY column_name`,
     );
-    // Every migration runs here, so the later safety-critical mark (#96) is
-    // the one column beyond 0027's status columns.
+    // Every migration runs here, so the later safety-critical mark (#96) and
+    // who took or sent back a problem (#885) come after 0027's status columns.
     expect(columns.map((row) => row.column_name)).toEqual([
       "dismiss_reason",
       "dismissed_at",
@@ -267,7 +267,13 @@ describe("migration 0027 on a database that predates it", () => {
       "resolved_at",
       "row_version",
       "safety_critical",
+      "sent_back_at",
+      "sent_back_by_command_id",
+      "sent_back_reason",
+      "sent_back_work_order_id",
       "status",
+      "taken_at",
+      "taken_by_principal_id",
     ]);
     // Keep drizzle's own bookkeeping honest: every journal entry — 0027 and
     // whatever came after it — recorded exactly once.

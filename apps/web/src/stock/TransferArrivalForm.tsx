@@ -67,13 +67,11 @@ export function TransferArrivalForm({ transfer, client = commandClient, onDismis
         })),
       }),
       success: (_outcome, { lines }) => {
-        const arrived = lines.map(({ quantity }, index) => Math.min(quantity ?? 0, expected[index]?.inTransitQuantity ?? 0));
-        const units = arrived.reduce((sum, quantity) => sum + quantity, 0);
-        const sent = expected.reduce((sum, { inTransitQuantity }) => sum + inTransitQuantity, 0);
+        const missing = expected.filter(({ inTransitQuantity }, index) => (lines[index]?.quantity ?? 0) < inTransitQuantity);
         return {
           namespace: "stock",
           message: "transferArrived",
-          values: { branch: transfer.destination.branch.name, units, missing: sent - units },
+          values: { branch: transfer.destination.branch.name, missing: missing.length },
         };
       },
       send,

@@ -1,14 +1,16 @@
-import { TriangleAlert } from "lucide-react";
+import { Ban, CircleCheck, CircleX, Clock, PackageOpen, TriangleAlert, Truck, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TransferOrderListItem, TransferOrderStatus } from "@routiq/contracts";
-import { StatusBadge } from "@/components/status-badge.js";
+import { StatusBadge, type StatusBadgeTone } from "@/components/status-badge.js";
 
-const TONES = {
-  WAITING_APPROVAL: "warning",
-  APPROVED: "info",
-  IN_TRANSIT: "info",
-  REJECTED: "danger",
-} as const satisfies Record<Exclude<TransferOrderStatus, "COMPLETE" | "CANCELLED">, string>;
+const LOOKS = {
+  WAITING_APPROVAL: { tone: "warning", icon: Clock },
+  APPROVED: { tone: "info", icon: PackageOpen },
+  IN_TRANSIT: { tone: "info", icon: Truck },
+  COMPLETE: { tone: "success", icon: CircleCheck },
+  REJECTED: { tone: "danger", icon: CircleX },
+  CANCELLED: { tone: "neutral", icon: Ban },
+} as const satisfies Record<TransferOrderStatus, { tone: StatusBadgeTone; icon: LucideIcon }>;
 
 type TransferUnits = Pick<TransferOrderListItem, "requestedUnits" | "dispatchedUnits">;
 
@@ -17,27 +19,24 @@ export function unitsNotSent({ requestedUnits, dispatchedUnits }: TransferUnits)
   return dispatchedUnits === null ? 0 : Math.max(0, requestedUnits - dispatchedUnits);
 }
 
-/**
- * Where a transfer stands: a chip while someone still has to act, plain words
- * once it is over. One that left short says so, never a plain "Complete".
- */
-export function TransferStatusBadge({ transfer }: { transfer: TransferUnits & Pick<TransferOrderListItem, "status"> }) {
+type TransferState = TransferUnits & Pick<TransferOrderListItem, "status">;
+
+/** One that left short says so, never a plain "Complete". */
+export function transferStatusText(transfer: TransferState, t: ReturnType<typeof useTranslation>["t"]): string {
+  const words = t(`stock.transfers.status.${transfer.status}`);
+  return unitsNotSent(transfer) === 0
+    ? words
+    : t("stock.transfers.sentShort", { status: words, sent: transfer.dispatchedUnits, requested: transfer.requestedUnits });
+}
+
+/** Where a transfer stands. */
+export function TransferStatusBadge({ transfer }: { transfer: TransferState }) {
   const { t } = useTranslation();
-  const { status, requestedUnits, dispatchedUnits } = transfer;
-  const words = t(`stock.transfers.status.${status}`);
-  const over = status === "COMPLETE" || status === "CANCELLED";
-  if (unitsNotSent(transfer) === 0) {
-    return over ? (
-      <span className="text-sm text-muted-foreground">{words}</span>
-    ) : (
-      <StatusBadge tone={TONES[status]}>{words}</StatusBadge>
-    );
-  }
-  const short = t("stock.transfers.sentShort", { status: words, sent: dispatchedUnits, requested: requestedUnits });
-  if (!over) return <StatusBadge tone={TONES[status]}>{short}</StatusBadge>;
+  const short = transfer.status === "COMPLETE" && unitsNotSent(transfer) > 0;
+  const { tone, icon } = short ? { tone: "warning" as const, icon: TriangleAlert } : LOOKS[transfer.status];
   return (
-    <StatusBadge tone="warning" icon={TriangleAlert}>
-      {short}
+    <StatusBadge tone={tone} icon={icon}>
+      {transferStatusText(transfer, t)}
     </StatusBadge>
   );
 }

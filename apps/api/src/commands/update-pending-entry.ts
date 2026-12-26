@@ -28,6 +28,7 @@ import {
 } from "./financial-entry-writer.js";
 import { isImported } from "./periods.js";
 import { requireRecordRole, requireWorkOrderAttribution } from "./record-financial-entry.js";
+import { lockEntrySettlement, requireSettlement } from "./settlements.js";
 
 const COMMAND = "update-pending-entry";
 
@@ -131,6 +132,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
   },
 
   async execute(tx, ctx, envelope, payload) {
+    await lockEntrySettlement(tx, ctx, payload.entryId);
     const [entry] = await tx
       .select()
       .from(financialEntries)
@@ -190,8 +192,13 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     // and a payee typed over the supplier's name would make the entry say two
     // things. The form sends the name back unchanged or leaves it out; a
     // different one is refused. A wrong supplier is cancelled and recorded again.
+    // The payee of a bill not paid yet comes from the answer to "who paid?" and
+    // is kept the same way (ADR-0019).
+    const settlement =
+      entry.settlementId === null ? undefined : await requireSettlement(tx, ctx, entry.settlementId);
+    const keepsPayee = entry.partyId !== null || settlement?.paidBy === "NOT_PAID";
     if (
-      entry.partyId !== null &&
+      keepsPayee &&
       payload.counterpartyName !== undefined &&
       payload.counterpartyName !== entry.counterpartyName
     ) {
@@ -200,7 +207,14 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       });
     }
     const counterpartyName =
-      entry.partyId !== null ? entry.counterpartyName : (payload.counterpartyName ?? null);
+      keepsPayee ? entry.counterpartyName : (payload.counterpartyName ?? null);
+    if (settlement !== undefined && payload.currency !== settlement.currency) {
+      throw new CommandError(422, "VALIDATION_FAILED", {
+        issues: [{ code: "custom", path: ["currency"] }],
+      });
+    }
+    // How it was paid follows from the same answer, not from this form.
+    const paymentMethod = settlement === undefined ? payload.paymentMethod : entry.paymentMethod;
 
     const direction = BY_DIRECTION[entry.direction];
     requireRecordRole(ctx.role, direction.recordCommand);
@@ -209,6 +223,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
     const { entryId: _entryId, ...fields } = payload;
     const facts: FinancialEntryFacts = {
       ...fields,
+      paymentMethod,
       direction: entry.direction,
       categoryKind: direction.categoryKind,
       categoryRefType: direction.categoryRefType,
@@ -276,7 +291,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
       description: payload.description ?? null,
       amountMinor: payload.amountMinor,
       currency: payload.currency,
-      paymentMethod: payload.paymentMethod,
+      paymentMethod,
       paymentReference: payload.paymentReference ?? null,
       sourceReference: payload.sourceReference ?? null,
       estimateStatus: payload.estimateStatus,
@@ -381,7 +396,7 @@ export const updatePendingEntry: CommandDefinition<UpdatePendingEntryPayload> = 
 
     const warnings: CommandWarningCode[] = [...posting.warnings];
     const files = await entryEvidenceFiles(tx, ctx.workspaceId, entry);
-    if (evidenceMissing(category, payload, files.length, await isImported(tx, ctx, entry.createdByCommandId))) warnings.push("EVIDENCE_MISSING");
+    if (evidenceMissing(category, facts, files.length, await isImported(tx, ctx, entry.createdByCommandId))) warnings.push("EVIDENCE_MISSING");
     if (litresAboveTank) warnings.push("LITRES_ABOVE_TANK");
     if (posting.period?.isLatePosting === true) warnings.push("LATE_POSTING");
 

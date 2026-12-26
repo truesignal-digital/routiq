@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format.js";
 import { isNotFound } from "@/lib/query-retry.js";
 import { useRecordNumber } from "@/lib/record-number.js";
+import { PrintButton } from "@/print/PrintButton.js";
 import { canCancelOrder, canDecideOrder, canOrder, canReceiveOrder, canSelfApproveOrder } from "@/purchasing/permissions.js";
 import { PurchaseDeliveries } from "@/purchasing/PurchaseDeliveries.js";
 import { PurchaseOrderDecisionForm, type PurchaseOrderDecision } from "@/purchasing/PurchaseOrderDecisionForm.js";
@@ -25,8 +26,10 @@ import { expectedOf, PurchaseReceiptForm } from "@/purchasing/PurchaseReceiptFor
 import { usePurchaseOrder } from "@/purchasing/usePurchaseOrders.js";
 import { OtherBranchNotice } from "@/shell/BranchScopeNotices.js";
 import { canReadPurchaseOrders } from "@/stock/permissions.js";
+import { linesText } from "../stock/items-text.js";
 import { useWhoActs } from "../stock/useWhoActs.js";
 import { unitWord } from "../stock/unit-word.js";
+import { purchaseOrderPapers } from "@/purchasing/papers.js";
 
 /** One purchase order: what it asks for, who decides it, and every version sent. */
 export function PurchaseOrderDetailScreen() {
@@ -78,7 +81,10 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
   const navigate = useNavigate();
   const me = useMeContext();
   const tab = useSearch({ from: "/app/stock/orders/$orderId", select: (search) => search.tab }) ?? "overview";
-  const [open, setOpen] = useState<OpenForm | undefined>(undefined);
+  const asked = useSearch({ from: "/app/stock/orders/$orderId", select: (search) => search.open });
+  const [open, setOpen] = useState<OpenForm | undefined>(
+    asked === "receive" && canReceiveOrder(me, order) ? "receive" : undefined,
+  );
   const nameOf = useActorName();
   const status = useOrderStatusBlock(order, setOpen);
   const [current] = order.revisions;
@@ -101,16 +107,21 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
           t("stock.orders.facts.to", place),
           t("stock.orders.facts.requestedBy", {
             name: nameOf(order.requester),
-            date: formatDate(order.createdAt.slice(0, 10), undefined, "short"),
+            date: formatDate(order.createdAt, undefined, "short"),
           }),
           recordNumber("purchase_order", order.orderNumber),
         ]}
         actions={
-          canCancelOrder(me, order) ? (
-            <Button variant="outline" onClick={() => setOpen("cancel")}>
-              {label("cancel-purchase-order")}
-            </Button>
-          ) : undefined
+          <>
+            <PrintButton
+              build={async (context) => (await purchaseOrderPapers()).purchaseOrderPaper(order, context)}
+            />
+            {canCancelOrder(me, order) && (
+              <Button variant="outline" onClick={() => setOpen("cancel")}>
+                {label("cancel-purchase-order")}
+              </Button>
+            )}
+          </>
         }
       >
         <OtherBranchNotice branchId={order.branch.id} />
@@ -176,7 +187,18 @@ function OrderPage({ order }: { order: PurchaseOrderDetail }) {
       </RecordBody>
 
       {open === "correct" && <PurchaseOrderForm order={order} onDismiss={() => setOpen(undefined)} />}
-      {open === "receive" && <PurchaseReceiptForm order={order} onDismiss={() => setOpen(undefined)} />}
+      {open === "receive" && (
+        <PurchaseReceiptForm
+          order={order}
+          onDismiss={() => {
+            setOpen(undefined);
+            // A reload or a shared link then shows the order, not a second delivery.
+            if (asked !== undefined) {
+              void navigate({ to: ".", replace: true, search: (prev) => ({ ...prev, open: undefined }) });
+            }
+          }}
+        />
+      )}
       {open !== undefined && open !== "correct" && open !== "receive" && (
         <PurchaseOrderDecisionForm
           key={open}
@@ -255,7 +277,7 @@ function useOrderStatusBlock(order: PurchaseOrderDetail, onOpen: (form: OpenForm
         lead: t("stock.orders.block.partial"),
         follow: withWho(
           t("stock.orders.block.expectedFollow", {
-            count: order.lines.reduce((sum, line) => sum + expectedOf(line), 0),
+            items: linesText(t, order.lines, expectedOf),
             supplier: order.supplier.name,
           }),
         ),
@@ -331,23 +353,36 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
     const money = (amount: number) => formatMoney(amount, { currency: order.currency });
     return [
       {
-        ...column("item", { phone: "title" }),
-        cell: ({ row }) => <span className="font-medium">{row.original.item.name}</span>,
+        ...column("item", { phone: "title", exportValue: (line) => line.item.name }),
+        cell: ({ row }) => <span className="block min-w-40 font-medium whitespace-normal">{row.original.item.name}</span>,
       },
       {
-        ...column("quantity", { phone: "meta", phoneText: quantity }),
+        ...column("quantity", {
+          phone: "meta",
+          align: "right",
+          phoneText: quantity,
+          exportValue: [
+            { label: t("stock.orders.lines.quantity"), value: (line) => line.quantity },
+            { label: t("stock.parts.columns.unit"), value: (line) => t(`stock.units.${line.item.unit}`) },
+          ],
+        }),
         cell: ({ row }) => <span className="tabular-nums">{quantity(row.original)}</span>,
       },
       {
-        ...column("unitPrice", { phone: "meta", phoneText: (line) => money(line.unitPriceMinor) }),
+        ...column("unitPrice", {
+          phone: "meta",
+          align: "right",
+          phoneText: (line) => money(line.unitPriceMinor),
+          exportValue: (line) => line.unitPriceMinor,
+        }),
         cell: ({ row }) => <span className="tabular-nums">{money(row.original.unitPriceMinor)}</span>,
       },
       {
-        ...column("received", { phone: "meta", phoneText: received }),
+        ...column("received", { phone: "meta", align: "right", phoneText: received, exportValue: (line) => line.receivedQuantity }),
         cell: ({ row }) => <span className="tabular-nums">{received(row.original)}</span>,
       },
       {
-        ...column("total", { phone: "status" }),
+        ...column("total", { phone: "status", align: "right", exportValue: (line) => line.totalMinor }),
         cell: ({ row }) => <span className="font-medium tabular-nums">{money(row.original.totalMinor)}</span>,
       },
     ];
@@ -358,6 +393,7 @@ function OrderLines({ order }: { order: PurchaseOrderDetail }) {
       data={order.lines}
       getRowId={(line) => line.lineKey}
       primaryColumn={{ columnId: "item" }}
+      exportAs={{ fileName: t("dataTable.fileNames.purchaseLines") }}
     />
   );
 }

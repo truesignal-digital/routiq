@@ -114,7 +114,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
         id: "about",
         header: t("imports.rows.note"),
         enableSorting: false,
-        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: shown.length + 2, phoneWraps: true },
+        meta: { phone: "meta", label: t("imports.rows.note"), phoneText: (row) => about(row) ?? null, phoneOrder: shown.length + 2, phoneWrap: true },
         cell: ({ row }) => <span className="whitespace-normal">{about(row.original)}</span>,
       },
     ];
@@ -172,6 +172,7 @@ export function RowsStep({ record, words, write, onNext }: StepProps) {
           data={rows}
           getRowId={(row) => row.id}
           primaryColumn={PRIMARY_COLUMN}
+          exportAs="not-a-list"
           onRowClick={(row) => {
             write.clearError();
             if (!running && row.state !== "SAVED") setOpened(row);

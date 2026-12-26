@@ -18,11 +18,18 @@ import { notPosted, type DashboardMode } from "./money-view.js";
  * when the store bought them: then one sentence says so in place of a total
  * the rows would not add up to. Absent without the Vehicles module.
  */
-export function TrucksCard({ page: { overview, mode, range } }: { page: MoneyPage }) {
+export function TrucksCard({
+  page: { overview, mode, range },
+  withFleet = false,
+}: {
+  page: MoneyPage;
+  /** The fleet's card is on the same page and says how many can drive. */
+  withFleet?: boolean;
+}) {
   const { t } = useTranslation();
   const me = useMeContext();
   const showFleet = contributes("homeCards", "assets", me?.enabledModules);
-  const fleet = useAssetOverview(showFleet).data;
+  const fleet = useAssetOverview(showFleet && !withFleet).data;
   if (!showFleet || (overview !== undefined && overview.topVehicles === null)) return null;
   return (
     <MoneyCard
@@ -35,7 +42,7 @@ export function TrucksCard({ page: { overview, mode, range } }: { page: MoneyPag
         </Link>
       }
     >
-      {fleet !== undefined && fleet.total > 0 && (
+      {!withFleet && fleet !== undefined && fleet.total > 0 && (
         <Link to="/assets" className="inline-flex min-h-11 items-center underline underline-offset-4">
           {t("dashboard.trucks.canDrive", { count: fleet.canDrive, total: fleet.total })}
         </Link>
@@ -68,6 +75,11 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
     return { amount: kind === "loss" ? text : amount, loss: kind === "loss" };
   };
   const total = profitOrLoss(company.companyProfitMinor, { currency });
+  /** Taken off the trucks' results, so signed; among expenses it is one more amount. */
+  const companyCosts =
+    mode === "profit"
+      ? formatMoney(-company.ordinaryCompanyCostsMinor, { currency, sign: { context: "net" } })
+      : cost(company.ordinaryCompanyCostsMinor);
   return (
     <>
       <ul className={MONEY_ROWS}>
@@ -96,7 +108,7 @@ function VehicleRows({ overview, mode }: { overview: FinanceOverviewResponse; mo
         {company.ordinaryCompanyCostsMinor !== 0 && (
           <li>
             <TraceLink name={t("trace.companyCosts")} figure={figure({ of: "EXPENSE", assetId: "NONE" })}>
-              <MoneyRow name={t("trace.companyCosts")} amount={cost(company.ordinaryCompanyCostsMinor)} />
+              <MoneyRow name={t("trace.companyCosts")} amount={companyCosts} />
             </TraceLink>
           </li>
         )}

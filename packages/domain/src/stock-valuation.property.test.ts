@@ -16,7 +16,7 @@ const cost = fc.bigInt({ min: 0n, max: 100_000_000n });
 const receipts = fc.array(fc.tuple(qty, cost), { minLength: 1, maxLength: 8 });
 
 function stocked(lines: [bigint, bigint][]): StockBucket {
-  return lines.reduce((b, [q, c]) => receiveStock(b, q, c), EMPTY_STOCK_BUCKET);
+  return lines.reduce((b, [q, c]) => receiveStock(b, q, c).bucket, EMPTY_STOCK_BUCKET);
 }
 
 /** Splits `total` into positive whole steps, using `cuts` as the step sizes until they run out. */
@@ -101,27 +101,64 @@ describe("stock valuation on every input", () => {
     );
   });
 
-  it("the bucket is always the sum of its movements", () => {
-    const op = fc.oneof(
+  /** One store's history: receipts, issues, returns, counts, and receipts taken back. */
+  const history = fc.array(
+    fc.oneof(
       fc.record({ kind: fc.constant("receive" as const), q: qty, c: cost }),
       fc.record({ kind: fc.constant("issue" as const), q: qty }),
+      fc.record({ kind: fc.constant("return" as const), q: qty, pick: fc.nat() }),
       fc.record({ kind: fc.constant("count" as const), q: fc.bigInt({ min: 0n, max: 10_000n }) }),
-    );
+      fc.record({ kind: fc.constant("reverse" as const), pick: fc.nat() }),
+    ),
+    { maxLength: 30 },
+  );
+
+  it("the bucket is the sum of its movements and corrections, and units on hand are never worth less than 0", () => {
     fc.assert(
-      fc.property(fc.array(op, { maxLength: 30 }), (ops) => {
+      fc.property(history, (ops) => {
         let b = EMPTY_STOCK_BUCKET;
         let qtySum = 0n;
         let valueSum = 0n;
+        const receipts: { qty: bigint; costMinor: bigint }[] = [];
+        const issues: { qty: bigint; costMinor: bigint; returnedQty: bigint }[] = [];
         for (const o of ops) {
           if (o.kind === "receive") {
-            b = receiveStock(b, o.q, o.c);
+            const received = receiveStock(b, o.q, o.c);
+            b = received.bucket;
             qtySum += o.q;
-            valueSum += o.c;
+            valueSum += o.c + received.correctionMinor;
+            receipts.push({ qty: o.q, costMinor: o.c });
           } else if (o.kind === "issue") {
             const issue = issueStock(b, o.q);
+            expect(issue.costMinor >= 0n).toBe(true);
+            // A sound store needs no correction before parts leave it.
+            expect(issue.correctionMinor).toBe(0n);
             b = issue.bucket;
             qtySum -= o.q;
             valueSum -= issue.costMinor;
+            issues.push({ qty: o.q, costMinor: issue.costMinor, returnedQty: 0n });
+          } else if (o.kind === "return") {
+            const issued = issues[o.pick % Math.max(issues.length, 1)];
+            if (issued === undefined || issued.returnedQty === issued.qty) continue;
+            const left = issued.qty - issued.returnedQty;
+            const back = o.q < left ? o.q : left;
+            const returned = returnStock(b, issued, back);
+            expect(returned.valueMinor >= 0n).toBe(true);
+            b = returned.bucket;
+            issued.returnedQty += back;
+            qtySum += back;
+            valueSum += returned.valueMinor + returned.correctionMinor;
+          } else if (o.kind === "reverse") {
+            const [receipt] = receipts.splice(o.pick % Math.max(receipts.length, 1), 1);
+            if (receipt === undefined) continue;
+            const reversal = reverseStockReceipt(b, receipt);
+            expect(reversal.deltaQty).toBe(-receipt.qty);
+            expect(reversal.valueDeltaMinor).toBe(-receipt.costMinor);
+            expect(reversal.correctionMinor >= 0n).toBe(true);
+            expect(reversal.negativeBalance).toBe(reversal.bucket.qtyOnHand < 0n);
+            b = reversal.bucket;
+            qtySum -= receipt.qty;
+            valueSum += reversal.correctionMinor - receipt.costMinor;
           } else {
             const adjustment = adjustStock(b, o.q);
             b = adjustment.bucket;
@@ -132,43 +169,72 @@ describe("stock valuation on every input", () => {
           }
           expect(b.qtyOnHand).toBe(qtySum);
           expect(b.totalValueMinor).toBe(valueSum);
-          if (b.qtyOnHand > 0n) expect(b.lastUnitCostMinor).toBe(roundHalfEven(b.totalValueMinor, b.qtyOnHand));
+          expect(b.lastUnitCostMinor >= 0n).toBe(true);
+          if (b.qtyOnHand > 0n) {
+            expect(b.totalValueMinor >= 0n).toBe(true);
+            expect(b.lastUnitCostMinor).toBe(roundHalfEven(b.totalValueMinor, b.qtyOnHand));
+          }
         }
+      }),
+      { numRuns: 1_000 },
+    );
+  });
+
+  it("once a shortfall is covered, the units left are worth their share of what was paid", () => {
+    fc.assert(
+      fc.property(receipts, qty, qty, cost, (lines, over, more, c) => {
+        const held = stocked(lines);
+        const short = issueStock(held, held.qtyOnHand + over).bucket;
+        const q = over + more;
+        const received = receiveStock(short, q, c);
+        expect(received.bucket.qtyOnHand).toBe(more);
+        expect(received.bucket.totalValueMinor).toBe(c - roundHalfEven(c * over, q));
       }),
     );
   });
 
-  it("a receipt and its reversal sum to zero, whatever happened between them", () => {
-    const between = fc.array(
-      fc.oneof(
-        fc.record({ kind: fc.constant("receive" as const), q: qty, c: cost }),
-        fc.record({ kind: fc.constant("issue" as const), q: qty }),
-      ),
-      { maxLength: 10 },
-    );
+  it("a shortfall covered in several parts is closed exactly, whatever each part cost", () => {
     fc.assert(
-      fc.property(receipts, qty, cost, between, (before, q, c, ops) => {
-        let b = receiveStock(stocked(before), q, c);
-        let qtySum = b.qtyOnHand;
-        let valueSum = b.totalValueMinor;
-        for (const o of ops) {
-          if (o.kind === "receive") {
-            b = receiveStock(b, o.q, o.c);
-            qtySum += o.q;
-            valueSum += o.c;
-          } else {
-            const issue = issueStock(b, o.q);
-            b = issue.bucket;
-            qtySum -= o.q;
-            valueSum -= issue.costMinor;
-          }
-        }
-        const reversal = reverseStockReceipt(b, { qty: q, costMinor: c });
-        expect(reversal.deltaQty).toBe(-q);
-        expect(reversal.valueDeltaMinor).toBe(-c);
-        expect(reversal.bucket.qtyOnHand).toBe(qtySum - q);
-        expect(reversal.bucket.totalValueMinor).toBe(valueSum - c);
-        expect(reversal.negativeBalance).toBe(reversal.bucket.qtyOnHand < 0n || reversal.bucket.totalValueMinor < 0n);
+      fc.property(receipts, qty, fc.array(fc.tuple(qty, cost), { maxLength: 8 }), cost, (lines, over, parts, last) => {
+        const held = stocked(lines);
+        let b = issueStock(held, held.qtyOnHand + over).bucket;
+        for (const [q, c] of parts) if (b.qtyOnHand + q < 0n) b = receiveStock(b, q, c).bucket;
+        b = receiveStock(b, -b.qtyOnHand, last).bucket;
+        expect(b.qtyOnHand).toBe(0n);
+        expect(b.totalValueMinor).toBe(0n);
+      }),
+    );
+  });
+
+  it("units arriving on an empty store that owes money are worth what they cost, and the debt is the correction", () => {
+    fc.assert(
+      fc.property(qty, fc.bigInt({ min: 1n, max: 100_000_000n }), cost, cost, (q, debt, last, c) => {
+        const empty: StockBucket = { qtyOnHand: 0n, totalValueMinor: -debt, lastUnitCostMinor: last };
+        expect(receiveStock(empty, q, c)).toEqual({
+          correctionMinor: debt,
+          bucket: { qtyOnHand: q, totalValueMinor: c, lastUnitCostMinor: roundHalfEven(c, q) },
+        });
+      }),
+    );
+  });
+
+  it("any operation repairs a store whose units were left at a value below zero", () => {
+    const broken = fc
+      .tuple(qty, fc.bigInt({ min: 1n, max: 100_000_000n }))
+      .map(([q, debt]): StockBucket => ({ qtyOnHand: q, totalValueMinor: -debt, lastUnitCostMinor: roundHalfEven(-debt, q) }));
+    fc.assert(
+      fc.property(broken, qty, cost, (b, q, c) => {
+        const debt = -b.totalValueMinor;
+        const received = receiveStock(b, q, c);
+        expect(received.correctionMinor).toBe(debt);
+        expect(received.bucket.totalValueMinor).toBe(c);
+        const issue = issueStock(b, q);
+        expect(issue.correctionMinor).toBe(debt);
+        expect(issue.costMinor).toBe(0n);
+        expect(issue.bucket.totalValueMinor).toBe(0n);
+        const counted = adjustStock(b, q);
+        expect(counted.valueDeltaMinor).toBe(debt);
+        expect(counted.bucket.totalValueMinor).toBe(0n);
       }),
     );
   });

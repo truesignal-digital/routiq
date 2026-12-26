@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { LOG_SERVICES, type LogService } from "./args.js";
 import { DEMO_ACCOUNTS, DEMO_WORKSPACE, PASSENGER_WORKSPACE } from "./accounts.js";
 import { isAlive, httpStatus, listenerPid, portInUse, processGroupOf, run, startDetached, stopGroup, waitFor } from "./proc.js";
-import { renderCompose, renderViteConfig, storageImageFrom } from "./render.js";
+import { renderCompose, renderConsoleViteConfig, renderViteConfig, storageImageFrom } from "./render.js";
 import {
   PROTECTED_VOLUME,
   REPO_ROOT,
@@ -19,6 +20,7 @@ import { checkReadOnlySql } from "./sql.js";
 
 const API_DIR = path.join(REPO_ROOT, "apps/api");
 const WEB_DIR = path.join(REPO_ROOT, "apps/web");
+const CONSOLE_DIR = path.join(REPO_ROOT, "apps/console");
 
 export interface SlotState {
   slot: number;
@@ -28,14 +30,16 @@ export interface SlotState {
   composeFile: string;
   viteConfig: string;
   runDir: string;
-  logs: { api: string; web: string; seed: string; compose: string };
-  pids: { api: number; web: number };
+  logs: { api: string; web: string; seed: string; compose: string } & Partial<Record<LogService, string>>;
+  pids: { api: number; web: number; consoleApi?: number; console?: number };
   commandPayloadHmacKey: string;
   storage: { accessKey: string; secretKey: string };
   commit: string;
   startedAt: string;
   /** "built": the web app was built and is served by vite preview; "dev": the Vite dev server. */
   web?: "dev" | "built";
+  /** Our own Console, with `up --console`. */
+  console?: { url: string; api: string; secretKey: string; databasePassword: string };
 }
 
 const statePath = (slot: number) => path.join(slotDir(slot), "state.json");
@@ -93,6 +97,31 @@ function apiEnv(state: SlotState): NodeJS.ProcessEnv {
   };
 }
 
+/**
+ * Built from nothing instead of from `process.env`: the Console's server refuses
+ * to start beside a variable that opens a company's data (ADR-0020).
+ */
+function consoleApiEnv(state: SlotState & Required<Pick<SlotState, "console">>): NodeJS.ProcessEnv {
+  const { url, secretKey, databasePassword } = state.console;
+  return {
+    PATH: process.env["PATH"],
+    HOME: process.env["HOME"],
+    NODE_ENV: "development",
+    PORT: String(state.ports.consoleApi),
+    CONSOLE_URL: url,
+    CONSOLE_SECRET_KEY: secretKey,
+    CONSOLE_DATABASE_URL: `postgres://routiq_console:${databasePassword}@127.0.0.1:${state.ports.postgres}/routiq_dev`,
+  };
+}
+
+/** Our own staff's accounts, made and ended the way we do it on our server. Returns what the command prints. */
+export function runOperatorCommand(state: SlotState, ...args: string[]): string {
+  if (state.console === undefined) throw new Error(`slot ${state.slot} has no Console. Run: pnpm verify up --slot ${state.slot} --console`);
+  const result = run(bin(API_DIR, "tsx"), ["scripts/operator.ts", ...args], { cwd: API_DIR, env: { ...apiEnv(state), CONSOLE_URL: state.console.url } });
+  if (result.code !== 0) throw new Error(`operator ${args[0] ?? ""} failed (exit ${result.code}): ${result.stderr.trim()}`);
+  return result.stdout;
+}
+
 function bin(dir: string, name: string): string {
   const file = path.join(dir, "node_modules/.bin", name);
   if (!existsSync(file)) throw new Error(`${file} is missing. Run pnpm install first.`);
@@ -115,7 +144,58 @@ function seed(state: SlotState, reset: boolean): void {
   if (result.code !== 0) throw new Error(`seed-demo failed (exit ${result.code}). Log: ${state.logs.seed}\n${tail(state.logs.seed)}`);
 }
 
-export async function up(slot: number, reseed: boolean, built = false): Promise<void> {
+async function startConsole(state: SlotState): Promise<void> {
+  const dir = slotDir(state.slot);
+  const url = `http://localhost:${state.ports.console}`;
+  const console = { url, api: `http://127.0.0.1:${state.ports.consoleApi}`, secretKey: randomBytes(32).toString("hex"), databasePassword: randomBytes(18).toString("hex") };
+  state.console = console;
+  const logFiles = { consoleApi: path.join(state.runDir, "console-api.log"), console: path.join(state.runDir, "console.log") };
+  Object.assign(state.logs, logFiles);
+  const save = () => writeFileSync(statePath(state.slot), `${JSON.stringify(state, null, 2)}\n`);
+
+  // The migration creates the role without a password, so it cannot be used until someone sets one.
+  const password = compose(state, ["exec", "-T", "postgres", "psql", "-U", "routiq", "-d", "routiq_dev", "-c", `ALTER ROLE routiq_console PASSWORD '${console.databasePassword}'`]);
+  if (password.code !== 0) throw new Error(`could not set the Console role's password: ${password.stderr.trim()}`);
+
+  const apiPid = startDetached(bin(API_DIR, "tsx"), ["src/console/boot.ts"], {
+    cwd: API_DIR,
+    env: consoleApiEnv({ ...state, console }),
+    logFile: logFiles.consoleApi,
+  });
+  state.pids.consoleApi = apiPid;
+  save();
+  await waitFor(
+    async () => (await httpStatus(`${console.api}/health`)) === 200,
+    60_000,
+    () => (isAlive(apiPid) ? undefined : `the Console's server exited during boot. Log: ${logFiles.consoleApi}\n${tail(logFiles.consoleApi)}`),
+  );
+
+  const viteConfig = path.join(dir, "vite.console.config.mjs");
+  writeFileSync(viteConfig, renderConsoleViteConfig(path.join(CONSOLE_DIR, "vite.config.ts"), CONSOLE_DIR, path.join(dir, "console-vite-cache"), path.join(dir, "console-dist")));
+  const env = { ...process.env, BROWSER: "none", CONSOLE_PORT: String(state.ports.console), CONSOLE_API_URL: console.api };
+  const built = state.web === "built";
+  if (built) {
+    const build = run(bin(CONSOLE_DIR, "vite"), ["build", "--config", viteConfig], { cwd: CONSOLE_DIR, env });
+    writeFileSync(logFiles.console, `${build.stdout}\n${build.stderr}`);
+    if (build.code !== 0) throw new Error(`vite build of the Console failed. Log: ${logFiles.console}\n${tail(logFiles.console)}`);
+  }
+  const webPid = startDetached(bin(CONSOLE_DIR, "vite"), built ? ["preview", "--config", viteConfig] : ["--config", viteConfig], {
+    cwd: CONSOLE_DIR,
+    env,
+    logFile: logFiles.console,
+  });
+  state.pids.console = webPid;
+  save();
+  await waitFor(
+    async () => (await httpStatus(`${url}/`)) === 200 && (await httpStatus(`${url}/v1/session`)) === 401,
+    90_000,
+    () => (isAlive(webPid) ? undefined : `the Console exited during start. Log: ${logFiles.console}\n${tail(logFiles.console)}`),
+  );
+  say(`console up, with its own server ${console.api}: ${url}`);
+}
+
+export async function up(slot: number, options: { reseed?: boolean; built?: boolean; console?: boolean } = {}): Promise<void> {
+  const { reseed = false, built = false } = options;
   const existing = readState(slot);
   if (existing !== undefined && isAlive(existing.pids.api) && isAlive(existing.pids.web)) {
     if (reseed) {
@@ -124,6 +204,10 @@ export async function up(slot: number, reseed: boolean, built = false): Promise<
       say(`reseeded. Log: ${existing.logs.seed}`);
     } else {
       say(`slot ${slot} is already up. Web ${existing.urls.web}  API ${existing.urls.api}`);
+    }
+    if (options.console === true) {
+      if (existing.console === undefined) await startConsole(existing);
+      else say(`its Console is already up: ${existing.console.url}`);
     }
     return;
   }
@@ -216,6 +300,7 @@ export async function up(slot: number, reseed: boolean, built = false): Promise<
     () => (isAlive(state.pids.web) ? undefined : `web exited during start. Log: ${state.logs.web}\n${tail(state.logs.web)}`),
   );
   say(`web up${built ? " (built, vite preview)" : ""}, proxying /v1 to the slot API: ${state.urls.web}  pid ${state.pids.web}`);
+  if (options.console === true) await startConsole(state);
   say(`logs: ${runDir}`);
   say(`next: pnpm verify doctor --slot ${slot}`);
 }
@@ -264,6 +349,26 @@ export async function doctor(slot: number): Promise<boolean> {
     if (group !== pid) throw new Error(`port ${port} is held by pid ${listener} (group ${group ?? "?"}), not this slot's process group ${pid}`);
     return `port ${port} held by our process group ${pid}`;
   };
+  const consoleChecks = (console: NonNullable<SlotState["console"]>): Check[] => [
+    {
+      label: "console server /health",
+      run: async () => {
+        const status = await httpStatus(`${console.api}/health`);
+        if (status !== 200) throw new Error(`status ${status}`);
+        return `${console.api}/health 200; ${owned(state.ports.consoleApi, state.pids.consoleApi ?? 0)}`;
+      },
+    },
+    {
+      label: "console serves its app and reaches its server",
+      run: async () => {
+        const res = await fetch(`${console.url}/`, { signal: AbortSignal.timeout(5000) });
+        if (res.status !== 200 || !(await res.text()).includes('id="root"')) throw new Error(`status ${res.status}`);
+        const status = await httpStatus(`${console.url}/v1/session`);
+        if (status !== 401) throw new Error(`GET /v1/session without a session answered ${status}, expected 401`);
+        return `${console.url}/ 200, GET /v1/session → 401; ${owned(state.ports.console, state.pids.console ?? 0)}`;
+      },
+    },
+  ];
   const checks: Check[] = [
     {
       label: "containers healthy",
@@ -326,6 +431,7 @@ export async function doctor(slot: number): Promise<boolean> {
         return "GET /v1/me → 401 (reached the API)";
       },
     },
+    ...(state.console === undefined ? [] : consoleChecks(state.console)),
     ...DEMO_ACCOUNTS.map((account) => ({
       label: `login ${account.workspace}/${account.username} (${account.role})`,
       run: async () => {
@@ -366,17 +472,21 @@ export function status(): void {
   for (const name of slots) {
     const state = readState(Number(name));
     if (state === undefined) continue;
-    const alive = `api ${isAlive(state.pids.api) ? "running" : "dead"}, web ${isAlive(state.pids.web) ? "running" : "dead"}`;
+    const alive = Object.entries(state.pids).map(([service, pid]) => `${service} ${isAlive(pid) ? "running" : "dead"}`).join(", ");
     say(`slot ${state.slot}: ${state.urls.web}  api ${state.urls.api}  (${alive}; commit ${state.commit}; since ${state.startedAt})`);
   }
 }
 
-export function logs(slot: number, service: "api" | "web" | "seed" | "all"): void {
+export function logs(slot: number, service: LogService | "all"): void {
   const state = requireState(slot);
-  const names = service === "all" ? (["api", "web", "seed"] as const) : [service];
-  for (const name of names) {
-    say(`==> ${state.logs[name]} <==`);
-    say(tail(state.logs[name], 60));
+  for (const name of service === "all" ? LOG_SERVICES : [service]) {
+    const file = state.logs[name];
+    if (file === undefined) {
+      if (service !== "all") throw new Error(`slot ${slot} has no ${name} log. Was it started with --console?`);
+      continue;
+    }
+    say(`==> ${file} <==`);
+    say(tail(file, 60));
   }
 }
 

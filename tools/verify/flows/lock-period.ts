@@ -1,18 +1,19 @@
 import { monthInWords } from "../money.js";
-import { openSidebar, type DriveScript } from "../browser.js";
+import { openAccountingMonths, type DriveScript } from "../browser.js";
 
 type Period = { periodCode: string; status: "OPEN" | "LOCKED"; rowVersion: number };
 
 /**
- * Company → Accounting months → lock a month the books already hold, then
+ * Money → Accounting months → lock a month the books already hold, then
  * reopen it with a reason (#571). The month is the newest OPEN one with a
  * stored row (rowVersion ≥ 1), the case that needs `expectedVersion`. After
  * each command `GET /v1/finance/periods` must show the new status and a row
  * version one higher. Reopening is Direction's alone, so run as the director.
+ * While it is closed, the month's own page must name who closed it (#890).
  * Mutates the slot; reset with `pnpm verify up --reseed`.
  * Run: pnpm verify drive flow:lock-period --role director --lang en
  */
-const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
+const flow: DriveScript = async ({ page, account, t, shot, quiet, log, apiGet }) => {
   const readPeriods = async (): Promise<Period[]> => {
     const res = await apiGet("/v1/finance/periods");
     if (res.status !== 200) throw new Error(`GET /v1/finance/periods → ${res.status}`);
@@ -33,10 +34,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   log(`api: locking ${target.periodCode} at row version ${target.rowVersion}`);
   const month = monthInWords(target.periodCode, t("fr-FR", "en-GB"));
 
-  await (await openSidebar(page)).getByRole("link", { name: t("Mois comptables", "Accounting months"), exact: true }).click();
-  await page.getByRole("heading", { level: 1, name: t("Mois comptables", "Accounting months") }).waitFor();
+  await openAccountingMonths(page, t);
   await quiet();
-  const row = page.getByRole("row").filter({ hasText: new RegExp(month, "i") });
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: new RegExp(`^${month}`, "i") }) });
   await shot("months", { caption: `Accounting months: ${target.periodCode} is open`, highlight: row });
 
   const lockLabel = t("Clôturer le mois", "Close the month");
@@ -62,6 +62,15 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
     throw new Error(`after lock ${target.periodCode} is ${locked.status} v${locked.rowVersion}, expected LOCKED v${target.rowVersion + 1}`);
   }
   log(`api cross-check: ${target.periodCode} LOCKED at row version ${locked.rowVersion}`);
+
+  // The month's own page (#890) says who closed it.
+  await row.getByRole("button", { name: new RegExp(`^${month}`, "i") }).first().click();
+  await page.getByRole("heading", { level: 2, name: new RegExp(month, "i") }).waitFor();
+  await quiet();
+  await page.getByRole("status").getByText(new RegExp(`${t("Clôturé par", "Closed by")} ${account.displayName}`)).waitFor();
+  await shot("month-closed", { caption: `${target.periodCode}: the closed month's page says who closed it, and when` });
+  await openAccountingMonths(page, t);
+  await quiet();
 
   const reopenLabel = t("Rouvrir le mois", "Open the month again");
   await row.getByRole("button", { name: "Actions", exact: true }).click();

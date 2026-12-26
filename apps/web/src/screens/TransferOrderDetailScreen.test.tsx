@@ -131,7 +131,7 @@ describe("TransferOrderDetailScreen", () => {
   it("offers the destination the arrival, and nothing of the source branch", async () => {
     const transfer = transferInTransit();
     show(transfer, { role: "TECHNICIAN", branchScope: [transfer.destination.branch.id] });
-    expect(await screen.findByText("7 units in transit to Yaoundé.")).toBeTruthy();
+    expect(await screen.findByText("In transit to Yaoundé: 2 items.")).toBeTruthy();
     expect(button("Confirm arrival")).toBeTruthy();
     expect(button("Settle missing units")).toBeNull();
   });

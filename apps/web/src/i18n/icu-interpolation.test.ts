@@ -11,6 +11,14 @@ afterAll(async () => {
 });
 
 describe("ICU interpolation", () => {
+  it("writes kilometres with the spaces money has", async () => {
+    await i18n.changeLanguage("en");
+    expect(i18n.t("activities.record.soFar.distanceValue", { km: 186_112 })).toBe("186\u00a0112 km");
+    expect(i18n.t("activities.record.soFar.distanceValue", { km: 1_186_112 })).toBe("1\u00a0186\u00a0112 km");
+    await i18n.changeLanguage("fr");
+    expect(i18n.t("activities.record.soFar.distanceValue", { km: 186_112 })).toMatch(/^186\s112\s?km$/);
+  });
+
   it("renders finance.periods.entryCount with count=3", async () => {
     for (const [locale, expected] of locales) {
       await i18n.changeLanguage(locale);

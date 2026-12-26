@@ -19,6 +19,7 @@ import type { CommandClient, SubmitResult } from "../commands/client.js";
 import { i18n } from "../i18n/index.js";
 import { ApproveEntryForm, RejectEntryForm, ReverseEntryForm } from "./EntryDecisionForms.js";
 import { RecordEntryForm, type RecordEntryFormProps } from "./RecordEntryForm.js";
+import { supplierRow } from "../test/supplier.js";
 import { asset } from "../vehicle/test/fixtures.js";
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +49,7 @@ const ACTIVITY_ID = "00000000-0000-4000-8000-000000000050";
 const ENTRY_ID = "00000000-0000-4000-8000-000000000060";
 const sessionIdentity = { username: "amina", workspaceSlug: "sotrafret" };
 
-type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number } };
+type Seen = { name: string; payload: unknown; envelope: { expectedVersion?: number; sourceArtifactIds?: string[] } };
 
 function recordingClient(result: SubmitResult): CommandClient & { seen: Seen[] } {
   const seen: Seen[] = [];
@@ -713,6 +714,7 @@ describe("entry decisions on a record panel", () => {
   const entry = {
     id: ENTRY_ID,
     rowVersion: 3,
+    economicDate: "2026-07-29",
     entryNumber: "DLA-2026-00014",
     description: "Brake pads",
     category: { code: "MAINTENANCE", labelFr: "Entretien", labelEn: "Maintenance", layer: null },
@@ -782,6 +784,21 @@ describe("entry decisions on a record panel", () => {
     inPanel(<ReverseEntryForm surface="panel" entry={entry} client={client} onDismiss={vi.fn()} {...extra} />);
     return screen.getByRole("dialog", { name: "Cancel entry" });
   }
+
+  it.each([
+    ["another month is open", ["2026-07"], "July 2026 is closed. The cancellation will count in December 2026."],
+    ["no month is open", ["2026-07", "2026-12"], "July 2026 is closed. The Director must open it again in Accounting months before this entry can be cancelled."],
+  ])("says what a closed month does to the cancellation when %s", (_case, locked, words) => {
+    mocks.usePeriods.mockReturnValue({
+      data: { currentPeriodCode: "2026-12", periods: locked.map((periodCode) => ({ periodCode, status: "LOCKED" })) },
+    });
+    expect(within(openCancel(recordingClient(posted))).getByText(words)).toBeTruthy();
+  });
+
+  it("says nothing about months when the entry's own month is open", () => {
+    mocks.usePeriods.mockReturnValue({ data: { currentPeriodCode: "2026-12", periods: [] } });
+    expect(within(openCancel(recordingClient(posted))).queryByText(/is closed/)).toBeNull();
+  });
 
   it("asks for a reason from the short list, with Cancel entry last and destructive (#426)", async () => {
     const panel = openCancel(recordingClient(posted));
@@ -900,6 +917,7 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     branchId: BRANCH_ID,
     counterpartyName: "Garage Tchinda",
     assetCodes: [],
+    vehicles: [],
     supplierId: null,
     paymentMethod: "MOMO",
     estimateStatus: "ACTUAL",
@@ -1025,11 +1043,43 @@ describe("RecordEntryForm editing the author's pending entry", () => {
       paymentReference: "MP-778",
     });
     // Nothing is matched by name (ADR-0016), so the typed payee rides as typed.
-    expect(sent.version).toBe(3);
+    expect(sent.version).toBe(4);
     expect("supplierId" in payload).toBe(false);
     expect(payload.postings).toEqual([
       expect.objectContaining({ assetId: ASSET_ID, workOrderId: WORK_ORDER_ID, amountMinor: 40_000 }),
     ]);
+  });
+
+  it("carries the cancelled entry's receipts, except one taken off (#728)", async () => {
+    const client = recordingClient(posted);
+    const file = (artifactId: string, originalFileName: string) => ({
+      artifactId,
+      originalFileName,
+      mimeType: "image/jpeg",
+      sizeBytes: 240_000,
+      sha256: "0".repeat(64),
+      attachedAt: "2026-09-12T08:00:00.000Z",
+      attachedBy: { principalId: null, displayName: null, scope: "WORKSPACE" as const },
+      via: "RECORDED" as const,
+    });
+    const [kept, dropped] = [crypto.randomUUID(), crypto.randomUUID()];
+    const cancelled: FinancialEntryDetail = {
+      ...pending,
+      status: "REVERSED",
+      postedAt: "2026-09-12T08:00:00.000Z",
+      evidenceFiles: [file(kept, "facture.jpg"), file(dropped, "floue.jpg")],
+    };
+    inPanel(
+      <RecordEntryForm surface="panel" recordAgainFrom={cancelled} client={client} onRecorded={vi.fn()} onDismiss={vi.fn()} />,
+    );
+    const panel = screen.getByRole("dialog", { name: "Record expense" });
+
+    expect(within(panel).getByText("facture.jpg")).toBeTruthy();
+    await userEvent.click(within(panel).getByRole("button", { name: /floue\.jpg/ }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
+
+    await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]!.envelope.sourceArtifactIds).toEqual([kept]);
   });
 
   it("records again a cost on a completed work order as a late invoice: approval hint, reason required (#613)", async () => {
@@ -1052,6 +1102,10 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     expect(within(panel).queryByLabelText("Description")).toBeNull();
     const submit = within(panel).getByRole("button", { name: "Record the expense" });
     expect(within(panel).getByText("Douala if you leave this empty.")).toBeTruthy();
+    // Who paid replaces the payment method, and nothing leaves without an answer (#891).
+    expect(within(panel).queryByLabelText("Payment method")).toBeNull();
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    await userEvent.click(within(panel).getByRole("radio", { name: /^Not paid yet/ }));
     // No reason, no invoice: the server would refuse it (LATE_COST_REASON_REQUIRED).
     await userEvent.click(submit);
     expect((await within(panel).findAllByText("This field is required.")).length).toBeGreaterThan(0);
@@ -1059,6 +1113,8 @@ describe("RecordEntryForm editing the author's pending entry", () => {
     await userEvent.type(within(panel).getByLabelText("Reason"), "Invoice re-entered with the right amount");
     await userEvent.click(submit);
     await waitFor(() => expect(client.seen).toHaveLength(1));
+    expect(client.seen[0]).toMatchObject({ name: "record-expense", version: 4 });
+    expect(recordExpensePayload.parse(client.seen[0]!.payload).settlement).toEqual({ paidBy: "NOT_PAID" });
   });
 
   it("shows the supplier an entry names read-only, and the edit keeps update-pending-entry (ADR-0016)", async () => {
@@ -1248,7 +1304,7 @@ describe("RecordEntryForm: the litres of a fuel expense (#766)", () => {
     expect(await within(panel).findByText(/More than the tank holds \(400\sL\)/)).toBeTruthy();
     await userEvent.click(within(panel).getByRole("button", { name: "Record the expense" }));
     await waitFor(() => expect(onRecorded).toHaveBeenCalledOnce());
-    expect(client.seen[0]).toMatchObject({ name: "record-expense", version: 3, payload: { litres: 450 } });
+    expect(client.seen[0]).toMatchObject({ name: "record-expense", version: 4, payload: { litres: 450 } });
   });
 });
 
@@ -1261,7 +1317,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
       vi.fn(async () =>
         new Response(
           JSON.stringify({
-            items: [{ id: SUPPLIER_ID, displayName: "Garage Central Bonabéri", kind: "GARAGE", phone: null, active: true, rowVersion: 1 }],
+            items: [supplierRow({ id: SUPPLIER_ID, displayName: "Garage Central Bonabéri" })],
             nextCursor: null,
           }),
           { status: 200 },
@@ -1300,7 +1356,7 @@ describe("RecordEntryForm: the supplier from the list (#754)", () => {
 
     await waitFor(() => expect(onRecorded).toHaveBeenCalledOnce());
     const sent = client.seen[0] as Seen & { version: number };
-    expect(sent).toMatchObject({ name: "record-expense", version: 3 });
+    expect(sent).toMatchObject({ name: "record-expense", version: 4 });
     const payload = recordExpensePayload.parse(sent.payload);
     expect(payload.supplierId).toBe(SUPPLIER_ID);
     expect(payload.counterpartyName).toBeUndefined();

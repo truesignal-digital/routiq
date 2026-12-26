@@ -63,13 +63,21 @@ export const stockOpenWorkItem = z.object({
       receivedUnits: z.number().int().nonnegative(),
     })
     .nullable(),
-  /** Both ends and the units; null unless a transfer. */
+  /**
+   * Both ends and the units; null unless a transfer. `itemCount` is how many
+   * items are still in transit once dispatched, or asked for before that;
+   * `onlyItem` names it, in its own unit, when there is just one.
+   */
   transfer: z
     .object({
       source: branch,
       destination: branch,
       requestedUnits: z.number().int().nonnegative(),
       inTransitUnits: z.number().int().nonnegative(),
+      itemCount: z.number().int().nonnegative(),
+      onlyItem: z
+        .object({ name: z.string(), unit: z.enum(INVENTORY_UNITS), quantity: z.number().int().positive() })
+        .nullable(),
     })
     .nullable(),
 });

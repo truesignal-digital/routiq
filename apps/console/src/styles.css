@@ -1,0 +1,9 @@
+@import "../../web/src/styles.css";
+@source "../../web/src/components/ui";
+@source "../../web/src/components/brand";
+@source "../../web/src/components/error-banner.tsx";
+
+/* The company app draws a warm paper texture; the Console is plain, so the two never look alike. */
+html body {
+  background-image: none;
+}

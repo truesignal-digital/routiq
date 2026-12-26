@@ -451,15 +451,15 @@ describe("check", () => {
     show(fuel({}));
     const card = (await screen.findByText("Litres: where the total comes from")).closest<HTMLElement>("[data-total]")!;
     const plain = (some: Iterable<Element>) => [...some].map((one) => one.textContent!.replace(/\s/g, " "));
-    expect(plain(card.querySelector("[data-whole-file]")!.querySelectorAll("dt + dd"))).toEqual(["6,900.33 L", "− 0.03 L", "6,900.3 L"]);
-    expect(plain(document.querySelectorAll('[data-metric="litres"]'))[0]).toContain("6,900.3 L");
+    expect(plain(card.querySelector("[data-whole-file]")!.querySelectorAll("dt + dd"))).toEqual(["6 900.33 L", "− 0.03 L", "6 900.3 L"]);
+    expect(plain(document.querySelectorAll('[data-metric="litres"]'))[0]).toContain("6 900.3 L");
     cleanup();
 
     const totals = { litres: 6900.3, amountMinor: 5_865_000 };
     show(fuel({ status: "CONFIRMED", counts: { ...openImport().counts, ready: 0, toFix: 0, saved: 40 }, run: { state: "FINISHED", total: 40, done: 40, refused: 0 }, result: { records: 40, agreedRecords: 40, waiting: 1, totals, agreedTotals: totals } }));
     expect(await screen.findByText("40 fills saved in Money")).toBeTruthy();
     expect(screen.getByText("1 of them waits for approval in Money and does not count yet.")).toBeTruthy();
-    expect(screen.getAllByText("6,900.3 L").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("6 900.3 L").length).toBeGreaterThan(0);
   });
 
   it("says a fill's own km and litres beside what they are compared with", async () => {
@@ -475,7 +475,7 @@ describe("check", () => {
     });
     show(openImport({ kind: "FUEL", fields, totals: [], questions: [], groups: [], counts: { ...openImport().counts, toFix: 0 } }), { rows: [row] });
     const said =
-      "Odometer: 121,780 km here, but ROUTIQ already has 129,100 km on 1 January 2026. Check which one is right. 4,500 L, but this vehicle's tank holds 400 L. Check the litres. Will wait for approval";
+      "Odometer: 121 780 km here, but ROUTIQ already has 129 100 km on 1 January 2026. Check which one is right. 4 500 L, but this vehicle's tank holds 400 L. Check the litres. Will wait for approval";
     expect((await screen.findAllByText((_, element) => element?.textContent?.replace(/\s/g, " ") === said)).length).toBeGreaterThan(0);
   });
 
@@ -761,7 +761,7 @@ describe("a stock list of two stores", () => {
     resetSearch({ step: "check" });
     show(stock({ questions: [{ code: "stock-date", type: "date", rows: 15, answer: "2026-11-30" }], counts: { ...openImport().counts, toFix: 0 }, compared: [row()] }));
     expect(await screen.findByText(/^The stock enters on .*2026\. Nothing is recorded in Money/)).toBeTruthy();
-    expect(await screen.findByText("1,200")).toBeTruthy();
+    expect(await screen.findByText("1 200")).toBeTruthy();
   });
 });
 
@@ -804,7 +804,7 @@ describe("people, km readings and vehicle documents", () => {
     expect((await screen.findAllByText(/Same vehicle and same day as line 4, with other km/)).length).toBeGreaterThan(0);
     cleanup();
     show(readings, { rows: [row({ state: "TO_FIX", notes: [{ code: "RECORD_SAYS", field: "value", value: 91_000, day: "2026-01-01" }] })] });
-    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91,000 km on 1 January 2026 that does not fit with this one/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/ROUTIQ already has a reading of 91 000 km on 1 January 2026 that does not fit with this one/)).length).toBeGreaterThan(0);
   });
 
   it("says before anything is saved that rows contradict or replace what is there", async () => {

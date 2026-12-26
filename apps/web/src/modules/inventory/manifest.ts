@@ -1,8 +1,9 @@
 import { lazy } from "react";
 import { Package } from "lucide-react";
-import { STOCK_PAGE_ROLES } from "../../stock/permissions.js";
+import { canCountStock, canReadStock, canReadTransfers, STOCK_PAGE_ROLES } from "../../stock/permissions.js";
 import { lazyScreen } from "../../shell/lazy-screen.js";
 import type { WebModuleManifest } from "../manifest.js";
+import { countSheetPapers } from "../../stock/papers.js";
 
 /**
  * Stock (docs/specs/stock.md; contract: `MODULE_MANIFESTS` in
@@ -14,7 +15,8 @@ export const inventoryManifest: WebModuleManifest = {
   code: "INVENTORY",
   // Parts are issued to vehicles, and a receipt's invoice is a money entry.
   // Giving an item to a vehicle asks which of its work orders in progress it is for, while Maintenance is on.
-  uses: ["ASSETS", "FINANCE", "MAINTENANCE"],
+  // An order starts from an item or the overview, while Purchasing is on.
+  uses: ["ASSETS", "FINANCE", "MAINTENANCE", "PURCHASING"],
   navRows: [
     {
       key: "stock",
@@ -35,7 +37,9 @@ export const inventoryManifest: WebModuleManifest = {
   // Issue parts straight to the vehicle; a work order in progress offers it too.
   vehicleActions: ["issue-stock"],
   recordPanels: [],
-  historyKinds: [],
+  historyKinds: ["STOCK"],
+  // role-config: a movement of parts is for those who read the store.
+  historyReaders: STOCK_PAGE_ROLES,
   fields: ["workOrder.stockParts"],
   pageTabs: [],
   actions: {
@@ -49,6 +53,23 @@ export const inventoryManifest: WebModuleManifest = {
     "count-items": { form: lazyScreen(() => import("../../stock/CountStockForm.js"), "CountStockForm") },
   },
   importKinds: { STOCK: { icon: Package, listPath: "/stock/parts" } },
+  printForms: {
+    "stock-receipt": {
+      records: { offered: canReadStock, list: lazyScreen(() => import("../../stock/PrintMovements.js"), "PrintReceipts") },
+    },
+    "stock-issue": {
+      records: { offered: canReadStock, list: lazyScreen(() => import("../../stock/PrintMovements.js"), "PrintIssues") },
+    },
+    transfer: {
+      records: { offered: canReadTransfers, list: lazyScreen(() => import("../../stock/PrintTransfers.js"), "PrintTransfers") },
+    },
+    "count-sheet": {
+      blank: {
+        offered: canCountStock,
+        build: async (context, source) => (await countSheetPapers()).blankCountSheet(context, source),
+      },
+    },
+  },
   vehicleForms: {
     "issue-stock": lazy(() => import("../../stock/VehicleIssueParts.js").then((module) => ({ default: module.VehicleIssueParts }))),
   },

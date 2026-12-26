@@ -7,20 +7,16 @@ import { sessionStore } from "./auth/store.js";
 import { retryFailedScreens } from "./shell/lazy-screen.js";
 import { reportError, startTelemetry } from "./telemetry/index.js";
 import { queryClient } from "./lib/query-client.js";
-import { initTheme } from "./lib/theme.js";
-import "./i18n/index.js";
+import { initTheme, showCompanyTheme } from "./lib/theme.js";
+import { readThemeHint } from "./shell/company-theme-hint.js";
+import { startApp } from "./start.js";
 import "./styles.css";
 
-// Before the first render, or the app paints light and then flips.
+// Before the first render, or the app paints light, in ROUTIQ's theme, and then flips.
 initTheme();
-
+showCompanyTheme(readThemeHint(sessionStore.getActive()?.workspaceSlug));
 
 startTelemetry({ getToken: () => sessionStore.getToken(), queryClient, router });
-
-if (!sessionStore.getActive()) {
-  // After the login screen has loaded, so its own download comes first.
-  window.addEventListener("load", () => setTimeout(preloadAfterSignIn, 0), { once: true });
-}
 
 // Once the first signed-in screen has rendered and nothing has loaded for two
 // seconds (the member is reading it), so other screens' code and data never
@@ -56,7 +52,7 @@ window.addEventListener("online", () => {
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root element");
 
-createRoot(root, {
+const reactRoot = createRoot(root, {
   // The router's catch boundaries keep render errors from reaching window.onerror.
   onCaughtError: (error, errorInfo) => {
     console.error(error, errorInfo.componentStack);
@@ -66,10 +62,19 @@ createRoot(root, {
     console.error(error, errorInfo.componentStack);
     reportError(error, "react");
   },
-}).render(
+});
+
+void startApp(
+  reactRoot,
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
-);
+).then(() => {
+  if (sessionStore.getActive()) return;
+  // After the login screen and its language have loaded, so their own download comes first.
+  const preload = () => setTimeout(preloadAfterSignIn, 0);
+  if (document.readyState === "complete") preload();
+  else window.addEventListener("load", preload, { once: true });
+});

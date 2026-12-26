@@ -3,13 +3,13 @@ import type { DriveScript } from "../browser.js";
 
 /**
  * The branch picker never picks a branch by itself (#722, #742). As the
- * Administrateur on Users: "Add a user" → untick "All branches" leaves every
+ * Administrateur on People, App access: "Add a user" → untick "All branches" leaves every
  * branch unticked, says "Choose at least one branch." and holds "Add user";
- * Sali's "Change role and branches" (a driver on every branch) → untick "All
- * branches" does the same and holds "Save role";
- * Patrice's "Change role and branches" (a Yaoundé-only driver: an Administrateur
+ * Sali's "Edit user" (a driver on every branch) → untick "All
+ * branches" does the same and holds "Save user";
+ * Patrice's "Edit user" (a Yaoundé-only driver: an Administrateur
  * may not manage another Administrateur such as Amadou) → untick Yaoundé leaves
- * nothing ticked, "All branches" stays unticked and "Save role" is held; Escape
+ * nothing ticked, "All branches" stays unticked and "Save user" is held; Escape
  * closes it and GET /v1/members still has Patrice on YDE and Sali on all
  * branches. No command is sent.
  * Run: pnpm verify drive flow:branch-picker --role admin --lang en (and --lang fr)
@@ -30,7 +30,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
     return names;
   };
 
-  await nav("/more/users");
+  await nav("/more/people/access");
   const targetRow = page.getByRole("row").filter({ hasText: "Patrice" });
   const allRow = page.getByRole("row").filter({ hasText: "Sali" });
   await targetRow.waitFor();
@@ -60,9 +60,9 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
   await addPanel.waitFor({ state: "hidden" });
 
-  const changeRoleName = t("Modifier le rôle et les agences", "Change role and branches");
+  const changeRoleName = t("Modifier l'utilisateur", "Edit user");
   const roleDialog = page.getByRole("dialog", { name: changeRoleName });
-  const saveRole = roleDialog.getByRole("button", { name: t("Enregistrer le rôle", "Save role"), exact: true });
+  const saveRole = roleDialog.getByRole("button", { name: t("Enregistrer l'utilisateur", "Save user"), exact: true });
   const openChangeRole = async (row: Locator) => {
     await row.getByRole("button", { name: "Actions", exact: true }).click();
     await page.getByRole("menuitem", { name: changeRoleName }).click();
@@ -71,41 +71,43 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
 
   await openChangeRole(allRow);
   const allRoleAll = roleDialog.getByRole("checkbox", { name: allBranches });
-  if ((await allRoleAll.getAttribute("aria-checked")) !== "true") throw new Error("Change role: Sali holds every branch, yet All branches is not ticked on opening");
+  if ((await allRoleAll.getAttribute("aria-checked")) !== "true") throw new Error("Edit user: Sali holds every branch, yet All branches is not ticked on opening");
   await allRoleAll.click();
   await roleDialog.getByRole("checkbox", { name: "Douala" }).waitFor();
   await roleDialog.getByText(emptyMessage, { exact: true }).waitFor();
   const allTicked = await ticked(roleDialog);
-  if (allTicked.length > 0) throw new Error(`Change role: unticking Sali's All branches left ticked: ${allTicked.join(", ")}`);
+  if (allTicked.length > 0) throw new Error(`Edit user: unticking Sali's All branches left ticked: ${allTicked.join(", ")}`);
   const allBoxes = await roleDialog.getByRole("checkbox").count();
-  if (allBoxes < 4) throw new Error(`Change role: expected All branches plus three branches, found ${allBoxes} checkboxes`);
-  if (!(await saveRole.isDisabled())) throw new Error('Change role: "Save role" is enabled after unticking All branches');
-  log(`change-role (sali, all branches): ${allBoxes} checkboxes, none ticked after unticking All branches, "${emptyMessage}" shown, Save role disabled`);
-  await shot("change-role-untick-all", {
-    caption: "Change role and branches: unticking All branches for an all-branch driver ticks no branch and holds Save role",
-    highlight: roleDialog.locator("fieldset"),
+  if (allBoxes < 4) throw new Error(`Edit user: expected All branches plus three branches, found ${allBoxes} checkboxes`);
+  if (!(await saveRole.isDisabled())) throw new Error('Edit user: "Save user" is enabled after unticking All branches');
+  log(`edit-user (sali, all branches): ${allBoxes} checkboxes, none ticked after unticking All branches, "${emptyMessage}" shown, Save user disabled`);
+  await shot("edit-user-untick-all", {
+    caption: "Edit user: unticking All branches for an all-branch driver ticks no branch and holds Save user",
+    highlight: roleDialog,
   });
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
   await roleDialog.waitFor({ state: "hidden" });
 
   await openChangeRole(targetRow);
   const roleAll = roleDialog.getByRole("checkbox", { name: allBranches });
   const yaounde = roleDialog.getByRole("checkbox", { name: "Yaoundé" });
-  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: Patrice holds YDE only, yet All branches is ticked");
-  if ((await yaounde.getAttribute("aria-checked")) !== "true") throw new Error("Change role: Patrice's Yaoundé is not ticked on opening");
+  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Edit user: Patrice holds YDE only, yet All branches is ticked");
+  if ((await yaounde.getAttribute("aria-checked")) !== "true") throw new Error("Edit user: Patrice's Yaoundé is not ticked on opening");
   await yaounde.click();
   await roleDialog.getByText(emptyMessage, { exact: true }).waitFor();
   const roleTicked = await ticked(roleDialog);
-  if (roleTicked.length > 0) throw new Error(`Change role: unticking Yaoundé left ticked: ${roleTicked.join(", ")}`);
-  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Change role: unticking the only branch widened to All branches");
-  if (!(await saveRole.isDisabled())) throw new Error('Change role: "Save role" is enabled with no branch chosen');
-  log(`change-role: nothing ticked after unticking Yaoundé, All branches unticked, "${emptyMessage}" shown, Save role disabled`);
-  await shot("change-role-no-branch", {
-    caption: "Change role and branches: unticking Yaoundé leaves nothing ticked and Save role held",
-    highlight: roleDialog.locator("fieldset"),
+  if (roleTicked.length > 0) throw new Error(`Edit user: unticking Yaoundé left ticked: ${roleTicked.join(", ")}`);
+  if ((await roleAll.getAttribute("aria-checked")) !== "false") throw new Error("Edit user: unticking the only branch widened to All branches");
+  if (!(await saveRole.isDisabled())) throw new Error('Edit user: "Save user" is enabled with no branch chosen');
+  log(`edit-user: nothing ticked after unticking Yaoundé, All branches unticked, "${emptyMessage}" shown, Save user disabled`);
+  await shot("edit-user-no-branch", {
+    caption: "Edit user: unticking Yaoundé leaves nothing ticked and Save user held",
+    highlight: roleDialog,
   });
 
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: t("Abandonner", "Discard"), exact: true }).click();
   await roleDialog.waitFor({ state: "hidden" });
   await quiet();
   if (commands.length > 0) throw new Error(`a command was sent with no branch chosen: ${commands.join(", ")}`);

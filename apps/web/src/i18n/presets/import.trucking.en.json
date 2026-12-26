@@ -1,0 +1,132 @@
+{
+  "imports": {
+    "kinds": {
+      "VEHICLES": {
+        "title": "Trucks",
+        "heading": "Import trucks",
+        "confirm": "Import {count, plural, one {# truck} other {# trucks}}",
+        "toCreate": "Trucks to create",
+        "saved": "{count, plural, one {# truck saved} other {# trucks saved}}",
+        "openList": "See the trucks",
+        "fields": {
+          "assetCode": "Truck code"
+        },
+        "questions": {
+          "gone-rows": {
+            "title": "{rows, plural, one {# row speaks} other {# rows speak}} of a truck that was sold or left the fleet. Import {rows, plural, one {it} other {them}}?",
+            "help": "ROUTIQ cannot record a sale yet. An imported truck will show as part of the fleet."
+          },
+          "asset-code": {
+            "title": "Your file has no truck codes. The registration number will be the code."
+          },
+          "branch": {
+            "title": "Which branch do these trucks belong to?"
+          },
+          "assetClass": {
+            "title": "What type are these trucks?"
+          },
+          "template": {
+            "title": "Which business template are these trucks for?"
+          },
+          "in-service": {
+            "title": "Since when have these trucks been in service?",
+            "help": "ROUTIQ shows this date on each truck's page.",
+            "options": {
+              "SINCE_PURCHASE": "Since the day each truck was bought"
+            }
+          },
+          "in-service-date": {
+            "title": "Since which date have all these trucks been in service?"
+          }
+        },
+        "notes": {
+          "asset-code": "The registration becomes the truck's code. A code is permanent.",
+          "in-service": {
+            "COLUMN": "Each truck will be in service since the date written in your file.",
+            "SINCE_PURCHASE": "Each truck will be in service since the day it was bought.",
+            "SINCE_DATE": "Every truck will be in service since {date}.",
+            "NOT_YET": "The trucks will not be in service yet."
+          }
+        },
+        "records": "Trucks"
+      },
+      "READINGS": {
+        "openList": "See the trucks",
+        "fields": {
+          "vehicle": "Truck"
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "no truck in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this truck has left the fleet",
+          "REPEAT_DIFFERS": "Same truck and same day as line {line}, with other km"
+        },
+        "differing": "{count, plural, one {# reading contradicts a reading already in ROUTIQ.} other {# readings contradict a reading already in ROUTIQ.}}{count, plural, one { If you import without correcting, this truck's litres per 100 km and cost per km may stay not known} other { If you import without correcting, these trucks' litres per 100 km and cost per km may stay not known}}. The remarks are in Rows."
+      },
+      "DOCUMENTS": {
+        "title": "Truck documents",
+        "heading": "Import truck documents",
+        "fields": {
+          "vehicle": "Truck"
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "no truck in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this truck has left the fleet",
+          "REPEAT_DIFFERS": "Same truck and same document as line {line}. Keep the most recent"
+        }
+      },
+      "EXPENSES": {
+        "fields": {
+          "vehicle": "Truck"
+        },
+        "questions": {
+          "unknown-vehicles": {
+            "title": "{rows, plural, one {# row names} other {# rows name}} a truck that is not in your fleet. What should happen to {rows, plural, one {it} other {them}}?",
+            "help": "Without a truck, these expenses count for the branch and in no truck's cost. If these trucks are yours, import them first (Import, Trucks), then come back here. The name in your file stays in the description.",
+            "options": {
+              "FIX": "Correct the truck row by row",
+              "WITHOUT_VEHICLE": "Save without a truck"
+            }
+          }
+        },
+        "notes": {
+          "unknown-vehicles": {
+            "WITHOUT_VEHICLE": "{rows, plural, one {# expense will be saved} other {# expenses will be saved}} without a truck. The name written in your file stays in the description."
+          }
+        },
+        "problems": {
+          "UNKNOWN_VEHICLE": "no truck in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this truck has left the fleet"
+        }
+      },
+      "FUEL": {
+        "fields": {
+          "vehicle": "Truck"
+        },
+        "questions": {
+          "unknown-vehicles": {
+            "title": "{rows, plural, one {# row names} other {# rows name}} a truck that is not in your fleet. What should happen to {rows, plural, one {it} other {them}}?",
+            "help": "Without a truck, these fills count for the branch and in no truck's cost, and their odometer is not saved. If these trucks are yours, import them first (Import, Trucks), then come back here. The name in your file stays in the description.",
+            "options": {
+              "FIX": "Correct the truck row by row",
+              "WITHOUT_VEHICLE": "Save without a truck"
+            }
+          }
+        },
+        "notes": {
+          "unknown-vehicles": {
+            "WITHOUT_VEHICLE": "{rows, plural, one {# fill will be saved} other {# fills will be saved}} without a truck. The name written in your file stays in the description."
+          }
+        },
+        "differing": "{count, plural, one {# fill has an odometer that contradicts a reading already in ROUTIQ.} other {# fills have an odometer that contradicts a reading already in ROUTIQ.}}{count, plural, one { If you import without correcting, this truck's litres per 100 km and cost per km may stay not known} other { If you import without correcting, these trucks' litres per 100 km and cost per km may stay not known}}. The remarks are in Rows.",
+        "problems": {
+          "UNKNOWN_VEHICLE": "no truck in ROUTIQ has this registration or code",
+          "VEHICLE_GONE": "this truck has left the fleet"
+        }
+      }
+    },
+    "notes": {
+      "WITHOUT_VEHICLE": "Will be saved without a truck",
+      "ABOVE_TANK": "{own}, but this truck's tank holds {value}. Check the litres"
+    }
+  }
+}

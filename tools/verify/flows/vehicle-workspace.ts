@@ -20,7 +20,7 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   const assetId = /\/assets\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   if (assetId === undefined) throw new Error(`no asset id in ${page.url()}`);
 
-  const sections = page.getByRole("navigation", { name: t("Sections du véhicule", "Vehicle sections") });
+  const sections = page.getByRole("navigation", { name: t("Sections du camion", "Truck sections") });
   await sections.getByRole("tab").first().waitFor();
   const tabs: Array<[fr: string, en: string, path: string]> = [
     ["Maintenance", "Maintenance", "/maintenance"],

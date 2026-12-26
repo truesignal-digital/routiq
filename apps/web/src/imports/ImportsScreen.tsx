@@ -148,6 +148,7 @@ function Imports({ client }: { client: CommandClient }) {
           getRowId={(row) => row.id}
           onRowClick={(row) => open(row.id)}
           pagination={{ defaultPageSize: 10 }}
+          exportAs="not-a-list"
           emptyState={
             importsQuery.isPending ? (
               <LoadingState label={t("imports.loading")} />
