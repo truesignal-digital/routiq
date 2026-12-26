@@ -20,11 +20,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { assetDetailQueryKey } from "@/assets/useAssetDetail.js";
 import { useActiveSession } from "@/auth/store.js";
+import { useCategories } from "@/categories/useCategories.js";
 import { useWorkspaceToday } from "@/auth/workspace-day.js";
 import { applyTemplateFieldMetadata } from "@/commands/field-errors";
-import { formatDate, formatDateTime, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
+import { formatDate, formatDateTime, formatLitres, formatMoney, localizedLabel, notRecorded } from "@/lib/format.js";
 import { notifyCommandSuccess, notifyInfo } from "@/lib/notify.js";
 import { cn } from "@/lib/utils";
 import { commandClient } from "../../commands/instance.js";
@@ -237,6 +239,8 @@ function useVehicleRows(): Row[] {
     [t("vehicle.details.year"), asset.modelYear === null ? null : String(asset.modelYear)],
     [t("vehicle.details.class"), localizedLabel(asset.category, locale)],
     [t("vehicle.details.chassis"), asset.chassisNumber === null ? null : <span className="break-all">{asset.chassisNumber}</span>],
+    [t("vehicle.details.fuelType"), asset.fuelType === null ? null : localizedLabel(asset.fuelType, locale)],
+    [t("vehicle.details.tank"), formatLitres(asset.tankLitres, locale)],
     [
       t("vehicle.details.acquired"),
       asset.acquisitionDate === null
@@ -296,6 +300,7 @@ const PROBLEM_KEY: Record<DetailsProblem, string> = {
   amountWhole: "vehicle.details.edit.errors.amountWhole",
   amountNeedsDate: "vehicle.details.edit.errors.amountNeedsDate",
   chassisTooLong: "vehicle.details.edit.errors.chassisTooLong",
+  wholeLitres: "vehicle.details.edit.errors.wholeLitres",
   notANumber: "vehicle.details.edit.errors.notANumber",
   invalid: "form.errors.invalid",
 };
@@ -312,6 +317,8 @@ const formShape = z.object({
   model: z.string(),
   modelYear: z.string(),
   chassisNumber: z.string(),
+  fuelTypeCode: z.string(),
+  tankLitres: z.string(),
   acquisitionDate: z.string(),
   acquisitionAmount: z.string(),
   customValues: z.record(z.string(), z.string()),
@@ -336,10 +343,11 @@ function DetailsEditCard({
   const [errorCode, setErrorCode] = useState<string>();
   // One intent per edit of one version: a retry of the same save replays.
   const intent = useRef(
-    createCommandIntent<UpdateAssetDetailsPayload>(commandClient, "update-asset-details", 1),
+    createCommandIntent<UpdateAssetDetailsPayload>(commandClient, "update-asset-details", 2),
   );
   const today = useWorkspaceToday();
   const specifications = editableSpecifications(asset.templateCode);
+  const fuelTypes = useFuelTypeOptions(asset);
 
   const problemMessage = (problem: DetailsProblem) =>
     t(PROBLEM_KEY[problem], {
@@ -401,6 +409,10 @@ function DetailsEditCard({
       onConflict();
       return;
     }
+    if (result.code === "REFERENCE_NOT_FOUND" && changes.fuelTypeCode != null) {
+      setFieldError("fuelTypeCode", t("errors.REFERENCE_NOT_FOUND"));
+      return;
+    }
     if (result.code === "DUPLICATE_REGISTRATION_NUMBER") {
       setFieldError("registrationNumber", t("errors.DUPLICATE_REGISTRATION_NUMBER"));
       return;
@@ -430,7 +442,7 @@ function DetailsEditCard({
   const textField = (
     name: DetailsFieldName,
     label: string,
-    options: { maxLength?: number; numeric?: boolean } = {},
+    options: { maxLength?: number; numeric?: boolean; whole?: boolean } = {},
   ) => (
     <FormField
       key={name}
@@ -443,7 +455,7 @@ function DetailsEditCard({
               {...field}
               value={typeof field.value === "string" ? field.value : ""}
               {...(options.maxLength === undefined ? {} : { maxLength: options.maxLength })}
-              {...(options.numeric === true ? { inputMode: "decimal" as const } : {})}
+              {...(options.numeric === true ? { inputMode: options.whole === true ? ("numeric" as const) : ("decimal" as const) } : {})}
               className={cn("md:h-9", options.numeric === true && "md:max-w-28")}
             />
           </FormControl>
@@ -476,6 +488,33 @@ function DetailsEditCard({
               {textField("modelYear", t("vehicle.details.year"), { numeric: true })}
               <StaticRow label={t("vehicle.details.class")} value={localizedLabel(asset.category, locale)} />
               {textField("chassisNumber", t("vehicle.details.chassis"))}
+              <FormField
+                control={form.control}
+                name="fuelTypeCode"
+                render={({ field }) => (
+                  <EditRow label={t("vehicle.details.fuelType")}>
+                    <Select
+                      items={fuelTypes}
+                      value={field.value}
+                      onValueChange={(next) => field.onChange(next ?? "")}
+                    >
+                      <FormControl>
+                        <SelectTrigger ref={field.ref} className="w-full md:min-h-9">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {fuelTypes.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </EditRow>
+                )}
+              />
+              {textField("tankLitres", t("vehicle.details.edit.tankLitres"), { numeric: true, whole: true })}
               <FormField
                 control={form.control}
                 name="acquisitionDate"
@@ -537,7 +576,7 @@ function DetailsEditCard({
                 {t("vehicle.details.edit.errors.fixFields")}
               </p>
             )}
-            <div className="grid grid-cols-2 gap-2 sm:flex">
+            <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex">
               <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
                 {t("vehicle.details.edit.cancel")}
               </Button>
@@ -550,6 +589,19 @@ function DetailsEditCard({
       </form>
     </Form>
   );
+}
+
+/** The workspace's fuel types, with "Not recorded" to clear one and the vehicle's own even once it is turned off. */
+function useFuelTypeOptions(asset: AssetDetail) {
+  const { i18n } = useTranslation();
+  const known = useCategories("FUEL_TYPE").data ?? [];
+  const own = asset.fuelType;
+  const types = own === null || known.some((type) => type.code === own.code) ? known : [...known, own];
+  const otherLast = [...types].sort((a, b) => Number(a.code === "OTHER") - Number(b.code === "OTHER"));
+  return [
+    { value: "", label: notRecorded() },
+    ...otherLast.map((type) => ({ value: type.code, label: localizedLabel(type, i18n.language) })),
+  ];
 }
 
 /**

@@ -1,5 +1,5 @@
 {
-  "id": "6fab796a-1e18-4fcb-8a82-b76c490ab312",
+  "id": "984a8064-8d0c-4fdb-a0e2-d2de374521d8",
   "prevId": "42c32422-1a3f-4662-a6c4-d474842f135c",
   "version": "7",
   "dialect": "postgresql",
@@ -1531,6 +1531,18 @@
         },
         "model_year": {
           "name": "model_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fuel_type_code": {
+          "name": "fuel_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tank_litres": {
+          "name": "tank_litres",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -3161,6 +3173,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'ACTUAL'"
+        },
+        "litres": {
+          "name": "litres",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -5047,381 +5065,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "platform.operator_challenges": {
-      "name": "operator_challenges",
-      "schema": "platform",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "operator_id": {
-          "name": "operator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "operator_challenges_operator_id_operators_id_fk": {
-          "name": "operator_challenges_operator_id_operators_id_fk",
-          "tableFrom": "operator_challenges",
-          "tableTo": "operators",
-          "schemaTo": "platform",
-          "columnsFrom": [
-            "operator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "operator_challenges_token_hash_unique": {
-          "name": "operator_challenges_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "platform.operator_events": {
-      "name": "operator_events",
-      "schema": "platform",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "operator_id": {
-          "name": "operator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "occurred_at": {
-          "name": "occurred_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "operator_events_operator_idx": {
-          "name": "operator_events_operator_idx",
-          "columns": [
-            {
-              "expression": "operator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "occurred_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "operator_events_operator_id_operators_id_fk": {
-          "name": "operator_events_operator_id_operators_id_fk",
-          "tableFrom": "operator_events",
-          "tableTo": "operators",
-          "schemaTo": "platform",
-          "columnsFrom": [
-            "operator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "platform.operator_sessions": {
-      "name": "operator_sessions",
-      "schema": "platform",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "operator_id": {
-          "name": "operator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "operator_sessions_operator_id_operators_id_fk": {
-          "name": "operator_sessions_operator_id_operators_id_fk",
-          "tableFrom": "operator_sessions",
-          "tableTo": "operators",
-          "schemaTo": "platform",
-          "columnsFrom": [
-            "operator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "operator_sessions_token_hash_unique": {
-          "name": "operator_sessions_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "platform.operators": {
-      "name": "operators",
-      "schema": "platform",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "principal_id": {
-          "name": "principal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "username": {
-          "name": "username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "display_name": {
-          "name": "display_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "password_hash": {
-          "name": "password_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "totp_secret": {
-          "name": "totp_secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "totp_last_step": {
-          "name": "totp_last_step",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "failed_attempts": {
-          "name": "failed_attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "locked_until": {
-          "name": "locked_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "wrong_codes_at": {
-          "name": "wrong_codes_at",
-          "type": "timestamp with time zone[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::timestamptz[]"
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "activated_at": {
-          "name": "activated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "disabled_at": {
-          "name": "disabled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "setup_token_hash": {
-          "name": "setup_token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "setup_expires_at": {
-          "name": "setup_expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "operators_username_uq": {
-          "name": "operators_username_uq",
-          "columns": [
-            {
-              "expression": "username",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"platform\".\"operators\".\"disabled_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "operators_principal_id_principals_id_fk": {
-          "name": "operators_principal_id_principals_id_fk",
-          "tableFrom": "operators",
-          "tableTo": "principals",
-          "columnsFrom": [
-            "principal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "operators_principal_id_unique": {
-          "name": "operators_principal_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "principal_id"
-          ]
-        },
-        "operators_setup_token_hash_unique": {
-          "name": "operators_setup_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "setup_token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "operators_activated_check": {
-          "name": "operators_activated_check",
-          "value": "\"platform\".\"operators\".\"activated_at\" is null or (\"platform\".\"operators\".\"password_hash\" is not null and \"platform\".\"operators\".\"totp_secret\" is not null)"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.parties": {
@@ -10905,7 +10548,6 @@
   },
   "enums": {},
   "schemas": {
-    "platform": "platform",
     "telemetry": "telemetry"
   },
   "sequences": {},

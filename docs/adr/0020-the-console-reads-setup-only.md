@@ -62,9 +62,9 @@ company's trips, money or customers.
   refusals. Provisioning, a company's type and `appoint-director` stay on the
   command line.
 - **Vehicles is always on.** The module commands refuse to turn it off, and
-  `provision-workspace` refuses to create a company without it (today it accepts
-  `ASSETS` in `disabledModules`). Both refuse in the handler, in every version, so
-  the Console and the command line follow the same rule. A company that already has
+  `provision-workspace` refuses to create a company without it (#903). Both refuse
+  in the handler, in every version, so the Console and the command line follow the
+  same rule. The module's manifest says so (`alwaysOn`). A company that already has
   it off stays as it is until we turn it on.
 - **Every switch from the Console or the command line needs a reason.**
   `enable-module` and `disable-module` gain a v3 that requires one. The Console

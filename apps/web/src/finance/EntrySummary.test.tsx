@@ -154,6 +154,20 @@ describe("EntrySummary", () => {
     expect(container.textContent).not.toContain("250,00");
   });
 
+  it("shows a fuel entry's litres, and says so when nobody recorded them (#766)", () => {
+    const shown = (data: FinancialEntryDetail) => {
+      entryQuery = { isPending: false, isError: false, data, refetch: vi.fn() };
+      const { container, unmount } = render(<EntrySummary entryId={entry.id} />);
+      const label = [...container.querySelectorAll("dt")].find((dt) => dt.textContent === "finance.record.litresLabel");
+      const value = label?.nextElementSibling?.textContent;
+      unmount();
+      return value;
+    };
+    expect(shown({ ...entry, litres: 350.5 })).toMatch(/^350[,.]5\sL$/);
+    expect(shown({ ...entry, litres: null })).toMatch(/^(Non renseigné|Not recorded)$/);
+    expect(shown({ ...entry, category: { ...entry.category, code: "TOLLS" } })).toBeUndefined();
+  });
+
   it("shows a reversal's negative amount unsigned, like any record", () => {
     entryQuery = {
       isPending: false,

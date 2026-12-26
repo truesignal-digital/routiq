@@ -120,6 +120,7 @@
     "AUTH_LOCKED": "Compte temporairement verrouillé après plusieurs tentatives. Réessayez plus tard, ou demandez à un administrateur de réinitialiser votre code PIN.",
     "COMMAND_NOT_FOUND": "Action inconnue. Mettez l'application à jour puis réessayez.",
     "MODULE_DISABLED": "Ce module n'est pas activé pour votre entreprise.",
+    "MODULE_ALWAYS_ON": "Ce module reste toujours activé.",
     "MODULE_STILL_REQUIRED": "Un autre module activé a besoin de celui-ci. Désactivez-le d'abord.",
     "MODULE_DEPENDENCY_DISABLED": "Ce module a besoin d'un module qui n'est pas activé. Activez celui-là d'abord.",
     "UNIQUE_CONSTRAINT_VIOLATION": "Un enregistrement identique existe déjà.",
@@ -519,6 +520,7 @@
       "min": "Doit être au moins {min}.",
       "max": "Ne doit pas dépasser {max}.",
       "invalid": "Valeur invalide.",
+      "oneDecimal": "Une décimale au plus, par exemple 45,5.",
       "tooShort": "Au moins {min} caractères.",
       "tooLong": "Au plus {max} caractères.",
       "above": "Doit être supérieur à {min}."
@@ -630,6 +632,7 @@
         "generic": "L'action est terminée avec un avertissement ({code}).",
         "EVIDENCE_MISSING": "Joignez le reçu dès que vous l'avez.",
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+        "LITRES_ABOVE_TANK": "Plus de litres que ce que contient le réservoir : cette écriture sera vérifiée.",
         "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient des écritures à approuver."
       },
       "errors": {
@@ -691,7 +694,9 @@
       "receiptLabel": "{direction, select, REVENUE {Photo de la preuve de paiement} other {Photo du reçu}}",
       "whenEmpty": "{value} si vous laissez ce champ vide.",
       "foldSummary": "Date : {date} · Paiement : {method}",
-      "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} »."
+      "receiptOnHome": "Le reçu manque encore. Vous pouvez l'ajouter depuis le tableau de bord, dans « {list} ».",
+      "litresLabel": "Litres",
+      "aboveTank": "Plus que ce que contient le réservoir ({tank}). Vérifiez les litres. Vous pouvez quand même enregistrer : quelqu'un vérifiera."
     },
     "entries": {
       "title": "Argent",
@@ -753,6 +758,7 @@
           "waiting": "À approuver",
           "waitingYou": "À approuver par vous",
           "waitingFollow": "{approver, select, DIRECTION_APPROVES {La Direction décide.} FINANCE_PEER_APPROVES {Un autre membre des Finances ou la Direction décide.} other {Les Finances décident.}} D'ici là, elle n'est pas comptée.",
+          "aboveTank": "{litres}, c'est plus que ce que contient le réservoir ({tank}).",
           "rejected": "{named, select, yes {Rejetée par {name}} other {Rejetée}}",
           "rejectedFollow": "Elle n'est pas comptée.",
           "rejectedReason": "Motif : « {reason} ». Elle n'est pas comptée.",
@@ -1005,6 +1011,7 @@
   "warnings": {
     "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
     "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+    "LITRES_ABOVE_TANK": "Plus de litres que ce que contient le réservoir : cette écriture sera vérifiée.",
     "PERIOD_HAS_SUBMITTED_ENTRIES": "Ce mois contient encore des écritures à approuver.",
     "ACTIVITY_MISSING_START_READING": "Km au départ manquants",
     "ACTIVITY_MISSING_END_READING": "Km à l'arrivée manquants",
@@ -1263,6 +1270,7 @@
         "METER_READING_DECREASED": "Le relevé est inférieur au précédent",
         "EVIDENCE_MISSING": "Aucun reçu joint pour cette dépense.",
         "LATE_POSTING": "Le mois de cette date est clôturé : l'écriture compte dans le mois en cours. Elle garde sa propre date.",
+        "LITRES_ABOVE_TANK": "Plus de litres que ce que contient le réservoir : cette écriture sera vérifiée.",
         "POSTING_DEFERRED_PERIOD_LOCKED": "Mois clôturé : l'écriture attend une approbation pour compter."
       },
       "pendingEntries": "{count, plural, one {# écriture doit être approuvée avant de compter.} other {# écritures doivent être approuvées avant de compter.}} {count, plural, one {Ouvrez-la} other {Ouvrez-les}} sur cette page pour voir qui approuve."
@@ -2629,11 +2637,6 @@
       }
     }
   },
-  "provenance": {
-    "template": "{code} v{version}",
-    "created": "créée le {date}",
-    "command": "commande {id}"
-  },
   "history": {
     "action": "Historique",
     "title": "Historique du dossier",
@@ -2772,6 +2775,9 @@
       "assetClassCode": "type de véhicule",
       "registrationNumber": "immatriculation",
       "chassisNumber": "n° de châssis",
+      "fuelTypeCode": "type de carburant",
+      "tankLitres": "contenance du réservoir",
+      "litres": "litres",
       "manufacturer": "marque",
       "model": "modèle",
       "lifecycleStatus": "statut",
@@ -2919,7 +2925,8 @@
         "EXPENSE_CATEGORY": "Catégorie de dépense",
         "DOCUMENT_TYPE": "Type de document",
         "ISSUE_TYPE": "Type de problème",
-        "PART_CATEGORY": "Catégorie d'article"
+        "PART_CATEGORY": "Catégorie d'article",
+        "FUEL_TYPE": "Type de carburant"
       },
       "evidencePolicy": {
         "RECEIPT_EXPECTED": "Reçu attendu",
@@ -2954,7 +2961,6 @@
   },
   "commandForm": {
     "cancel": "Annuler",
-    "submitting": "Enregistrement…",
     "close": "Fermer",
     "reload": "Actualiser",
     "backTo": "Retour à {record}",
@@ -3670,6 +3676,8 @@
       "year": "Année",
       "class": "Type",
       "chassis": "N° de châssis",
+      "fuelType": "Carburant",
+      "tank": "Réservoir",
       "acquired": "Acquisition",
       "acquiredWithAmount": "{date} · {amount}",
       "noSpecifications": "Aucune caractéristique pour ce modèle.",
@@ -3689,9 +3697,11 @@
           "amountWhole": "Saisissez le montant en francs, sans décimales.",
           "amountNeedsDate": "Ajoutez la date d'achat pour saisir un prix.",
           "chassisTooLong": "Le numéro de châssis est trop long ({max} caractères au plus).",
+          "wholeLitres": "Saisissez des litres entiers, par exemple 400.",
           "notANumber": "Saisissez un nombre.",
           "fixFields": "Corrigez les champs en rouge, puis enregistrez de nouveau."
-        }
+        },
+        "tankLitres": "Réservoir (litres)"
       },
       "missing": "Non renseigné : {names}."
     },
@@ -3929,7 +3939,9 @@
       "info": "La part de ce véhicule dans chaque écriture. Ce qui attend une approbation n'y est jamais ajouté.",
       "emptyMonth": "Aucun montant saisi ce mois-ci. Les dépenses et les recettes de ce véhicule s'afficheront ici.",
       "lifetimeInfo": "Tout ce qui a été saisi dans ROUTIQ depuis l'enregistrement de ce véhicule. Ce n'est ni la trésorerie, ni les impôts, ni les remboursements de prêt.",
-      "sixMonthsTo": "6 mois jusqu'en {month}"
+      "sixMonthsTo": "6 mois jusqu'en {month}",
+      "fuelUse": "{litres} aux 100 km",
+      "fuelUseUnknown": "Litres aux 100 km : non connus"
     },
     "layers": {
       "DIRECT": "Direct",

@@ -1,4 +1,5 @@
 import {
+  moduleManifest,
   provisionWorkspacePayload,
   provisionWorkspaceV1Payload,
   provisionWorkspaceV1ToV2,
@@ -107,6 +108,11 @@ async function executeProvision(
   workspaceId: string,
 ): Promise<CommandExecuteResult> {
   const commandId = envelope.commandId;
+
+  const keptByEveryCompany = payload.disabledModules.find((code) => moduleManifest(code).alwaysOn);
+  if (keptByEveryCompany !== undefined) {
+    throw new CommandError(409, "MODULE_ALWAYS_ON", { module: keptByEveryCompany });
+  }
 
   await tx.insert(branches).values(
     payload.branches.map((branch) => ({

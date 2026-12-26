@@ -34,7 +34,8 @@ const FULL_FIELDS = [
  * workspace id, so the change is on the platform trail and in the tenant's own
  * history. Turning a module off only hides it: every record it holds stays.
  * A module another one requires (the manifests' `requires`) cannot go off
- * while that one is on, and that one cannot come on without it.
+ * while that one is on, and that one cannot come on without it. A module every
+ * company keeps (`alwaysOn`) never goes off.
  */
 function moduleToggleCommand(name: string, enabled: boolean, eventType: string): void {
   registerPlatformCommand<ModuleToggleV2Payload>({

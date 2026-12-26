@@ -35,6 +35,7 @@ import {
   integer,
   jsonb,
   doublePrecision,
+  numeric,
   pgSchema,
   pgTable,
   primaryKey,
@@ -399,6 +400,10 @@ export const assets = pgTable(
     manufacturer: text("manufacturer"),
     model: text("model"),
     modelYear: integer("model_year"),
+    /** The code of a category of kind FUEL_TYPE (#766). */
+    fuelTypeCode: text("fuel_type_code"),
+    /** What the tanks hold together. */
+    tankLitres: integer("tank_litres"),
     acquisitionDate: date("acquisition_date"),
     acquisitionAmountMinor: bigint("acquisition_amount_minor", { mode: "bigint" }),
     currency: text("currency").notNull().default("XAF"),
@@ -606,6 +611,8 @@ export const financialEntries = pgTable(
     estimateStatus: text("estimate_status", { enum: ["ACTUAL", "ESTIMATED"] })
       .notNull()
       .default("ACTUAL"),
+    /** Litres of a fuel expense (#766). Null: not recorded, never worked out. */
+    litres: numeric("litres", { precision: 6, scale: 1, mode: "number" }),
     status: text("status", {
       enum: ["SUBMITTED", "POSTED", "REJECTED", "REVERSED"],
     }).notNull(),

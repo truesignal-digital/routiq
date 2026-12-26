@@ -66,6 +66,14 @@ The km a vehicle covered in a period, counted from any odometer reading taken on
 Built 2026-12-14 (#755, `VEHICLE_KM_RULE`). Readings belong to the Vehicles module, so they are recorded with Trips off.
 _Avoid_: mileage, estimated km, distance (alone)
 
+**Tank size** (fr: **Réservoir**):
+What a vehicle's fuel tank holds, in whole litres; for a vehicle with two tanks, both together. Optional. A fuel entry with more litres than this is saved and waits for someone to check it; the tank size never blocks one.
+_Avoid_: fuel capacity, volume
+
+**Litres per 100 km** (fr: **Litres aux 100 km**):
+The litres of a vehicle's fuel entries in a period over its **Known Km**. **Not known** as soon as one fuel entry of the period has no litres or still waits for approval, or the km are not known: a part is never shown as the whole.
+_Avoid_: consumption (alone), fuel per km (that one is money)
+
 **Utilization** (fr: **Utilisation**):
 A vehicle's average km per day and per month, from its **Known Km**. Planned (ADR-0014); the odometer is asked on every form that touches a vehicle (fuel, problem report, opening and closing a work order) so the readings come often.
 _Avoid_: on the road (the share of days on a trip), idle capacity
@@ -230,6 +238,18 @@ _Avoid_: booking, reservation, order (as a separate record), draft trip
 **Delivery** (fr: **Livraison**):
 The recorded fact that goods were handed over on a trip: when, who received them, an optional photo of the signed note, on the trip or one of its stages. Append-only; it never changes the trip's status. A trip stays In progress until it is closed (ADR-0012).
 _Avoid_: delivered status, proof of delivery (as a status), completion
+
+**Import** (fr: **Importation**):
+Bringing a company's existing records into ROUTIQ from one of its own Excel or CSV files: one file and one kind of record, prepared as a draft, checked, then confirmed (ADR-0021). Each row is saved by the same command as the form. Planned; only vehicles from a CSV template are built.
+_Avoid_: migration (in the UI), backfill, bulk upload
+
+**Import Row** (fr: **Ligne**):
+One line of an imported file: what the file said, never changed, and what the person changed beside it. The records it created point back to it.
+_Avoid_: staging record
+
+**Background Job**:
+Work the server still has to do outside a request, such as running an Import or sending an email. Holds ids only and can run more than once safely (ADR-0022). Never a word in the UI.
+_Avoid_: task, queue message, cron
 
 **Starter Pack**:
 A versioned data file of categories and approval defaults for one Template Preset, replayed through ordinary commands when a Workspace is provisioned — never applied retroactively to existing Workspaces.

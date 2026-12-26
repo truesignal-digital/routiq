@@ -520,6 +520,7 @@ const FIELDS: FieldCase[] = [
   },
   { name: "ReadingField", required: z.number().int(), optional: z.number().int().optional(), element: <ReadingField name="v" label="Field" readingType="ODOMETER" help="Help" />, control: byLabel },
   { name: "QuantityField", required: z.number().int(), optional: z.number().int().optional(), element: <QuantityField name="v" label="Field" unit="L" help="Help" />, control: byLabel },
+  { name: "QuantityField with tenths", required: z.number(), optional: z.number().optional(), element: <QuantityField name="v" label="Field" unit="L" help="Help" tenths />, control: byLabel },
 ];
 
 describe("VehicleField", () => {
