@@ -265,6 +265,8 @@
       "until": "Jusqu'au {date}",
       "untilOrKm": "Jusqu'au {date} ou {km, number} km, au premier des deux",
       "endedOn": "Arrêtée le {date}",
+      "stillUnder": "Encore sous garantie jusqu'au {date} —\u00a0{supplier}",
+      "stillUnderOrKm": "Encore sous garantie jusqu'au {date} ou {km, number}\u00a0km, au premier des deux —\u00a0{supplier}",
       "kmUnknown": "Aucun relevé de compteur : seules les dates comptent. Relevez le compteur pour vérifier la limite en km.",
       "kmUnknownShort": "Aucun relevé de compteur : seules les dates comptent.",
       "kmPassed": "Le compteur a dépassé {km, number} km : cette garantie ne couvre plus le véhicule.",

@@ -27,6 +27,7 @@ import type {
   WorkOrderRef,
 } from "./MaintenanceDialogs.js";
 import type { WorkOrderMoneyShown } from "./permissions.js";
+import { StillUnderWarrantyNote } from "../assets/warranties/StillUnderWarrantyNote.js";
 import { useMeContext } from "../auth/me.js";
 import { useWorkOrder } from "./useMaintenance.js";
 import { useRepairStepText, type RepairStage } from "../next-step/useRepairStep.js";
@@ -431,6 +432,7 @@ export function WorkOrderSheet({
           </span>
         </div>
       )}
+      <StillUnderWarrantyNote assetId={header.asset.id} />
 
       <Facts
         facts={[
