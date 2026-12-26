@@ -169,8 +169,9 @@ const flow: DriveScript = async ({ page, t, shot, quiet, log, apiGet }) => {
   await spendLink.first().click();
   await page.waitForURL(/\/finance\/entries\?.*supplier=/);
   await quiet();
-  // The supplier chip on desktop; on a phone the filters fold into one button.
-  await page.locator("main").getByText(entry.entryNumber).first().waitFor();
+  // A phone's row leaves the entry's number out: its amount is what names it there.
+  const phone = (page.viewportSize()?.width ?? 1440) < 768;
+  await page.locator("main").getByText(phone ? /45\s000/ : entry.entryNumber).filter({ visible: true }).first().waitFor();
   await shot("entries-by-supplier", {
     caption: "The row opens Entries filtered to that supplier and month",
     highlight: page.locator("main"),

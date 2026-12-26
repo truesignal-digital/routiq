@@ -31,6 +31,8 @@ export interface Frame {
   t?: number;
   /** The highlighted element in viewport pixels; the reel's camera eases into it. */
   box?: Box;
+  /** The window when the shot was taken; a flow may go from a desktop to a phone. Absent in older runs. */
+  size?: { width: number; height: number };
   /**
    * The username signed in when the shot was taken, "" when no one was. A flow
    * may sign in as someone else; the reel labels the pane from this. Absent in
@@ -381,6 +383,7 @@ export async function drive(slot: number, targets: readonly string[], options: D
       const frame = path.join(evidenceDir, "frames", name);
       mkdirSync(path.dirname(frame), { recursive: true });
       if (shotOptions.highlight !== undefined) await shotOptions.highlight.scrollIntoViewIfNeeded();
+      const size = page.viewportSize();
       const t = cast?.now();
       const resume = cast?.pause();
       let box: Box | undefined;
@@ -402,6 +405,7 @@ export async function drive(slot: number, targets: readonly string[], options: D
         url: page.url(),
         ...(t === undefined ? {} : { t }),
         ...(box === undefined ? {} : { box }),
+        ...(size === null ? {} : { size }),
         ...(account === undefined ? {} : { account }),
       });
       say(`  screenshot ${file}`);

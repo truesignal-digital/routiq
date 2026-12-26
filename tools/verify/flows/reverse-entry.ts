@@ -62,7 +62,7 @@ const flow: DriveScript = async ({ page, t, nav, shot, quiet, log, apiGet }) => 
   await leaveConfirmation({ page, t }, /^((Écriture|Dépense) (envoyée|enregistrée)|(Entry|Expense) (sent|recorded))/);
   await page.waitForURL((url) => url.pathname.startsWith("/finance/entries/") && !url.pathname.endsWith(entry.id), { timeout: 15_000 });
   await quiet();
-  await shot("new-entry", { caption: "The corrected entry is a new recording; the original reads Reversed with its reason" });
+  await shot("new-entry", { caption: "The corrected entry is a new recording; the original reads Cancelled with its reason" });
 
   const original = await apiGet(`/v1/finance/entries/${entry.id}`);
   const body = original.body as {

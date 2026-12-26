@@ -82,7 +82,7 @@ const flow: DriveScript = async (ctx) => {
   await plan.getByRole("button", { name: t("Planifier la réparation", "Plan the repair"), exact: true }).click();
   await leaveSentForm({ t }, plan);
   await isIn("UNDER_WAY");
-  await shot("technician-under-way", { highlight: row("UNDER_WAY") });
+  await shot("technician-under-way", { caption: "The repair is under way", highlight: row("UNDER_WAY") });
   await row("UNDER_WAY").getByRole("button", { name: t("Terminer la réparation", "Finish the repair"), exact: true }).click();
   const finish = page.getByRole("dialog", { name: t("Terminer la réparation", "Finish the repair") });
   await finish.waitFor();
@@ -97,7 +97,7 @@ const flow: DriveScript = async (ctx) => {
   await shot("technician-finish-sent", { caption: "It says who acts next", highlight: finish });
   await leaveSentForm({ t }, finish);
   await isIn("TO_RELEASE");
-  await shot("technician-waits-for-release", { highlight: row("TO_RELEASE") });
+  await shot("technician-waits-for-release", { caption: "Repaired: the truck waits for the office to put it back on the road", highlight: row("TO_RELEASE") });
 
   await signInAs(ctx, "admin", DESKTOP);
   await inbox();
@@ -107,7 +107,7 @@ const flow: DriveScript = async (ctx) => {
   const releasing = page.getByRole("dialog", { name: release });
   await releasing.waitFor();
   await quiet();
-  await shot("admin-release", { highlight: releasing });
+  await shot("admin-release", { caption: "One question before the truck goes back to work", highlight: releasing });
   await releasing.getByRole("button", { name: release, exact: true }).click();
   await leaveSentForm({ t }, releasing);
   await isIn("DONE");

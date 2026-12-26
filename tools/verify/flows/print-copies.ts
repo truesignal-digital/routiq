@@ -416,13 +416,13 @@ const flow: DriveScript = async (ctx: DriveContext) => {
     await quiet();
   };
 
-  const choose = t("Choisir et imprimer", "Choose and print");
   await open("/forms");
   await shot("forms", { caption: "Every paper this person can print, in one place" });
   const forms = await main.getByRole("listitem").filter({ has: page.locator("h2") }).evaluateAll((all) =>
     all.map((row) => ({
       name: row.querySelector("h2")?.textContent ?? "",
       list: row.querySelector("a")?.getAttribute("href") ?? undefined,
+      link: row.querySelector("a")?.getAttribute("aria-label") ?? undefined,
       blank: row.querySelector("button") !== null,
     })),
   );
@@ -434,10 +434,17 @@ const flow: DriveScript = async (ctx: DriveContext) => {
     });
   }
   for (const [index, form] of forms.entries()) {
-    if (form.list === undefined) continue;
+    if (form.list === undefined || form.link === undefined) continue;
     if (new URL(page.url()).pathname !== "/forms") await open("/forms");
-    await main.getByRole("link", { name: `${choose}, ${form.name}`, exact: true }).click();
+    await main.getByRole("link", { name: form.link, exact: true }).click();
     await page.waitForURL((url) => url.pathname === form.list);
+    // A form that is a page of its own, the QR stickers, is no paper of ours: flow:print-codes prints it.
+    if (!form.list.startsWith("/forms/")) {
+      await main.getByRole("heading", { level: 1 }).waitFor();
+      await quiet();
+      await shot(`form-${index + 1}`, { caption: `${form.name}: its own page` });
+      continue;
+    }
     const line = main.getByRole("button", { name: new RegExp(`^${print}, `) }).filter({ visible: true }).first();
     await line.waitFor();
     await quiet();

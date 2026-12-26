@@ -37,14 +37,27 @@ export interface ResultFigures {
   expenseMinor: number;
 }
 
-/** What the Result card of a company with revenue says; zeros while the period has nothing counted. */
+/**
+ * What the Result card says; zeros while the period has nothing counted. Where
+ * the reader sees costs only, the figure is the expenses, and revenue is read
+ * when the card names it.
+ */
 export async function readResult(page: Page, t: T): Promise<ResultFigures> {
   const card = page.locator("[data-slot='money-result']");
   const amount = card.locator("[data-slot='money-result-amount']");
   const nothing = card.getByText(t("Rien de compté sur cette période.", "Nothing counted in this period."), { exact: true });
   await amount.or(nothing).first().waitFor();
   if ((await amount.count()) === 0) return { resultMinor: 0, revenueMinor: 0, expenseMinor: 0 };
-  const parts = (await card.getByText(new RegExp(`^${t("Recettes", "Revenue")} .+ − `)).innerText()).split(" − ");
+  const both = card.getByText(new RegExp(`^${t("Recettes", "Revenue")} .+ − `));
+  if ((await both.count()) === 0) {
+    const revenue = card.getByText(new RegExp(`^${t("Recettes", "Revenue")} `));
+    return {
+      resultMinor: 0,
+      revenueMinor: (await revenue.count()) === 0 ? 0 : francs(await revenue.first().innerText()),
+      expenseMinor: francs(await amount.innerText()),
+    };
+  }
+  const parts = (await both.innerText()).split(" − ");
   if (parts.length !== 2) throw new Error(`the Result card reads "${parts.join(" − ")}"`);
   return {
     resultMinor: signedFrancs((await amount.locator("xpath=..").innerText()).replace(/\s+/g, " ")),

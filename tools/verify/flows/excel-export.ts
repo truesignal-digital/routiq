@@ -128,11 +128,11 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
     if (report.entriesRows !== listed.length) wrong.push(`${got.suggested}: ${report.entriesRows} entries rows, API ${listed.length}`);
     for (const failure of report.failures) wrong.push(`${got.suggested}: ${failure}`);
     const fileOk = report.failures.length === 0 && report.entriesRows === listed.length;
-    // The app shows nothing once the file is saved, so the caption carries the file check's result.
+    // The message names the file; what is in it only the check can say.
     await shot(`saved-${suffix}`, {
       caption: fileOk
-        ? `The app shows no message once the file is saved. The file check passed: ${report.entriesRows} entries, and its totals match ${screenTotals === undefined ? "the books" : "Money"}: ${fcfa(totals.expense)} expenses, ${fcfa(totals.revenue)} revenue`
-        : `The app shows no message once the file is saved. The file check failed`,
+        ? `The file is saved, and the app says so. Checked against the app: ${report.entriesRows} entries, and its totals match ${screenTotals === undefined ? "the books" : "Money"}: ${fcfa(totals.expense)} expenses, ${fcfa(totals.revenue)} revenue`
+        : `The file is saved, but what is in it does not match the app`,
     });
     return report;
   };
@@ -156,7 +156,7 @@ const flow: DriveScript = async ({ page, account, lang, t, nav, shot, quiet, log
       if (own.length !== 1 || b5 !== own[0]?.name) wrong.push(`the cashier's file names branch "${b5}" in Check B5, expected ${own.map((b) => b.name).join(", ")}`);
       if (outside.length > 0) wrong.push(`the cashier's file holds entries outside ${own.map((b) => b.code).join(", ")}: ${outside.join(", ")}`);
     } else {
-      const others = all.entries.filter((row) => row.M !== account.displayName).map((row) => `${String(row.B)} by ${String(row.M)}`);
+      const others = all.entries.filter((row) => row.N !== account.displayName).map((row) => `${String(row.B)} by ${String(row.N)}`);
       log(`driver file: ${numbers.length} rows, recorded by someone else: ${others.length}`);
       if (others.length > 0) wrong.push(`the driver's file holds others' entries: ${others.join(", ")}`);
     }

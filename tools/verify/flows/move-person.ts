@@ -31,11 +31,14 @@ const flow: DriveScript = async (ctx: DriveContext) => {
     await page.getByRole("navigation").or(page.getByRole("tablist")).getByText(name, { exact: true }).locator("visible=true").last().click();
   }
   async function agree(branch: string, other: string) {
-    for (const name of [t("Accès à l'application", "App access"), t("Équipe", "Staff")]) {
+    const names = [t("Accès à l'application", "App access"), t("Équipe", "Staff")];
+    for (const name of names) {
       await tab(name);
       const text = await openPanel();
       if (!text.includes(branch) || text.includes(other)) throw new Error(`${name}: the panel does not say ${branch}:\n${text}`);
-      await shot(`panel-${branch}-${name}`.normalize("NFD").replace(/[^\w-]+/g, "").toLowerCase());
+      await shot(`panel-${branch}-${name}`.normalize("NFD").replace(/[^\w-]+/g, "").toLowerCase(), {
+        caption: `${name === names[0] ? "App access" : "Staff"} says ${branch}, without reloading the page`,
+      });
     }
     log(`both panels say ${branch}`);
   }
@@ -51,12 +54,12 @@ const flow: DriveScript = async (ctx: DriveContext) => {
   await alsoMove.getByRole("radio", { name: "Bafoussam" }).waitFor();
   await alsoMove.scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  await shot("several-branches", { highlight: alsoMove });
+  await shot("several-branches", { caption: "A login may work in several branches; the staff record belongs to one, so it asks which", highlight: alsoMove });
   await page.getByRole("checkbox", { name: "Bafoussam", exact: true }).click();
   await alsoMove.getByText(t("Changer aussi son agence dans l'équipe : Douala", "Also change their branch in Staff: Douala")).waitFor();
   await alsoMove.scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  await shot("login-takes-staff", { highlight: alsoMove });
+  await shot("login-takes-staff", { caption: "Moving the login to Douala takes the staff record along", highlight: alsoMove });
   await page.getByRole("button", { name: t("Enregistrer l'utilisateur", "Save user") }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await openPanel();
@@ -69,7 +72,7 @@ const flow: DriveScript = async (ctx: DriveContext) => {
     .waitFor();
   await alsoMove.scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
-  await shot("staff-takes-login", { highlight: alsoMove });
+  await shot("staff-takes-login", { caption: "And moving the staff record back to Yaoundé takes the login along", highlight: alsoMove });
   await page.getByRole("button", { name: t("Enregistrer la personne", "Save person") }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await openPanel();
