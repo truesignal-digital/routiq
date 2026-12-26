@@ -3,12 +3,15 @@ import { categories, commands, financialEntries } from "../../db/schema.js";
 import { coversBranch } from "../../reads/active-members.js";
 import { evidenceStillDueSql } from "../../reads/asset-attention.js";
 import { addDays } from "../../reads/business-date.js";
-import { EVIDENCE_ATTACHED_EVENT } from "../../reads/entry-evidence.js";
+import { entriesOutsideRepairs, EVIDENCE_ATTACHED_EVENT } from "../../reads/entry-evidence.js";
 import { DAILY_LOOKBACK_DAYS, registerDailyCheck, type DailyLook, type DailyNotice } from "./daily.js";
 import { mayReadDirection, repairsPaidBy } from "./finance.js";
 import { registerNoticeRules } from "./registry.js";
 
-/** An entry with no receipt the day after it was recorded: tells whoever recorded it, once. */
+/**
+ * An entry with no receipt the day after it was recorded: tells whoever recorded it, once.
+ * A technician may add one only to a repair's costs (`attach-evidence`), so is told of nothing else.
+ */
 async function missing({ tx, workspaceId, day, timezone, members }: DailyLook): Promise<DailyNotice[]> {
   const rows = await tx
     .select({
@@ -46,7 +49,9 @@ async function missing({ tx, workspaceId, day, timezone, members }: DailyLook): 
       ),
     );
 
-  const repairs = await repairsPaidBy(tx, workspaceId, rows.map((row) => row.id));
+  const ids = rows.map((row) => row.id);
+  const repairs = await repairsPaidBy(tx, workspaceId, ids);
+  const outsideRepairs = await entriesOutsideRepairs(tx, workspaceId, ids);
   return rows.map(({ id, branchId, recorderId, amountMinor, ...facts }) => ({
     event: "RECEIPT_MISSING",
     entityType: "financial_entry",
@@ -58,7 +63,8 @@ async function missing({ tx, workspaceId, day, timezone, members }: DailyLook): 
       (member) =>
         member.principalId === recorderId &&
         coversBranch(member, branchId) &&
-        mayReadDirection(member.role, facts.direction),
+        mayReadDirection(member.role, facts.direction) &&
+        !(member.role === "TECHNICIAN" && outsideRepairs.has(id)),
     ),
   }));
 }

@@ -98,27 +98,27 @@ export function entryEvidenceMissingSql(): SQL {
 }
 
 /**
- * Whether any line of the entry is NOT a work-order cost. The workshop's reach
- * into an entry — attaching its paperwork, downloading it — stops at entries
+ * Which of these entries have a line that is NOT a work-order cost. The workshop's
+ * reach into an entry — attaching its paperwork, downloading it — stops at entries
  * whose every line is an expense naming a work order (`readableEntrySql`).
  */
-export async function hasPostingWithoutWorkOrder(
+export async function entriesOutsideRepairs(
   tx: TenantTx,
   workspaceId: string,
-  entryId: string,
-): Promise<boolean> {
-  const [unattributed] = await tx
-    .select({ id: financialPostings.id })
+  entryIds: string[],
+): Promise<Set<string>> {
+  if (entryIds.length === 0) return new Set();
+  const rows = await tx
+    .selectDistinct({ entryId: financialPostings.financialEntryId })
     .from(financialPostings)
     .where(
       and(
         eq(financialPostings.workspaceId, workspaceId),
-        eq(financialPostings.financialEntryId, entryId),
+        inArray(financialPostings.financialEntryId, entryIds),
         or(isNull(financialPostings.workOrderId), ne(financialPostings.direction, "EXPENSE")),
       ),
-    )
-    .limit(1);
-  return unattributed !== undefined;
+    );
+  return new Set(rows.map(({ entryId }) => entryId));
 }
 
 /**

@@ -78,7 +78,7 @@ describe("the daily check", () => {
     return documentId;
   }
 
-  async function expense(amountMinor = 20_000, envelope = {}) {
+  async function expense(amountMinor = 20_000, envelope = {}, who = "cashier", posting = {}) {
     const entryId = randomUUID();
     const payload = {
       entryId,
@@ -87,9 +87,9 @@ describe("the daily check", () => {
       economicDate: today,
       amountMinor,
       paymentMethod: "CASH",
-      postings: [{ amountMinor }],
+      postings: [{ amountMinor, ...posting }],
     };
-    await api.ok(people["cashier"]!.token, "record-expense", payload, envelope);
+    await api.ok(people[who]!.token, "record-expense", payload, envelope);
     return entryId;
   }
 
@@ -215,6 +215,32 @@ describe("the daily check", () => {
       expect(await told(id)).toEqual([]);
       for (const day of [1, 2, 3]) await check(addDays(today, day));
       expect(await told(id)).toEqual([{ who: "cashier", event: "RECEIPT_MISSING", settled: false }]);
+    });
+
+    it("tells a technician about a repair's cost, and not about a store receipt they may not add a file to", async () => {
+      await setModule(ctx.db, workspaceId, "INVENTORY", true);
+      const itemId = randomUUID();
+      await api.ok(people["admin"]!.token, "create-inventory-item", { id: itemId, name: "Pneu", unit: "PIECE" });
+      const received = randomUUID();
+      const purchase = {
+        movementId: randomUUID(),
+        entryId: received,
+        itemId,
+        branchCode: "DLA",
+        quantity: 10,
+        unitPriceMinor: 5_000,
+        supplierName: "Garage Akwa",
+        economicDate: today,
+        paymentMethod: "CASH",
+      };
+      await api.ok(people["technician"]!.token, "receive-stock", purchase);
+      const workOrderId = randomUUID();
+      const repair = { workOrderId, assetId: truck, description: "Pompe à eau", expectedCostMinor: 60_000 };
+      await api.ok(people["admin"]!.token, "create-work-order", repair);
+      const cost = await expense(20_000, {}, "technician", { assetId: truck, workOrderId });
+      await check(addDays(today, 1));
+      expect(await told(received)).toEqual([]);
+      expect(await open(cost, "RECEIPT_MISSING")).toEqual(["technician"]);
     });
 
     it("closes when the receipt arrives, and not when the entry is approved", async () => {
