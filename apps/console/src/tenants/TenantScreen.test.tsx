@@ -131,7 +131,7 @@ describe("one company", () => {
       },
     };
     const user = open(PAGE);
-    expect(await screen.findByText("Module Finances activé")).toBeTruthy();
+    expect(await screen.findByText("Module Argent activé")).toBeTruthy();
     expect(screen.getByText(REASON)).toBeTruthy();
     expect(screen.getByText(/^Awa Ndongo · 24 décembre 2026/)).toBeTruthy();
     await user.click(button(fr.company.changes.more));
@@ -235,7 +235,7 @@ describe("a module switch", () => {
     const user = open(PAGE);
     const dialog = await askFor(user, fr.modules.FINANCE.name);
     await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
-    await user.click(dialog.getByRole("button", { name: "Désactiver Finances" }));
+    await user.click(dialog.getByRole("button", { name: "Désactiver Argent" }));
     expect((await dialog.findByRole("alert")).textContent).toContain(fr.switch.failed);
   });
 
@@ -247,7 +247,7 @@ describe("a module switch", () => {
       lockWith({ code: "FINANCE", lock: { code: "MODULE_STILL_REQUIRED", modules: ["INVENTORY"] } });
       return refusal(409, "MODULE_STILL_REQUIRED");
     };
-    await user.click(dialog.getByRole("button", { name: "Désactiver Finances" }));
+    await user.click(dialog.getByRole("button", { name: "Désactiver Argent" }));
     expect((await dialog.findByRole("alert")).textContent).toContain(fr.errors.MODULE_STILL_REQUIRED);
     await user.click(dialog.getByRole("button", { name: fr.switch.off.cancel }));
     await user.click(await screen.findByRole("button", { name: fr.switch.leave.leave }));
@@ -266,19 +266,19 @@ describe("a module switch", () => {
     const user = open(PAGE);
     const dialog = await askFor(user, fr.modules.FINANCE.name);
     await user.type(dialog.getByLabelText(fr.switch.reason), REASON);
-    await user.click(dialog.getByRole("button", { name: "Désactiver Finances" }));
+    await user.click(dialog.getByRole("button", { name: "Désactiver Argent" }));
     expect((await dialog.findByRole("alert")).textContent).toContain(fr.switch.unanswered);
     // Another reason is another change, so the promise holds for the same one only.
     for (const words of [fr.switch.unanswered, fr.switch.failed]) expect(plain(words)).toContain("avec le même motif");
     for (const words of [en.switch.unanswered, en.switch.failed]) expect(words).toContain("with the same reason");
     // The page behind already reads "off"; the window still asks what it asked.
     await waitFor(async () => expect(history).toHaveLength(1));
-    await user.click(await dialog.findByRole("button", { name: "Désactiver Finances" }));
+    await user.click(await dialog.findByRole("button", { name: "Désactiver Argent" }));
     await waitFor(() => expect(callsTo(DISABLE)).toHaveLength(2));
     await dialog.findByRole("alert");
     await user.type(dialog.getByLabelText(fr.switch.reason), " général");
     answers[DISABLE] = save;
-    await user.click(await dialog.findByRole("button", { name: "Désactiver Finances" }));
+    await user.click(await dialog.findByRole("button", { name: "Désactiver Argent" }));
     expect(await screen.findByText(/^Enregistré : désactivé par Awa Ndongo/)).toBeTruthy();
 
     const keys = callsTo(DISABLE).map(({ body }) => consoleCommand.parse(body).envelope.idempotencyKey);
@@ -311,7 +311,7 @@ describe("a module switch", () => {
     // Another module's change says nothing about this one.
     history = [change({ change: { kind: "module", code: "FINANCE", enabled: true } }), ...history];
     await comeBack();
-    expect(await screen.findByText("Module Finances activé")).toBeTruthy();
+    expect(await screen.findByText("Module Argent activé")).toBeTruthy();
     expect(screen.getByText(/^Enregistré : activé par Awa Ndongo/)).toBeTruthy();
 
     lockWith({ code: "INVENTORY", enabled: false });

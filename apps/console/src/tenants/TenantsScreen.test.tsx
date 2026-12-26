@@ -37,7 +37,7 @@ describe("the companies", () => {
       "Voyages Kamervoyages-kamer",
       fr.types.PASSENGER_TRANSPORT,
       "Douala",
-      "Véhicules, Finances et Stock",
+      "Véhicules, Argent et Stock",
     ]);
     expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
       fr.companies.company,
